@@ -1,8 +1,8 @@
 #pragma once
 
 /// @file
-/// What the play, module, `saves`, `ai`, `input.inject` and `input.read` commands need from the editor's game
-/// runtime: play sessions (ADR 0042) and game modules. The play service of the editor process
+/// What the play, module, `saves`, `ai`, `decal`, `input.inject` and `input.read` commands need from the
+/// editor's game runtime: play sessions (ADR 0042) and game modules. The play service of the editor process
 /// (`illusion::editor_play`, PlaySession) implements it and registers with EditorContext::setPlay(); without
 /// one, the commands fail with ErrorKind::Unsupported.
 
@@ -152,6 +152,18 @@ struct PlayModuleInfo
     std::vector<PlayComponentMigration> migrated{}; ///< Types the last load or reload migrated.
 };
 
+/// The pool of decals the running game spawned (`decal.pool`, `decal.list`).
+struct PlayDecalPool
+{
+    bool running = false; ///< A play session runs; the other fields are zero or empty otherwise.
+    u32 alive = 0;        ///< Live decals.
+    u32 capacity = 0;     ///< Decals the pool holds before it replaces the oldest.
+    u64 spawned = 0;      ///< Decals spawned since the session started.
+    u64 evicted = 0;      ///< Live decals replaced because the pool was full.
+    u64 retired = 0;      ///< Decals that faded out, were removed or lost their attachment.
+    std::vector<std::string> materials{}; ///< The interned decal materials, in the order of their handles.
+};
+
 /// The result of one saved-game request of the running game, as the editor saw it (for the saves commands).
 struct PlaySaveEvent
 {
@@ -262,6 +274,13 @@ public:
     /// The animation of the running game (GameSession::animation()), or nullptr when stopped (the animation
     /// commands).
     [[nodiscard]] virtual AnimationWorld* animation() noexcept = 0;
+
+    /// The decal pool of the running game (GameSession::decals()); PlayDecalPool::running is false when
+    /// stopped.
+    [[nodiscard]] virtual PlayDecalPool decalPool() const = 0;
+
+    /// Retires every decal of the running game's pool; returns how many were alive (0 when stopped).
+    virtual u32 clearDecals() = 0;
 
     /// Number of saved-game events the editor has seen since it started, over all sessions; the next one gets
     /// this index. Events are those of every update the session ran (also steps), so none is missed.

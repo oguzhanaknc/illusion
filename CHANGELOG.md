@@ -24,6 +24,7 @@ version changes are in the contributor guide ("Versions and releases"). The vers
   fixed-capacity `DecalPool`, which replaces the oldest when full, fades them in and out, moves decals attached
   to an Entity and retires them with it; the project setting `settings:/decals.json` (`DecalSettings`) sizes
   the pool, `GameSession::decals()` gives it to the host and `RenderView::decals` draws it.
+- Decals in the editor (DECAL-4): the Scene view draws the box and projection arrow of every `Decal` (the **Decals** visualiser), and the commands `decal.list`, `decal.place` (undoable) and `decal.pool` (play sessions) list decals, place one on a surface point and show or clear the pool of spawned decals. The Decals manual is complete, with a tested decal shader, and the Material shaders manual has a Decal shaders section. The module API version is 15 since `DecalService` (DECAL-3), so modules built before it must be rebuilt.
 - Foundation (M0): CMake presets, pinned dependencies, CI on Windows, Linux and macOS, the core library,
   memory allocators, the Job System, the archetype ECS, Tracy profiling, benchmarks with budgets and the
   English/Turkish documentation site.

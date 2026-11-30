@@ -319,7 +319,8 @@ void reflectCoreCommandTypes(StructRegistry& structs)
             .field("joints", &ViewportVisualisers::joints)
             .field("audio", &ViewportVisualisers::audio)
             .field("perception", &ViewportVisualisers::perception)
-            .field("skeleton", &ViewportVisualisers::skeleton);
+            .field("skeleton", &ViewportVisualisers::skeleton)
+            .field("decals", &ViewportVisualisers::decals);
         reflectStruct<ViewportSettings>("editor.ViewportSettings", 1, structs)
             .field("shading", &ViewportSettings::shading)
             .field("wireframe", &ViewportSettings::wireframe)
@@ -385,7 +386,8 @@ void reflectCoreCommandTypes(StructRegistry& structs)
             .field("joints", &ViewportVisualisersParams::joints)
             .field("audio", &ViewportVisualisersParams::audio)
             .field("perception", &ViewportVisualisersParams::perception)
-            .field("skeleton", &ViewportVisualisersParams::skeleton);
+            .field("skeleton", &ViewportVisualisersParams::skeleton)
+            .field("decals", &ViewportVisualisersParams::decals);
         reflectStruct<ViewportOverlaysParams>("editor.ViewportOverlaysParams", 1, structs)
             .field("viewport", &ViewportOverlaysParams::viewport)
             .field("grid", &ViewportOverlaysParams::grid)
@@ -1074,6 +1076,51 @@ void reflectCoreCommandTypes(StructRegistry& structs)
             .field("clear", &CameraPreviewParams::clear);
         reflectStruct<CameraPreviewResult>("editor.CameraPreviewResult", 1, structs)
             .field("entity", &CameraPreviewResult::entity);
+        reflectStruct<DecalPoolInfo>("editor.DecalPoolInfo", 1, structs)
+            .field("alive", &DecalPoolInfo::alive)
+            .field("capacity", &DecalPoolInfo::capacity)
+            .field("materialCount", &DecalPoolInfo::materialCount)
+            .field("spawned", &DecalPoolInfo::spawned)
+            .field("evicted", &DecalPoolInfo::evicted)
+            .field("retired", &DecalPoolInfo::retired)
+            .field("materials", &DecalPoolInfo::materials);
+        reflectStruct<DecalListDecal>("editor.DecalListDecal", 1, structs)
+            .field("entity", &DecalListDecal::entity)
+            .field("material", &DecalListDecal::material)
+            .field("size", &DecalListDecal::size)
+            .field("opacity", &DecalListDecal::opacity)
+            .field("sortOrder", &DecalListDecal::sortOrder)
+            .field("receiverLayers", &DecalListDecal::receiverLayers)
+            .field("variant", &DecalListDecal::variant)
+            .field("drawDistance", &DecalListDecal::drawDistance)
+            .field("visible", &DecalListDecal::visible)
+            .field("inactive", &DecalListDecal::inactive);
+        reflectStruct<DecalListResult>("editor.DecalListResult", 1, structs)
+            .field("world", &DecalListResult::world)
+            .field("decals", &DecalListResult::decals)
+            .field("totalDecals", &DecalListResult::totalDecals)
+            .field("pool", &DecalListResult::pool);
+        reflectStruct<DecalPlaceParams>("editor.DecalPlaceParams", 1, structs)
+            .field("material", &DecalPlaceParams::material)
+            .field("position", &DecalPlaceParams::position)
+            .field("normal", &DecalPlaceParams::normal)
+            .field("twist", &DecalPlaceParams::twist, {.unit = Unit::Radians})
+            .field("size", &DecalPlaceParams::size, {.min = 0.0001, .max = 1000.0})
+            .field("color", &DecalPlaceParams::color, {.min = 0.0, .max = 1000.0})
+            .field("opacity", &DecalPlaceParams::opacity, {.min = 0.0, .max = 1.0})
+            .field("sortOrder", &DecalPlaceParams::sortOrder)
+            .field("receiverLayers", &DecalPlaceParams::receiverLayers, {.min = 0.0, .max = 255.0})
+            .field("variant", &DecalPlaceParams::variant)
+            .field("name", &DecalPlaceParams::name);
+        reflectStruct<DecalPlaceResult>("editor.DecalPlaceResult", 1, structs)
+            .field("entity", &DecalPlaceResult::entity)
+            .field("position", &DecalPlaceResult::position)
+            .field("rotation", &DecalPlaceResult::rotation);
+        reflectStruct<DecalPoolParams>("editor.DecalPoolParams", 1, structs)
+            .field("clear", &DecalPoolParams::clear);
+        reflectStruct<DecalPoolResult>("editor.DecalPoolResult", 1, structs)
+            .field("pool", &DecalPoolResult::pool)
+            .field("cleared", &DecalPoolResult::cleared);
         reflectStruct<AiStatusParams>("editor.AiStatusParams", 1, structs)
             .field("entity", &AiStatusParams::entity)
             .field("wait", &AiStatusParams::wait);
@@ -1642,6 +1689,7 @@ void registerCoreCommands(CommandRegistry& registry)
     detail::registerModuleCommands(registry);
     detail::registerNavCommands(registry);
     detail::registerCameraCommands(registry);
+    detail::registerDecalCommands(registry);
     detail::registerAiCommands(registry);
     detail::registerAnimationCommands(registry);
     detail::registerExportCommands(registry);

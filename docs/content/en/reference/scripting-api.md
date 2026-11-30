@@ -482,4 +482,4 @@ if (illusion::DecalService* decals = context.service<illusion::DecalService>())
 }
 ```
 
-The manual page [Decals](../manual/decals.md#decals-spawned-by-game-code) describes the pool and its settings.
+The manual page [Decals](../manual/decals.md#decals-spawned-by-game-code) describes the pool and its settings. In the editor, `decal.pool` shows the pool of a running game (live, capacity, evicted, materials) and clears it, and `decal.list` adds its counts to the Decals of the play World.

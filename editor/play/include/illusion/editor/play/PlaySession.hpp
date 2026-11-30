@@ -110,6 +110,8 @@ public:
     [[nodiscard]] SaveService* saves() noexcept override;
     [[nodiscard]] AiWorld* ai() noexcept override;
     [[nodiscard]] AnimationWorld* animation() noexcept override;
+    [[nodiscard]] PlayDecalPool decalPool() const override;
+    u32 clearDecals() override;
     [[nodiscard]] u64 saveEventCount() const override;
     void saveEvents(u64 first, std::vector<PlaySaveEvent>& out) const override;
 

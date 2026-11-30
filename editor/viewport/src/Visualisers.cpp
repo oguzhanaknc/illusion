@@ -705,6 +705,25 @@ u32 recordVirtualCameras(Recorder& out, World& world, const VisualiserOptions& o
     return recorded;
 }
 
+// The box of a Decal and an arrow along its projection direction (local -z) from the back face to the front.
+void recordDecal(Recorder& out, const Transform& transform, const Decal& decal, Vec4 color) noexcept
+{
+    const Mat4 matrix = transform.matrix();
+    const Vec3 half = decal.size * 0.5f;
+    out.box(matrix, half, color);
+    const Vec3 tail(0.0f, 0.0f, half.z);
+    const Vec3 tip(0.0f, 0.0f, -half.z);
+    out.line(transformPoint(matrix, tail), transformPoint(matrix, tip), color);
+    const f32 head = std::min(half.x, half.y) * 0.5f;
+    const f32 back = std::min(head, half.z);
+    for (const Vec3 side :
+         {Vec3(head, 0.0f, 0.0f), Vec3(-head, 0.0f, 0.0f), Vec3(0.0f, head, 0.0f), Vec3(0.0f, -head, 0.0f)})
+    {
+        out.line(transformPoint(matrix, tip), transformPoint(matrix, tip + side + Vec3(0.0f, 0.0f, back)),
+                 color);
+    }
+}
+
 // The Animator a TwoBoneIk acts on: the one of its own Entity, else its parent's.
 Entity limbOwner(const World& world, Entity entity) noexcept
 {
@@ -762,6 +781,19 @@ VisualiserStats recordVisualisers(World& world, DebugDraw& draw, const Visualise
     if (kinds.cameras)
     {
         stats.objects += recordVirtualCameras(out, world, options, wanted);
+    }
+    if (kinds.decals)
+    {
+        world.query<Transform, Decal>().without<Inactive>().each(
+            [&](Entity entity, const Transform& transform, const Decal& decal) {
+                if (wanted(entity))
+                {
+                    recordDecal(out, transform, decal,
+                                bitSet(options.selection, entity.index) ? colors.decalSelected
+                                                                        : colors.decal);
+                    ++stats.objects;
+                }
+            });
     }
     if (kinds.colliders)
     {

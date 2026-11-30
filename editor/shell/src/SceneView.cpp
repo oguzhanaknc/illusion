@@ -119,6 +119,8 @@ constexpr std::array kVisualiserItems = {
                    "viewport.visualisers.perception", "perception"},
     VisualiserItem{&ViewportVisualisers::skeleton, s::kViewportVisualisersSkeleton,
                    "viewport.visualisers.skeleton", "skeleton"},
+    VisualiserItem{&ViewportVisualisers::decals, s::kViewportVisualisersDecals, "viewport.visualisers.decals",
+                   "decals"},
 };
 
 struct OverlayItem

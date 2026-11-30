@@ -198,7 +198,7 @@ private:
 bool hasVisualisers(const ViewportVisualisers& kinds) noexcept
 {
     return kinds.lights || kinds.cameras || kinds.colliders || kinds.characters || kinds.joints ||
-           kinds.audio || kinds.skeleton;
+           kinds.audio || kinds.skeleton || kinds.decals;
 }
 
 // The ragdoll profiles of the skeleton visualiser: `.ragdoll` files read once, profiles generated once per

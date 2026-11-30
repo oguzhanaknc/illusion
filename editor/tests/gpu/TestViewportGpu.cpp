@@ -695,6 +695,50 @@ TEST_CASE(
     test::checkGolden("viewport-skeleton", with);
 }
 
+TEST_CASE("a Decal shows its box and projection arrow in the Scene view, brighter when selected (golden)")
+{
+    GpuViewports gpu;
+    EditorContext& editor = gpu.editor();
+    test::ok(
+        editor, "entity.create",
+        R"({"name":"Floor","components":{"illusion.Transform":{"position":[0,-0.25,0],"scale":[8,0.5,8]},)"
+        R"("illusion.MeshRenderer":{"mesh":"builtin:/mesh/cube"}}})");
+    test::ok(editor, "entity.create",
+             R"({"name":"Scorch","components":{"illusion.Transform":{"position":[-1.5,0,0.5],)"
+             R"("rotation":[-0.7071068,0,0,0.7071068]},"illusion.Decal":{"size":[2,2,0.6]}}})");
+    test::ok(editor, "entity.create",
+             R"({"name":"Sign","components":{"illusion.Transform":{"position":[2,1,-1.5],)"
+             R"("rotation":[0,0.2588190,0,0.9659258]},"illusion.Decal":{"size":[1.6,1,0.5]}}})");
+    test::ok(editor, "viewport.set_overlays", R"({"grid":false,"selectionOutline":false})");
+    test::ok(editor, "viewport.set_mode", R"({"shading":"unlit"})");
+    test::ok(editor, "viewport.camera_set",
+             R"({"pivot":[0,0.3,0],"yaw":30,"pitch":-35,"distance":9,"animate":false})");
+    for (int i = 0; i < 4; ++i)
+    {
+        gpu.frame();
+    }
+    const Image without = gpu.capture();
+    CHECK(gpu.service->stats().visualisers == 0);
+
+    // The selected decal alone, then every decal with the selected one in the brighter colour.
+    test::ok(editor, "selection.set", R"({"entities":["/Scorch"]})");
+    test::ok(editor, "viewport.set_overlays", R"({"visualisers":{"decals":false}})");
+    gpu.frame();
+    CHECK(test::compareImages(gpu.capture(), without).differentFraction < 0.001);
+    test::ok(editor, "viewport.set_overlays", R"({"visualisers":{"decals":true}})");
+    gpu.frame();
+    CHECK(gpu.service->stats().visualisers == 1);
+    const Image selected = gpu.capture();
+    CHECK(test::compareImages(selected, without).differentFraction > 0.001);
+    test::ok(editor, "viewport.set_overlays", R"({"visualiserScope":"all"})");
+    gpu.frame();
+    CHECK(gpu.service->stats().visualisers == 2);
+    const Image all = gpu.capture();
+    CHECK(test::compareImages(all, selected).differentFraction > 0.0005);
+    test::checkGolden("viewport-decals", all);
+    CHECK(test::ok(editor, "render.diagnostics").root().find("validationErrors").asU64() == 0u);
+}
+
 TEST_CASE("a selected Camera shows its frustum, icon and picture-in-picture view")
 {
     GpuViewports gpu;

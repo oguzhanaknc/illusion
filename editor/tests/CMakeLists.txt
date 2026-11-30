@@ -31,6 +31,7 @@ illusion_add_editor_executable(illusion_editor_tests
     core/TestAiCommands.cpp
     core/TestAnimationCommands.cpp
     core/TestCameraCommands.cpp
+    core/TestDecalCommands.cpp
     core/TestNavCommands.cpp
     core/TestParticleCommands.cpp
     core/TestEditorPrefabs.cpp

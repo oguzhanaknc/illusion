@@ -29,6 +29,7 @@
 #include <illusion/particles/ParticleComponents.hpp>
 #include <illusion/physics/PhysicsComponents.hpp>
 #include <illusion/platform/FileSystem.hpp>
+#include <illusion/render/Components.hpp>
 #include <illusion/runtime/GameLocalization.hpp>
 #include <illusion/text/Localization.hpp>
 #include <illusion/ui/UiWorld.hpp>
@@ -98,6 +99,7 @@ inline void reflectEditorTestComponents()
         registerNavComponents(ComponentRegistry::instance());
         registerAiComponents(ComponentRegistry::instance());
         registerCameraComponents(ComponentRegistry::instance());
+        reflectRenderComponents();
         registerUiComponents();
         reflect<editortest::Link>("test.Link")
             .meta({.displayName = "Link", .category = "Test"})
@@ -720,6 +722,13 @@ public:
         m_ai->animation
             .waitIdle(); // the graphs of the Animators, as a GameSession loads them in its first updates
         m_saves.reset();
+        decals = editor::PlayDecalPool{};
+        decals.capacity = 16;
+        decals.alive = 3;
+        decals.spawned = 5;
+        decals.evicted = 1;
+        decals.retired = 1;
+        decals.materials = {"assets:/materials/red.material"};
         m_status = editor::PlayStatus{
             editor::PlayState::Playing, options.mode, options.fixedStep, m_status.timeScale, 0, 0.0};
         m_editor->attachPlayWorld(*m_world);
@@ -801,6 +810,21 @@ public:
 
     AnimationWorld* animation() noexcept override { return m_ai ? &m_ai->animation : nullptr; }
 
+    editor::PlayDecalPool decalPool() const override
+    {
+        editor::PlayDecalPool out = decals;
+        out.running = m_world != nullptr;
+        return m_world != nullptr ? out : editor::PlayDecalPool{};
+    }
+
+    u32 clearDecals() override
+    {
+        const u32 cleared = m_world != nullptr ? decals.alive : 0;
+        decals.retired += cleared;
+        decals.alive = 0;
+        return cleared;
+    }
+
     u64 saveEventCount() const override { return m_saves.log.size(); }
 
     void saveEvents(u64 first, std::vector<editor::PlaySaveEvent>& out) const override
@@ -847,7 +871,8 @@ public:
         return 2;
     }
 
-    editor::PlayDiagnostics mix{}; // the session's counters and mixer, while playing
+    editor::PlayDiagnostics mix{};  // the session's counters and mixer, while playing
+    editor::PlayDecalPool decals{}; // the pool the decal commands see, while playing
 
     Expected<void, editor::CommandError> inject(const editor::PlayInputEvent& event) override
     {
