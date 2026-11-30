@@ -1075,8 +1075,9 @@ SceneRenderer::Impl::buildDecalPipeline(const RenderResources::GpuShader& shader
     if (pass == ShaderPass::Decal)
     {
         // Colour: src x srcAlpha + dst x (1 - srcAlpha); alpha keeps the weight left to the surface. The same
-        // state on every target: channels the shader does not write have coverage 0 (DecalPass.slang), because
-        // per-target write masks are not kept by every driver (Mesa lavapipe applies the first target's).
+        // state on every target: channels the shader does not write have coverage 0 (DecalPass.slang),
+        // because per-target write masks are not kept by every driver (Mesa lavapipe applies the first
+        // target's).
         for (usize target = 0; target < kDecalBufferFormats.size(); ++target)
         {
             pipeline.renderState.blendState.targets[target]
