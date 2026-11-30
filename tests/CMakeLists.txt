@@ -75,6 +75,7 @@ add_executable(illusion_tests
     assets/TestShaderCompiler.cpp
     assets/TestShaderLoader.cpp
     assets/TestTextureCompression.cpp
+    animation/TestAim.cpp
     animation/TestAnimationGraph.cpp
     animation/TestAnimationGraphExample.cpp
     animation/TestAnimationGraphState.cpp
