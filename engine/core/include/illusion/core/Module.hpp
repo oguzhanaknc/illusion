@@ -61,8 +61,9 @@ class World;
 /// AnimationService::setLookAtTarget(), setIkTarget() and setIkWeight(); version 10 belongs to
 /// the ANIM-3 ragdolls; version 11 added NavService; version 12 added AiService; version 13 added
 /// CameraService; version 14 added AnimationService::setAimTarget(), setAimWeight() and aimAngles(); version
-/// 15 added DecalService.
-inline constexpr u32 kModuleApiVersion = 15;
+/// 15 added DecalService; version 16 added CameraService::setFocusDistance(), setFocusTarget() and
+/// setAperture().
+inline constexpr u32 kModuleApiVersion = 16;
 
 /// What a World attached to a ModuleHost is for.
 enum class WorldRole : u8

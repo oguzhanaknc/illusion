@@ -1056,7 +1056,10 @@ void reflectCoreCommandTypes(StructRegistry& structs)
             .field("weight", &CameraStatusBrain::weight)
             .field("position", &CameraStatusBrain::position)
             .field("rotation", &CameraStatusBrain::rotation)
-            .field("fieldOfView", &CameraStatusBrain::fieldOfView);
+            .field("fieldOfView", &CameraStatusBrain::fieldOfView)
+            .field("focusDistance", &CameraStatusBrain::focusDistance)
+            .field("fStop", &CameraStatusBrain::fStop)
+            .field("shutterAngle", &CameraStatusBrain::shutterAngle);
         reflectStruct<CameraStatusResult>("editor.CameraStatusResult", 1, structs)
             .field("world", &CameraStatusResult::world)
             .field("live", &CameraStatusResult::live)
@@ -1076,6 +1079,17 @@ void reflectCoreCommandTypes(StructRegistry& structs)
             .field("clear", &CameraPreviewParams::clear);
         reflectStruct<CameraPreviewResult>("editor.CameraPreviewResult", 1, structs)
             .field("entity", &CameraPreviewResult::entity);
+        reflectStruct<CameraFocusParams>("editor.CameraFocusParams", 1, structs)
+            .field("entity", &CameraFocusParams::entity)
+            .field("target", &CameraFocusParams::target)
+            .field("point", &CameraFocusParams::point)
+            .field("distance", &CameraFocusParams::distance);
+        reflectStruct<CameraFocusResult>("editor.CameraFocusResult", 1, structs)
+            .field("entity", &CameraFocusResult::entity)
+            .field("component", &CameraFocusResult::component)
+            .field("previous", &CameraFocusResult::previous)
+            .field("distance", &CameraFocusResult::distance)
+            .field("changed", &CameraFocusResult::changed);
         reflectStruct<DecalPoolInfo>("editor.DecalPoolInfo", 1, structs)
             .field("alive", &DecalPoolInfo::alive)
             .field("capacity", &DecalPoolInfo::capacity)

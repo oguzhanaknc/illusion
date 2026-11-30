@@ -1029,8 +1029,9 @@ void updateAi(AiService& ai, Runtime& runtime, u32 frame)
     runtime.aiBusy = !ai.runningNode(runtime.aiGuard).valueOr(std::string_view{}).empty();
 }
 
-// The camera rig: the Shoulder Camera is raised, turned, swapped and zoomed, the Orbit Camera gets a target,
-// angles and a priority, a shake and an impulse play, and the brain's live camera and blend are read.
+// The camera rig: the Shoulder Camera is raised, turned, swapped, zoomed and focused at a fixed distance with
+// a wide aperture, the Orbit Camera gets a target, angles, a priority and the Camera Target to keep in focus,
+// a shake and an impulse play, and the brain's live camera and blend are read.
 void updateCameras(CameraService& cameras, Runtime& runtime, u32 frame)
 {
     if (frame == kCameraRaiseFrame)
@@ -1038,6 +1039,8 @@ void updateCameras(CameraService& cameras, Runtime& runtime, u32 frame)
         static_cast<void>(cameras.activate(runtime.cameraShoulder));
         static_cast<void>(cameras.setAngles(runtime.cameraShoulder, 0.5f, -0.1f));
         static_cast<void>(cameras.setFieldOfView(runtime.cameraShoulder, 0.7f));
+        static_cast<void>(cameras.setFocusDistance(runtime.cameraShoulder, 6.0f));
+        static_cast<void>(cameras.setAperture(runtime.cameraShoulder, 2.0f));
     }
     if (frame == kCameraSwapFrame)
     {
@@ -1049,6 +1052,7 @@ void updateCameras(CameraService& cameras, Runtime& runtime, u32 frame)
         static_cast<void>(cameras.setLookAt(runtime.cameraOrbit, runtime.cameraTarget));
         static_cast<void>(cameras.setAngles(runtime.cameraOrbit, 0.8f, -0.2f));
         static_cast<void>(cameras.setPriority(runtime.cameraOrbit, 20));
+        static_cast<void>(cameras.setFocusTarget(runtime.cameraOrbit, runtime.cameraTarget, 0.5f));
     }
     if (frame == kCameraShakeFrame)
     {

@@ -846,6 +846,58 @@ TEST_CASE("a virtual camera shows its frustum in the Scene view and camera.previ
     CHECK(test::ok(editor, "render.diagnostics").root().find("validationErrors").asU64() == 0u);
 }
 
+TEST_CASE(
+    "the circle of confusion shading mode colours the blur of the game view and camera.focus sharpens it")
+{
+    GpuViewports gpu;
+    buildScene(gpu);
+    EditorContext& editor = gpu.editor();
+    test::ok(editor, "entity.create",
+             R"({"name":"Camera","components":{"illusion.Transform":{"position":[0,0,10]},)"
+             R"("illusion.Camera":{"fovY":0.28,"fStop":1.4,"focusDistance":3}}})");
+    test::ok(editor, "entity.create", R"({"name":"Lens","components":{"illusion.DepthOfField":{}}})");
+    test::ok(editor, "viewport.set_aspect",
+             R"({"viewport":"game","aspect":"fixed","width":160,"height":90})");
+    test::ok(editor, "viewport.set_mode", R"({"viewport":"game","shading":"circleOfConfusion"})");
+    const auto sample = [&] {
+        return gpu.run("viewport.sample", R"({"viewport":"game","x":80,"y":45,"radius":2})");
+    };
+
+    // The cube is 9.5 m away and the focus 3 m: far blur, orange.
+    JsonDocument far = sample();
+    CHECK(far.root().find("hue").asF64().value_or(-1.0) == doctest::Approx(30.0).epsilon(0.5));
+    CHECK(far.root().find("saturation").asF64().value_or(0.0) > 0.5);
+
+    // Focused on the cube's front face the blur is gone: black.
+    test::ok(editor, "camera.focus", R"({"entity":"/Camera","distance":9.5})");
+    const JsonDocument sharp = sample();
+    CHECK(sharp.root().find("value").asF64().value_or(1.0) < 0.15);
+    test::ok(editor, "history.undo");
+    far = sample();
+    CHECK(far.root().find("saturation").asF64().value_or(0.0) > 0.5);
+    CHECK(test::ok(editor, "render.diagnostics").root().find("validationErrors").asU64() == 0u);
+}
+
+TEST_CASE("the Scene view draws the focus plane of a selected camera")
+{
+    GpuViewports gpu;
+    buildScene(gpu);
+    EditorContext& editor = gpu.editor();
+    test::ok(
+        editor, "entity.create",
+        R"({"name":"Eye","components":{"illusion.Transform":{"position":[0,0,6]},"illusion.Camera":{"focusDistance":4}}})");
+    test::ok(editor, "viewport.camera_set",
+             R"({"pivot":[0,0,0],"yaw":90,"pitch":-20,"distance":16,"animate":false})");
+    test::ok(editor, "viewport.set_overlays", R"({"selectionOutline":false,"icons":false})");
+    test::ok(editor, "selection.set", R"({"entities":["/Eye"]})");
+    gpu.frame();
+    const Image near = gpu.capture();
+    test::ok(editor, "camera.focus", R"({"entity":"/Eye","distance":12})");
+    gpu.frame();
+    CHECK(test::compareImages(gpu.capture(), near).differentFraction > 0.0005);
+    CHECK(test::ok(editor, "render.diagnostics").root().find("validationErrors").asU64() == 0u);
+}
+
 TEST_CASE("mesh bounds follow the scene and drop to ground lands an entity on the floor below it")
 {
     GpuViewports gpu;

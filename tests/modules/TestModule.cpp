@@ -261,6 +261,9 @@ void callServices(ModuleContext& context)
         static_cast<void>(cameras->setAngles(e, 0.5f, 0.1f));
         static_cast<void>(cameras->swapShoulder(e));
         static_cast<void>(cameras->setFieldOfView(e, 0.8f));
+        static_cast<void>(cameras->setFocusDistance(e, 4.0f));
+        static_cast<void>(cameras->setFocusTarget(e, e, 0.5f));
+        static_cast<void>(cameras->setAperture(e, 2.8f));
         static_cast<void>(cameras->shake({.origin = v, .strength = 0.5f, .radius = 6.0f, .duration = 0.4f}));
         static_cast<void>(cameras->playImpulse(e));
         static_cast<void>(cameras->liveCamera(e));
@@ -308,6 +311,10 @@ void driveCamera(ModuleContext& context, test::ModuleControl& control)
     {
         control.cameraShake = false;
         control.cameraAccepted += cameras->setFieldOfView(control.cameraShot, 0.8f).hasValue() ? 1u : 0u;
+        control.cameraAccepted += cameras->setFocusDistance(control.cameraShot, 4.0f).hasValue() ? 1u : 0u;
+        control.cameraAccepted +=
+            cameras->setFocusTarget(control.cameraShot, control.cameraBrain, 0.5f).hasValue() ? 1u : 0u;
+        control.cameraAccepted += cameras->setAperture(control.cameraShot, 2.0f).hasValue() ? 1u : 0u;
         control.cameraAccepted +=
             cameras->shake({.origin = Vec3(0.0f), .strength = 1.0f, .radius = 10.0f, .duration = 1.0f})
                     .hasValue()

@@ -1,6 +1,6 @@
 # 0067. Cinematic post effects: gather depth of field from a physical lens, tile-based motion blur and lens flares after TAA, with quality levels
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-11-27
 
 ## Context
@@ -250,3 +250,17 @@ Scenes without the singletons keep `render/10k-instances` and `render/empty-fram
   poses gets the lens for free.
 - Revisit if upscaling (M9) runs before post: depth of field and motion blur would then run at output
   resolution after the upscaler, which is the order shipped upscalers expect.
+
+## Addendum (POST-5)
+
+- The module API version is 16: `CameraService` gained `setFocusDistance()`, `setFocusTarget()` (with an offset)
+  and `setAperture()`. Marking a camera cut from a module stays open: a brain's cuts already reach the hosts
+  through `CameraBrainState::cuts`, and a camera that game code moves without a brain is not a cut.
+- `ViewportQuality::postQuality`, `depthOfField` and `motionBlur` apply to every Scene view and to the Game view
+  outside a play session; the Game view of a running game uses the game's `RenderSettings` for those three.
+  The Scene views do not blur motion unless the user turns it on.
+- The viewport shading `circleOfConfusion` selects `RenderDebugView::CircleOfConfusion`. The focus plane and the
+  sharp range of a selected `Camera` or `VirtualCamera` are drawn by the Cameras visualiser (the sharp range at
+  half a pixel of blur on a 1080p image, to 200 m at most; orthographic cameras draw none).
+- `camera.focus` sets `focusDistance` of a `Camera` (else a `VirtualCamera`) from exactly one of an Entity, a
+  point or a distance, measured along the camera's view axis, and refuses what is behind the camera.

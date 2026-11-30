@@ -209,6 +209,10 @@ TEST_CASE("viewport.view, set_mode and set_overlays change only what they name")
     CHECK(fixture.viewports.settings.selectionOutline);
     CHECK(fixture.viewports.settings.shading == ViewportShading::Albedo);
     CHECK(fails(editor, "viewport.set_mode", R"({"shading":"toon"})").kind == ErrorKind::ValidationFailed);
+    const JsonDocument blur = ok(editor, "viewport.set_mode", R"({"shading":"circleOfConfusion"})");
+    CHECK(fixture.viewports.settings.shading == ViewportShading::CircleOfConfusion);
+    CHECK(blur.root().pointer("/settings/shading").asString() ==
+          std::optional<std::string_view>("circleOfConfusion"));
 
     const JsonDocument list = ok(editor, "viewport.list");
     REQUIRE(list.root().find("viewports").size() == 2);

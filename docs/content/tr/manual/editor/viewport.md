@@ -128,7 +128,7 @@ gölge draw call'larını ve görüntü boyutunu gösterir.
 
 | Menü | İçerik |
 | --- | --- |
-| **Shading** | Lit, Unlit, Albedo, Normals, Roughness, Metallic, Ambient occlusion, Shadow cascades, Motion vectors, Level of detail (her nesne çizdiği [level of detail](../rendering.md#levels-of-detail)'e göre renklenir) ve wireframe katmanı. |
+| **Shading** | Lit, Unlit, Albedo, Normals, Roughness, Metallic, Ambient occlusion, Shadow cascades, Motion vectors, Level of detail (her nesne çizdiği [level of detail](../rendering.md#levels-of-detail)'e göre renklenir), Circle of confusion ([alan derinliğinin](../rendering.md#depth-of-field) bulanıklığı: odağın önü mavi, arkası turuncu, keskin yerler siyah) ve wireframe katmanı. |
 | **Overlays** | Grid, seçim outline'ı, hover, simgeler, görünüm küpü, kamera önizlemesi, istatistikler ve **Visualisers** menüsü (her tür için bir öğe ve Selected ya da All). Game görünümünde yalnızca outline, hover ve istatistikler vardır. |
 | **View** | Perspektif ve pivotun çevresinde ortografik Top, Bottom, Front, Back, Left ve Right görünümleri. |
 | Frame | Seçimi çerçeveler. |
@@ -146,8 +146,11 @@ esnetilir; sonra viewport yeni boyutta çizer.
 
 **Rendering** paneli (Window → Rendering veya `profiling` yerleşimi) her viewport'un render kalitesini ayarlar:
 gölgeler (açık veya kapalı, 1 ile 4 arası cascade, cascade başına 512 ile 4.096 texel, 5 ile 1.000 m),
-ambient occlusion, bloom ve şiddeti, temporal anti-aliasing ve GPU occlusion culling. Ek Scene görünümleri en
-fazla 1.024 texel'lik iki cascade tutar. Kalite `viewportQuality` tercihidir; bu yüzden kullanıcı için
+ambient occlusion, bloom ve şiddeti, temporal anti-aliasing, GPU occlusion culling ve
+[sinematik efektler](../rendering.md#quality-levels): **Depth of field** (açık), **Motion blur** (kapalı; uçan bir
+kamera her şeyi yayardı) ve **Effects quality** (Low, Medium, High veya Ultra: örnek sayıları; High). Ek Scene
+görünümleri en fazla 1.024 texel'lik iki cascade tutar. Çalışan bir oyunun Game görünümü son üçü yerine oyunun
+kendi `settings:/render.json` kalitesini, alan derinliğini ve hareket bulanıklığını kullanır. Kalite `viewportQuality` tercihidir; bu yüzden kullanıcı için
 kaydedilir ve ajanlar onu `preferences.set` ile değiştirir:
 
 ```json

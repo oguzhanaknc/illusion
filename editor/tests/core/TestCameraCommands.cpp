@@ -193,3 +193,90 @@ TEST_CASE("camera.preview rejects a missing or wrong entity and both params toge
     CHECK(fails(editor, "camera.preview", R"({"clear":"yes"})").kind == ErrorKind::ValidationFailed);
     CHECK(editor.view().previewCamera().isNull());
 }
+
+namespace
+{
+
+f64 focusDistanceOf(EditorContext& editor, std::string_view entity, std::string_view type)
+{
+    return ok(editor, "component.get",
+              R"({"entity":")" + std::string(entity) + R"(","type":")" + std::string(type) + R"("})")
+        .root()
+        .pointer("/value/focusDistance")
+        .asF64()
+        .value_or(-1.0);
+}
+
+} // namespace
+
+TEST_CASE("camera.focus sets the focus distance from a distance, a point or an entity and undoes")
+{
+    EditorFixture f;
+    EditorContext& editor = *f.editor;
+    addRig(editor);
+    ok(editor, "entity.create",
+       R"({"name":"Eye","components":{"illusion.Transform":{"position":[0,0,5]},"illusion.Camera":{}}})");
+
+    // The Hero stands at the origin, 6 m in front of /Chase along its view axis.
+    const JsonDocument target = ok(editor, "camera.focus", R"({"entity":"/Chase","target":"/Hero"})");
+    CHECK(target.root().find("component").asString() == "illusion.VirtualCamera");
+    CHECK(target.root().find("previous").asF64().value_or(0.0) == doctest::Approx(10.0));
+    CHECK(target.root().find("distance").asF64().value_or(0.0) == doctest::Approx(6.0));
+    CHECK(target.root().find("changed").asBool() == true);
+    CHECK(focusDistanceOf(editor, "/Chase", "illusion.VirtualCamera") == doctest::Approx(6.0));
+    ok(editor, "history.undo");
+    CHECK(focusDistanceOf(editor, "/Chase", "illusion.VirtualCamera") == doctest::Approx(10.0));
+    ok(editor, "history.redo");
+    CHECK(focusDistanceOf(editor, "/Chase", "illusion.VirtualCamera") == doctest::Approx(6.0));
+
+    // Only the depth along the view axis counts: a point 2 m to the side and 9 m ahead is at 9.
+    const JsonDocument point = ok(editor, "camera.focus", R"({"entity":"/Chase","point":[2,5,-3]})");
+    CHECK(point.root().find("distance").asF64().value_or(0.0) == doctest::Approx(9.0));
+
+    const JsonDocument distance = ok(editor, "camera.focus", R"({"entity":"/Eye","distance":2.5})");
+    CHECK(distance.root().find("component").asString() == "illusion.Camera");
+    CHECK(distance.root().find("changed").asBool() == true);
+    CHECK(focusDistanceOf(editor, "/Eye", "illusion.Camera") == doctest::Approx(2.5));
+    CHECK(ok(editor, "camera.focus", R"({"entity":"/Eye","distance":2.5})").root().find("changed").asBool() ==
+          false);
+
+    const JsonDocument dry = ok(editor, "camera.focus", R"({"entity":"/Eye","distance":7,"dryRun":true})");
+    CHECK(dry.root().find("distance").asF64().value_or(0.0) == doctest::Approx(7.0));
+    CHECK(focusDistanceOf(editor, "/Eye", "illusion.Camera") == doctest::Approx(2.5));
+}
+
+TEST_CASE("camera.focus refuses wrong entities, several or no focus sources, and values it cannot use")
+{
+    EditorFixture f;
+    EditorContext& editor = *f.editor;
+    addRig(editor);
+    CHECK(fails(editor, "camera.focus", R"({"entity":"/Chase"})").kind == ErrorKind::ValidationFailed);
+    CHECK(fails(editor, "camera.focus", R"({"entity":"/Chase","distance":3,"target":"/Hero"})").kind ==
+          ErrorKind::ValidationFailed);
+    CHECK(fails(editor, "camera.focus", R"({"entity":"/Chase","distance":3,"point":[0,0,0]})").kind ==
+          ErrorKind::ValidationFailed);
+    CHECK(fails(editor, "camera.focus", R"({"entity":"/Hero","distance":3})").kind ==
+          ErrorKind::ValidationFailed);
+    CHECK(fails(editor, "camera.focus", R"({"entity":"/Nobody","distance":3})").kind == ErrorKind::NotFound);
+    CHECK(fails(editor, "camera.focus", R"({"entity":"/Chase","target":"/Nobody"})").kind ==
+          ErrorKind::NotFound);
+    CHECK(fails(editor, "camera.focus", R"({"distance":3})").kind == ErrorKind::ValidationFailed);
+    CHECK(fails(editor, "camera.focus", R"({"entity":"/Chase","distance":"far"})").kind ==
+          ErrorKind::ValidationFailed);
+    for (const char* bad : {"0", "0.001", "-4", "1e7"})
+    {
+        CHECK(fails(editor, "camera.focus", std::string(R"({"entity":"/Chase","distance":)") + bad + "}")
+                  .kind == ErrorKind::ValidationFailed);
+    }
+    CHECK(fails(editor, "camera.focus", R"({"entity":"/Chase","point":[1e9,0,0]})").kind ==
+          ErrorKind::ValidationFailed);
+    CHECK(fails(editor, "camera.focus", R"({"entity":"/Chase","point":[0,0]})").kind ==
+          ErrorKind::ValidationFailed);
+
+    // Behind the camera, or on its own position, there is nothing to focus on.
+    CHECK(fails(editor, "camera.focus", R"({"entity":"/Chase","point":[0,2,50]})").kind ==
+          ErrorKind::PreconditionFailed);
+    CHECK(fails(editor, "camera.focus", R"({"entity":"/Off","target":"/Hero"})").kind ==
+          ErrorKind::PreconditionFailed);
+    CHECK(focusDistanceOf(editor, "/Chase", "illusion.VirtualCamera") == doctest::Approx(10.0));
+}

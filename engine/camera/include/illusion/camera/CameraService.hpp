@@ -16,6 +16,11 @@
 ///     {
 ///         static_cast<void>(cameras->swapShoulder(shoulderCamera));
 ///     }
+///     if (aiming)
+///     {
+///         static_cast<void>(cameras->setFocusTarget(shoulderCamera, enemy, 0.0f));
+///         static_cast<void>(cameras->setAperture(shoulderCamera, 2.0f));
+///     }
 ///     if (hit)
 ///     {
 ///         static_cast<void>(cameras->shake({.origin = hitPosition, .strength = 0.8f, .radius = 12.0f}));
@@ -56,6 +61,14 @@ public:
     virtual Expected<f32, CameraError> swapShoulder(Entity camera) = 0;
     /// Sets the vertical field of view of @p camera in radians, in (0, pi).
     virtual Expected<void, CameraError> setFieldOfView(Entity camera, f32 fovY) = 0;
+    /// Sets the distance in metres along the view axis that @p camera keeps in focus, 0.01 to 1,000,000; a
+    /// focus target of the camera overrides it.
+    virtual Expected<void, CameraError> setFocusDistance(Entity camera, f32 distance) = 0;
+    /// Keeps @p target in focus with @p camera, @p offset metres nearer (negative) or farther than it; null
+    /// stops following and gives the camera's focus distance back.
+    virtual Expected<void, CameraError> setFocusTarget(Entity camera, Entity target, f32 offset) = 0;
+    /// Sets the f-number of the lens of @p camera, 0.7 to 64; lower blurs more.
+    virtual Expected<void, CameraError> setAperture(Entity camera, f32 fStop) = 0;
     /// Shakes every live camera within the radius of @p shake.
     virtual Expected<void, CameraError> shake(const CameraShake& shake) = 0;
     /// Plays the CameraImpulse of @p source at its Entity's position once.

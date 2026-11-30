@@ -42,6 +42,9 @@ public:
     Expected<void, CameraError> setAngles(Entity camera, f32 yaw, f32 pitch) override;
     Expected<f32, CameraError> swapShoulder(Entity camera) override;
     Expected<void, CameraError> setFieldOfView(Entity camera, f32 fovY) override;
+    Expected<void, CameraError> setFocusDistance(Entity camera, f32 distance) override;
+    Expected<void, CameraError> setFocusTarget(Entity camera, Entity target, f32 offset) override;
+    Expected<void, CameraError> setAperture(Entity camera, f32 fStop) override;
     Expected<void, CameraError> shake(const CameraShake& shake) override;
     Expected<void, CameraError> playImpulse(Entity source) override;
     [[nodiscard]] Expected<Entity, CameraError> liveCamera(Entity brain) const override;

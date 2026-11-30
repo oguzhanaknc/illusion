@@ -55,7 +55,7 @@ TEST_CASE("the viewport quality preferences switch post-processing effects and k
     CHECK(post.bloom.intensity == 0.2f);
     CHECK(post.bloom.maxLevels == 3);
     CHECK(post.temporalAntiAliasing.enabled);
-    // The defaults are the renderer's defaults.
+    // The defaults: depth of field at High, no motion blur in a flying Scene view.
     const ViewportQuality defaults;
     const PostProcessSettings renderer;
     const PostProcessSettings same = postProcessSettingsOf(defaults, renderer);
@@ -69,4 +69,34 @@ TEST_CASE("the viewport quality preferences switch post-processing effects and k
     CHECK(sameShadows.cascadeCount == shadows.cascadeCount);
     CHECK(sameShadows.resolution == shadows.resolution);
     CHECK(sameShadows.maxDistance == shadows.maxDistance);
+}
+
+TEST_CASE("the viewport quality preferences set the cinematic quality level and the depth of field and "
+          "motion blur switches")
+{
+    ViewportQuality quality;
+    CHECK(quality.postQuality == RenderQuality::High);
+    CHECK(quality.depthOfField);
+    CHECK_FALSE(quality.motionBlur);
+    const PostProcessSettings defaults = postProcessSettingsOf(quality, PostProcessSettings{});
+    CHECK(defaults.quality.depthOfFieldRings == postQualityOf(RenderQuality::High).depthOfFieldRings);
+    CHECK(defaults.depthOfField);
+    CHECK_FALSE(defaults.motionBlur);
+
+    quality.postQuality = RenderQuality::Low;
+    quality.depthOfField = false;
+    quality.motionBlur = true;
+    PostProcessSettings base;
+    base.bloom.maxLevels = 3;
+    const PostProcessSettings post = postProcessSettingsOf(quality, base);
+    CHECK(post.quality.depthOfFieldRings == postQualityOf(RenderQuality::Low).depthOfFieldRings);
+    CHECK_FALSE(post.quality.depthOfFieldMedian);
+    CHECK(post.quality.motionBlurSamples == postQualityOf(RenderQuality::Low).motionBlurSamples);
+    CHECK_FALSE(post.depthOfField);
+    CHECK(post.motionBlur);
+    CHECK(post.bloom.maxLevels == 3);
+
+    quality.postQuality = RenderQuality::Ultra;
+    CHECK(postProcessSettingsOf(quality, base).quality.motionBlurSamples ==
+          postQualityOf(RenderQuality::Ultra).motionBlurSamples);
 }

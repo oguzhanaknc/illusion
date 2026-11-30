@@ -63,7 +63,7 @@ void update(illusion::ModuleContext& context, illusion::f64)
   work there too.
 - **Cost.** A call is one indirect call; the `services/virtual-call` Benchmark keeps it under 10 ns.
 - **Compatibility.** The interfaces are part of the module ABI: adding or changing a function changes
-  `kModuleApiVersion` (15 since `DecalService`; 14 added `AnimationService::setAimTarget()`), and modules must be rebuilt.
+  `kModuleApiVersion` (16 since `CameraService::setFocusDistance()`; 15 added `DecalService`; 14 added `AnimationService::setAimTarget()`), and modules must be rebuilt.
 
 ## Coverage
 
@@ -391,6 +391,9 @@ nothing asserts.
 | `setAngles` | Turns the camera's `CameraOrbit` (or else `CameraSpringArm`) to a yaw and a pitch in radians; the pitch limits apply |
 | `swapShoulder` | Swaps the `CameraSpringArm`'s side and returns the new one (-1 left, 1 right); the arm glides over by its `sideDamping` |
 | `setFieldOfView` | Sets the vertical field of view in radians, in (0, pi); ease it over frames for an aim zoom |
+| `setFocusDistance` | Sets the distance in metres along the view axis that stays in focus (0.01 to 1,000,000) for the camera's depth of field; a focus target overrides it |
+| `setFocusTarget` | Keeps an Entity in focus, with an offset in metres added to its distance; a null Entity gives the focus distance back |
+| `setAperture` | Sets the f-number of the camera's lens, 0.7 to 64; lower blurs more |
 | `shake` | Starts a `CameraShake` (origin, strength, radius, duration) that every live camera within the radius gets |
 | `playImpulse` | Plays the `CameraImpulse` of an Entity once, at its position, whatever its `playOnStart` |
 | `liveCamera` | The virtual camera a `CameraBrain` shows; a null Entity before it shows one |
@@ -400,7 +403,7 @@ Every function returns an `Expected<..., CameraError>`; `cameraErrorName()` give
 
 | Error | When |
 | --- | --- |
-| `InvalidArgument` | A value is not finite or out of range: a field of view outside (0, pi), a shake with a non-positive radius or duration, a dead target Entity |
+| `InvalidArgument` | A value is not finite or out of range: a field of view outside (0, pi), a focus distance outside 0.01 to 1,000,000, an f-number outside 0.7 to 64, a shake with a non-positive radius or duration, a dead target Entity |
 | `TooManyShakes` | `CameraWorldDesc::maxShakes` shakes run already |
 | `NoCamera` | The Entity is not alive or has no `VirtualCamera` |
 | `NoBrain` | The Entity is not alive or has no `CameraBrain` |
@@ -409,7 +412,8 @@ Every function returns an `Expected<..., CameraError>`; `cameraErrorName()` give
 | `NotActivated` | `deactivate` on a camera that `activate` did not raise |
 
 `activate` and `setPriority` write the saved `priority` of the `VirtualCamera`, and `swapShoulder`,
-`setFollow`, `setLookAt` and `setFieldOfView` its other fields, as the Components of the World hold them.
+`setFollow`, `setLookAt`, `setFieldOfView`, `setFocusDistance`, `setFocusTarget` and `setAperture` its other
+fields, as the Components of the World hold them.
 
 ```cpp
 if (illusion::CameraService* cameras = context.service<illusion::CameraService>())
@@ -421,6 +425,8 @@ if (illusion::CameraService* cameras = context.service<illusion::CameraService>(
         static_cast<void>(cameras->swapShoulder(shoulderCamera));
     }
     static_cast<void>(cameras->setFieldOfView(shoulderCamera, aiming ? 0.7f : 1.05f));
+    static_cast<void>(cameras->setFocusTarget(shoulderCamera, aiming ? enemy : illusion::Entity{}, 0.0f));
+    static_cast<void>(cameras->setAperture(shoulderCamera, aiming ? 2.0f : 5.6f));
     if (hit)
     {
         static_cast<void>(cameras->shake({.origin = hitPosition, .strength = 0.8f, .radius = 12.0f}));

@@ -25,6 +25,9 @@ PostProcessSettings postProcessSettingsOf(const ViewportQuality& quality, PostPr
     base.bloom.enabled = quality.bloom;
     base.bloom.intensity = std::clamp(quality.bloomIntensity, 0.0f, 1.0f);
     base.temporalAntiAliasing.enabled = quality.temporalAntiAliasing;
+    base.quality = postQualityOf(quality.postQuality);
+    base.depthOfField = quality.depthOfField;
+    base.motionBlur = quality.motionBlur;
     return base;
 }
 

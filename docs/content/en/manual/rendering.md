@@ -910,6 +910,17 @@ are the same at every level; `PostProcessSettings::depthOfField = false` turns i
 it, black where sharp. Blended surfaces and particles write no depth, so they take the focus of what is behind
 them. See [ADR 0067](https://github.com/oguzhanaknc/illusion/blob/main/docs/adr/0067-cinematic-post-effects.md).
 
+Game code pulls focus with `CameraService::setFocusDistance()`, `setFocusTarget()` (an Entity kept in focus, with
+an offset) and `setAperture()` on a virtual camera ([Cameras](cameras.md#lens-and-focus)); the `DepthOfField`
+singleton is plain data that a module writes like any Component. In the editor, the Scene view draws the focus
+plane and the sharp range of the selected `Camera` or `VirtualCamera` inside its frustum (the **Cameras**
+visualiser: the focus plane in magenta, the nearest and farthest sharp distance, at half a pixel of blur on a
+1080p image, in a dimmer tone, capped at 200 m), the **Shading** menu has **Circle of confusion**
+(`viewport.set_mode` with `circleOfConfusion`: blue in front of the focus, orange behind, black where sharp) and
+the command `camera.focus` sets the focus distance from a distance, a point or an Entity, undoably. The Scene
+views draw the depth of field with the quality and the switch of the [Rendering panel](editor/viewport.md#rendering-panel);
+the Game view of a running game follows the game's own `RenderSettings`.
+
 ### Motion blur
 
 A `MotionBlur` Component (one per scene) smears every pixel along its motion during the time the camera's
@@ -952,10 +963,12 @@ cuts (`CameraBrainState::cuts`). TAA's history never holds blurred pixels.
 `PostProcessSettings::quality` sets the samples per pixel along the motion (`postQualityOf()`: 6, 8, 12 or 16
 from `Low` to `Ultra`); `PostProcessSettings::motionBlur = false` turns it off, and games switch it with
 `RenderSettings::motionBlur` ([project settings](runtime.md#project-settings)), an accessibility option. The
-editor's Scene views never blur motion. `stats().cinematicPasses` counts its five dispatches and
+editor's Scene views blur motion only when **Motion blur** is on in the [Rendering panel](editor/viewport.md#rendering-panel)
+(off by default: a flying Scene view camera would smear), and the Game view of a running game follows the game's
+`RenderSettings`. `stats().cinematicPasses` counts its five dispatches and
 `RenderGpuTimings::motionBlur` measures them. Blended surfaces and particles write no motion, so they take the
 motion of what is behind them; a camera that game code teleports without a brain blurs by `maxBlur` for one
-frame unless the host sets `cameraCut`.
+frame unless the host sets `cameraCut`. A cut through a [camera brain](cameras.md#the-camera-brain) never blurs.
 
 ### Lens effects
 
@@ -991,6 +1004,39 @@ world.create(effects);
 drawn at every quality. With `flareIntensity` and `lensDirtIntensity` at 0 (the defaults, and version 1 scene
 files) the image is the same as without them. `stats().cinematicPasses` counts the flare pass; its time is part
 of `RenderGpuTimings::post`.
+
+### Quality levels
+
+`RenderQuality` (`Low`, `Medium`, `High`, `Ultra`) sets how many samples the cinematic effects take. A level
+changes the samples, never the resolution or the look's size, so a blur has the same radius at every level and
+only its smoothness differs. `postQualityOf()` turns a level into `PostQualitySettings`:
+
+| | Low | Medium | High | Ultra |
+| --- | --- | --- | --- | --- |
+| Depth of field rings (samples per half-resolution pixel) | 2 (25) | 3 (49) | 4 (81) | 5 (121) |
+| Depth of field median filter | no | yes | yes | yes |
+| Motion blur samples along the motion | 6 | 8 | 12 | 16 |
+| Lens flares | no | yes | yes | yes |
+
+```cpp
+illusion::PostProcessSettings post = renderer->postProcessSettings();
+post.quality = illusion::postQualityOf(illusion::RenderQuality::Medium);
+post.motionBlur = false; // an accessibility option
+renderer->setPostProcessSettings(post);
+```
+
+- **Games** set `quality`, `depthOfField` and `motionBlur` in `settings:/render.json`
+  ([project settings](runtime.md#project-settings)); the player and the editor's Game view of a running game apply
+  them. A module changes none of them yet.
+- **The editor's Scene views** (and the Game view outside a play session) use the **Effects quality**, **Depth of
+  field** and **Motion blur** items of the [Rendering panel](editor/viewport.md#rendering-panel), the
+  `viewportQuality` preference (`postQuality`, `depthOfField`, `motionBlur`). Only the new effects follow the
+  level; shadows, ambient occlusion, bloom and TAA keep their own settings.
+- **Cost.** On the development desktop (RTX 4070 SUPER, High) depth of field takes 0.41 ms at 1080p and 1.6 ms at
+  4K, motion blur 0.20 ms and 0.81 ms, and the flares and a dirt texture 0.025 ms at 1080p; the GPU benchmarks
+  `render/depth-of-field-1080p`, `render/depth-of-field-4k`, `render/motion-blur-1080p`, `render/motion-blur-4k`
+  and `render/lens-flares-1080p` keep them in budget. A scene without a `DepthOfField` or `MotionBlur` records no
+  pass and creates no texture for them.
 
 ### Cameras and view filters
 
@@ -1068,7 +1114,7 @@ GPU support. `DebugDepth::Tested` samples reversed-Z scene depth; `OnTop` remain
 Separate render/output sizes keep occlusion correct when output resolution differs.
 
 `setDebugView()` selects Lit, Unlit, Albedo, Normals, Roughness, Metallic, AmbientOcclusion,
-ShadowCascades, MotionVectors or LevelOfDetail. Diagnostic modes bypass temporal accumulation, bloom, exposure and ACES,
+ShadowCascades, MotionVectors, LevelOfDetail or CircleOfConfusion. Diagnostic modes bypass temporal accumulation, bloom, exposure and ACES,
 while preserving output colour encoding. `setWireframeOverlay(true)` overlays opaque triangle edges and
 returns false on GPUs without non-solid fill. `setClearColor()` changes background radiance.
 

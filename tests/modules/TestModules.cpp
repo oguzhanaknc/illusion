@@ -1060,14 +1060,18 @@ TEST_CASE("a shared module raises a virtual camera, swaps its shoulder, shakes a
     f.control.cameraShake = true;
     step();
     CHECK(f.control.cameraSide == doctest::Approx(-1.0f));
-    CHECK(f.control.cameraAccepted == 4);
+    CHECK(f.control.cameraAccepted == 7);
     CHECK(world.get<VirtualCamera>(second).fovY == doctest::Approx(0.8f));
+    CHECK(world.get<VirtualCamera>(second).focusDistance == doctest::Approx(4.0f));
+    CHECK(world.get<VirtualCamera>(second).focusTarget == brain);
+    CHECK(world.get<VirtualCamera>(second).focusOffset == doctest::Approx(0.5f));
+    CHECK(world.get<VirtualCamera>(second).fStop == doctest::Approx(2.0f));
     CHECK(cameras.statistics().shakes == 2);
 
     f.control.cameraDeactivate = true;
     step();
     step();
-    CHECK(f.control.cameraAccepted == 5);
+    CHECK(f.control.cameraAccepted == 8);
     CHECK(f.control.cameraLive == first);
     CHECK(f.host->detachWorld(world));
 }

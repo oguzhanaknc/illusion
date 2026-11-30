@@ -66,7 +66,7 @@ void update(illusion::ModuleContext& context, illusion::f64)
 - **Maliyet.** Bir çağrı tek bir dolaylı çağrıdır; `services/virtual-call` Benchmark'ı onu 10 ns'nin
   altında tutar.
 - **Uyumluluk.** Arayüzler modül ABI'sinin parçasıdır: bir fonksiyon eklemek veya değiştirmek
-  `kModuleApiVersion`'ı değiştirir (`DecalService` ile birlikte 15; 14 `AnimationService::setAimTarget()`'ı ekledi) ve modüller yeniden Build edilmelidir.
+  `kModuleApiVersion`'ı değiştirir (`CameraService::setFocusDistance()` ile birlikte 16; 15 `DecalService`'i ekledi; 14 `AnimationService::setAimTarget()`'ı ekledi) ve modüller yeniden Build edilmelidir.
 
 ## Kapsam
 
@@ -398,6 +398,9 @@ döndürür; hiçbir şey assert etmez.
 | `setAngles` | Kameranın `CameraOrbit`'ini (yoksa `CameraSpringArm`'ını) radyan cinsinden bir yaw ve pitch'e çevirir; pitch sınırları geçerlidir |
 | `swapShoulder` | `CameraSpringArm`'ın tarafını değiştirir ve yenisini döndürür (-1 sol, 1 sağ); kol `sideDamping` süresiyle kayar |
 | `setFieldOfView` | Dikey görüş alanını radyan cinsinden, (0, pi) aralığında ayarlar; nişan zoom'u için onu birkaç kareye yayın |
+| `setFocusDistance` | Kameranın depth of field'ı için görüş ekseni boyunca netlenen mesafeyi metre cinsinden ayarlar (0.01 ile 1.000.000 arası); bir focus target onu geçersiz kılar |
+| `setFocusTarget` | Bir Entity'yi net tutar; uzaklığına metre cinsinden bir offset eklenir; null bir Entity focus mesafesini geri verir |
+| `setAperture` | Kameranın merceğinin f-sayısını ayarlar, 0.7 ile 64 arası; düşük değer daha çok bulanıklaştırır |
 | `shake` | Yarıçap içindeki her canlı kameranın aldığı bir `CameraShake` (origin, strength, radius, duration) başlatır |
 | `playImpulse` | Bir Entity'nin `CameraImpulse`'unu `playOnStart` değerinden bağımsız olarak konumunda bir kez oynatır |
 | `liveCamera` | Bir `CameraBrain`'in gösterdiği sanal kamera; henüz birini göstermiyorsa null Entity |
@@ -407,7 +410,7 @@ Her fonksiyon bir `Expected<..., CameraError>` döndürür; `cameraErrorName()` 
 
 | Hata | Ne zaman |
 | --- | --- |
-| `InvalidArgument` | Bir değer sonlu değil ya da aralık dışı: (0, pi) dışında bir görüş alanı, yarıçapı ya da süresi pozitif olmayan bir shake, canlı olmayan bir hedef Entity |
+| `InvalidArgument` | Bir değer sonlu değil ya da aralık dışı: (0, pi) dışında bir görüş alanı, 0.01 ile 1.000.000 dışında bir focus mesafesi, 0.7 ile 64 dışında bir f-sayısı, yarıçapı ya da süresi pozitif olmayan bir shake, canlı olmayan bir hedef Entity |
 | `TooManyShakes` | `CameraWorldDesc::maxShakes` kadar shake zaten çalışıyor |
 | `NoCamera` | Entity canlı değil ya da `VirtualCamera`'sı yok |
 | `NoBrain` | Entity canlı değil ya da `CameraBrain`'i yok |
@@ -416,7 +419,8 @@ Her fonksiyon bir `Expected<..., CameraError>` döndürür; `cameraErrorName()` 
 | `NotActivated` | `activate`'in yükseltmediği bir kamerada `deactivate` |
 
 `activate` ve `setPriority`, `VirtualCamera`'nın kayıtlı `priority` değerini; `swapShoulder`, `setFollow`,
-`setLookAt` ve `setFieldOfView` diğer alanlarını World'ün Component'lerinin tuttuğu haliyle yazar.
+`setLookAt`, `setFieldOfView`, `setFocusDistance`, `setFocusTarget` ve `setAperture` diğer alanlarını World'ün
+Component'lerinin tuttuğu haliyle yazar.
 
 ```cpp
 if (illusion::CameraService* cameras = context.service<illusion::CameraService>())
@@ -428,6 +432,8 @@ if (illusion::CameraService* cameras = context.service<illusion::CameraService>(
         static_cast<void>(cameras->swapShoulder(shoulderCamera));
     }
     static_cast<void>(cameras->setFieldOfView(shoulderCamera, aiming ? 0.7f : 1.05f));
+    static_cast<void>(cameras->setFocusTarget(shoulderCamera, aiming ? enemy : illusion::Entity{}, 0.0f));
+    static_cast<void>(cameras->setAperture(shoulderCamera, aiming ? 2.0f : 5.6f));
     if (hit)
     {
         static_cast<void>(cameras->shake({.origin = hitPosition, .strength = 0.8f, .radius = 12.0f}));

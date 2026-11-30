@@ -5,6 +5,8 @@
 
 #include <illusion/editor/ui/Icons.hpp>
 
+#include <algorithm>
+#include <array>
 #include <cstdio>
 
 namespace illusion::editor::shell::detail
@@ -60,6 +62,41 @@ void sliderF32(Impl& shell, text::TextKey label, std::string_view field, f32 val
     }
 }
 
+struct QualityLevel
+{
+    RenderQuality value;
+    text::TextKey label;
+    std::string_view name; // the settings-file name, which is also the id
+};
+
+constexpr std::array kQualityLevels = {
+    QualityLevel{RenderQuality::Low, s::kRenderingPostQualityLow, "Low"},
+    QualityLevel{RenderQuality::Medium, s::kRenderingPostQualityMedium, "Medium"},
+    QualityLevel{RenderQuality::High, s::kRenderingPostQualityHigh, "High"},
+    QualityLevel{RenderQuality::Ultra, s::kRenderingPostQualityUltra, "Ultra"},
+};
+
+void postQualityCombo(Impl& shell, RenderQuality value)
+{
+    ui::FrameText& text = shell.text;
+    const auto current = std::ranges::find(kQualityLevels, value, &QualityLevel::value);
+    ImGui::SetNextItemWidth(-FLT_MIN);
+    if (ImGui::BeginCombo(
+            text.label(s::kRenderingPostQuality, "rendering.postQuality"),
+            text.format(current != kQualityLevels.end() ? current->label : kQualityLevels[2].label)))
+    {
+        for (const QualityLevel& level : kQualityLevels)
+        {
+            if (ImGui::Selectable(text.label(level.label, text.concat("rendering.postQuality.", level.name)),
+                                  level.value == value))
+            {
+                setQuality(shell, "postQuality", jsonQuote(level.name));
+            }
+        }
+        ImGui::EndCombo();
+    }
+}
+
 // A row of a two-column table: a label and a value.
 void row(ui::FrameText& text, text::TextKey label, const char* value)
 {
@@ -95,6 +132,9 @@ void RenderingPanel::draw(Impl& shell)
     ImGui::EndDisabled();
     checkbox(shell, s::kRenderingTemporalAntiAliasing, "temporalAntiAliasing", quality.temporalAntiAliasing);
     checkbox(shell, s::kRenderingOcclusionCulling, "occlusionCulling", quality.occlusionCulling);
+    checkbox(shell, s::kRenderingDepthOfField, "depthOfField", quality.depthOfField);
+    checkbox(shell, s::kRenderingMotionBlur, "motionBlur", quality.motionBlur);
+    postQualityCombo(shell, quality.postQuality);
 
     ui::sectionHeader(kit, text.format(s::kRenderingGpu));
     ViewportHost* host = shell.editor.viewports();

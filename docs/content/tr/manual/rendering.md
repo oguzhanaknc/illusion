@@ -946,6 +946,17 @@ bulanıklığı gösterir: odağın önü mavi, arkası turuncu, keskin yerler s
 derinlik yazmaz; bu yüzden arkalarındakinin odağını alırlar. Bkz.
 [ADR 0067](https://github.com/oguzhanaknc/illusion/blob/main/docs/adr/0067-cinematic-post-effects.md).
 
+Oyun kodu odağı bir sanal kamerada `CameraService::setFocusDistance()`, `setFocusTarget()` (odakta tutulan bir
+Entity, bir offset ile) ve `setAperture()` ile çeker ([Kameralar](cameras.md#lens-and-focus)); `DepthOfField`
+singleton'ı bir modülün her Component gibi yazdığı düz veridir. Editörde Scene görünümü, seçili `Camera` ya da
+`VirtualCamera`'nın odak düzlemini ve keskin aralığını frustum'unun içine çizer (**Cameras** görselleştiricisi:
+odak düzlemi macenta, en yakın ve en uzak keskin uzaklık, 1080p bir görüntüde yarım piksellik bulanıklıkla,
+daha soluk bir tonda, en çok 200 m), **Shading** menüsünde **Circle of confusion** vardır (`viewport.set_mode`
+ile `circleOfConfusion`: odağın önü mavi, arkası turuncu, keskin yerler siyah) ve `camera.focus` komutu odak
+uzaklığını bir uzaklıktan, bir noktadan ya da bir Entity'den, geri alınabilir biçimde ayarlar. Scene görünümleri
+alan derinliğini [Rendering panelinin](editor/viewport.md#rendering-paneli) kalitesi ve anahtarıyla çizer;
+çalışan bir oyunun Game görünümü oyunun kendi `RenderSettings` değerlerini izler.
+
 ### Hareket bulanıklığı {#motion-blur}
 
 Bir `MotionBlur` Component'i (sahne başına bir tane), kameranın deklanşörü açık kaldığı sürede her pikseli
@@ -988,10 +999,13 @@ yaptığında (`CameraBrainState::cuts`) `cameraCut` ayarlar. TAA'nın geçmişi
 `PostProcessSettings::quality` hareket boyunca piksel başına örnek sayısını belirler (`postQualityOf()`:
 `Low`'dan `Ultra`'ya 6, 8, 12 veya 16); `PostProcessSettings::motionBlur = false` onu kapatır ve oyunlar bunu
 bir erişilebilirlik seçeneği olan `RenderSettings::motionBlur` ile değiştirir
-([proje ayarları](runtime.md#proje-ayarlar)). Editörün Scene görünümleri hareketi hiç bulanıklaştırmaz.
-`stats().cinematicPasses` beş dispatch'ini sayar, `RenderGpuTimings::motionBlur` onları ölçer. Blend yüzeyler
+([proje ayarları](runtime.md#proje-ayarlar)). Editörün Scene görünümleri hareketi yalnızca
+[Rendering panelinde](editor/viewport.md#rendering-paneli) **Motion blur** açıksa bulanıklaştırır (varsayılan
+olarak kapalı: uçan bir Scene görünümü kamerası her şeyi yayardı); çalışan bir oyunun Game görünümü oyunun
+`RenderSettings` değerlerini izler. `stats().cinematicPasses` beş dispatch'ini sayar, `RenderGpuTimings::motionBlur` onları ölçer. Blend yüzeyler
 ve parçacıklar hareket yazmaz; bu yüzden arkalarındakinin hareketini alırlar. Oyun kodunun beyin olmadan
 ışınladığı bir kamera, host `cameraCut` ayarlamadıkça bir kare boyunca `maxBlur` kadar bulanıklaşır.
+[Kamera beyni](cameras.md#kamera-beyni) üzerinden yapılan bir kesme hiç bulanıklaşmaz.
 
 ### Lens efektleri {#lens-effects}
 
@@ -1028,6 +1042,40 @@ world.create(effects);
 atlar; lens kiri her kalitede çizilir. `flareIntensity` ve `lensDirtIntensity` 0 iken (varsayılanlar ve sürüm 1
 sahne dosyaları) görüntü onlar yokkenkiyle aynıdır. `stats().cinematicPasses` parlama geçişini sayar; süresi
 `RenderGpuTimings::post` içindedir.
+
+### Kalite seviyeleri {#quality-levels}
+
+`RenderQuality` (`Low`, `Medium`, `High`, `Ultra`) sinematik efektlerin kaç örnek alacağını belirler. Bir seviye
+örnek sayısını değiştirir; çözünürlüğü ya da görünümün boyutunu asla değiştirmez; bu yüzden bir bulanıklığın
+yarıçapı her seviyede aynıdır, yalnızca pürüzsüzlüğü değişir. `postQualityOf()` bir seviyeyi
+`PostQualitySettings`'e çevirir:
+
+| | Low | Medium | High | Ultra |
+| --- | --- | --- | --- | --- |
+| Alan derinliği halkaları (yarım çözünürlüklü piksel başına örnek) | 2 (25) | 3 (49) | 4 (81) | 5 (121) |
+| Alan derinliği medyan filtresi | hayır | evet | evet | evet |
+| Hareket boyunca hareket bulanıklığı örnekleri | 6 | 8 | 12 | 16 |
+| Lens parlamaları | hayır | evet | evet | evet |
+
+```cpp
+illusion::PostProcessSettings post = renderer->postProcessSettings();
+post.quality = illusion::postQualityOf(illusion::RenderQuality::Medium);
+post.motionBlur = false; // an accessibility option
+renderer->setPostProcessSettings(post);
+```
+
+- **Oyunlar** `quality`, `depthOfField` ve `motionBlur` değerlerini `settings:/render.json` içinde ayarlar
+  ([proje ayarları](runtime.md#proje-ayarlar)); oyuncu ve çalışan bir oyunun editördeki Game görünümü onları
+  uygular. Bir modül bunlardan henüz hiçbirini değiştiremez.
+- **Editörün Scene görünümleri** (ve play oturumu dışındaki Game görünümü), [Rendering panelinin](editor/viewport.md#rendering-paneli)
+  **Effects quality**, **Depth of field** ve **Motion blur** öğelerini, yani `viewportQuality` tercihini
+  (`postQuality`, `depthOfField`, `motionBlur`) kullanır. Seviyeyi yalnızca yeni efektler izler; gölgeler,
+  ambient occlusion, bloom ve TAA kendi ayarlarını korur.
+- **Maliyet.** Geliştirme masaüstünde (RTX 4070 SUPER, High) alan derinliği 1080p'de 0.41 ms, 4K'da 1.6 ms,
+  hareket bulanıklığı 0.20 ms ve 0.81 ms, parlamalar ile bir kir Texture'ı 1080p'de 0.025 ms sürer;
+  `render/depth-of-field-1080p`, `render/depth-of-field-4k`, `render/motion-blur-1080p`,
+  `render/motion-blur-4k` ve `render/lens-flares-1080p` GPU Benchmark'ları onları bütçede tutar. `DepthOfField`
+  ya da `MotionBlur` olmayan bir sahne onlar için hiçbir geçiş kaydetmez ve Texture oluşturmaz.
 
 ### Kameralar ve görünüm filtreleri
 
@@ -1109,7 +1157,7 @@ quad kullanılır. `DebugDepth::Tested`, reversed-Z sahne derinliğini örnekler
 görünür. Ayrı render/çıktı boyutları, çıktı çözünürlüğü farklıyken de doğru örtüşme sağlar.
 
 `setDebugView()`, Lit, Unlit, Albedo, Normals, Roughness, Metallic, AmbientOcclusion, ShadowCascades,
-MotionVectors veya LevelOfDetail seçer. Tanılama modları temporal biriktirme, bloom, pozlama ve ACES'i atlar; çıktı renk
+MotionVectors, LevelOfDetail veya CircleOfConfusion seçer. Tanılama modları temporal biriktirme, bloom, pozlama ve ACES'i atlar; çıktı renk
 kodlaması korunur. `setWireframeOverlay(true)` opak üçgen kenarlarını çizer; non-solid fill olmayan GPU'da
 false döndürür. `setClearColor()` arka plan radiance değerini değiştirir.
 

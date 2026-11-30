@@ -2002,7 +2002,10 @@ struct CameraStatusBrain
     f32 weight = 1.0f;     ///< Weight of the live camera in the pose.
     Vec3 position{0.0f};   ///< World position of the pose written to the Camera.
     Vec3 rotation{0.0f};   ///< World rotation of that pose as pitch, yaw and roll in degrees.
-    f32 fieldOfView = 60.0f; ///< Vertical field of view of the pose in degrees.
+    f32 fieldOfView = 60.0f;   ///< Vertical field of view of the pose in degrees.
+    f32 focusDistance = 10.0f; ///< Focus distance of the pose's lens in metres.
+    f32 fStop = 5.6f;          ///< f-number of the pose's lens.
+    f32 shutterAngle = 180.0f; ///< Shutter angle of the pose's lens in degrees.
 };
 
 /// Result of `camera.status`.
@@ -2042,6 +2045,25 @@ struct CameraPreviewParams
 struct CameraPreviewResult
 {
     std::optional<EntitySummary> entity{}; ///< The VirtualCamera shown, absent for the main Camera.
+};
+
+/// Params of `camera.focus`; exactly one of target, point and distance.
+struct CameraFocusParams
+{
+    std::string entity;                  ///< Entity reference of a Camera or VirtualCamera.
+    std::optional<std::string> target{}; ///< Entity to bring into focus.
+    std::optional<Vec3> point{};         ///< World position to bring into focus, in m.
+    std::optional<f32> distance{};       ///< Focus distance in m along the view axis, 0.01 to 1,000,000.
+};
+
+/// Result of `camera.focus`.
+struct CameraFocusResult
+{
+    EntitySummary entity;  ///< The camera's Entity.
+    std::string component; ///< "illusion.Camera" or "illusion.VirtualCamera": where the distance went.
+    f32 previous = 0.0f;   ///< The focus distance before, in m.
+    f32 distance = 0.0f;   ///< The focus distance now, in m.
+    bool changed = false;  ///< The distance differs.
 };
 
 /// The state of the running game's decal pool, in the results of `decal.list` and `decal.pool`.
@@ -3268,7 +3290,8 @@ struct illusion::EnumReflection<illusion::editor::ViewportShading>
                                         illusion::EnumValue{"ambientOcclusion", 6},
                                         illusion::EnumValue{"shadowCascades", 7},
                                         illusion::EnumValue{"motionVectors", 8},
-                                        illusion::EnumValue{"levelOfDetail", 9}};
+                                        illusion::EnumValue{"levelOfDetail", 9},
+                                        illusion::EnumValue{"circleOfConfusion", 10}};
 };
 
 /// Names of ViewportView values in JSON.

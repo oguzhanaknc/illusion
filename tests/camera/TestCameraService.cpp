@@ -250,6 +250,55 @@ TEST_CASE("the field of view reaches the Camera and must be inside zero and pi")
     CHECK(f.world.get<VirtualCamera>(f.high).fovY == doctest::Approx(0.7f));
 }
 
+TEST_CASE("the focus distance, the focus target and the aperture reach the virtual camera and are checked")
+{
+    ServiceFixture f;
+    REQUIRE(f.service.setFocusDistance(f.high, 3.5f).hasValue());
+    REQUIRE(f.service.setAperture(f.high, 1.4f).hasValue());
+    REQUIRE(f.service.setFocusTarget(f.high, f.brain, -0.25f).hasValue());
+    VirtualCamera camera = f.world.get<VirtualCamera>(f.high);
+    CHECK(camera.focusDistance == doctest::Approx(3.5f));
+    CHECK(camera.fStop == doctest::Approx(1.4f));
+    CHECK(camera.focusTarget == f.brain);
+    CHECK(camera.focusOffset == doctest::Approx(-0.25f));
+    REQUIRE(f.service.setFocusTarget(f.high, Entity{}, 0.0f).hasValue());
+    CHECK(f.world.get<VirtualCamera>(f.high).focusTarget.isNull());
+
+    constexpr f32 kNan = std::numeric_limits<f32>::quiet_NaN();
+    for (const f32 bad : {0.0f, 0.009f, -2.0f, 2.0e6f, kNan})
+    {
+        CHECK(f.service.setFocusDistance(f.high, bad).error() == CameraError::InvalidArgument);
+    }
+    for (const f32 bad : {0.0f, 0.69f, 65.0f, kNan})
+    {
+        CHECK(f.service.setAperture(f.high, bad).error() == CameraError::InvalidArgument);
+    }
+    CHECK(f.service.setFocusTarget(f.high, f.brain, kNan).error() == CameraError::InvalidArgument);
+    CHECK(f.service.setFocusTarget(f.high, f.brain, 2.0e6f).error() == CameraError::InvalidArgument);
+    const Entity gone = f.world.create(Transform{});
+    f.world.destroy(gone);
+    CHECK(f.service.setFocusTarget(f.high, gone, 0.0f).error() == CameraError::InvalidArgument);
+    CHECK(f.world.get<VirtualCamera>(f.high).focusDistance == doctest::Approx(3.5f));
+    CHECK(f.world.get<VirtualCamera>(f.high).fStop == doctest::Approx(1.4f));
+
+    const Entity plain = f.target;
+    CHECK(f.service.setFocusDistance(plain, 2.0f).error() == CameraError::NoCamera);
+    CHECK(f.service.setFocusTarget(plain, f.brain, 0.0f).error() == CameraError::NoCamera);
+    CHECK(f.service.setAperture(plain, 2.0f).error() == CameraError::NoCamera);
+    CHECK(f.service.setFocusDistance(Entity{}, 2.0f).error() == CameraError::NoCamera);
+}
+
+TEST_CASE("a focus target set through the service is followed by the brain's Camera")
+{
+    ServiceFixture f;
+    Transform placed;
+    placed.position = Vec3(0.0f, 0.0f, -12.0f);
+    const Entity subject = f.world.create(placed);
+    REQUIRE(f.service.setFocusTarget(f.high, subject, 0.0f).hasValue());
+    f.run(60);
+    CHECK(f.world.get<Camera>(f.brain).focusDistance == doctest::Approx(12.0f).epsilon(0.01));
+}
+
 TEST_CASE("shakes and impulses start shakes and report why they cannot")
 {
     ServiceFixture f;

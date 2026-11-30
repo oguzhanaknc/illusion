@@ -375,7 +375,12 @@ TEST_CASE("the showcase module calls every function of the scripting API on the 
     CHECK(world.get<VirtualCamera>(shoulder).priority == 3);
     CHECK(world.get<VirtualCamera>(shoulder).fovY == doctest::Approx(0.7f));
     CHECK(world.get<CameraSpringArm>(shoulder).side == doctest::Approx(1.0f));
-    CHECK(world.get<VirtualCamera>(findNamed(world, "Orbit Camera")).priority == 20);
+    CHECK(world.get<VirtualCamera>(shoulder).focusDistance == doctest::Approx(6.0f));
+    CHECK(world.get<VirtualCamera>(shoulder).fStop == doctest::Approx(2.0f));
+    const VirtualCamera& orbit = world.get<VirtualCamera>(findNamed(world, "Orbit Camera"));
+    CHECK(orbit.priority == 20);
+    CHECK(orbit.focusTarget == findNamed(world, "Camera Target"));
+    CHECK(orbit.focusOffset == doctest::Approx(0.5f));
 
     // Three decals were spawned (one removed at once, two faded out), and the pool was empty when cleared.
     CHECK(decals.statistics().spawned == 3);

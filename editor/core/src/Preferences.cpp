@@ -60,7 +60,10 @@ void reflectPreferences(StructRegistry& structs)
             .field("bloomIntensity", &ViewportQuality::bloomIntensity,
                    {.min = 0.0, .max = 1.0, .hint = FieldHint::Slider})
             .field("temporalAntiAliasing", &ViewportQuality::temporalAntiAliasing)
-            .field("occlusionCulling", &ViewportQuality::occlusionCulling);
+            .field("occlusionCulling", &ViewportQuality::occlusionCulling)
+            .field("postQuality", &ViewportQuality::postQuality)
+            .field("depthOfField", &ViewportQuality::depthOfField)
+            .field("motionBlur", &ViewportQuality::motionBlur);
         reflectStruct<Preferences>("editor.Preferences", 1, structs)
             .field("theme", &Preferences::theme)
             .field("accent", &Preferences::accent)

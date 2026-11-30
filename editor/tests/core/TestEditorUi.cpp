@@ -218,8 +218,14 @@ TEST_CASE("preferences.set merges the viewport quality field by field and refuse
     CHECK_FALSE(editor.preferences().viewportQuality.shadows);
     CHECK(editor.preferences().viewportQuality.shadowCascades == 2);
     CHECK(editor.preferences().viewportQuality.bloom);
-    for (const std::string_view bad : {R"({"shadowCascades":5})", R"({"shadowResolution":100})",
-                                       R"({"shadowDistance":2})", R"({"bloomIntensity":1.5})"})
+    ok(editor, "preferences.set",
+       R"({"value":{"viewportQuality":{"postQuality":"Low","depthOfField":false,"motionBlur":true}}})");
+    CHECK(editor.preferences().viewportQuality.postQuality == RenderQuality::Low);
+    CHECK_FALSE(editor.preferences().viewportQuality.depthOfField);
+    CHECK(editor.preferences().viewportQuality.motionBlur);
+    for (const std::string_view bad :
+         {R"({"shadowCascades":5})", R"({"shadowResolution":100})", R"({"shadowDistance":2})",
+          R"({"bloomIntensity":1.5})", R"({"postQuality":"Extreme"})"})
     {
         INFO(bad);
         const CommandError error =

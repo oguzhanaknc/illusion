@@ -455,6 +455,83 @@ TEST_CASE("virtual cameras draw their frusta, and the live and blending ones alw
     CHECK(recordVisualisers(world, draw, options).objects == 1);
 }
 
+TEST_CASE("a selected camera draws its focus plane and sharp range inside its frustum, others do not")
+{
+    World world;
+    Camera lens;
+    lens.fovY = 0.28f;
+    lens.fStop = 1.4f;
+    lens.focusDistance = 3.0f;
+    const Entity eye = spawn(world, Vec3(0.0f));
+    world.set(eye, lens);
+    Camera orthographic;
+    orthographic.projection = CameraProjection::Orthographic;
+    const Entity flat = spawn(world, Vec3(20.0f, 0.0f, 0.0f));
+    world.set(flat, orthographic);
+
+    VisualiserOptions options = everything();
+    options.kinds = only(&ViewportVisualisers::cameras);
+    const VisualiserColors& colors = options.colors;
+    const Vec4 sharp(Vec3(colors.focusPlane) * 0.5f, colors.focusPlane.w);
+    DebugDraw draw(1024);
+    // Scope All alone draws no focus planes: they belong to the selection.
+    (void)recordVisualisers(world, draw, options);
+    CHECK(linesOf(draw, colors.focusPlane) == 0);
+    CHECK(linesOf(draw, sharp) == 0);
+
+    std::vector<u64> selection(1, (u64{1} << eye.index) | (u64{1} << flat.index));
+    options.selection = selection;
+    draw.clear();
+    (void)recordVisualisers(world, draw, options);
+    // The focus rectangle; the nearest and farthest sharp distances with the four lines between them.
+    CHECK(linesOf(draw, colors.focusPlane) == 4);
+    CHECK(linesOf(draw, sharp) == 12);
+    f32 nearest = 0.0f;
+    f32 farthest = -1.0e9f;
+    for (const DebugLine& line : draw.lines())
+    {
+        if (line.color == colors.focusPlane)
+        {
+            CHECK(line.start.z == doctest::Approx(-3.0f));
+            CHECK(line.end.z == doctest::Approx(-3.0f));
+            // The rectangle is the frustum's cross section at 3 m: a quarter of the field of view up and 16:9
+            // wide.
+            CHECK(std::max(std::abs(line.start.y), std::abs(line.end.y)) ==
+                  doctest::Approx(3.0f * std::tan(0.14f)));
+            CHECK(std::max(std::abs(line.start.x), std::abs(line.end.x)) ==
+                  doctest::Approx(3.0f * std::tan(0.14f) * 16.0f / 9.0f));
+        }
+        else if (line.color == sharp)
+        {
+            nearest = std::min(nearest, std::min(line.start.z, line.end.z));
+            farthest = std::max(farthest, std::max(line.start.z, line.end.z));
+        }
+    }
+    // Sharp from a little before to a little behind the focus (z grows towards the camera).
+    CHECK(nearest < -3.0f);
+    CHECK(farthest > -3.0f);
+    CHECK(farthest < -2.0f);
+    CHECK(nearest > -4.0f);
+
+    // A virtual camera uses its own lens (here a wider focus), the previewed one too.
+    VirtualCamera shot;
+    shot.focusDistance = 8.0f;
+    const Entity virtualEntity = spawn(world, Vec3(40.0f, 0.0f, 0.0f));
+    world.set(virtualEntity, shot);
+    options.previewCamera = virtualEntity;
+    options.selection = {};
+    draw.clear();
+    (void)recordVisualisers(world, draw, options);
+    CHECK(linesOf(draw, colors.focusPlane) == 4);
+    for (const DebugLine& line : draw.lines())
+    {
+        if (line.color == colors.focusPlane)
+        {
+            CHECK(line.start.z == doctest::Approx(-8.0f));
+        }
+    }
+}
+
 TEST_CASE("a decal draws its box and an arrow along its projection direction, brighter when selected")
 {
     World world;
