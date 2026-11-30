@@ -120,6 +120,7 @@ struct ViewportVisualisers
     bool audio = true;      ///< AudioSource distances and cones.
     bool perception = true; ///< Sight cones and what agents see and remember (play World).
     bool skeleton = true;   ///< Joints and bones of Animators, IK targets, spring chains and ragdoll parts.
+    bool decals = true;     ///< Boxes and projection arrows of Decals.
 };
 
 /// What a viewport draws.

@@ -139,6 +139,23 @@ the lighting does, not in the passes, so every model works with every alpha mode
 | `TwoSidedFoliage` | Leaf translucency: light passes through thin surfaces, tinted by `subsurfaceColor`. |
 | `ClearCoat` | A second specular lobe along the geometric normal with `clearCoat` and `clearCoatRoughness` (car paint). |
 
+## Decal shaders
+
+A shader that changes the surface it lands on, instead of being one, is a decal shader: mark `Parameters` with
+`[Decal("BaseColor Normal ORM Emission")]` (the channels it writes), write the same `surface()` and name the
+shader in a `.material` file that a `Decal` Component uses. The compiler builds only the two decal passes for
+it, and the rules differ from a surface shader's:
+
+- there is no `[ShadingModel]` and no `worldOffset()`; both are errors;
+- `input.uv` is the decal box's x and y mapped to 0 to 1, and `input.worldPosition` and `input.normal` are the
+  receiving surface's;
+- `illusion/Decal.slang` is included, with `decalAge()`, `decalLife()`, `decalVariant()` and
+  `decalAtlasUv()`;
+- the editor compiles it, reports errors and hot-reloads it exactly like a surface shader, and
+  `material.compile` and `material.validate` work on it.
+
+[Decals](decals.md#writing-a-decal-shader) has a complete decal shader and the commands that place decals.
+
 ## Materials that name a shader
 
 A `.material` file of version 2 has a `shader` (an asset path) and `parameters`, the values by name:

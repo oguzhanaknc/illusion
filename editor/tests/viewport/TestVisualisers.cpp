@@ -39,7 +39,7 @@ VisualiserOptions everything()
 
 ViewportVisualisers only(bool ViewportVisualisers::* kind)
 {
-    ViewportVisualisers kinds{false, false, false, false, false, false, false, false};
+    ViewportVisualisers kinds{false, false, false, false, false, false, false, false, false};
     kinds.*kind = true;
     return kinds;
 }
@@ -204,7 +204,7 @@ TEST_CASE(
     options.hidden = {};
     CHECK(recordVisualisers(world, draw, options).objects == 2);
 
-    options.kinds = ViewportVisualisers{false, false, false, false, false, false, false, false};
+    options.kinds = ViewportVisualisers{false, false, false, false, false, false, false, false, false};
     draw.clear();
     CHECK(recordVisualisers(world, draw, options).objects == 0);
     CHECK(draw.lines().empty());
@@ -453,4 +453,66 @@ TEST_CASE("virtual cameras draw their frusta, and the live and blending ones alw
     world.emplace<Inactive>(from);
     draw.clear();
     CHECK(recordVisualisers(world, draw, options).objects == 1);
+}
+
+TEST_CASE("a decal draws its box and an arrow along its projection direction, brighter when selected")
+{
+    World world;
+    const Entity entity = world.create();
+    world.set(entity, Transform{Vec3(3.0f, 1.0f, 0.0f), Quat(1.0f, 0.0f, 0.0f, 0.0f), Vec3(1.0f)});
+    Decal decal;
+    decal.size = Vec3(2.0f, 4.0f, 1.0f);
+    world.set(entity, decal);
+
+    VisualiserOptions options = everything();
+    options.kinds = only(&ViewportVisualisers::decals);
+    const VisualiserColors& colors = options.colors;
+    DebugDraw draw(256);
+    CHECK(recordVisualisers(world, draw, options).objects == 1);
+    // Twelve edges, the shaft and four lines of the arrowhead.
+    CHECK(draw.lines().size() == 17);
+    CHECK(linesOf(draw, colors.decal) == 17);
+    // The shaft runs from the back face (+z) to the front face (-z) through the centre.
+    const bool shaft = std::ranges::any_of(draw.lines(), [](const DebugLine& line) {
+        return near(Vec3(line.start), Vec3(3.0f, 1.0f, 0.5f)) &&
+               near(Vec3(line.end), Vec3(3.0f, 1.0f, -0.5f));
+    });
+    CHECK(shaft);
+    const bool corner = std::ranges::any_of(draw.lines(), [](const DebugLine& line) {
+        return near(Vec3(line.start), Vec3(2.0f, -1.0f, -0.5f)) ||
+               near(Vec3(line.end), Vec3(2.0f, -1.0f, -0.5f));
+    });
+    CHECK(corner);
+
+    // A selected decal uses the brighter colour; the box follows the Transform's scale.
+    world.set(entity, Transform{Vec3(0.0f), Quat(1.0f, 0.0f, 0.0f, 0.0f), Vec3(2.0f)});
+    std::vector<u64> selection(1, u64{1} << entity.index);
+    options.selection = selection;
+    draw.clear();
+    CHECK(recordVisualisers(world, draw, options).objects == 1);
+    CHECK(linesOf(draw, colors.decalSelected) == 17);
+    CHECK(linesOf(draw, colors.decal) == 0);
+    const bool scaled = std::ranges::any_of(draw.lines(), [](const DebugLine& line) {
+        return near(Vec3(line.start), Vec3(2.0f, 4.0f, 1.0f)) || near(Vec3(line.end), Vec3(2.0f, 4.0f, 1.0f));
+    });
+    CHECK(scaled);
+
+    // Hidden and Inactive decals, and the kind switched off, draw nothing; a decal that is not visible still
+    // does.
+    decal.visible = false;
+    world.set(entity, decal);
+    draw.clear();
+    CHECK(recordVisualisers(world, draw, options).objects == 1);
+    std::vector<u64> hidden = selection;
+    options.hidden = hidden;
+    draw.clear();
+    CHECK(recordVisualisers(world, draw, options).objects == 0);
+    options.hidden = {};
+    options.kinds = ViewportVisualisers{true, true, true, true, true, true, true, true, false};
+    draw.clear();
+    CHECK(recordVisualisers(world, draw, options).objects == 0);
+    options.kinds = only(&ViewportVisualisers::decals);
+    world.emplace<Inactive>(entity);
+    draw.clear();
+    CHECK(recordVisualisers(world, draw, options).objects == 0);
 }

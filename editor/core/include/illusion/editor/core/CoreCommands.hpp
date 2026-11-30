@@ -960,6 +960,7 @@ struct ViewportVisualisersParams
     std::optional<bool> audio{};      ///< AudioSource distances and cones.
     std::optional<bool> perception{}; ///< Sight cones and what agents see and remember (play World).
     std::optional<bool> skeleton{};   ///< Joints and bones of Animators, IK targets, springs and ragdolls.
+    std::optional<bool> decals{};     ///< Boxes and projection arrows of Decals.
 };
 
 /// Params of `viewport.set_overlays`.
@@ -2041,6 +2042,79 @@ struct CameraPreviewParams
 struct CameraPreviewResult
 {
     std::optional<EntitySummary> entity{}; ///< The VirtualCamera shown, absent for the main Camera.
+};
+
+/// The state of the running game's decal pool, in the results of `decal.list` and `decal.pool`.
+struct DecalPoolInfo
+{
+    u32 alive = 0;                        ///< Live spawned decals.
+    u32 capacity = 0;                     ///< Decals the pool holds before it replaces the oldest.
+    u32 materialCount = 0;                ///< Interned decal materials.
+    u64 spawned = 0;                      ///< Decals spawned since the session started.
+    u64 evicted = 0;                      ///< Live decals replaced because the pool was full.
+    u64 retired = 0;                      ///< Decals that faded out, were removed or lost their attachment.
+    std::vector<std::string> materials{}; ///< The interned materials, in the order of their handles.
+};
+
+/// A Decal in the result of `decal.list`.
+struct DecalListDecal
+{
+    EntitySummary entity;     ///< The Entity.
+    std::string material;     ///< Path of Decal::material ("" for none).
+    Vec3 size{1.0f};          ///< Box extents in m along local x, y and z.
+    f32 opacity = 1.0f;       ///< Decal::opacity.
+    i32 sortOrder = 0;        ///< Decal::sortOrder.
+    u32 receiverLayers = 255; ///< Decal::receiverLayers.
+    u32 variant = 0;          ///< Decal::variant.
+    f32 drawDistance = 0.0f;  ///< Decal::drawDistance in m (0: always drawn).
+    bool visible = true;      ///< Decal::visible.
+    bool inactive = false;    ///< The Entity has the Inactive tag: it is not drawn.
+};
+
+/// Result of `decal.list`.
+struct DecalListResult
+{
+    std::string world;                   ///< "edit" or "play".
+    std::vector<DecalListDecal> decals;  ///< The Decals of the World, in Entity order (at most 200).
+    u32 totalDecals = 0;                 ///< Decals in the World.
+    std::optional<DecalPoolInfo> pool{}; ///< The running game's pool (play World only).
+};
+
+/// Params of `decal.place`.
+struct DecalPlaceParams
+{
+    std::string material;           ///< A `.material` file whose shader is a decal shader.
+    Vec3 position{0.0f};            ///< World position of the box centre, in m (the hit point).
+    std::optional<Vec3> normal{};   ///< Outward normal of the surface it lands on (default 0, 1, 0).
+    std::optional<f32> twist{};     ///< Turn about the normal in radians (default 0).
+    std::optional<Vec3> size{};     ///< Box extents in m, each above 0 and at most 1000 (default 1, 1, 0.5).
+    std::optional<Vec4> color{};    ///< Linear colour, each component from 0 to 1000 (default white).
+    std::optional<f32> opacity{};   ///< Coverage multiplier, 0 to 1 (default 1).
+    std::optional<i32> sortOrder{}; ///< Draw order (default 0).
+    std::optional<u32> receiverLayers{}; ///< Decal layers it lands on, bits 0 to 7 (default every layer).
+    std::optional<u32> variant{};        ///< Atlas frame or other variation (default 0).
+    std::optional<std::string> name{};   ///< Name of the Entity (default "Decal").
+};
+
+/// Result of `decal.place`.
+struct DecalPlaceResult
+{
+    EntitySummary entity; ///< The new Decal Entity.
+    Vec3 position{0.0f};  ///< Its world position.
+    Vec3 rotation{0.0f};  ///< Its world rotation as pitch, yaw and roll in degrees.
+};
+
+/// Params of `decal.pool`.
+struct DecalPoolParams
+{
+    std::optional<bool> clear{}; ///< true: retire every spawned decal (the materials stay interned).
+};
+
+/// Result of `decal.pool`.
+struct DecalPoolResult
+{
+    DecalPoolInfo pool; ///< The pool after the command.
+    u32 cleared = 0;    ///< Decals retired by `clear`.
 };
 
 /// Params of `ai.status`.

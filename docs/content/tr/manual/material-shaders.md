@@ -139,6 +139,24 @@ pass'lerde değil aydınlatmanın yaptığında ayrışır; bu yüzden her model
 | `TwoSidedFoliage` | Yaprak yarı saydamlığı: ışık ince yüzeylerden geçer, `subsurfaceColor` ile boyanır. |
 | `ClearCoat` | `clearCoat` ve `clearCoatRoughness` ile geometrik normal boyunca ikinci bir specular lob (araba boyası). |
 
+## Decal shader'ları {#decal-shaders}
+
+Bir yüzey olmak yerine indiği yüzeyi değiştiren shader, decal shader'ıdır: `Parameters` struct'ını
+`[Decal("BaseColor Normal ORM Emission")]` ile işaretleyin (yazdığı kanallar), aynı `surface()` fonksiyonunu
+yazın ve shader'ı bir `Decal` Component'inin kullandığı `.material` dosyasında adlandırın. Derleyici onun için
+yalnızca iki decal pass'ini üretir ve kurallar bir yüzey shader'ınınkilerden farklıdır:
+
+- `[ShadingModel]` ve `worldOffset()` yoktur; ikisi de hatadır;
+- `input.uv`, decal kutusunun x ve y değerlerinin 0 ile 1 arasına eşlenmiş halidir; `input.worldPosition` ve
+  `input.normal` alıcı yüzeyindir;
+- `illusion/Decal.slang` dahil edilir; `decalAge()`, `decalLife()`, `decalVariant()` ve `decalAtlasUv()`
+  sağlar;
+- Editor onu bir yüzey shader'ı gibi derler, hataları bildirir ve hot reload eder; `material.compile` ve
+  `material.validate` onda da çalışır.
+
+[Decal'ler](decals.md#decal-shader-yazmak) eksiksiz bir decal shader'ı ve decal'leri yerleştiren komutları
+içerir.
+
 ## Shader belirten Material'lar
 
 2. sürüm bir `.material` dosyasında `shader` (bir asset yolu) ve `parameters` (değerler, ada göre) bulunur:

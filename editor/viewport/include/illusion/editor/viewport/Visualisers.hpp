@@ -3,8 +3,9 @@
 /// @file
 /// The DebugDraw visualisers of the Scene views (GPU-free): light ranges and directions, camera frusta,
 /// the frusta of virtual cameras (the live and blending ones always), collider shapes, character capsules,
-/// joint anchors, axes and limits, audio distances and cones, and the skeletons of Animators with their IK
-/// targets, spring chains and ragdoll parts, recorded as world-space lines.
+/// joint anchors, axes and limits, audio distances and cones, the boxes and projection arrows of Decals, and
+/// the skeletons of Animators with their IK targets, spring chains and ragdoll parts, recorded as world-space
+/// lines.
 ///
 /// ```cpp
 /// DebugDraw draw(65536);
@@ -55,6 +56,8 @@ struct VisualiserColors
     Vec4 ikTarget{1.0f, 0.7f, 0.2f, 1.0f};         ///< LookAt and TwoBoneIk targets and poles.
     Vec4 spring{0.3f, 0.85f, 0.45f, 1.0f};         ///< SpringBone chains and colliders.
     Vec4 ragdoll{0.95f, 0.4f, 0.4f, 1.0f};         ///< Ragdoll parts.
+    Vec4 decal{0.75f, 0.5f, 0.2f, 1.0f};           ///< Boxes and projection arrows of Decals.
+    Vec4 decalSelected{1.0f, 0.75f, 0.3f, 1.0f};   ///< The same for selected Decals.
     f32 unmappedAlpha = 0.3f; ///< Alpha factor of joints without a bone in their rig map, and of their bones.
 };
 

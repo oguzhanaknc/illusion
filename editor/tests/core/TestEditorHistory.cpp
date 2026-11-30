@@ -40,7 +40,7 @@ void randomCommand(EditorContext& editor, std::mt19937& random)
     };
     std::string name;
     std::string params;
-    switch (random() % 23)
+    switch (random() % 24)
     {
     case 0:
     case 1:
@@ -269,6 +269,18 @@ void randomCommand(EditorContext& editor, std::mt19937& random)
                  R"(","bone":")" + std::string(bone) + R"(","translation":")" + std::string(mode) + R"("})";
         break;
     }
+    case 22:
+    {
+        // A Decal on a surface point of the material the test wrote (an undoable creation).
+        name = "decal.place";
+        const std::string x = number(20);
+        const std::string z = number(20);
+        const std::string twist = number(8);
+        params = R"({"material":"assets:/materials/decal.material","position":[)" + x + ",0," + z +
+                 R"(],"normal":[)" + number(4) + ",1," + number(4) + R"(],"twist":)" + twist +
+                 R"(,"sortOrder":)" + number(5) + "}";
+        break;
+    }
     default:
     {
         name = coin() ? "component.remove" : "component.reset";
@@ -295,6 +307,7 @@ TEST_CASE("undoing 2000 random commands restores the scene byte for byte, and re
     fixture.buildScene();
     EditorContext& editor = *fixture.editor;
     test::installRigAssets(editor);
+    ok(editor, "material.create", R"({"path":"assets:/materials/decal.material"})");
     const std::string initial = fixture.scene();
     std::mt19937 random(1234);
     for (int i = 0; i < 2000; ++i)

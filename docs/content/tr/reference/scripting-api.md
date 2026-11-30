@@ -489,4 +489,4 @@ if (illusion::DecalService* decals = context.service<illusion::DecalService>())
 }
 ```
 
-[Decal'ler](../manual/decals.md#oyun-kodunun-olusturdugu-decaller) kılavuz sayfası havuzu ve ayarlarını anlatır.
+[Decal'ler](../manual/decals.md#oyun-kodunun-olusturdugu-decaller) kılavuz sayfası havuzu ve ayarlarını anlatır. Editörde `decal.pool`, çalışan bir oyunun havuzunu gösterir (canlı, kapasite, evicted, Material'ler) ve temizler; `decal.list` ise havuzun sayılarını play World'ünün Decal'lerine ekler.

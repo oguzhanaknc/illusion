@@ -9,6 +9,7 @@
 #include <illusion/editor/play/PlaySession.hpp>
 #include <illusion/input/InputActionsAsset.hpp>
 #include <illusion/physics/PhysicsWorld.hpp>
+#include <illusion/render/DecalPool.hpp>
 #include <illusion/runtime/GameLocalization.hpp>
 #include <illusion/runtime/GameSession.hpp>
 #include <illusion/save/SaveSystem.hpp>
@@ -399,6 +400,40 @@ AiWorld* PlaySession::ai() noexcept
 AnimationWorld* PlaySession::animation() noexcept
 {
     return m_impl->game ? m_impl->game->animation() : nullptr;
+}
+
+PlayDecalPool PlaySession::decalPool() const
+{
+    PlayDecalPool out;
+    if (!m_impl->game)
+    {
+        return out;
+    }
+    const DecalPool& pool = m_impl->game->decals();
+    const DecalPoolStatistics statistics = pool.statistics();
+    out.running = true;
+    out.alive = statistics.alive;
+    out.capacity = pool.capacity();
+    out.spawned = statistics.spawned;
+    out.evicted = statistics.evicted;
+    out.retired = statistics.retired;
+    for (const AssetRef& material : pool.materials())
+    {
+        out.materials.emplace_back(material.path());
+    }
+    return out;
+}
+
+u32 PlaySession::clearDecals()
+{
+    if (!m_impl->game)
+    {
+        return 0;
+    }
+    DecalPool& pool = m_impl->game->decals();
+    const u32 alive = pool.aliveCount();
+    pool.clear();
+    return alive;
 }
 
 u64 PlaySession::saveEventCount() const

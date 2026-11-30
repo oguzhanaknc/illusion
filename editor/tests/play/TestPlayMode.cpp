@@ -14,6 +14,7 @@
 #include <illusion/particles/ParticleComponents.hpp>
 #include <illusion/physics/PhysicsComponents.hpp>
 #include <illusion/render/Components.hpp>
+#include <illusion/render/DecalPool.hpp>
 #include <illusion/runtime/GameSession.hpp>
 #include <illusion/runtime/SceneService.hpp>
 #include <illusion/ui/UiWidgets.hpp>
@@ -677,4 +678,43 @@ TEST_CASE("camera.status shows the live camera and the blend of the running game
     CHECK(settled.root().pointer("/brains/0/position/0").asF64().value_or(-1.0) == doctest::Approx(0.0));
     ok(f.editor(), "play.stop");
     CHECK(ok(f.editor(), "camera.status").root().find("live").asBool() == false);
+}
+
+TEST_CASE("decal.pool shows the decals the running game spawned and clears them, and decal.list counts them")
+{
+    PlayFixture f;
+    reflectRenderComponents();
+    ok(f.editor(), "material.create", R"({"path":"assets:/decals/scorch.material"})");
+    CHECK(fails(f.editor(), "decal.pool", "{}").kind == ErrorKind::PreconditionFailed);
+    ok(f.editor(), "play.start", R"({"fixedStep":true})");
+
+    const JsonDocument empty = ok(f.editor(), "decal.pool");
+    CHECK(empty.root().pointer("/pool/alive").asU64() == 0u);
+    CHECK(empty.root().pointer("/pool/capacity").asU64() == 1024u);
+    CHECK(empty.root().pointer("/pool/materialCount").asU64() == 0u);
+
+    DecalPool& pool = f.play->game()->decals();
+    const DecalMaterial scorch = pool.material(AssetRef("assets:/decals/scorch.material")).value();
+    DecalSpawn spawn;
+    spawn.material = scorch;
+    REQUIRE(pool.spawn(spawn));
+    spawn.position = Vec3(2.0f, 0.0f, 0.0f);
+    REQUIRE(pool.spawn(spawn));
+    const JsonDocument shown = ok(f.editor(), "decal.pool");
+    CHECK(shown.root().pointer("/pool/alive").asU64() == 2u);
+    CHECK(shown.root().pointer("/pool/spawned").asString() == "2");
+    CHECK(shown.root().pointer("/pool/evicted").asString() == "0");
+    CHECK(shown.root().pointer("/pool/materials/0").asString() == "assets:/decals/scorch.material");
+    CHECK(ok(f.editor(), "decal.list").root().pointer("/pool/alive").asU64() == 2u);
+
+    const JsonDocument dry = ok(f.editor(), "decal.pool", R"({"clear":true,"dryRun":true})");
+    CHECK(dry.root().find("cleared").asU64() == 2u);
+    CHECK(pool.aliveCount() == 2u);
+    const JsonDocument cleared = ok(f.editor(), "decal.pool", R"({"clear":true})");
+    CHECK(cleared.root().find("cleared").asU64() == 2u);
+    CHECK(pool.aliveCount() == 0u);
+    CHECK(cleared.root().pointer("/pool/retired").asString() == "2");
+    CHECK(cleared.root().pointer("/pool/materialCount").asU64() == 1u);
+    ok(f.editor(), "play.stop");
+    CHECK(fails(f.editor(), "decal.pool", "{}").kind == ErrorKind::PreconditionFailed);
 }

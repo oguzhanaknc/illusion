@@ -1,6 +1,6 @@
 # 0066. Decals: box-projected decal shaders on the material system, written into a decal buffer that the forward pass reads
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-11-27
 
 ## Context
@@ -197,12 +197,14 @@ receivers (Consequences).
 
 ### Editor
 
-- The Scene view draws each `Decal`'s box and its projection direction (`VisualiserColors::decal`, brighter
-  when selected); the Inspector shows the reflected fields; Play mode's pool is listed, not drawn as boxes.
+- The Scene view draws each `Decal`'s box and its projection direction (`VisualiserColors::decal`, and
+  `decalSelected` when selected) under the **Decals** visualiser toggle; the Inspector shows the reflected
+  fields; Play mode's pool is listed, not drawn as boxes.
 - Commands: `decal.list` (scene decals with their material and state; in Play the pool's counts),
-  `decal.place` (creates a `Decal` Entity on the surface a ray from the viewport or given points hits, rotation
-  from `decalRotation()`, undoable through `WorldEditor`), `decal.pool` (Play: alive, capacity, evicted,
-  materials; `clear`).
+  `decal.place` (creates a `Decal` Entity at a given surface point and normal, rotation from
+  `decalRotation()`, undoable through `WorldEditor`; `viewport.snap` with `to` "surface" gives the point and
+  normal under a viewport pixel, so a ray hit needs no GPU work inside the command), `decal.pool` (Play:
+  alive, capacity, evicted, materials; `clear`).
 
 ### Budgets
 

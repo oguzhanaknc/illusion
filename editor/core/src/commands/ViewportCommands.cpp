@@ -317,6 +317,7 @@ Expected<ViewportSettingsResult, CommandError> setOverlays(CommandContext& conte
         visualisers.audio = kinds.audio.value_or(visualisers.audio);
         visualisers.perception = kinds.perception.value_or(visualisers.perception);
         visualisers.skeleton = kinds.skeleton.value_or(visualisers.skeleton);
+        visualisers.decals = kinds.decals.value_or(visualisers.decals);
     }
     return applySettings(context, *target, settings);
 }

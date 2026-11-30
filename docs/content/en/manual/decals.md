@@ -59,6 +59,66 @@ writes. See [Decal shaders](assets.md#decal-shaders) in the assets manual for th
 the limits. A `Decal` whose material is not a decal shader draws nothing, and a decal shader on a
 `MeshRenderer` draws the error material.
 
+## Writing a decal shader
+
+A decal shader is a `.shader` file whose `Parameters` struct carries `[Decal("...")]`. The attribute lists the
+channels the shader writes (`BaseColor`, `Normal`, `ORM` and `Emission`); a channel it does not list keeps
+whatever the surface or the decals below it have. This complete shader draws a scorch mark: soot with a ragged
+edge, and embers that glow and cool as the decal ages.
+
+```slang
+// A scorch mark: a ragged patch of soot with embers that glow and cool as the decal ages.
+[Decal("BaseColor ORM Emission")]
+struct Parameters
+{
+    [Color(0.05, 0.04, 0.035, 1)] float4 soot;
+    [Color(1, 0.35, 0.08, 1)] float3 ember;
+    [Default(3)] [Range(0, 10)] float heat;
+    [Default(4)] [Range(0.1, 60)] float coolSeconds;
+};
+
+SurfaceOutput surface(SurfaceInput input)
+{
+    const Parameters p = parameters(input);
+    const float2 centered = input.uv * 2.0 - 1.0;
+    const float grain = valueNoise(float3(centered * 5.0, float(decalVariant(input))));
+    const float body = saturate((1.0 - length(centered)) * 3.0 + (grain - 0.5) * 1.5);
+    const float cooling = saturate(1.0 - decalAge(input) / p.coolSeconds);
+    SurfaceOutput output = defaultSurface();
+    output.baseColor = p.soot.rgb * (0.6 + 0.4 * grain);
+    output.occlusion = 1.0 - 0.5 * body;
+    output.roughness = 0.85;
+    output.emission = p.ember * p.heat * cooling * body * body;
+    output.opacity = body * p.soot.a * input.color.a;
+    return output;
+}
+```
+
+- `input.uv` is the decal box's x and y mapped to 0 to 1, so `input.uv * 2.0 - 1.0` is centred on the box.
+- `decalAge(input)` is the seconds since the decal was spawned or since the game started, for a decal that is in
+  the scene. `decalLife(input)` runs from 0 to 1 over the lifetime of a pooled decal, and `decalVariant(input)`
+  is the decal's `variant`; here it moves the noise so that the four variants of a scorch mark differ.
+- `opacity` is the coverage that weights every channel. The shader multiplies it by `input.color.a`, so the
+  `color` of the `Decal` fades the mark as well as tinting it.
+- The shader writes no `Normal`, so the surface keeps its own normal. It has no `[ShadingModel]` and no
+  `worldOffset()`; the compiler rejects both in a decal shader.
+
+A material names the shader, and the `Decal` Component names the material:
+
+```json
+{
+  "format": "illusion.material",
+  "version": 2,
+  "shader": "assets:/shaders/scorch.shader",
+  "material": {"name": "Scorch"},
+  "parameters": {"soot": [0.05, 0.04, 0.035, 0.9], "ember": [1, 0.35, 0.08], "heat": 5, "coolSeconds": 6}
+}
+```
+
+The editor compiles a decal shader like any other, on a background thread, and reports errors with file, line
+and column; see [Material shaders](material-shaders.md#decal-shaders) for the workflow and `material.compile`
+for agents.
+
 ## Decal layers
 
 A decal lands only on surfaces that share a layer with it. A `MeshRenderer` belongs to the layers in
@@ -71,6 +131,44 @@ A material can opt out for every mesh that uses it: set `"receiveDecals": false`
 Skinned models start with no decal layers, so characters do not receive decals by default: a box projection does
 not deform with the skin, so a mark would slide while the mesh bends. Set `decalLayers` on a skinned
 `MeshRenderer` to opt in.
+
+## In the editor
+
+Select an Entity with a `Decal` and the Scene view draws its box and an arrow along the projection direction,
+from the back of the box to its front: the surface the arrow points at is where the decal lands. The box
+follows the Entity's `Transform` and `size`. Selected decals are drawn in a brighter colour than the others
+when **All** is on. The **Decals** entry of the Visualisers menu (`viewport.set_overlays` with
+`{"visualisers": {"decals": true}}`, on by default) turns the boxes on and off. The Inspector shows the
+fields of the table above, and the Asset Browser shows the material with its shader and parameters.
+
+Three `decal.*` [Editor commands](../reference/editor-commands.md) work with decals, for people (the command
+palette) and AI agents alike:
+
+| Command | What it does |
+| --- | --- |
+| `decal.list` | The `Decal`s of the scene (up to 200) with their material, box `size` in metres, `opacity`, `sortOrder`, `receiverLayers`, `variant`, `drawDistance`, `visible` and whether the Entity is `inactive`. In a play session it lists the play World's Decals and adds the counts of the pool. |
+| `decal.place` | Creates an Entity with a `Decal` at a surface point: `position` is the centre of the box in metres, `normal` the outward normal of the surface (up by default) and `twist` a turn about it in radians; the rotation comes from `decalRotation()`. `size`, `color`, `opacity`, `sortOrder`, `receiverLayers`, `variant` and `name` are optional. Undoable. |
+| `decal.pool` | In a play session, the pool of the decals the game spawned: `alive`, `capacity`, `spawned`, `evicted`, `retired` and the interned `materials`; with `clear` it retires every spawned decal. Runtime state: not undoable, not saved. |
+
+`decal.place` needs the point and the normal. Take them from the Scene view with `viewport.snap` and
+`"to": "surface"`, which reads the opaque surface under a pixel, or from your own geometry:
+
+```json
+{"call": "viewport.snap", "params": {"x": 640, "y": 360, "to": "surface"}}
+{"call": "decal.place", "params": {"material": "assets:/decals/scorch.material", "position": [2.1, 0.0, 1.4], "normal": [0, 1, 0], "size": [1.2, 1.2, 0.5], "twist": 0.6}}
+{"call": "decal.list", "params": {}}
+{"call": "play.start", "params": {}}
+{"call": "decal.pool", "params": {}}
+{"call": "decal.pool", "params": {"clear": true}}
+```
+
+`decal.place` creates a root Entity: attach it to a moving receiver with `hierarchy.set_parent`, which keeps its
+placement. It checks the `material`: a `.material` file that exists, else `NotFound`; a path of another kind is
+reported at `/material`. It does not check the shader, so a decal over a surface material draws nothing; look at
+`material.get` and the Console. Invalid values are reported at their pointer: `/normal` that is zero,
+`/size` with an extent that is not above 0 or beyond 1,000 m, `/color`, `/opacity` outside 0 to 1,
+`/receiverLayers` beyond bit 7 and `/name`. `decal.pool` outside a play session fails with
+`PreconditionFailed`.
 
 ## Drawing order and limits
 

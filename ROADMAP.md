@@ -1705,7 +1705,7 @@ Correct indirect light indoors and in shadow until ray tracing (M10) is availabl
 - Screen-space reflections that fall back to the reflection probes off screen, and contact shadows
   (formerly part of GFX-3)
 
-## DECAL — Decals
+## DECAL — Decals ✅
 
 - DECAL is designed in ADR 0066 (decal shaders on MAT marked `[Decal("BaseColor Normal ORM Emission")]`; boxes
   drawn after the depth prepass into a decal buffer of three RGBA8 targets that every forward variant blends
@@ -1766,7 +1766,7 @@ Correct indirect light indoors and in shadow until ray tracing (M10) is availabl
   (budget 250 ns) on MSVC Release; the showcase module calls every `DecalService` function; EN/TR scripting API
   reference, runtime step order and settings, and a pooled-decals section in `manual/decals.md`.
   Open: the `decal-pool` golden was recorded on the desktop GPU and is checked on lavapipe only by CI.
-- DECAL-4 (`mechanic`): Editor and documentation. The Scene view box and projection arrow of `Decal`
+- ✅ DECAL-4 (`mechanic`): Editor and documentation. The Scene view box and projection arrow of `Decal`
   (`VisualiserColors::decal`), the commands `decal.list`, `decal.place` (undoable, through `WorldEditor`) and
   `decal.pool` (Play), every param validated with fuzz cases, the command reference and `catalog.json`, agent
   summaries with examples; a `.material` decal example in the asset browser templates; manual `manual/decals.md`
@@ -1777,6 +1777,8 @@ Correct indirect light indoors and in shadow until ray tracing (M10) is availabl
   random-command history tests, `decal.pool` of a running game in `editor/tests/play/TestPlayMode.cpp`, the box
   in `editor/tests/viewport/TestVisualisers.cpp` and a Scene view golden in `editor/tests/gpu`, `mkdocs build
   --strict`, docs parity.
+  Done (as built): `VisualiserColors::decal` and `decalSelected`, the Decals visualiser toggle (`ViewportVisualisers::decals`, the Visualisers menu and `viewport.set_overlays`), `decal.list`, `decal.place` and `decal.pool` with fuzz, dry-run and random-history cases, `PlayHost::decalPool()` and `clearDecals()`, the command reference and `catalog.json`, `tests/data/docs/scorch.shader` shown by `manual/decals.md` and compiled by `tests/docs/TestShaderExamples.cpp`, a "Decal shaders" section in the material shaders manual, the scripting API note, `CHANGELOG.md` and ADR 0066 Accepted; `editor/tests/core/TestDecalCommands.cpp`, `decal.pool` of a running game in `editor/tests/play/TestPlayMode.cpp`, the box in `editor/tests/viewport/TestVisualisers.cpp` and the Scene view golden `viewport-decals` in `editor/tests/gpu`.
+  Open: `decal.place` takes a point and a normal (from `viewport.snap`) instead of casting a ray itself, and there is no asset browser template mechanism, so the `.material` decal example is in the manuals only; the `viewport-decals` golden was recorded on the desktop GPU and is checked on lavapipe only by CI.
 - Deferred-style decals projected onto opaque surfaces in a box (base colour, normal, roughness, emission),
   sorted, layered and culled by mask; decal materials on the MAT system; footprints and impacts from game
   code through a pooled `DecalService`
