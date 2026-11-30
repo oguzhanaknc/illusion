@@ -1942,6 +1942,29 @@ Correct indirect light indoors and in shadow until ray tracing (M10) is availabl
 
 ## PLAY — Gameplay foundations
 
+PLAY is designed in ADR 0068 (session time, readiness and scene changes owned by `GameSession`; gameplay
+helpers as saved Components). Seven work packages, in order:
+- PLAY-1 (`implementer`): Session time and finding. The game clock in `GameSession` (`setPaused`,
+  `setTimeScale`, real and game deltas in `ModuleContext`, pausable audio buses), `SceneService::find`,
+  `findAll`, `findTagged` with the `Name` index and a saved `Tags` Component; the tech demo pause menu and
+  `findNamed()` replaced. Done: every World stands still while paused and keeps fixed-step determinism, the
+  tech demo tests unchanged, no allocation per update.
+- PLAY-2 (`implementer`): Readiness and scene changes. The loading gate (`isReady`, `loadingProgress`,
+  `holdUntilReady`), `loadScene()` with `Persistent` entities, `SceneEvent`s and saved games of another scene
+  through the same path; the tech demo's ground raycast and prop flipping removed. Done: bodies never fall
+  through a cooking floor, a two-scene test with a persistent player and a loading screen, determinism.
+- PLAY-3 (`implementer`): `SettingsService` (window mode, resolution, vsync, frame limit, render scale,
+  quality, volumes) applied by the player and Play mode, persisted in `user:/settings.json`. Done: a module
+  changes and persists each setting; the player starts with the saved values.
+- PLAY-4 (`implementer`): Characters. `CharacterMovement`, surface types on Colliders and materials,
+  `Footsteps`; the tech demo walker and footstep noises migrated with unchanged behaviour. Done: movement on
+  slopes and steps, footstep sounds per surface, AI hears them.
+- PLAY-5 (`mechanic`): `LightAnimator` and `DayNightCycle`; the tech demo's `updateLights()` and
+  `updateTime()` replaced with unchanged screenshots.
+- PLAY-6 (`implementer`): World-space UI anchors and music with mixer snapshots.
+- PLAY-7 (`mechanic`): The shared asset fetcher, the editor commands and Inspector support for the new
+  Components, the manual pages (EN/TR), `CHANGELOG.md`.
+
 Found by reading the tech demo and showcase modules (2026-11-22): game code there does work that every game
 needs and that belongs in the engine. Each item replaces code in `samples/techdemo/modules/techdemo` and
 keeps its behaviour (the tech demo tests must not change).
