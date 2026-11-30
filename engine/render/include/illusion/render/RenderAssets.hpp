@@ -180,11 +180,12 @@ struct RenderAssetResolverStatistics
     u32 failures = 0;   ///< Renderers and sky lights resolved with an asset that failed, since construction.
 };
 
-/// Keeps the RenderMesh, RenderSky and RenderDecal Components of one World in step with its MeshRenderer,
-/// SkyLight and Decal Components. Every update() compares each MeshRenderer with the key its RenderMesh was
-/// resolved from (in parallel when given a Job System) and resolves only the ones that differ, so a World
-/// whose assets are all resolved costs a few nanoseconds per renderer and allocates nothing. Entities with
-/// the Inactive tag are skipped. Use on the render thread.
+/// Keeps the RenderMesh, RenderSky, RenderParticles, RenderLensDirt and RenderDecal Components of one World
+/// in step with its MeshRenderer, SkyLight, ParticleEmitter, PostEffects and Decal Components. Every update()
+/// compares each MeshRenderer with the key its RenderMesh was resolved from (in parallel when given a Job
+/// System) and resolves only the ones that differ, so a World whose assets are all resolved costs a few
+/// nanoseconds per renderer and allocates nothing. Entities with the Inactive tag are skipped. Use on the
+/// render thread.
 class RenderAssetResolver : NonCopyable
 {
 public:
@@ -194,11 +195,11 @@ public:
     /// Releases the resolver's references in the cache.
     ~RenderAssetResolver();
 
-    /// Adds RenderMesh to new MeshRenderers (RenderSky to new SkyLights with an environment, RenderDecal to
-    /// new Decals), removes the ones whose source Component is gone, and re-resolves those whose source
-    /// changed. A Decal whose material does not use a decal shader counts as a failure and draws nothing.
-    /// Reports no texture demand: with a texture budget, the textures of materials not seen fall to their
-    /// lowest levels.
+    /// Adds RenderMesh to new MeshRenderers (RenderSky to new SkyLights with an environment,
+    /// RenderLensDirt to new PostEffects with a lens dirt texture, RenderDecal to new Decals), removes the
+    /// ones whose source Component is gone, and re-resolves those whose source changed. A Decal whose
+    /// material does not use a decal shader counts as a failure and draws nothing. Reports no texture
+    /// demand: with a texture budget, the textures of materials not seen fall to their lowest levels.
     void update(World& world, JobSystem* jobs = nullptr);
 
     /// Calls update(world, jobs), then reports to the cache, per material, the largest projected size in

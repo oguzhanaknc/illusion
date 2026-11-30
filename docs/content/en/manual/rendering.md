@@ -762,7 +762,7 @@ renderer uses `Camera::exposure` and ACES with no grading.
   `Aces` gives punchier contrast but pushes bright colours towards yellow.
 - **Grading**: `temperature` and `tint` (white balance), `contrast` around middle grey and `saturation`.
 - **Lens**: `vignette`, animated film `grain` and `chromaticAberration` (pixels of colour fringe at the
-  corners).
+  corners); lens dirt and flares are described in [Lens effects](#lens-effects).
 
 ```cpp
 world.create(illusion::PostEffects{.autoExposure = true,
@@ -956,6 +956,41 @@ editor's Scene views never blur motion. `stats().cinematicPasses` counts its fiv
 `RenderGpuTimings::motionBlur` measures them. Blended surfaces and particles write no motion, so they take the
 motion of what is behind them; a camera that game code teleports without a brain blurs by `maxBlur` for one
 frame unless the host sets `cameraCut`.
+
+### Lens effects
+
+Bright light scatters inside a real lens: it lights the dust on the front glass and reflects between the lens
+elements into ghost images and a halo. `PostEffects` draws both from the [bloom](#hdr-and-post-processing)
+chain, so they need bloom on.
+
+```cpp
+illusion::PostEffects effects;
+effects.lensDirt = illusion::AssetRef("game:/textures/lens_dirt.png");
+effects.lensDirtIntensity = 0.5f;   // how brightly bloom and flares light the dirt
+effects.flareIntensity = 0.8f;      // 0: no flares
+effects.flareThreshold = 1.5f;      // only light brighter than this (after exposure) flares
+effects.flareGhosts = 5;            // ghost images mirrored through the centre
+effects.flareGhostSpacing = 0.3f;   // step between ghosts towards the centre
+effects.flareHalo = 0.6f;           // ring radius: 60 % of the half diagonal
+effects.flareChromaticShift = 0.01f; // red and blue 1 % of the width apart
+world.create(effects);
+```
+
+- **Lens dirt**: `lensDirt` is a texture (an image file, loaded like a material texture through the
+  `RenderAssetResolver`, which puts it in a `RenderLensDirt` Component) stretched over the image. The tonemap
+  adds `(bloom + flares) * dirt * lensDirtIntensity`, so the dirt shows only where light reaches it and plain
+  bloom stays energy-preserving without it. A texture that does not load is logged once and draws no dirt.
+  Code that makes its own texture adds a `RenderLensDirt` next to a `PostEffects` without `lensDirt`.
+- **Flares**: a compute pass at the size of bloom level 2 (an eighth of the image) takes the light above
+  `flareThreshold` (after exposure, so the threshold means the same in a dark cave and in the sun) and sums
+  `flareGhosts` copies of it mirrored through the image centre, each `flareGhostSpacing` closer to the centre,
+  and a halo ring of radius `flareHalo`, with red and blue `flareChromaticShift` apart and faded towards the
+  edges. The tonemap adds `flareIntensity` times its smooth upsample. Every light flares; no setup per light.
+
+`lensFlares` in `PostQualitySettings` is off at `Low` (`postQualityOf()`), which skips the flares; lens dirt is
+drawn at every quality. With `flareIntensity` and `lensDirtIntensity` at 0 (the defaults, and version 1 scene
+files) the image is the same as without them. `stats().cinematicPasses` counts the flare pass; its time is part
+of `RenderGpuTimings::post`.
 
 ### Cameras and view filters
 

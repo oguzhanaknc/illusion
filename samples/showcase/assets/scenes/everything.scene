@@ -41,7 +41,7 @@
     "illusion.NavObstacle": 1,
     "illusion.ParticleEmitter": 1,
     "illusion.PointLight": 1,
-    "illusion.PostEffects": 1,
+    "illusion.PostEffects": 2,
     "illusion.ProceduralSky": 1,
     "illusion.Ragdoll": 1,
     "illusion.RigidBody": 1,
@@ -4461,7 +4461,15 @@
           "tint": -0.1,
           "vignette": 0.3,
           "grain": 0.2,
-          "chromaticAberration": 1.5
+          "chromaticAberration": 1.5,
+          "lensDirt": "assets:/textures/lens_dirt.png",
+          "lensDirtIntensity": 0.4,
+          "flareIntensity": 0.6,
+          "flareThreshold": 2.0,
+          "flareGhosts": 5,
+          "flareGhostSpacing": 0.35,
+          "flareHalo": 0.5,
+          "flareChromaticShift": 0.015
         }
       }
     },

@@ -2723,12 +2723,17 @@ void SceneRenderer::render(nvrhi::ICommandList* commandList, nvrhi::ITexture* co
     postFrame.historyValid = impl.historyValid;
     postFrame.frameIndex = impl.frameIndex;
     postFrame.deltaSeconds = view.deltaSeconds;
-    world.query<const PostEffects>().without<Inactive>().each([&postFrame](const PostEffects& effects) {
-        if (postFrame.effects == nullptr)
-        {
-            postFrame.effects = &effects;
-        }
-    });
+    world.query<const PostEffects>().without<Inactive>().each(
+        [&postFrame, &world, &impl](Entity entity, const PostEffects& effects) {
+            if (postFrame.effects == nullptr)
+            {
+                postFrame.effects = &effects;
+                if (const RenderLensDirt* dirt = world.tryGet<RenderLensDirt>(entity))
+                {
+                    postFrame.lensDirt = impl.resources->texture(dirt->texture);
+                }
+            }
+        });
     world.query<const DepthOfField>().without<Inactive>().each([&postFrame](const DepthOfField& dof) {
         if (postFrame.depthOfField == nullptr)
         {

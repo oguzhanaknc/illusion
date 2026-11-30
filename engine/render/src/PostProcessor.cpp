@@ -22,6 +22,8 @@ constexpr u32 kDofTileSize = 16;
 constexpr f32 kFocusWindow = 0.02f;
 // Side of the motion blur's first tile reduction in pixels (MotionBlurTiles.slang).
 constexpr u32 kMotionBlock = 8;
+// The bloom level the lens flares read (ADR 0067), or the last one of a shorter chain.
+constexpr u32 kFlareLevel = 2;
 
 f32 finiteOr(f32 value, f32 fallback) noexcept
 {
@@ -109,6 +111,8 @@ bool PostProcessor::initialize(nvrhi::IDevice* device, nvrhi::Format outputForma
         nvrhi::BindingLayoutItem::Texture_SRV(0),
         nvrhi::BindingLayoutItem::Texture_SRV(1),
         nvrhi::BindingLayoutItem::Texture_SRV(2),
+        nvrhi::BindingLayoutItem::Texture_SRV(3),
+        nvrhi::BindingLayoutItem::Texture_SRV(4),
         nvrhi::BindingLayoutItem::Sampler(0),
         nvrhi::BindingLayoutItem::PushConstants(1, sizeof(Push)),
     };
@@ -151,6 +155,7 @@ bool PostProcessor::initialize(nvrhi::IDevice* device, nvrhi::Format outputForma
     m_motionReduce = pipeline(shaders::motionReduce(), "Motion blur tile reduction");
     m_motionNeighbour = pipeline(shaders::motionNeighbour(), "Motion blur neighbour tiles");
     m_motionGather = pipeline(shaders::motionGather(), "Motion blur gather");
+    m_lensFlare = pipeline(shaders::lensFlare(), "Lens flares");
 
     m_tonemapVertex = createShader(device, nvrhi::ShaderType::Vertex, shaders::tonemapVertex(), "Tonemap VS");
     m_tonemapFragment =
@@ -172,7 +177,7 @@ bool PostProcessor::initialize(nvrhi::IDevice* device, nvrhi::Format outputForma
            m_bloomUpsample && m_exposure && m_exposureValue && m_tonemap && m_dofFocus && m_dofCoc &&
            m_dofTileReduce && m_dofDilate && m_dofPrefilter && m_dofGather && m_dofMedianFilter &&
            m_dofComposite && m_focusValue && m_motionVelocity && m_motionTiles && m_motionReduce &&
-           m_motionNeighbour && m_motionGather;
+           m_motionNeighbour && m_motionGather && m_lensFlare;
 }
 
 nvrhi::BindingSetHandle PostProcessor::computeSet(nvrhi::ITexture* t0, nvrhi::TextureSubresourceSet t0Range,
@@ -203,10 +208,47 @@ nvrhi::BindingSetHandle PostProcessor::tonemapSet(nvrhi::ITexture* source) const
         nvrhi::BindingSetItem::Texture_SRV(0, source),
         nvrhi::BindingSetItem::Texture_SRV(1, m_bloom, nvrhi::Format::UNKNOWN, mip(0)),
         nvrhi::BindingSetItem::Texture_SRV(2, m_exposureValue),
+        nvrhi::BindingSetItem::Texture_SRV(3, m_tonemapFlares != nullptr ? m_tonemapFlares : m_dummy.Get()),
+        nvrhi::BindingSetItem::Texture_SRV(4, m_tonemapDirt != nullptr ? m_tonemapDirt : m_dummy.Get()),
         nvrhi::BindingSetItem::Sampler(0, m_linearClamp),
         nvrhi::BindingSetItem::PushConstants(1, sizeof(Push)),
     };
     return m_device->createBindingSet(set, m_tonemapLayout);
+}
+
+nvrhi::IBindingSet* PostProcessor::tonemapSetOf(Source source)
+{
+    nvrhi::ITexture* flares = m_flares ? m_flareTexture.Get() : nullptr;
+    if (flares != m_tonemapFlares || m_lensDirt != m_tonemapDirt)
+    {
+        m_tonemapFlares = flares;
+        m_tonemapDirt = m_lensDirt;
+        m_tonemapSets = {};
+    }
+    nvrhi::BindingSetHandle& set = m_tonemapSets[source];
+    if (!set)
+    {
+        set = tonemapSet(sourceTexture(source));
+    }
+    return set;
+}
+
+bool PostProcessor::ensureFlares()
+{
+    if (m_flareTexture)
+    {
+        return true;
+    }
+    ILL_PROFILE_SCOPE();
+    const nvrhi::TextureDesc& bloom = m_bloom->getDesc();
+    m_flareTexture = createTarget(m_device, std::max(bloom.width >> m_flareLevel, 1u),
+                                  std::max(bloom.height >> m_flareLevel, 1u), kHdrFormat, 1, "Lens flares");
+    if (!m_flareTexture)
+    {
+        return false;
+    }
+    m_flareSet = computeSet(m_bloom, mip(m_flareLevel), m_exposureValue, nullptr, m_flareTexture, mip(0));
+    return true;
 }
 
 bool PostProcessor::ensureDepthOfField()
@@ -257,7 +299,6 @@ bool PostProcessor::ensureDepthOfField()
         }
     }
     m_bloomFirstSets[kDepthOfField] = computeSet(output, all, nullptr, nullptr, m_bloom, mip(0));
-    m_tonemapSets[kDepthOfField] = tonemapSet(output);
     m_dofOutput = output;
     return true;
 }
@@ -289,7 +330,6 @@ bool PostProcessor::ensureMotionBlur()
     m_motionReduceSet = computeSet(m_motionBlocks, all, nullptr, nullptr, m_motionTileMax, mip(0));
     m_motionNeighbourSet = computeSet(m_motionTileMax, all, nullptr, nullptr, m_motionNeighbourMax, mip(0));
     m_bloomFirstSets[kMotionBlur] = computeSet(output, all, nullptr, nullptr, m_bloom, mip(0));
-    m_tonemapSets[kMotionBlur] = tonemapSet(output);
     m_motionOutput = output;
     return true;
 }
@@ -333,7 +373,11 @@ void PostProcessor::resize(nvrhi::ITexture* hdr, nvrhi::ITexture* depth, nvrhi::
     m_motionNeighbourSet = nullptr;
     m_motionGatherSets = {};
     m_bloomFirstSets[kMotionBlur] = nullptr;
-    m_tonemapSets[kMotionBlur] = nullptr;
+    m_flareTexture = nullptr;
+    m_flareSet = nullptr;
+    m_tonemapSets = {};
+    m_tonemapFlares = nullptr;
+    m_tonemapDirt = nullptr;
     m_coc = nullptr;
     m_dofHalf = nullptr;
     m_dofTiles = nullptr;
@@ -350,7 +394,6 @@ void PostProcessor::resize(nvrhi::ITexture* hdr, nvrhi::ITexture* depth, nvrhi::
     m_dofMedianSets = {};
     m_dofCompositeSets = {};
     m_bloomFirstSets[kDepthOfField] = nullptr;
-    m_tonemapSets[kDepthOfField] = nullptr;
     m_exposureSets[kDepthOfField] = nullptr;
     m_rawAmbientOcclusion =
         createTarget(m_device, m_width, m_height, nvrhi::Format::R32_FLOAT, 1, "GTAO raw");
@@ -361,6 +404,7 @@ void PostProcessor::resize(nvrhi::ITexture* hdr, nvrhi::ITexture* depth, nvrhi::
     const u32 bloomHeight = std::max(m_height / 2, 1u);
     m_bloomLevels = std::clamp(settings.bloom.maxLevels, 1u, fullMipCount(bloomWidth, bloomHeight));
     m_bloom = createTarget(m_device, bloomWidth, bloomHeight, kHdrFormat, m_bloomLevels, "Bloom");
+    m_flareLevel = std::min(kFlareLevel, m_bloomLevels - 1);
 
     const nvrhi::TextureSubresourceSet all = nvrhi::AllSubresources;
     m_gtaoSet = computeSet(depth, all, nullptr, nullptr, m_rawAmbientOcclusion, mip(0));
@@ -376,7 +420,6 @@ void PostProcessor::resize(nvrhi::ITexture* hdr, nvrhi::ITexture* depth, nvrhi::
     {
         m_bloomFirstSets[source] = computeSet(sources[source], all, nullptr, nullptr, m_bloom, mip(0));
         m_exposureSets[source] = computeSet(sources[source], all, nullptr, nullptr, m_exposureValue, mip(0));
-        m_tonemapSets[source] = tonemapSet(sources[source]);
     }
     for (u32 level = 1; level < m_bloomLevels; ++level)
     {
@@ -446,6 +489,7 @@ void PostProcessor::beginFrame(nvrhi::ICommandList* commands, const Frame& frame
     constants.adapt = Vec4(blend, static_cast<f32>(frame.frameIndex % 1024u), 0.0f, 0.0f);
     prepareDepthOfField(constants, frame, settings);
     prepareMotionBlur(constants, frame, settings);
+    prepareLens(constants, frame, settings);
     commands->writeBuffer(m_constants, &constants, sizeof(constants));
     if (temporal)
     {
@@ -542,6 +586,41 @@ void PostProcessor::prepareMotionBlur(Constants& constants, const Frame& frame,
         Vec4(static_cast<f32>(tile), static_cast<f32>(tile / kMotionBlock),
              static_cast<f32>(m_motionTileCount.x), static_cast<f32>(m_motionTileCount.y));
     m_motionBlur = true;
+}
+
+void PostProcessor::prepareLens(Constants& constants, const Frame& frame, const PostProcessSettings& settings)
+{
+    m_flares = false;
+    m_lensDirt = nullptr;
+    const PostEffects* effects = frame.diagnostic ? nullptr : frame.effects;
+    // Flares and dirt are lit by the bloom chain: without bloom there is nothing to draw.
+    if (effects == nullptr || !settings.bloom.enabled)
+    {
+        return;
+    }
+    const f32 flareIntensity = std::clamp(finiteOr(effects->flareIntensity, 0.0f), 0.0f, 64.0f);
+    m_flares = flareIntensity > 0.0f && settings.quality.lensFlares;
+    if (m_flares)
+    {
+        constants.flare = Vec4(std::max(finiteOr(effects->flareThreshold, 1.0f), 0.0f),
+                               static_cast<f32>(std::min(effects->flareGhosts, 8u)),
+                               std::clamp(finiteOr(effects->flareGhostSpacing, 0.3f), 0.0f, 1.0f),
+                               std::clamp(finiteOr(effects->flareHalo, 0.6f), 0.0f, 1.0f));
+        constants.flareShift =
+            Vec4(std::clamp(finiteOr(effects->flareChromaticShift, 0.01f), 0.0f, 0.1f), 0.0f, 0.0f, 0.0f);
+        constants.lens.y = flareIntensity;
+    }
+    const f32 dirtIntensity = std::clamp(finiteOr(effects->lensDirtIntensity, 0.0f), 0.0f, 64.0f);
+    if (dirtIntensity > 0.0f && frame.lensDirt != nullptr)
+    {
+        m_lensDirt = frame.lensDirt;
+        // The level nearest the image's size, so a large texture does not alias.
+        const nvrhi::TextureDesc& dirt = m_lensDirt->getDesc();
+        const f32 ratio = static_cast<f32>(dirt.height) / static_cast<f32>(std::max(m_height, 1u));
+        constants.lens.x = dirtIntensity;
+        constants.lens.z = std::clamp(std::log2(std::max(ratio, 1.0f)), 0.0f,
+                                      static_cast<f32>(std::max(dirt.mipLevels, 1u) - 1));
+    }
 }
 
 void PostProcessor::dispatch(nvrhi::ICommandList* commands, nvrhi::IComputePipeline* pipeline,
@@ -670,6 +749,21 @@ void PostProcessor::resolveOutput(nvrhi::ICommandList* commands, nvrhi::IFramebu
             dispatch(commands, m_bloomDownsample, m_bloomDownsampleSets[level], Push{level, 0, {}},
                      std::max(bloomWidth >> level, 1u), std::max(bloomHeight >> level, 1u));
         }
+        commands->endMarker();
+        // The flares read their level as the downsample left it, before the upsample adds the wider ones.
+        if (m_flares && ensureFlares())
+        {
+            commands->beginMarker("Lens flares");
+            const nvrhi::TextureDesc& flares = m_flareTexture->getDesc();
+            dispatch(commands, m_lensFlare, m_flareSet, Push{}, flares.width, flares.height);
+            commands->endMarker();
+            ++m_cinematicPasses;
+        }
+        else
+        {
+            m_flares = false;
+        }
+        commands->beginMarker("Bloom upsample");
         for (u32 level = m_bloomLevels - 1; level-- > 0;)
         {
             dispatch(commands, m_bloomUpsample, m_bloomUpsampleSets[level], Push{level, 0, {}},
@@ -681,7 +775,7 @@ void PostProcessor::resolveOutput(nvrhi::ICommandList* commands, nvrhi::IFramebu
     nvrhi::GraphicsState state;
     state.pipeline = m_tonemap;
     state.framebuffer = output;
-    state.bindings = {m_tonemapSets[source]};
+    state.bindings = {tonemapSetOf(source)};
     state.viewport.addViewportAndScissorRect(output->getFramebufferInfo().getViewport());
     commands->setGraphicsState(state);
     const Push push{};

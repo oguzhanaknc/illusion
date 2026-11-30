@@ -1,6 +1,6 @@
 """Writes the generated assets of the showcase project: a glTF model with two submeshes, a skinned column
-with two clips and an animation graph for them, a skinned two-legged figure, the sounds (music, wind, a lamp hum, a voice and a click), a smoke sprite and a nine-slice panel
-for the HUD.
+with two clips and an animation graph for them, a skinned two-legged figure, the sounds (music, wind, a lamp
+hum, a voice and a click), a smoke sprite, a nine-slice panel for the HUD and a lens dirt texture.
 
 All of them are made here from numbers, so they carry no third-party licence. Run it from anywhere:
 
@@ -402,6 +402,26 @@ def write_panel(path, size=32, corner=8, edge=3):
     write_png(path, size, rows)
 
 
+def write_lens_dirt(path, size=128):
+    """Dust and smudges on the lens for PostEffects::lensDirt: soft grey spots of several sizes on a faint
+    haze, opaque."""
+    spots = ((0.2, 0.3, 0.12), (0.7, 0.25, 0.08), (0.55, 0.7, 0.15), (0.25, 0.8, 0.06), (0.85, 0.6, 0.1),
+             (0.4, 0.5, 0.05))
+    rows = bytearray()
+    for y in range(size):
+        rows.append(0)
+        for x in range(size):
+            u = (x + 0.5) / size
+            v = (y + 0.5) / size
+            dirt = 0.15
+            for sx, sy, radius in spots:
+                distance = math.hypot(u - sx, v - sy) / radius
+                dirt += max(1.0 - distance * distance, 0.0)
+            value = round(min(dirt, 1.0) * 255)
+            rows += bytes((value, value, value, 255))
+    write_png(path, size, rows)
+
+
 def write_column_graph(path):
     """The animation graph of the column: it holds "sway" until the trigger "bow" fades it into "swing", a
     blend of "sway" and "lean" by the Float "lean" with the event "peak" at its middle, which returns to
@@ -517,3 +537,4 @@ if __name__ == "__main__":
         write_wav(ROOT / "audio" / f"{name}.wav", samples)
     write_smoke(ROOT / "textures" / "smoke.png")
     write_panel(ROOT / "textures" / "panel.png")
+    write_lens_dirt(ROOT / "textures" / "lens_dirt.png")

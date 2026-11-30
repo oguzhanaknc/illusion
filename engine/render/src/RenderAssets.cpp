@@ -96,7 +96,8 @@ struct TextureEntry
     AssetId asset;
     bool srgb = true;
     TextureCompression compression = TextureCompression::None;
-    u32 references = 0; // resolvers that drew it on particles (material textures are kept by materials)
+    // Resolvers that drew it on particles or lens dirt (material textures are kept by materials).
+    u32 references = 0;
     // Mip streaming (material textures with a texture budget).
     bool material = false;          // requested by a material file
     detail::StreamedTexture levels; // size, levels and bytes of the image on the GPU
@@ -584,7 +585,8 @@ struct RenderAssetCache::Impl
 
     // Textures and materials -----------------------------------------------------------------------------
 
-    // Particle sprites are uncompressed sRGB textures; material textures ask for their compression.
+    // Particle sprites and lens dirt are uncompressed sRGB textures; material textures ask for their
+    // compression.
     u64 requestTexture(AssetId id, bool srgb, TextureCompression compression = TextureCompression::None)
     {
         const u64 key =
@@ -684,7 +686,7 @@ struct RenderAssetCache::Impl
                         resources->updateMaterial(material.handle, material.desc);
                     }
                 }
-                // Particles drawn with it hold the handle in RenderParticles: resolve them again.
+                // Particles and lens dirt drawn with it hold the handle: resolve them again.
                 epoch += entry.references > 0 ? 1u : 0u;
                 resources->releaseTexture(previous);
             }
@@ -2100,6 +2102,64 @@ struct RenderAssetResolver::Impl
         }
     }
 
+    // Keeps the RenderLensDirt of PostEffects with a lens dirt texture in step with it, as updateSkies()
+    // does: a texture that failed to load (logged once by the cache) leaves no dirt.
+    void updateLensDirt(World& world, bool everything)
+    {
+        scratch.clear();
+        world.query<const PostEffects>().without<RenderLensDirt, Inactive>().each(
+            [this](Entity entity, const PostEffects& effects) {
+                if (effects.lensDirt)
+                {
+                    scratch.push_back(entity);
+                }
+            });
+        for (const Entity entity : scratch)
+        {
+            world.emplace<RenderLensDirt>(entity, RenderLensDirt{});
+        }
+        scratch.clear();
+        world.query<const RenderLensDirt>().without<PostEffects>().each(
+            [this](Entity entity, const RenderLensDirt& dirt) {
+                if (dirt.sourceKey != 0)
+                {
+                    scratch.push_back(entity);
+                }
+            });
+        world.query<const PostEffects, RenderLensDirt>().without<Inactive>().each(
+            [this, everything](Entity entity, const PostEffects& effects, RenderLensDirt& target) {
+                if (!effects.lensDirt)
+                {
+                    if (target.sourceKey != 0)
+                    {
+                        scratch.push_back(entity); // the texture was cleared: the RenderLensDirt was ours
+                    }
+                    return;
+                }
+                const u64 key = particleTextureKey(effects.lensDirt.id);
+                if (key == target.sourceKey && !everything)
+                {
+                    return;
+                }
+                const u64 cacheKey = cache->requestTexture(effects.lensDirt.id, true);
+                TextureEntry& texture = cache->textures.at(cacheKey);
+                hold(heldTextures, cacheKey, texture.references);
+                if (texture.status == Status::Loading)
+                {
+                    ++statistics.pending;
+                    return;
+                }
+                target.texture = texture.status == Status::Ready ? texture.handle : TextureHandle{};
+                target.sourceKey = key;
+                ++statistics.resolved;
+                statistics.failures += texture.status == Status::Failed ? 1u : 0u;
+            });
+        for (const Entity entity : scratch)
+        {
+            world.remove<RenderLensDirt>(entity);
+        }
+    }
+
     // Brings @p target up to date with @p decal, as resolve() does for renderers: a material that failed or
     // whose shader is not a decal shader leaves the decal without a material, which draws nothing.
     void resolve(const Decal& decal, RenderDecal& target)
@@ -2260,6 +2320,12 @@ struct RenderAssetResolver::Impl
                 texturesInUse.insert(particleTextureKey(emitter.texture.id));
             }
         });
+        world.query<const PostEffects>().each([&](Entity, const PostEffects& effects) {
+            if (effects.lensDirt)
+            {
+                texturesInUse.insert(particleTextureKey(effects.lensDirt.id));
+            }
+        });
         world.query<const MeshRenderer>().each([&](Entity, const MeshRenderer& renderer) {
             meshesInUse.insert(renderer.mesh.id.value);
             materialsInUse.insert(renderer.material.id.value);
@@ -2336,6 +2402,7 @@ void RenderAssetResolver::update(World& world, JobSystem* jobs, std::span<const 
     impl.updateMeshes(world, jobs, everything);
     impl.updateSkies(world, everything);
     impl.updateParticles(world, everything);
+    impl.updateLensDirt(world, everything);
     impl.updateDecals(world, everything);
     impl.reportDemand(world, jobs, views);
 }

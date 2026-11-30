@@ -791,7 +791,7 @@ olmadan renderer `Camera::exposure` ve derecelendirmesiz ACES kullanır.
   `Aces` daha sert kontrast verir ama parlak renkleri sarıya iter.
 - **Derecelendirme**: `temperature` ve `tint` (beyaz dengesi), orta gri etrafında `contrast` ve `saturation`.
 - **Lens**: `vignette`, hareketli film `grain`'i ve `chromaticAberration` (köşelerde piksel cinsinden renk
-  saçağı).
+  saçağı); lens kiri ve parlamalar [Lens efektleri](#lens-effects) bölümünde anlatılır.
 
 ```cpp
 world.create(illusion::PostEffects{.autoExposure = true,
@@ -992,6 +992,42 @@ bir erişilebilirlik seçeneği olan `RenderSettings::motionBlur` ile değiştir
 `stats().cinematicPasses` beş dispatch'ini sayar, `RenderGpuTimings::motionBlur` onları ölçer. Blend yüzeyler
 ve parçacıklar hareket yazmaz; bu yüzden arkalarındakinin hareketini alırlar. Oyun kodunun beyin olmadan
 ışınladığı bir kamera, host `cameraCut` ayarlamadıkça bir kare boyunca `maxBlur` kadar bulanıklaşır.
+
+### Lens efektleri {#lens-effects}
+
+Gerçek bir lensin içinde parlak ışık saçılır: ön camdaki tozu aydınlatır ve lens elemanları arasında yansıyarak
+hayalet görüntüler ve bir hale oluşturur. `PostEffects` ikisini de [bloom](#hdr-ve-post-processing) zincirinden
+çizer; bu yüzden bloom'un açık olması gerekir.
+
+```cpp
+illusion::PostEffects effects;
+effects.lensDirt = illusion::AssetRef("game:/textures/lens_dirt.png");
+effects.lensDirtIntensity = 0.5f;   // how brightly bloom and flares light the dirt
+effects.flareIntensity = 0.8f;      // 0: no flares
+effects.flareThreshold = 1.5f;      // only light brighter than this (after exposure) flares
+effects.flareGhosts = 5;            // ghost images mirrored through the centre
+effects.flareGhostSpacing = 0.3f;   // step between ghosts towards the centre
+effects.flareHalo = 0.6f;           // ring radius: 60 % of the half diagonal
+effects.flareChromaticShift = 0.01f; // red and blue 1 % of the width apart
+world.create(effects);
+```
+
+- **Lens kiri**: `lensDirt` görüntünün üzerine gerilen bir Texture'dır (bir görüntü dosyası; bir Material
+  Texture'ı gibi `RenderAssetResolver` ile yüklenir ve `RenderLensDirt` Component'ine konur). Tonemap
+  `(bloom + flares) * dirt * lensDirtIntensity` ekler; böylece kir yalnızca ışığın ulaştığı yerde görünür ve
+  kirsiz bloom enerjiyi korumaya devam eder. Yüklenemeyen bir Texture bir kez log'a yazılır ve kir çizilmez.
+  Kendi Texture'ını üreten kod, `lensDirt` olmayan bir `PostEffects`'in yanına bir `RenderLensDirt` ekler.
+- **Parlamalar**: bloom seviye 2 boyutunda (görüntünün sekizde biri) çalışan bir compute geçişi,
+  `flareThreshold` üstündeki ışığı alır (pozlamadan sonra; böylece eşik karanlık bir mağarada da güneşte de aynı
+  anlamı taşır) ve görüntü merkezine göre yansıtılmış, her biri merkeze `flareGhostSpacing` kadar daha yakın
+  `flareGhosts` kopyasını ve `flareHalo` yarıçaplı bir hale halkasını toplar; kırmızı ve mavi
+  `flareChromaticShift` kadar ayrılır ve kenarlara doğru söner. Tonemap, yumuşak büyütülmüş halinin
+  `flareIntensity` katını ekler. Her ışık parlar; ışık başına ayar gerekmez.
+
+`PostQualitySettings` içindeki `lensFlares`, `Low` seviyesinde kapalıdır (`postQualityOf()`) ve parlamaları
+atlar; lens kiri her kalitede çizilir. `flareIntensity` ve `lensDirtIntensity` 0 iken (varsayılanlar ve sürüm 1
+sahne dosyaları) görüntü onlar yokkenkiyle aynıdır. `stats().cinematicPasses` parlama geçişini sayar; süresi
+`RenderGpuTimings::post` içindedir.
 
 ### Kameralar ve görünüm filtreleri
 

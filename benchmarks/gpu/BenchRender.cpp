@@ -3,6 +3,7 @@
 
 #include "Budget.hpp"
 
+#include <illusion/assets/Image.hpp>
 #include <illusion/assets/Mesh.hpp>
 #include <illusion/assets/ShaderAsset.hpp>
 #include <illusion/core/Assert.hpp>
@@ -11,6 +12,7 @@
 #include <illusion/particles/ParticleComponents.hpp>
 #include <illusion/particles/ParticleWorld.hpp>
 #include <illusion/render/CinematicEffects.hpp>
+#include <illusion/render/Components.hpp>
 #include <illusion/render/DecalComponents.hpp>
 #include <illusion/render/RenderDevice.hpp>
 #include <illusion/render/RenderResources.hpp>
@@ -450,4 +452,67 @@ ILL_BENCHMARK("render/motion-blur-4k", 20'000'000.0)
         scene.frame();
     });
     reportMotionBlur(scene, "render/motion-blur-4k");
+}
+
+namespace
+{
+
+// 2k cubes, a bright emissive sun off centre and a PostEffects with lens flares and a 512x512 lens dirt
+// texture (made by code, as a RenderLensDirt). Returns the GPU post time in milliseconds without the flares
+// and the dirt, measured first.
+f32 lensFlareScene(Scene& scene)
+{
+    scene.addCubes(2'000, 10);
+    MaterialDesc sun;
+    sun.parameters.baseColorFactor = Vec4(0.0f, 0.0f, 0.0f, 1.0f);
+    sun.parameters.emissiveFactor = Vec3(40.0f, 36.0f, 30.0f);
+    Transform transform;
+    transform.position = Vec3(-12.0f, 14.0f, -10.0f);
+    transform.scale = Vec3(1.5f);
+    scene.world.create(transform, RenderMesh{scene.resources->createMesh(makeSphere(1.0f), "Sun"), 0,
+                                             scene.resources->createMaterial(sun)});
+    Image dirt;
+    dirt.mips.push_back({512, 512, 0, 512u * 512u * 4u});
+    dirt.data.resize(dirt.mips[0].size);
+    for (usize i = 0; i < dirt.data.size(); ++i)
+    {
+        dirt.data[i] = std::byte{static_cast<u8>((i * 2654435761u) >> 24)};
+    }
+    const Entity entity = scene.world.create(
+        PostEffects{}, RenderLensDirt{scene.resources->createTexture(dirt, "Lens dirt"), 0});
+    f32 plain = 0.0f;
+    for (u32 i = 0; i < 16; ++i)
+    {
+        scene.frame();
+        plain += scene.renderer->gpuTimings().post / 16.0f;
+    }
+    PostEffects& effects = scene.world.get<PostEffects>(entity);
+    effects.lensDirtIntensity = 0.5f;
+    effects.flareIntensity = 1.0f;
+    scene.frame(); // creates the flares' texture
+    return plain;
+}
+
+void reportLensFlares(Scene& scene, const char* name, f32 plain)
+{
+    const RenderGpuTimings& timings = scene.renderer->gpuTimings();
+    if (timings.valid)
+    {
+        std::printf("%s: post %.3f ms with flares and dirt, %.3f ms without, on the GPU\n", name,
+                    static_cast<double>(timings.post), static_cast<double>(plain));
+    }
+}
+
+} // namespace
+
+// ADR 0067 target on the RTX 4070 SUPER: 0.08 ms of flares and dirt at 1920x1080 (0.15 ms at 3840x2160),
+// the difference of the printed post times. The budget is for the whole frame.
+ILL_BENCHMARK("render/lens-flares-1080p", 8'000'000.0)
+{
+    Scene scene(UVec2(1920, 1080), true);
+    const f32 plain = lensFlareScene(scene);
+    ILL_CHECK(scene.renderer->stats().cinematicPasses > 0, "the benchmark must draw its lens flares");
+    bench.batch(1).unit("frame").run("full frame with lens flares and dirt (High), 2k cubes, 1920x1080",
+                                     [&] { scene.frame(); });
+    reportLensFlares(scene, "render/lens-flares-1080p", plain);
 }

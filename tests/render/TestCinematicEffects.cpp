@@ -347,3 +347,79 @@ TEST_CASE("the sensor height can be written in millimetres")
     REQUIRE(result.ok());
     CHECK(world.get<Camera>(result.entities[0]).sensorHeight == doctest::Approx(0.0156f));
 }
+
+TEST_CASE("the lens dirt and flares of PostEffects are saved and loaded with every field")
+{
+    reflectCoreComponents();
+    reflectRenderComponents();
+    const ComponentRegistry& registry = ComponentRegistry::instance();
+    const TypeReflection* reflection = registry.reflection(componentId<PostEffects>());
+    REQUIRE(reflection != nullptr);
+    CHECK(reflection->version == 2);
+    CHECK(reflection->field("lensDirt")->meta.assetKind == AssetKind::Texture);
+    REQUIRE(registry.findByStableName("illusion.RenderLensDirt") == componentId<RenderLensDirt>());
+
+    World world;
+    PostEffects effects;
+    effects.lensDirt = AssetRef("game:/textures/dirt.png");
+    effects.lensDirtIntensity = 0.5f;
+    effects.flareIntensity = 1.5f;
+    effects.flareThreshold = 2.0f;
+    effects.flareGhosts = 6;
+    effects.flareGhostSpacing = 0.4f;
+    effects.flareHalo = 0.3f;
+    effects.flareChromaticShift = 0.02f;
+    world.create(effects);
+    assignMissingGuids(world);
+    const SceneSaveResult saved = saveScene(world, {.order = SceneOrder::AsGiven});
+    REQUIRE(saved.ok());
+
+    World loaded;
+    const SceneLoadResult result = loadScene(loaded, saved.json);
+    REQUIRE(result.ok());
+    REQUIRE(result.entities.size() == 1);
+    const PostEffects& copy = loaded.get<PostEffects>(result.entities[0]);
+    CHECK(copy.lensDirt.path() == "game:/textures/dirt.png");
+    CHECK(copy.lensDirtIntensity == 0.5f);
+    CHECK(copy.flareIntensity == 1.5f);
+    CHECK(copy.flareThreshold == 2.0f);
+    CHECK(copy.flareGhosts == 6);
+    CHECK(copy.flareGhostSpacing == 0.4f);
+    CHECK(copy.flareHalo == 0.3f);
+    CHECK(copy.flareChromaticShift == 0.02f);
+    const SceneSaveResult again = saveScene(loaded, {.order = SceneOrder::AsGiven});
+    REQUIRE(again.ok());
+    CHECK(again.json == saved.json);
+}
+
+TEST_CASE("a version 1 PostEffects loads unchanged without lens dirt or flares")
+{
+    reflectCoreComponents();
+    reflectRenderComponents();
+    const std::string scene = R"({
+  "format": "illusion.scene",
+  "version": 2,
+  "types": {"illusion.PostEffects": 1},
+  "settings": {},
+  "entities": [
+    {"id": "51a7e2c0d4b93f02", "components": {"illusion.PostEffects": {"autoExposure": false, "vignette": 0.4, "chromaticAberration": 2.0}}}
+  ]
+})";
+    World world;
+    const SceneLoadResult result = loadScene(world, scene);
+    REQUIRE(result.ok());
+    REQUIRE(result.entities.size() == 1);
+    const PostEffects& effects = world.get<PostEffects>(result.entities[0]);
+    const PostEffects defaults;
+    CHECK_FALSE(effects.autoExposure);
+    CHECK(effects.vignette == 0.4f);
+    CHECK(effects.chromaticAberration == 2.0f);
+    CHECK_FALSE(effects.lensDirt);
+    CHECK(effects.lensDirtIntensity == 0.0f);
+    CHECK(effects.flareIntensity == 0.0f);
+    CHECK(effects.flareThreshold == defaults.flareThreshold);
+    CHECK(effects.flareGhosts == defaults.flareGhosts);
+    CHECK(effects.flareGhostSpacing == defaults.flareGhostSpacing);
+    CHECK(effects.flareHalo == defaults.flareHalo);
+    CHECK(effects.flareChromaticShift == defaults.flareChromaticShift);
+}
