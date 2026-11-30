@@ -6,6 +6,7 @@
 #include <illusion/ecs/StructRegistry.hpp>
 #include <illusion/ecs/Transform.hpp>
 #include <illusion/ecs/World.hpp>
+#include <illusion/render/CinematicEffects.hpp>
 #include <illusion/render/Components.hpp>
 #include <illusion/render/PostProcess.hpp>
 #include <illusion/render/Shadows.hpp>
@@ -63,11 +64,23 @@ void reflectRenderComponents(ComponentRegistry& registry)
         .field("enabled", &TemporalAntiAliasingSettings::enabled)
         .field("currentFrameWeight", &TemporalAntiAliasingSettings::currentFrameWeight,
                {.min = 0.0, .max = 1.0, .hint = FieldHint::Slider});
+    reflectStruct<PostQualitySettings>("illusion.PostQualitySettings", 1, structs)
+        .meta({.displayName = "Post quality", .docsAnchor = "manual/rendering.md#depth-of-field"})
+        .field("depthOfFieldRings", &PostQualitySettings::depthOfFieldRings,
+               {.description = "Rings of the depth of field gather.", .min = 1.0, .max = 6.0})
+        .field("depthOfFieldMedian", &PostQualitySettings::depthOfFieldMedian,
+               {.description = "Filter the depth of field blur with a 3x3 median."})
+        .field("motionBlurSamples", &PostQualitySettings::motionBlurSamples,
+               {.description = "Taps per pixel along the motion.", .min = 4.0, .max = 32.0})
+        .field("lensFlares", &PostQualitySettings::lensFlares);
     reflectStruct<PostProcessSettings>("illusion.PostProcessSettings", 1, structs)
         .meta({.displayName = "Post-processing", .docsAnchor = "manual/rendering.md#hdr-and-post-processing"})
         .field("ambientOcclusion", &PostProcessSettings::ambientOcclusion)
         .field("bloom", &PostProcessSettings::bloom)
-        .field("temporalAntiAliasing", &PostProcessSettings::temporalAntiAliasing);
+        .field("temporalAntiAliasing", &PostProcessSettings::temporalAntiAliasing)
+        .field("depthOfField", &PostProcessSettings::depthOfField,
+               {.description = "Draw the scene's DepthOfField."})
+        .field("quality", &PostProcessSettings::quality);
     reflectStruct<EnvironmentDesc>("illusion.EnvironmentDesc", 1, structs)
         .meta({.displayName = "Environment baking", .docsAnchor = "manual/rendering.md#image-based-lighting"})
         .field("cubeSize", &EnvironmentDesc::cubeSize, {.min = 1.0, .max = 8192.0})
@@ -156,7 +169,7 @@ void reflectRenderComponents(ComponentRegistry& registry)
         .field("variant", &Decal::variant,
                {.description = "Atlas frame or other variation the decal shader reads."})
         .field("visible", &Decal::visible);
-    reflect<Camera>("illusion.Camera", 2, registry)
+    reflect<Camera>("illusion.Camera", 3, registry)
         .meta({.displayName = "Camera",
                .category = "Rendering",
                .icon = "videocam",
@@ -176,7 +189,30 @@ void reflectRenderComponents(ComponentRegistry& registry)
         .field("orthoHeight", &Camera::orthoHeight, {.unit = Unit::Meters, .min = 0.0001})
         .field("farPlane", &Camera::farPlane, {.unit = Unit::Meters, .min = 0.0002})
         .field("priority", &Camera::priority)
-        // v1 cameras retain their perspective projection; new fields take their defaults.
+        .field("focusDistance", &Camera::focusDistance,
+               {.description = "Distance along the view axis that is in focus.",
+                .category = "Lens",
+                .unit = Unit::Meters,
+                .min = 0.01,
+                .softMax = 100.0,
+                .hint = FieldHint::LogSlider})
+        .field("fStop", &Camera::fStop,
+               {.displayName = "f-number",
+                .description = "Focal length over the aperture's diameter: lower blurs more.",
+                .category = "Lens",
+                .min = 0.7,
+                .max = 64.0,
+                .hint = FieldHint::LogSlider})
+        .field("sensorHeight", &Camera::sensorHeight,
+               {.description = "Height of the image on the sensor (24 mm: full frame).",
+                .category = "Lens",
+                .unit = Unit::Meters,
+                .displayUnit = Unit::Millimeters,
+                .min = 0.001,
+                .softMax = 0.1,
+                .advanced = true})
+        // v1 cameras retain their perspective projection, v2 cameras get the default lens: new fields take
+        // their defaults.
         .migrate(1, [](JsonMutDocument&, JsonMutValue) {});
     reflect<DirectionalLight>("illusion.DirectionalLight", 1, registry)
         .meta({.displayName = "Directional light",
@@ -299,6 +335,64 @@ void reflectRenderComponents(ComponentRegistry& registry)
                 .category = "Lens",
                 .min = 0.0,
                 .softMax = 8.0});
+    reflect<DepthOfField>("illusion.DepthOfField", 1, registry)
+        .meta(
+            {.displayName = "Depth of field",
+             .category = "Rendering",
+             .icon = "lens_blur",
+             .description = "Blurs what lies in front of and behind the focus distance of the camera's lens.",
+             .docsAnchor = "manual/rendering.md#depth-of-field",
+             .singleton = true})
+        .field("focusMode", &DepthOfField::focusMode,
+               {.description = "Manual: the Camera's focus distance; ScreenPoint: the depth at focusPoint.",
+                .category = "Focus"})
+        .field("focusPoint", &DepthOfField::focusPoint,
+               {.description = "Image point the ScreenPoint mode focuses on: (0, 0) top left, (1, 1) bottom "
+                               "right.",
+                .category = "Focus",
+                .min = 0.0,
+                .max = 1.0})
+        .field("focusSpeed", &DepthOfField::focusSpeed,
+               {.description = "How fast the ScreenPoint focus follows the depth, per second.",
+                .category = "Focus",
+                .min = 0.0,
+                .softMax = 20.0})
+        .field("maxBlur", &DepthOfField::maxBlur,
+               {.description = "Largest blur radius as a fraction of the image height.",
+                .category = "Blur",
+                .unit = Unit::Ratio,
+                .min = 0.002,
+                .max = 0.05,
+                .hint = FieldHint::Slider})
+        .field("nearScale", &DepthOfField::nearScale,
+               {.description = "Multiplies the blur in front of the focus distance.",
+                .category = "Blur",
+                .min = 0.0,
+                .softMax = 2.0,
+                .hint = FieldHint::Slider})
+        .field("farScale", &DepthOfField::farScale,
+               {.description = "Multiplies the blur behind the focus distance.",
+                .category = "Blur",
+                .min = 0.0,
+                .softMax = 2.0,
+                .hint = FieldHint::Slider})
+        .field("bladeCount", &DepthOfField::bladeCount,
+               {.description = "Aperture blades: 0 for round bokeh, 3 to 9 for a polygon.",
+                .category = "Bokeh",
+                .min = 0.0,
+                .max = 9.0})
+        .field("bladeRotation", &DepthOfField::bladeRotation,
+               {.description = "Turn of the bokeh polygon.",
+                .category = "Bokeh",
+                .unit = Unit::Radians,
+                .displayUnit = Unit::Degrees,
+                .hint = FieldHint::Angle})
+        .field("bokehAspect", &DepthOfField::bokehAspect,
+               {.description = "Width over height of the bokeh: below 1 gives anamorphic ovals.",
+                .category = "Bokeh",
+                .min = 0.25,
+                .max = 4.0,
+                .hint = FieldHint::LogSlider});
     reflect<VolumetricFog>("illusion.VolumetricFog", 1, registry)
         .meta({.displayName = "Volumetric fog",
                .category = "Rendering",

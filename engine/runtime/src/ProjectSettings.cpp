@@ -78,7 +78,11 @@ void reflectRuntimeStructs(ComponentRegistry& registry)
         .field("vsync", &RenderSettings::vsync)
         .field("maxFramesPerSecond", &RenderSettings::maxFramesPerSecond, {.description = "0 for no limit."})
         .field("renderScale", &RenderSettings::renderScale,
-               {.min = 0.25, .max = 2.0, .hint = FieldHint::Slider});
+               {.min = 0.25, .max = 2.0, .hint = FieldHint::Slider})
+        .field("quality", &RenderSettings::quality,
+               {.description = "Sample counts of depth of field, motion blur and lens flares."})
+        .field("depthOfField", &RenderSettings::depthOfField,
+               {.description = "Draw the scene's depth of field."});
     reflectStruct<WindowSettings>("illusion.WindowSettings", 1, structs)
         .meta({.displayName = "Window", .docsAnchor = "manual/runtime.md#project-settings"})
         .field("width", &WindowSettings::width,

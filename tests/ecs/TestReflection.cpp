@@ -340,7 +340,7 @@ TEST_CASE("units have symbols and convert within one quantity")
     CHECK(unitSymbol(Unit::None).empty());
     CHECK(unitSymbol(Unit::Degrees) == "deg");
     CHECK(unitSymbol(Unit::MetersPerSecond) == "m/s");
-    for (u32 i = 1; i <= static_cast<u32>(Unit::Decibels); ++i)
+    for (u32 i = 1; i <= static_cast<u32>(Unit::Millimeters); ++i)
     {
         const auto unit = static_cast<Unit>(i);
         CAPTURE(unitSymbol(unit));
@@ -353,7 +353,11 @@ TEST_CASE("units have symbols and convert within one quantity")
     CHECK(convertUnit(1.0, Unit::Radians, Unit::Degrees).value() == doctest::Approx(57.2957795));
     CHECK(convertUnit(0.25, Unit::Ratio, Unit::Percent).value() == doctest::Approx(25.0));
     CHECK(convertUnit(50.0, Unit::Percent, Unit::Ratio).value() == doctest::Approx(0.5));
+    CHECK(convertUnit(0.024, Unit::Meters, Unit::Millimeters).value() == doctest::Approx(24.0));
+    CHECK(convertUnit(35.0, Unit::Millimeters, Unit::Meters).value() == doctest::Approx(0.035));
+    CHECK(unitSymbol(Unit::Millimeters) == "mm");
     CHECK_FALSE(convertUnit(1.0, Unit::Meters, Unit::Seconds).has_value());
+    CHECK_FALSE(convertUnit(1.0, Unit::Millimeters, Unit::Radians).has_value());
     CHECK_FALSE(convertUnit(1.0, Unit::Degrees, Unit::Percent).has_value());
     CHECK_FALSE(convertUnit(1.0, Unit::None, Unit::Meters).has_value());
     CHECK(fieldTypeName(FieldType::Optional) == "Optional");

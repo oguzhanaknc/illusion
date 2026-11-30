@@ -136,7 +136,7 @@ adını vererek başarısız olur.
 | `settings:/physics.json` | `PhysicsSettings` | `gravity`, `stepSeconds`, `maxStepsPerUpdate`, `layerNames`, `collisionMatrix` |
 | `settings:/audio.json` | `AudioSettings` | `masterVolume`, `busVolumes` (Sfx, Music, Ambience, Dialogue, Ui), `maxVoices`, `speedOfSound` |
 | `settings:/input.json` | `InputSettings` | `actions` (bir [input action Asset'i](actions.md#input-action-assetleri)), `gamepadsInBackground` |
-| `settings:/render.json` | `RenderSettings` | `vsync`, `maxFramesPerSecond`, `renderScale` |
+| `settings:/render.json` | `RenderSettings` | `vsync`, `maxFramesPerSecond`, `renderScale`, `quality` (`Low`, `Medium`, `High` veya `Ultra`: sinematik efektlerin örnek sayısı), `depthOfField` (sahnenin [alan derinliğini](rendering.md#depth-of-field) çizer, varsayılan olarak açık) |
 | `settings:/window.json` | `WindowSettings` | `width`, `height` (piksel), `mode` (`Windowed`, `Borderless` veya `Fullscreen`), `resizable` |
 | `settings:/save.json` | `SaveSettings` | `cloud` (slot dosyalarını mağazanın bulutuna yansıtır, varsayılan olarak açık; bkz. [Buluttaki kayıtlı oyunlar](#buluttaki-kaytl-oyunlar)) |
 | `settings:/decals.json` | `DecalSettings` | `capacity` (canlı decal'ler, 1024), `materialCapacity` (decal Material'leri, 64); bkz. [Decal'ler](decals.md#oyun-kodunun-olusturdugu-decaller) |

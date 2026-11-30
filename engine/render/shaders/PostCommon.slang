@@ -17,6 +17,11 @@ struct PostConstants
     float4 adapt;    // x: blend towards the metered exposure (1 snaps), y: grain seed
     float4 grading;  // x: contrast, y: saturation, z: vignette, w: grain
     float4 balance;  // rgb: white balance multipliers, w: chromatic aberration in pixels
+    float4 dofLens;  // x: focal length (m), y: f-number, z: sensor height (m), w: image height in pixels
+    float4 dofFocus; // x: manual focus distance (m), y: 1 to read the metered ScreenPoint focus
+    float4 dofBlur;  // x: near scale, y: far scale, z: largest radius in pixels, w: gather rings
+    float4 dofBokeh; // x: blades (0: circle), y: blade rotation, z: aspect, w: 1 for the circle of confusion view
+    float4 dofMeter; // xy: focus point (uv), z: metering window in pixels, w: blend towards the metered focus
 };
 
 struct PostPush

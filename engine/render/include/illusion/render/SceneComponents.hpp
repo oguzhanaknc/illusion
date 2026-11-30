@@ -58,16 +58,22 @@ enum class CameraProjection : u8
     Orthographic, ///< Parallel rays with a finite reversed-Z far plane.
 };
 
-/// Camera (reflected as "illusion.Camera" v2), looking through the Transform's -z axis.
+/// Camera (reflected as "illusion.Camera" v3), looking through the Transform's -z axis. Its lens (focus
+/// distance, f-number and sensor height with the field of view) sets the blur of a DepthOfField.
 struct Camera
 {
     f32 fovY = 1.0471976f; ///< Vertical field of view in radians (60 degrees).
     f32 nearPlane = 0.1f;  ///< Positive near clip distance; perspective projection has an infinite far plane.
     f32 exposure = 1.0f;   ///< Linear exposure multiplier applied before tonemapping.
     CameraProjection projection = CameraProjection::Perspective; ///< Projection mode.
-    f32 orthoHeight = 10.0f; ///< Vertical extent in world units for orthographic projection.
-    f32 farPlane = 1000.0f;  ///< Orthographic far distance; must exceed nearPlane.
-    i32 priority = 0;        ///< Higher priorities win findMainCamera(); ties use the lowest Entity index.
+    f32 orthoHeight = 10.0f;   ///< Vertical extent in world units for orthographic projection.
+    f32 farPlane = 1000.0f;    ///< Orthographic far distance; must exceed nearPlane.
+    i32 priority = 0;          ///< Higher priorities win findMainCamera(); ties use the lowest Entity index.
+    f32 focusDistance = 10.0f; ///< Distance in metres along the view axis that is in focus (DepthOfField).
+    /// Focal length over the aperture's diameter, 0.7 to 64: lower blurs more. It does not change exposure.
+    f32 fStop = 5.6f;
+    /// Height of the image on the sensor in metres (0.024: full frame); with fovY it gives the focal length.
+    f32 sensorHeight = 0.024f;
 };
 
 /// Sun-like light (reflected as "illusion.DirectionalLight"). It shines along the Transform's -z axis.

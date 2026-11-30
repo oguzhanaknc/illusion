@@ -342,6 +342,8 @@ int runGame(const PlayerDesc& desc, const PlayerOptions& options, VirtualFileSys
     const std::unique_ptr<GamepadSystem> gamepads = GamepadSystem::create(&events);
     SceneRendererDesc rendererDesc;
     rendererDesc.colorFormat = kViewFormat;
+    rendererDesc.post.quality = postQualityOf(settings.render.quality);
+    rendererDesc.post.depthOfField = settings.render.depthOfField;
     std::unique_ptr<SceneRenderer> renderer = SceneRenderer::create(*device, resources, rendererDesc);
     if (!renderer)
     {

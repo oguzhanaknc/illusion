@@ -360,6 +360,7 @@ RenderView RenderView::fromCamera(const Transform& transform, const Camera& came
             : perspectiveReversedZ(camera.fovY, aspect, camera.nearPlane);
     view.position = transform.position;
     view.exposure = camera.exposure;
+    view.lens = thinLensOf(camera);
     return view;
 }
 
@@ -543,7 +544,8 @@ struct SceneRenderer::Impl
     RenderStats stats;
     struct Timers
     {
-        std::array<nvrhi::TimerQueryHandle, 8> passes; // 6 and 7: the decal and decal emission passes
+        // 6 and 7: the decal and decal emission passes; 8: depth of field; 9: post after it (4 is before it).
+        std::array<nvrhi::TimerQueryHandle, 10> passes;
         u64 sequence = 0;
     };
     std::array<Timers, 3> timerRing{};
@@ -687,7 +689,10 @@ void SceneRenderer::Impl::pollTimers()
             timings.depth = device->getTimerQueryTime(frame.passes[1]) * 1000.0f;
             timings.ambientOcclusion = device->getTimerQueryTime(frame.passes[2]) * 1000.0f;
             timings.shading = device->getTimerQueryTime(frame.passes[3]) * 1000.0f;
-            timings.post = device->getTimerQueryTime(frame.passes[4]) * 1000.0f;
+            timings.post =
+                (device->getTimerQueryTime(frame.passes[4]) + device->getTimerQueryTime(frame.passes[9])) *
+                1000.0f;
+            timings.depthOfField = device->getTimerQueryTime(frame.passes[8]) * 1000.0f;
             timings.skinning = device->getTimerQueryTime(frame.passes[5]) * 1000.0f;
             timings.decals =
                 (device->getTimerQueryTime(frame.passes[6]) + device->getTimerQueryTime(frame.passes[7])) *
@@ -2331,7 +2336,7 @@ void SceneRenderer::render(nvrhi::ICommandList* commandList, nvrhi::ITexture* co
     impl.stats = RenderStats{};
     std::erase_if(impl.retired,
                   [&](const Impl::RetiredTargets& old) { return impl.device->pollEventQuery(old.done); });
-    if (impl.motionWorld != &world)
+    if (impl.motionWorld != &world || view.cameraCut)
     {
         resetTemporalHistory();
         impl.motionWorld = &world;
@@ -2718,6 +2723,15 @@ void SceneRenderer::render(nvrhi::ICommandList* commandList, nvrhi::ITexture* co
             postFrame.effects = &effects;
         }
     });
+    world.query<const DepthOfField>().without<Inactive>().each([&postFrame](const DepthOfField& dof) {
+        if (postFrame.depthOfField == nullptr)
+        {
+            postFrame.depthOfField = &dof;
+        }
+    });
+    postFrame.lens = view.lens;
+    postFrame.cameraCut = view.cameraCut;
+    postFrame.circleOfConfusionView = impl.debugView == RenderDebugView::CircleOfConfusion;
     impl.post.beginFrame(commandList, postFrame, post);
 
     beginPass(0);
@@ -3073,11 +3087,17 @@ void SceneRenderer::render(nvrhi::ICommandList* commandList, nvrhi::ITexture* co
     endPass(3);
     beginPass(4);
     commandList->beginMarker("Post-processing");
-    impl.post.resolve(commandList, outputFramebuffer, post);
-    commandList->endMarker();
-    commandList->endMarker();
-
+    impl.post.resolveTemporal(commandList, post);
     endPass(4);
+    beginPass(8);
+    impl.post.resolveDepthOfField(commandList);
+    endPass(8);
+    beginPass(9);
+    impl.post.resolveOutput(commandList, outputFramebuffer, post);
+    commandList->endMarker();
+    commandList->endMarker();
+    endPass(9);
+    impl.stats.cinematicPasses = impl.post.cinematicPasses();
     if (timers)
     {
         timers->sequence = ++impl.timerSequence;
@@ -3178,6 +3198,7 @@ void SceneRenderer::resetTemporalHistory() noexcept
     }
     m_impl->culling.invalidateHistory();
     m_impl->fog.invalidateHistory();
+    m_impl->post.invalidateHistory();
 }
 
 void SceneRenderer::setAmbient(Vec3 ambient) noexcept

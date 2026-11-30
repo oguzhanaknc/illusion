@@ -76,8 +76,8 @@ std::string_view fieldTypeName(FieldType type) noexcept
 namespace
 {
 
-constexpr std::string_view kUnitSymbols[] = {"",   "m", "rad", "deg",   "s", "kg",
-                                             "Hz", "N", "m/s", "ratio", "%", "dB"};
+constexpr std::string_view kUnitSymbols[] = {"",  "m",   "rad",   "deg", "s",  "kg", "Hz",
+                                             "N", "m/s", "ratio", "%",   "dB", "mm"};
 
 // Quantities: units convert only within one. Each unit's factor turns it into the first unit listed.
 enum class Quantity : u8
@@ -86,6 +86,7 @@ enum class Quantity : u8
     Other,
     Angle,
     Ratio,
+    Length,
 };
 
 Quantity quantityOf(Unit unit) noexcept
@@ -100,6 +101,9 @@ Quantity quantityOf(Unit unit) noexcept
     case Unit::Ratio:
     case Unit::Percent:
         return Quantity::Ratio;
+    case Unit::Meters:
+    case Unit::Millimeters:
+        return Quantity::Length;
     default:
         return Quantity::Other;
     }
@@ -113,6 +117,8 @@ f64 factorOf(Unit unit) noexcept
         return std::numbers::pi / 180.0;
     case Unit::Percent:
         return 0.01;
+    case Unit::Millimeters:
+        return 0.001;
     default:
         return 1.0;
     }

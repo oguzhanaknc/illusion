@@ -1,6 +1,7 @@
 # illusion::render — GPU device (Vulkan through NVRHI), swapchains, GPU resources, scene rendering.
 
 add_library(illusion_render STATIC
+    src/CinematicEffects.cpp
     src/Components.cpp
     src/SkyAtmosphere.cpp
     src/DebugDraw.cpp
@@ -62,6 +63,14 @@ illusion_add_shaders(illusion_render
         bloomDownsample shaders/BloomDownsample.slang downsampleMain compute
         bloomUpsample shaders/BloomUpsample.slang upsampleMain compute
         exposure shaders/Exposure.slang exposureMain compute
+        dofFocus shaders/DofFocus.slang focusMain compute
+        dofCoc shaders/DofCoc.slang cocMain compute
+        dofTiles shaders/DofTiles.slang tilesMain compute
+        dofDilate shaders/DofTiles.slang dilateMain compute
+        dofPrefilter shaders/DofGather.slang prefilterMain compute
+        dofGather shaders/DofGather.slang gatherMain compute
+        dofMedian shaders/DofGather.slang medianMain compute
+        dofComposite shaders/DofGather.slang compositeMain compute
         fogInject shaders/VolumetricFog.slang injectMain compute
         fogIntegrate shaders/VolumetricFog.slang integrateMain compute
         fogApply shaders/VolumetricFog.slang applyMain compute

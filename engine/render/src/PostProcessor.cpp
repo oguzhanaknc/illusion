@@ -16,6 +16,15 @@ namespace
 
 constexpr u32 kGroupSize = 8;
 constexpr nvrhi::Format kHdrFormat = nvrhi::Format::RGBA16_FLOAT;
+// Side of the depth of field's tiles in pixels (kDofTileSize in DofCommon.slang).
+constexpr u32 kDofTileSize = 16;
+// Side of the ScreenPoint focus's metering window as a fraction of the image height.
+constexpr f32 kFocusWindow = 0.02f;
+
+f32 finiteOr(f32 value, f32 fallback) noexcept
+{
+    return std::isfinite(value) ? value : fallback;
+}
 
 f32 halton(u32 index, u32 base) noexcept
 {
@@ -126,6 +135,15 @@ bool PostProcessor::initialize(nvrhi::IDevice* device, nvrhi::Format outputForma
     m_bloomDownsample = pipeline(shaders::bloomDownsample(), "Bloom downsample");
     m_bloomUpsample = pipeline(shaders::bloomUpsample(), "Bloom upsample");
     m_exposure = pipeline(shaders::exposure(), "Exposure");
+    m_dofFocus = pipeline(shaders::dofFocus(), "Depth of field focus");
+    m_dofCoc = pipeline(shaders::dofCoc(), "Circle of confusion");
+    m_dofTileReduce = pipeline(shaders::dofTiles(), "Depth of field tiles");
+    m_dofDilate = pipeline(shaders::dofDilate(), "Depth of field tile dilation");
+    m_dofPrefilter = pipeline(shaders::dofPrefilter(), "Depth of field prefilter");
+    m_dofGather = pipeline(shaders::dofGather(), "Depth of field gather");
+    m_dofMedianFilter = pipeline(shaders::dofMedian(), "Depth of field median");
+    m_dofComposite = pipeline(shaders::dofComposite(), "Depth of field composite");
+    m_focusValue = createTarget(device, 1, 1, nvrhi::Format::R32_FLOAT, 1, "Depth of field focus");
 
     m_tonemapVertex = createShader(device, nvrhi::ShaderType::Vertex, shaders::tonemapVertex(), "Tonemap VS");
     m_tonemapFragment =
@@ -144,7 +162,9 @@ bool PostProcessor::initialize(nvrhi::IDevice* device, nvrhi::Format outputForma
     m_tonemap = device->createGraphicsPipeline(tonemapPipeline,
                                                nvrhi::FramebufferInfo().addColorFormat(outputFormat));
     return m_constants && m_linearClamp && m_dummy && m_gtao && m_gtaoBlur && m_taa && m_bloomDownsample &&
-           m_bloomUpsample && m_exposure && m_exposureValue && m_tonemap;
+           m_bloomUpsample && m_exposure && m_exposureValue && m_tonemap && m_dofFocus && m_dofCoc &&
+           m_dofTileReduce && m_dofDilate && m_dofPrefilter && m_dofGather && m_dofMedianFilter &&
+           m_dofComposite && m_focusValue;
 }
 
 nvrhi::BindingSetHandle PostProcessor::computeSet(nvrhi::ITexture* t0, nvrhi::TextureSubresourceSet t0Range,
@@ -167,6 +187,73 @@ nvrhi::BindingSetHandle PostProcessor::computeSet(nvrhi::ITexture* t0, nvrhi::Te
     return m_device->createBindingSet(set, m_computeLayout);
 }
 
+nvrhi::BindingSetHandle PostProcessor::tonemapSet(nvrhi::ITexture* source) const
+{
+    nvrhi::BindingSetDesc set;
+    set.bindings = {
+        nvrhi::BindingSetItem::ConstantBuffer(0, m_constants),
+        nvrhi::BindingSetItem::Texture_SRV(0, source),
+        nvrhi::BindingSetItem::Texture_SRV(1, m_bloom, nvrhi::Format::UNKNOWN, mip(0)),
+        nvrhi::BindingSetItem::Texture_SRV(2, m_exposureValue),
+        nvrhi::BindingSetItem::Sampler(0, m_linearClamp),
+        nvrhi::BindingSetItem::PushConstants(1, sizeof(Push)),
+    };
+    return m_device->createBindingSet(set, m_tonemapLayout);
+}
+
+bool PostProcessor::ensureDepthOfField()
+{
+    if (m_dofOutput)
+    {
+        return true;
+    }
+    ILL_PROFILE_SCOPE();
+    const u32 halfWidth = (m_width + 1) / 2;
+    const u32 halfHeight = (m_height + 1) / 2;
+    const u32 tilesX = (m_width + kDofTileSize - 1) / kDofTileSize;
+    const u32 tilesY = (m_height + kDofTileSize - 1) / kDofTileSize;
+    m_coc = createTarget(m_device, m_width, m_height, nvrhi::Format::R16_FLOAT, 1, "Circle of confusion");
+    m_dofHalf = createTarget(m_device, halfWidth, halfHeight, kHdrFormat, 1, "Depth of field prefilter");
+    m_dofTiles = createTarget(m_device, tilesX, tilesY, nvrhi::Format::RG16_FLOAT, 1, "Depth of field tiles");
+    m_dofDilatedTiles =
+        createTarget(m_device, tilesX, tilesY, nvrhi::Format::RG16_FLOAT, 1, "Depth of field dilated tiles");
+    for (u32 i = 0; i < 2; ++i)
+    {
+        m_dofFar[i] = createTarget(m_device, halfWidth, halfHeight, kHdrFormat, 1, "Depth of field far");
+        m_dofNear[i] = createTarget(m_device, halfWidth, halfHeight, kHdrFormat, 1, "Depth of field near");
+    }
+    nvrhi::TextureHandle output = createTarget(m_device, m_width, m_height, kHdrFormat, 1, "Depth of field");
+    if (!m_coc || !m_dofHalf || !m_dofTiles || !m_dofDilatedTiles || !m_dofFar[0] || !m_dofFar[1] ||
+        !m_dofNear[0] || !m_dofNear[1] || !output)
+    {
+        return false;
+    }
+
+    const nvrhi::TextureSubresourceSet all = nvrhi::AllSubresources;
+    m_dofFocusSet = computeSet(m_depth, all, nullptr, nullptr, m_focusValue, mip(0));
+    m_dofCocSet = computeSet(m_depth, all, m_focusValue, nullptr, m_coc, mip(0));
+    m_dofTilesSet = computeSet(m_coc, all, nullptr, nullptr, m_dofTiles, mip(0));
+    m_dofDilateSet = computeSet(m_dofTiles, all, nullptr, nullptr, m_dofDilatedTiles, mip(0));
+    m_dofGatherSets[0] = computeSet(m_dofHalf, all, m_dofDilatedTiles, nullptr, m_dofFar[0], mip(0));
+    m_dofGatherSets[1] = computeSet(m_dofHalf, all, m_dofDilatedTiles, nullptr, m_dofNear[0], mip(0));
+    m_dofMedianSets[0] = computeSet(m_dofFar[0], all, nullptr, nullptr, m_dofFar[1], mip(0));
+    m_dofMedianSets[1] = computeSet(m_dofNear[0], all, nullptr, nullptr, m_dofNear[1], mip(0));
+    const std::array<nvrhi::ITexture*, kDepthOfField> sources = {m_hdr, m_history[0], m_history[1]};
+    for (u32 source = 0; source < kDepthOfField; ++source)
+    {
+        m_dofPrefilterSets[source] = computeSet(sources[source], all, m_coc, nullptr, m_dofHalf, mip(0));
+        for (u32 median = 0; median < 2; ++median)
+        {
+            m_dofCompositeSets[source][median] =
+                computeSet(sources[source], all, m_coc, m_dofFar[median], output, mip(0), m_dofNear[median]);
+        }
+    }
+    m_bloomFirstSets[kDepthOfField] = computeSet(output, all, nullptr, nullptr, m_bloom, mip(0));
+    m_tonemapSets[kDepthOfField] = tonemapSet(output);
+    m_dofOutput = output;
+    return true;
+}
+
 void PostProcessor::resize(nvrhi::ITexture* hdr, nvrhi::ITexture* depth, nvrhi::ITexture* motion,
                            const PostProcessSettings& settings)
 {
@@ -174,6 +261,27 @@ void PostProcessor::resize(nvrhi::ITexture* hdr, nvrhi::ITexture* depth, nvrhi::
     m_width = hdr->getDesc().width;
     m_height = hdr->getDesc().height;
     m_exposureValid = false;
+    m_focusValid = false;
+    m_hdr = hdr;
+    m_depth = depth;
+    m_coc = nullptr;
+    m_dofHalf = nullptr;
+    m_dofTiles = nullptr;
+    m_dofDilatedTiles = nullptr;
+    m_dofFar = {};
+    m_dofNear = {};
+    m_dofOutput = nullptr;
+    m_dofFocusSet = nullptr;
+    m_dofCocSet = nullptr;
+    m_dofTilesSet = nullptr;
+    m_dofDilateSet = nullptr;
+    m_dofPrefilterSets = {};
+    m_dofGatherSets = {};
+    m_dofMedianSets = {};
+    m_dofCompositeSets = {};
+    m_bloomFirstSets[kDepthOfField] = nullptr;
+    m_tonemapSets[kDepthOfField] = nullptr;
+    m_exposureSets[kDepthOfField] = nullptr;
     m_rawAmbientOcclusion =
         createTarget(m_device, m_width, m_height, nvrhi::Format::R32_FLOAT, 1, "GTAO raw");
     m_ambientOcclusion = createTarget(m_device, m_width, m_height, nvrhi::Format::R32_FLOAT, 1, "GTAO");
@@ -191,24 +299,14 @@ void PostProcessor::resize(nvrhi::ITexture* hdr, nvrhi::ITexture* depth, nvrhi::
     {
         m_taaSets[i] = computeSet(hdr, all, depth, m_history[1 - i], m_history[i], mip(0), motion);
     }
-    const std::array<nvrhi::ITexture*, kSourceCount> sources = {hdr, m_history[0], m_history[1]};
+    const std::array<nvrhi::ITexture*, kDepthOfField> sources = {hdr, m_history[0], m_history[1]};
     m_bloomDownsampleSets.assign(m_bloomLevels, nullptr);
     m_bloomUpsampleSets.assign(m_bloomLevels, nullptr);
-    for (u32 source = 0; source < kSourceCount; ++source)
+    for (u32 source = 0; source < kDepthOfField; ++source)
     {
         m_bloomFirstSets[source] = computeSet(sources[source], all, nullptr, nullptr, m_bloom, mip(0));
         m_exposureSets[source] = computeSet(sources[source], all, nullptr, nullptr, m_exposureValue, mip(0));
-
-        nvrhi::BindingSetDesc set;
-        set.bindings = {
-            nvrhi::BindingSetItem::ConstantBuffer(0, m_constants),
-            nvrhi::BindingSetItem::Texture_SRV(0, sources[source]),
-            nvrhi::BindingSetItem::Texture_SRV(1, m_bloom, nvrhi::Format::UNKNOWN, mip(0)),
-            nvrhi::BindingSetItem::Texture_SRV(2, m_exposureValue),
-            nvrhi::BindingSetItem::Sampler(0, m_linearClamp),
-            nvrhi::BindingSetItem::PushConstants(1, sizeof(Push)),
-        };
-        m_tonemapSets[source] = m_device->createBindingSet(set, m_tonemapLayout);
+        m_tonemapSets[source] = tonemapSet(sources[source]);
     }
     for (u32 level = 1; level < m_bloomLevels; ++level)
     {
@@ -276,11 +374,67 @@ void PostProcessor::beginFrame(nvrhi::ICommandList* commands, const Frame& frame
     const f32 seconds = std::isfinite(frame.deltaSeconds) ? std::max(frame.deltaSeconds, 0.0f) : 0.0f;
     const f32 blend = m_exposureValid ? 1.0f - std::exp(-seconds * speed) : 1.0f;
     constants.adapt = Vec4(blend, static_cast<f32>(frame.frameIndex % 1024u), 0.0f, 0.0f);
+    prepareDepthOfField(constants, frame, settings);
     commands->writeBuffer(m_constants, &constants, sizeof(constants));
     if (temporal)
     {
         m_historyIndex = 1 - m_historyIndex;
     }
+}
+
+void PostProcessor::prepareDepthOfField(Constants& constants, const Frame& frame,
+                                        const PostProcessSettings& settings)
+{
+    m_cinematicPasses = 0;
+    const bool perspective = frame.projection[3][3] == 0.0f;
+    const DepthOfField* dof =
+        settings.depthOfField && perspective && (!frame.diagnostic || frame.circleOfConfusionView)
+            ? frame.depthOfField
+            : nullptr;
+    m_dofMode = frame.circleOfConfusionView ? DofMode::CircleOfConfusion
+                : dof != nullptr            ? DofMode::Blur
+                                            : DofMode::Off;
+    m_dofScreenPoint = dof != nullptr && dof->focusMode == FocusMode::ScreenPoint;
+    m_dofMedian = settings.quality.depthOfFieldMedian;
+    if (!m_dofScreenPoint)
+    {
+        m_focusValid = false;
+    }
+    if (m_dofMode == DofMode::Off)
+    {
+        return;
+    }
+    const f32 height = static_cast<f32>(m_height);
+    const ThinLens& lens = frame.lens;
+    constants.dofLens = Vec4(std::max(finiteOr(lens.focalLength, 0.0207846f), 1.0e-4f),
+                             std::clamp(finiteOr(lens.fStop, 5.6f), 0.7f, 64.0f),
+                             std::max(finiteOr(lens.sensorHeight, 0.024f), 1.0e-4f), height);
+    constants.dofFocus = Vec4(std::max(finiteOr(lens.focusDistance, 10.0f), 1.0e-3f),
+                              m_dofScreenPoint ? 1.0f : 0.0f, 0.0f, 0.0f);
+    // The circle of confusion view without a DepthOfField shows that nothing blurs.
+    DepthOfField sharp;
+    sharp.nearScale = 0.0f;
+    sharp.farScale = 0.0f;
+    const DepthOfField& use = dof != nullptr ? *dof : sharp;
+    const f32 maxBlur = std::clamp(finiteOr(use.maxBlur, 0.015f), 0.002f, 0.05f) * height;
+    const u32 rings = std::clamp(settings.quality.depthOfFieldRings, 1u, 6u);
+    constants.dofBlur =
+        Vec4(std::clamp(finiteOr(use.nearScale, 1.0f), 0.0f, 16.0f),
+             std::clamp(finiteOr(use.farScale, 1.0f), 0.0f, 16.0f), maxBlur, static_cast<f32>(rings));
+    const u32 blades = use.bladeCount >= 3 ? std::min(use.bladeCount, 9u) : 0u;
+    constants.dofBokeh = Vec4(static_cast<f32>(blades), finiteOr(use.bladeRotation, 0.0f),
+                              std::clamp(finiteOr(use.bokehAspect, 1.0f), 0.25f, 4.0f),
+                              m_dofMode == DofMode::CircleOfConfusion ? 1.0f : 0.0f);
+    const f32 seconds = std::isfinite(frame.deltaSeconds) ? std::max(frame.deltaSeconds, 0.0f) : 0.0f;
+    const f32 speed = std::max(finiteOr(use.focusSpeed, 4.0f), 0.0f);
+    if (frame.cameraCut)
+    {
+        m_focusValid = false;
+    }
+    const f32 focusBlend = m_focusValid ? 1.0f - std::exp(-seconds * speed) : 1.0f;
+    constants.dofMeter =
+        Vec4(std::clamp(finiteOr(use.focusPoint.x, 0.5f), 0.0f, 1.0f),
+             std::clamp(finiteOr(use.focusPoint.y, 0.5f), 0.0f, 1.0f), kFocusWindow * height, focusBlend);
 }
 
 void PostProcessor::dispatch(nvrhi::ICommandList* commands, nvrhi::IComputePipeline* pipeline,
@@ -300,18 +454,77 @@ void PostProcessor::computeAmbientOcclusion(nvrhi::ICommandList* commands)
     commands->endMarker();
 }
 
-void PostProcessor::resolve(nvrhi::ICommandList* commands, nvrhi::IFramebuffer* output,
-                            const PostProcessSettings& settings)
+void PostProcessor::resolveTemporal(nvrhi::ICommandList* commands, const PostProcessSettings& settings)
 {
     ILL_PROFILE_SCOPE();
-    Source source = kHdr;
+    m_source = kHdr;
     if (settings.temporalAntiAliasing.enabled)
     {
         commands->beginMarker("TAA");
         dispatch(commands, m_taa, m_taaSets[m_historyIndex], Push{}, m_width, m_height);
         commands->endMarker();
-        source = m_historyIndex == 0 ? kHistory0 : kHistory1;
+        m_source = m_historyIndex == 0 ? kHistory0 : kHistory1;
     }
+    // Metered before the cinematic effects, so focus and motion never change the exposure.
+    if (m_autoExposure)
+    {
+        commands->beginMarker("Exposure");
+        dispatch(commands, m_exposure, m_exposureSets[m_source], Push{}, kGroupSize, kGroupSize);
+        commands->endMarker();
+        m_exposureValid = true;
+    }
+}
+
+void PostProcessor::resolveDepthOfField(nvrhi::ICommandList* commands)
+{
+    if (m_dofMode == DofMode::Off || !ensureDepthOfField())
+    {
+        return;
+    }
+    ILL_PROFILE_SCOPE();
+    commands->beginMarker("Depth of field");
+    const Source source = m_source;
+    const u32 halfWidth = (m_width + 1) / 2;
+    const u32 halfHeight = (m_height + 1) / 2;
+    const u32 tilesX = (m_width + kDofTileSize - 1) / kDofTileSize;
+    const u32 tilesY = (m_height + kDofTileSize - 1) / kDofTileSize;
+    u32 passes = 0;
+    if (m_dofScreenPoint)
+    {
+        dispatch(commands, m_dofFocus, m_dofFocusSet, Push{}, kGroupSize, kGroupSize);
+        m_focusValid = true;
+        ++passes;
+    }
+    dispatch(commands, m_dofCoc, m_dofCocSet, Push{}, m_width, m_height);
+    ++passes;
+    const bool median = m_dofMedian && m_dofMode == DofMode::Blur;
+    if (m_dofMode == DofMode::Blur)
+    {
+        dispatch(commands, m_dofPrefilter, m_dofPrefilterSets[source], Push{}, halfWidth, halfHeight);
+        dispatch(commands, m_dofTileReduce, m_dofTilesSet, Push{}, tilesX, tilesY);
+        dispatch(commands, m_dofDilate, m_dofDilateSet, Push{}, tilesX, tilesY);
+        dispatch(commands, m_dofGather, m_dofGatherSets[0], Push{0, 0, {}}, halfWidth, halfHeight);
+        dispatch(commands, m_dofGather, m_dofGatherSets[1], Push{1, 0, {}}, halfWidth, halfHeight);
+        passes += 5;
+        if (median)
+        {
+            dispatch(commands, m_dofMedianFilter, m_dofMedianSets[0], Push{}, halfWidth, halfHeight);
+            dispatch(commands, m_dofMedianFilter, m_dofMedianSets[1], Push{}, halfWidth, halfHeight);
+            passes += 2;
+        }
+    }
+    dispatch(commands, m_dofComposite, m_dofCompositeSets[source][median ? 1 : 0], Push{}, m_width, m_height);
+    ++passes;
+    commands->endMarker();
+    m_cinematicPasses += passes;
+    m_source = kDepthOfField;
+}
+
+void PostProcessor::resolveOutput(nvrhi::ICommandList* commands, nvrhi::IFramebuffer* output,
+                                  const PostProcessSettings& settings)
+{
+    ILL_PROFILE_SCOPE();
+    const Source source = m_source;
     if (settings.bloom.enabled)
     {
         commands->beginMarker("Bloom");
@@ -330,14 +543,6 @@ void PostProcessor::resolve(nvrhi::ICommandList* commands, nvrhi::IFramebuffer* 
                      std::max(bloomWidth >> level, 1u), std::max(bloomHeight >> level, 1u));
         }
         commands->endMarker();
-    }
-
-    if (m_autoExposure)
-    {
-        commands->beginMarker("Exposure");
-        dispatch(commands, m_exposure, m_exposureSets[source], Push{}, kGroupSize, kGroupSize);
-        commands->endMarker();
-        m_exposureValid = true;
     }
 
     nvrhi::GraphicsState state;

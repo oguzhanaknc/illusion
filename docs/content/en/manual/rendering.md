@@ -822,8 +822,10 @@ The renderer shades into an internal HDR image and finishes each frame with post
    colour before the fog covers it), blended Meshes, then [particles](particles.md#drawing).
 5. **Temporal anti-aliasing** (optional) smooths edges and the noise of soft shadows by jittering the
    camera by a fraction of a pixel every frame and accumulating frames.
-6. **Bloom** spreads light from bright pixels.
-7. Exposure (`Camera::exposure`), ACES tonemapping and, for UNORM targets, sRGB encoding into the
+6. Automatic exposure meters the image (with a [PostEffects](#exposure-and-colour-grading)).
+7. **Depth of field** (with a [DepthOfField](#depth-of-field)) blurs what is out of focus.
+8. **Bloom** spreads light from bright pixels.
+9. Exposure (`Camera::exposure`), ACES tonemapping and, for UNORM targets, sRGB encoding into the
    target passed to `render()`.
 
 ```cpp
@@ -853,10 +855,65 @@ renderer->resetTemporalHistory();
 - `stats().drawCalls` counts every draw: with occlusion culling, an opaque batch has one indirect draw
   per culling phase in both the depth prepass and shading.
 
+### Depth of field
+
+A `DepthOfField` Component (one per scene) blurs what lies in front of and behind the camera's focus, as a
+real lens does. The blur is physical: the circle of confusion of a thin lens from the `Camera`'s
+`focusDistance` (metres), `fStop` (the f-number: lower blurs more) and `sensorHeight` (24 mm for full frame),
+whose focal length follows from `fovY` and the sensor. The same lens gives the same image at any resolution,
+and a cinematographer's numbers (a 50 mm at f/1.8 on full frame) mean what they say. The f-number does not
+change the exposure. Without an active `DepthOfField` nothing blurs; orthographic cameras never blur.
+
+```cpp
+illusion::Camera camera;
+camera.fovY = 0.28f;         // an 85 mm lens on a full-frame sensor (sensorHeight 0.024 m)
+camera.fStop = 1.8f;         // a wide aperture: a shallow depth of field
+camera.focusDistance = 3.0f; // metres along the view axis
+world.create(cameraTransform, camera);
+
+illusion::DepthOfField dof;
+dof.maxBlur = 0.02f;   // the largest blur radius: 2 % of the image height
+dof.bladeCount = 6;    // hexagonal bokeh; 0 is round
+dof.bokehAspect = 0.6f; // narrower than tall: anamorphic ovals
+world.create(dof);
+
+// Or keep what is at the centre of the image in focus, like a camera's autofocus:
+dof.focusMode = illusion::FocusMode::ScreenPoint;
+dof.focusPoint = illusion::Vec2(0.5f, 0.5f);
+dof.focusSpeed = 4.0f; // per second
+```
+
+- **Focus**: `Manual` takes `Camera::focusDistance`. `ScreenPoint` meters the depth at `focusPoint` (0, 0 top
+  left; 1, 1 bottom right) on the GPU, as the median of a small window, and follows it at `focusSpeed` per
+  second in dioptres, the way a focus ring turns; `RenderView::cameraCut` (or `resetTemporalHistory()`) makes
+  it snap.
+- **Blur**: `maxBlur` limits the blur radius as a fraction of the image height (0.015 is 16 pixels at 1080p),
+  `nearScale` and `farScale` scale the blur in front of and behind the focus (0 turns a side off).
+- **Bokeh**: `bladeCount` aperture blades shape out-of-focus highlights (0 round, 3 to 9 a polygon) turned by
+  `bladeRotation`; `bokehAspect` below 1 gives the ovals of anamorphic lenses.
+
+The renderer runs it after TAA and the exposure metering and before bloom, so a blurred highlight blooms as
+its bokeh and focus never changes the exposure. It computes the circle of confusion of every pixel, gathers a
+near and a far field at half resolution over rings of samples placed on the aperture's shape (16x16 pixel
+tiles of the largest blur let a blurred foreground spread over sharp pixels next to it), filters them with a
+3x3 median and composites them at full resolution. Pixels that are sharp and that no near blur covers are
+copied unchanged. `thinLensOf()`, `circleOfConfusion()` and `focusRange()` (the sharp distances, up to
+infinity beyond the hyperfocal distance) give the same lens math on the CPU.
+
+`PostProcessSettings::quality` sets the samples (`postQualityOf()`: 25, 49, 81 or 121 per half-resolution
+pixel from `Low` to `Ultra`; `Low` skips the median), not the resolution, so the size and shape of the blur
+are the same at every level; `PostProcessSettings::depthOfField = false` turns it off. Games set both through
+`RenderSettings::quality` and `RenderSettings::depthOfField` ([project settings](runtime.md#project-settings)).
+`stats().cinematicPasses` counts its dispatches, `RenderGpuTimings::depthOfField` measures them, and
+`setDebugView(RenderDebugView::CircleOfConfusion)` shows the blur: blue in front of the focus, orange behind
+it, black where sharp. Blended surfaces and particles write no depth, so they take the focus of what is behind
+them. See [ADR 0067](https://github.com/oguzhanaknc/illusion/blob/main/docs/adr/0067-cinematic-post-effects.md).
+
 ### Cameras and view filters
 
-Camera schema v2 adds `projection`, `orthoHeight`, `farPlane` and `priority`. Old scenes retain
-perspective defaults. Perspective uses `fovY` and an infinite far plane; orthographic uses a positive
+Camera schema v2 adds `projection`, `orthoHeight`, `farPlane` and `priority`; v3 adds the lens
+(`focusDistance`, `fStop`, `sensorHeight`) of the [depth of field](#depth-of-field). Old scenes retain
+perspective defaults and the default lens. Perspective uses `fovY` and an infinite far plane; orthographic uses a positive
 `orthoHeight` and `farPlane > nearPlane`. `findMainCamera(world)` returns the active Camera with a
 Transform and the highest priority (lowest Entity index breaks ties), or a null Entity.
 

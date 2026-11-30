@@ -1,11 +1,13 @@
 #pragma once
 
 /// @file
-/// Post-processing settings of the SceneRenderer: screen-space ambient occlusion (GTAO), bloom and
-/// temporal anti-aliasing, plus the sub-pixel jitter sequence used by TAA.
+/// Post-processing settings of the SceneRenderer: screen-space ambient occlusion (GTAO), bloom,
+/// temporal anti-aliasing and the cinematic effects with their quality, plus the sub-pixel jitter sequence
+/// used by TAA.
 
 #include <illusion/core/Base.hpp>
 #include <illusion/core/Math.hpp>
+#include <illusion/render/CinematicEffects.hpp>
 
 namespace illusion
 {
@@ -40,6 +42,9 @@ struct PostProcessSettings
     AmbientOcclusionSettings ambientOcclusion;         ///< Screen-space ambient occlusion.
     BloomSettings bloom;                               ///< Bloom.
     TemporalAntiAliasingSettings temporalAntiAliasing; ///< Temporal anti-aliasing.
+    /// Draw the scene's DepthOfField; false leaves every surface sharp (RenderSettings::depthOfField).
+    bool depthOfField = true;
+    PostQualitySettings quality; ///< Sample counts of the cinematic effects (postQualityOf()).
 };
 
 /// Sub-pixel camera offset for frame @p frameIndex, in pixels within [-0.5, 0.5): the Halton (2, 3)

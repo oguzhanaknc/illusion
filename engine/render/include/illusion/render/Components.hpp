@@ -63,11 +63,11 @@ struct RenderParticles
 };
 
 /// Reflects the render Components of SceneComponents.hpp (MeshRenderer, Camera, DirectionalLight,
-/// PointLight, SkyLight and ProceduralSky as "illusion.<Name>") and Decal (DecalComponents.hpp) with editor
-/// metadata, and RenderMesh, RenderSky, RenderParticles and RenderDecal as runtime state
-/// (TypeMeta::transient). Also reflects the structs ShadowSettings, PostProcessSettings (with
-/// AmbientOcclusionSettings, BloomSettings and TemporalAntiAliasingSettings) and EnvironmentDesc as
-/// "illusion.<Name>" in registry.structs().
+/// PointLight, SkyLight and ProceduralSky as "illusion.<Name>"), Decal (DecalComponents.hpp) and
+/// DepthOfField (CinematicEffects.hpp) with editor metadata, and RenderMesh, RenderSky, RenderParticles and
+/// RenderDecal as runtime state (TypeMeta::transient). Also reflects the structs ShadowSettings,
+/// PostProcessSettings (with AmbientOcclusionSettings, BloomSettings, TemporalAntiAliasingSettings and
+/// PostQualitySettings) and EnvironmentDesc as "illusion.<Name>" in registry.structs().
 void reflectRenderComponents(ComponentRegistry& registry = ComponentRegistry::instance());
 
 /// Creates the node hierarchy of @p model: one Entity per node with its Name, Hierarchy, LocalTransform and

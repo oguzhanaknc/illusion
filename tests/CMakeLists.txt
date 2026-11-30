@@ -114,6 +114,7 @@ add_executable(illusion_tests
     physics/TestRagdoll.cpp
     player/TestPlayerSetup.cpp
     render/TestBuiltinDecalShader.cpp
+    render/TestCinematicEffects.cpp
     render/TestDecalPool.cpp
     render/TestFrameCapture.cpp
     render/TestPostProcess.cpp
@@ -378,6 +379,7 @@ add_executable(illusion_gpu_tests
     gpu/main.cpp
     AllocationCounter.cpp
     gpu/TestDecals.cpp
+    gpu/TestDepthOfField.cpp
     gpu/TestRenderAssets.cpp
     gpu/TestRenderDevice.cpp
     gpu/TestSceneRenderer.cpp

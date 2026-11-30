@@ -853,8 +853,10 @@ Renderer, sahneyi dahili bir HDR görüntüye çizer ve her kareyi post-processi
    kaplamadan önce HDR renge eklenir), blend Mesh'ler, ardından [parçacıklar](particles.md#cizim).
 5. **Temporal anti-aliasing** (isteğe bağlı), kamerayı her karede bir pikselin küçük bir kesri kadar
    kaydırıp kareleri biriktirerek kenarları ve yumuşak gölgelerin gürültüsünü yumuşatır.
-6. **Bloom**, parlak piksellerden ışığı çevreye yayar.
-7. Pozlama (`Camera::exposure`), ACES tonemapping ve UNORM hedefler için sRGB kodlaması;
+6. Otomatik pozlama görüntüyü ölçer ([PostEffects](#pozlama-ve-renk-derecelendirme) ile).
+7. **Alan derinliği** ([DepthOfField](#depth-of-field) ile) odak dışında kalanları bulanıklaştırır.
+8. **Bloom**, parlak piksellerden ışığı çevreye yayar.
+9. Pozlama (`Camera::exposure`), ACES tonemapping ve UNORM hedefler için sRGB kodlaması;
    sonuç `render()`'a verilen hedefe yazılır.
 
 ```cpp
@@ -885,10 +887,69 @@ renderer->resetTemporalHistory();
 - `stats().drawCalls` her draw'ı sayar: occlusion culling ile opak bir batch, hem depth prepass'te hem de
   gölgelendirmede culling aşaması başına bir indirect draw'a sahiptir.
 
+### Alan derinliği {#depth-of-field}
+
+Bir `DepthOfField` Component'i (sahne başına bir tane), gerçek bir lens gibi kameranın odağının önünde ve
+arkasında kalanları bulanıklaştırır. Bulanıklık fizikseldir: `Camera`'nın `focusDistance` (metre), `fStop`
+(f sayısı: küçüldükçe daha çok bulanıklaştırır) ve `sensorHeight` (full frame için 24 mm) değerlerinden ince
+bir lensin circle of confusion'ı hesaplanır; odak uzaklığı `fovY` ile sensörden çıkar. Aynı lens her
+çözünürlükte aynı görüntüyü verir ve bir görüntü yönetmeninin sayıları (full frame üzerinde f/1.8'de bir
+50 mm) söyledikleri anlama gelir. f sayısı pozlamayı değiştirmez. Etkin bir `DepthOfField` yoksa hiçbir şey
+bulanıklaşmaz; orthographic kameralar hiç bulanıklaşmaz.
+
+```cpp
+illusion::Camera camera;
+camera.fovY = 0.28f;         // an 85 mm lens on a full-frame sensor (sensorHeight 0.024 m)
+camera.fStop = 1.8f;         // a wide aperture: a shallow depth of field
+camera.focusDistance = 3.0f; // metres along the view axis
+world.create(cameraTransform, camera);
+
+illusion::DepthOfField dof;
+dof.maxBlur = 0.02f;   // the largest blur radius: 2 % of the image height
+dof.bladeCount = 6;    // hexagonal bokeh; 0 is round
+dof.bokehAspect = 0.6f; // narrower than tall: anamorphic ovals
+world.create(dof);
+
+// Or keep what is at the centre of the image in focus, like a camera's autofocus:
+dof.focusMode = illusion::FocusMode::ScreenPoint;
+dof.focusPoint = illusion::Vec2(0.5f, 0.5f);
+dof.focusSpeed = 4.0f; // per second
+```
+
+- **Odak**: `Manual`, `Camera::focusDistance` değerini kullanır. `ScreenPoint`, `focusPoint` noktasındaki
+  derinliği (0, 0 sol üst; 1, 1 sağ alt) GPU'da küçük bir pencerenin medyanı olarak ölçer ve bir odak
+  halkasının dönüşü gibi dioptri cinsinden saniyede `focusSpeed` hızla izler; `RenderView::cameraCut` (veya
+  `resetTemporalHistory()`) odağın bir anda oturmasını sağlar.
+- **Bulanıklık**: `maxBlur`, bulanıklık yarıçapını görüntü yüksekliğinin bir kesriyle sınırlar (0.015,
+  1080p'de 16 pikseldir); `nearScale` ve `farScale` odağın önündeki ve arkasındaki bulanıklığı ölçekler (0 o
+  tarafı kapatır).
+- **Bokeh**: `bladeCount` diyafram bıçakları odak dışı parlak noktaların biçimini belirler (0 yuvarlak, 3 ile
+  9 arası bir çokgen), `bladeRotation` çokgeni döndürür; 1'in altındaki `bokehAspect` anamorfik lenslerin
+  ovallerini verir.
+
+Renderer bunu TAA ve pozlama ölçümünden sonra, bloom'dan önce çalıştırır; böylece bulanık bir parlak nokta
+bokeh'iyle birlikte bloom alır ve odak pozlamayı hiç değiştirmez. Her pikselin circle of confusion'ını hesaplar,
+yarım çözünürlükte bir yakın ve bir uzak alanı diyaframın biçimine yerleştirilmiş örnek halkalarıyla toplar
+(en büyük bulanıklığın 16x16 piksellik tile'ları bulanık bir ön planın yanındaki keskin piksellerin üzerine
+yayılmasını sağlar), bunları 3x3 medyanla süzer ve tam çözünürlükte birleştirir. Keskin olan ve hiçbir yakın
+bulanıklığın örtmediği pikseller değişmeden kopyalanır. `thinLensOf()`, `circleOfConfusion()` ve `focusRange()`
+(keskin uzaklıklar; hiperfokal uzaklığın ötesinde sonsuza kadar) aynı lens hesabını CPU'da verir.
+
+`PostProcessSettings::quality` örnek sayısını belirler (`postQualityOf()`: `Low`'dan `Ultra`'ya yarım
+çözünürlüklü piksel başına 25, 49, 81 veya 121; `Low` medyanı atlar), çözünürlüğü değil; bu yüzden
+bulanıklığın boyutu ve biçimi her seviyede aynıdır. `PostProcessSettings::depthOfField = false` onu kapatır.
+Oyunlar ikisini de `RenderSettings::quality` ve `RenderSettings::depthOfField` ile ayarlar
+([proje ayarları](runtime.md#proje-ayarlar)). `stats().cinematicPasses` dispatch'lerini sayar,
+`RenderGpuTimings::depthOfField` onları ölçer ve `setDebugView(RenderDebugView::CircleOfConfusion)`
+bulanıklığı gösterir: odağın önü mavi, arkası turuncu, keskin yerler siyah. Blend yüzeyler ve parçacıklar
+derinlik yazmaz; bu yüzden arkalarındakinin odağını alırlar. Bkz.
+[ADR 0067](https://github.com/oguzhanaknc/illusion/blob/main/docs/adr/0067-cinematic-post-effects.md).
+
 ### Kameralar ve görünüm filtreleri
 
-Camera şeması v2, `projection`, `orthoHeight`, `farPlane` ve `priority` ekler. Eski sahneler perspective
-varsayılanlarını korur. Perspective, `fovY` ve sonsuz uzak düzlem kullanır; orthographic, pozitif
+Camera şeması v2, `projection`, `orthoHeight`, `farPlane` ve `priority` ekler; v3,
+[alan derinliğinin](#depth-of-field) lensini (`focusDistance`, `fStop`, `sensorHeight`) ekler. Eski sahneler
+perspective varsayılanlarını ve varsayılan lensi korur. Perspective, `fovY` ve sonsuz uzak düzlem kullanır; orthographic, pozitif
 `orthoHeight` ve `farPlane > nearPlane` kullanır. `findMainCamera(world)`, Transform'u olan etkin
 Camera'lardan en yüksek öncelikliyi döndürür; eşitlikte en küçük Entity index kazanır. Yoksa null Entity döner.
 

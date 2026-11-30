@@ -20,6 +20,7 @@
 #include <illusion/core/Math.hpp>
 #include <illusion/ecs/Reflection.hpp>
 #include <illusion/platform/Window.hpp>
+#include <illusion/render/CinematicEffects.hpp>
 
 #include <array>
 #include <string>
@@ -80,6 +81,9 @@ struct RenderSettings
     bool vsync = true;          ///< Wait for the display's refresh.
     u32 maxFramesPerSecond = 0; ///< Frame rate limit; 0 for none.
     f32 renderScale = 1.0f;     ///< Resolution of the 3D view relative to the window, in [0.25, 2].
+    /// Sample counts of the cinematic effects (postQualityOf(), PostProcessSettings::quality).
+    RenderQuality quality = RenderQuality::High;
+    bool depthOfField = true; ///< Draw the scene's DepthOfField; an option players can turn off.
 };
 
 /// The game's window (`settings:/window.json`, type "illusion.WindowSettings"), applied by the player; the
