@@ -336,9 +336,11 @@ struct ViewportService::Impl
         } drawnUi = DrawnUi::None;
         u32 frames = 0;
         RenderStats renderStats;
-        RenderGpuTimings gpuTimings;            // the newest frame the GPU has finished
-        bool secondary = false;                 // an extra Scene view (reduced shadows)
-        std::optional<ViewportQuality> quality; // what the renderer was last set to
+        RenderGpuTimings gpuTimings;                       // the newest frame the GPU has finished
+        bool secondary = false;                            // an extra Scene view (reduced shadows)
+        std::optional<ViewportQuality> quality;            // what the renderer was last set to
+        RenderQuality renderQuality = RenderQuality::High; // the cinematic quality it was last set to
+        bool depthOfField = true;                          // the depth of field switch it was last set to
         // Hover: the entity under the cursor, read from the ids one pixel at a time.
         bool hoverWanted = false;
         Vec2 hoverPixel{0.0f};
@@ -788,17 +790,25 @@ struct ViewportService::Impl
         return true;
     }
 
-    // Gives the renderer of @p viewport the user's render quality when it changed.
-    static void applyQuality(Viewport& viewport, const ViewportQuality& quality)
+    // Gives the renderer of @p viewport the user's render quality, and a Game view the cinematic quality and
+    // depth of field switch of @p game, when they changed.
+    static void applyQuality(Viewport& viewport, const ViewportQuality& quality, const RenderSettings& game)
     {
-        if (viewport.quality == quality)
+        const RenderSettings render = viewport.kind == ViewportKind::Game ? game : RenderSettings{};
+        if (viewport.quality == quality && viewport.renderQuality == render.quality &&
+            viewport.depthOfField == render.depthOfField)
         {
             return;
         }
         viewport.quality = quality;
+        viewport.renderQuality = render.quality;
+        viewport.depthOfField = render.depthOfField;
         SceneRenderer& renderer = *viewport.renderer;
         renderer.setShadowSettings(shadowSettingsOf(quality, renderer.shadowSettings(), viewport.secondary));
-        renderer.setPostProcessSettings(postProcessSettingsOf(quality, renderer.postProcessSettings()));
+        PostProcessSettings post = postProcessSettingsOf(quality, renderer.postProcessSettings());
+        post.quality = postQualityOf(render.quality);
+        post.depthOfField = render.depthOfField;
+        renderer.setPostProcessSettings(post);
         renderer.setOcclusionCulling(quality.occlusionCulling);
     }
 
@@ -1442,7 +1452,11 @@ struct ViewportService::Impl
         }
         viewport.renderer->setDebugView(debugViewOf(viewport.settings.shading));
         (void)viewport.renderer->setWireframeOverlay(viewport.settings.wireframe);
-        applyQuality(viewport, editor.preferences().viewportQuality);
+        // The Game view of a running game follows the game's RenderSettings (the project's defaults
+        // otherwise).
+        const GameSession* running = game();
+        applyQuality(viewport, editor.preferences().viewportQuality,
+                     running != nullptr ? running->settings().render : RenderSettings{});
 
         // Outside Play mode the Game view shows the edit World's UI, laid out for its image. Fonts and images
         // it asks for upload with command lists of their own, so this comes before ours opens.

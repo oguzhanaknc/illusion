@@ -4,8 +4,8 @@
 /// Forward PBR renderer for ECS scenes: frustum culling (parallel on the Job System), sorting into
 /// instanced batches, GPU skinning of animated meshes, cascaded soft shadows and cube shadow maps for point
 /// lights, a depth prepass, decals projected into a decal buffer (ADR 0066), HDR shading (opaque, then
-/// back-to-front transparent, then particles), reversed-Z depth, then ambient occlusion, TAA, bloom and
-/// tonemapping.
+/// back-to-front transparent, then particles), reversed-Z depth, then ambient occlusion, TAA, depth of field
+/// (docs/adr/0067-cinematic-post-effects.md), bloom and tonemapping.
 
 #include <illusion/assets/Mesh.hpp>
 #include <illusion/core/Base.hpp>
@@ -59,6 +59,11 @@ struct RenderView
     /// live, visible ones whose material DecalPool::resolvedMaterial() has. Keep alive until render()
     /// returns.
     const DecalPool* decals = nullptr;
+    /// The camera's lens, for a DepthOfField (fromCamera() fills it with thinLensOf()).
+    ThinLens lens{};
+    /// The view jumped to another shot this frame: temporal history is dropped as after
+    /// SceneRenderer::resetTemporalHistory(), and the ScreenPoint focus of a DepthOfField snaps to its depth.
+    bool cameraCut = false;
 
     /// View looking through @p camera placed at @p transform, for a target with @p aspect (width / height).
     [[nodiscard]] static RenderView fromCamera(const Transform& transform, const Camera& camera,
@@ -81,6 +86,9 @@ enum class RenderDebugView : u32
     ShadowCascades,   ///< Colour of the shadow cascade covering each surface.
     MotionVectors,    ///< Screen-space velocity around neutral grey.
     LevelOfDetail,    ///< Colour of the level of detail drawn (green: full detail, then yellow, orange, red).
+    /// Circle of confusion of the scene's DepthOfField: blue in front of the focus, orange behind it, black
+    /// where sharp (black everywhere without a DepthOfField).
+    CircleOfConfusion,
 };
 
 /// Borrowed targets of the last render(), valid until resize or renderer destruction. Record overlays
@@ -129,6 +137,8 @@ struct RenderStats
     /// material and one sort order, in each pass the material's shader writes.
     u32 decalDrawCalls = 0;
     u32 decalsDropped = 0; ///< Visible decals beyond SceneRenderer::kMaxVisibleDecals (the farthest).
+    /// Compute dispatches of the cinematic effects (depth of field) recorded this frame; 0 without them.
+    u32 cinematicPasses = 0;
 };
 
 /// Completed GPU pass measurements in milliseconds, obtained without blocking the graphics queue.
@@ -141,9 +151,10 @@ struct RenderGpuTimings
     f32 ambientOcclusion = 0.0f; ///< Screen-space ambient occlusion.
     /// Volumetric fog, lighting, decal emission, transparency, wireframe and transparent IDs.
     f32 shading = 0.0f;
-    f32 post = 0.0f;     ///< Temporal resolve, bloom and tonemapping.
-    f32 skinning = 0.0f; ///< Skinning of animated meshes.
-    f32 decals = 0.0f;   ///< The decal pass and the decal emission pass together.
+    f32 post = 0.0f;         ///< Temporal resolve, exposure, bloom and tonemapping.
+    f32 skinning = 0.0f;     ///< Skinning of animated meshes.
+    f32 decals = 0.0f;       ///< The decal pass and the decal emission pass together.
+    f32 depthOfField = 0.0f; ///< The depth of field passes, with the ScreenPoint focus.
 };
 
 /// Where the skinning pass of a SceneRenderer wrote the vertices of one skinned instance.

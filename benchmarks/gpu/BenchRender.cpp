@@ -10,6 +10,7 @@
 #include <illusion/ecs/World.hpp>
 #include <illusion/particles/ParticleComponents.hpp>
 #include <illusion/particles/ParticleWorld.hpp>
+#include <illusion/render/CinematicEffects.hpp>
 #include <illusion/render/DecalComponents.hpp>
 #include <illusion/render/RenderDevice.hpp>
 #include <illusion/render/RenderResources.hpp>
@@ -335,4 +336,55 @@ ILL_BENCHMARK("render/1m-gpu-particles", 10.0)
             particles.update(1.0f / 60.0f);
             scene.frame();
         });
+}
+
+namespace
+{
+
+// 2k cubes from 8 m to 50 m away seen through a 60 mm f/1.4 focused at 12 m, with a hexagonal-bokeh
+// DepthOfField: most pixels blur in the near or the far field.
+void depthOfFieldScene(Scene& scene)
+{
+    scene.addCubes(2'000, 10);
+    scene.view.lens =
+        ThinLens{.focalLength = 0.06f, .fStop = 1.4f, .focusDistance = 12.0f, .sensorHeight = 0.024f};
+    DepthOfField dof;
+    dof.bladeCount = 6;
+    scene.world.create(dof);
+    scene.frame(); // creates the depth of field's textures
+}
+
+void reportDepthOfField(Scene& scene, const char* name)
+{
+    const RenderGpuTimings& timings = scene.renderer->gpuTimings();
+    if (timings.valid)
+    {
+        std::printf("%s: depth of field %.3f ms, post %.3f ms on the GPU\n", name,
+                    static_cast<double>(timings.depthOfField), static_cast<double>(timings.post));
+    }
+}
+
+} // namespace
+
+// ADR 0067 targets on the RTX 4070 SUPER at High: 0.45 ms of depth of field at 1920x1080, 1.5 ms at
+// 3840x2160 (printed from the GPU timers; measured 0.41 ms and 1.6 ms). The budgets are for the whole frame
+// (measured 1.2 ms and 3.2 ms).
+ILL_BENCHMARK("render/depth-of-field-1080p", 8'000'000.0)
+{
+    Scene scene(UVec2(1920, 1080), true);
+    depthOfFieldScene(scene);
+    ILL_CHECK(scene.renderer->stats().cinematicPasses > 0, "the benchmark must draw its depth of field");
+    bench.batch(1).unit("frame").run("full frame with depth of field (High), 2k cubes, 1920x1080",
+                                     [&] { scene.frame(); });
+    reportDepthOfField(scene, "render/depth-of-field-1080p");
+}
+
+ILL_BENCHMARK("render/depth-of-field-4k", 20'000'000.0)
+{
+    Scene scene(UVec2(3840, 2160), true);
+    depthOfFieldScene(scene);
+    ILL_CHECK(scene.renderer->stats().cinematicPasses > 0, "the benchmark must draw its depth of field");
+    bench.batch(1).unit("frame").run("full frame with depth of field (High), 2k cubes, 3840x2160",
+                                     [&] { scene.frame(); });
+    reportDepthOfField(scene, "render/depth-of-field-4k");
 }

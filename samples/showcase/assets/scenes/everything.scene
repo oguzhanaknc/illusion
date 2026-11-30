@@ -10,7 +10,7 @@
     "illusion.AudioSource": 1,
     "illusion.BehaviorAgent": 1,
     "illusion.BoneAttachment": 1,
-    "illusion.Camera": 2,
+    "illusion.Camera": 3,
     "illusion.CameraBrain": 1,
     "illusion.CameraComposer": 1,
     "illusion.CameraDolly": 1,
@@ -23,6 +23,7 @@
     "illusion.CharacterController": 1,
     "illusion.Collider": 1,
     "illusion.Decal": 1,
+    "illusion.DepthOfField": 1,
     "illusion.DirectionalLight": 1,
     "illusion.Disabled": 1,
     "illusion.FootPlacement": 1,
@@ -3549,7 +3550,10 @@
           "projection": "Perspective",
           "orthoHeight": 10.0,
           "farPlane": 400.0,
-          "priority": 0
+          "priority": 0,
+          "focusDistance": 12.0,
+          "fStop": 2.8,
+          "sensorHeight": 0.0156
         },
         "illusion.Name": {
           "value": "Camera"
@@ -3848,7 +3852,10 @@
           "projection": "Orthographic",
           "orthoHeight": 24.0,
           "farPlane": 1000.0,
-          "priority": -1
+          "priority": -1,
+          "focusDistance": 10.0,
+          "fStop": 5.6,
+          "sensorHeight": 0.024
         },
         "illusion.Name": {
           "value": "Map Camera"
@@ -4542,6 +4549,26 @@
       }
     },
     {
+      "id": "f85a587bb6c47b9f",
+      "components": {
+        "illusion.DepthOfField": {
+          "focusMode": "ScreenPoint",
+          "focusPoint": [0.4, 0.6],
+          "focusSpeed": 3.0,
+          "maxBlur": 0.02,
+          "nearScale": 0.8,
+          "farScale": 1.2,
+          "bladeCount": 6,
+          "bladeRotation": 0.2,
+          "bokehAspect": 0.8
+        },
+        "illusion.Disabled": {},
+        "illusion.Name": {
+          "value": "Lens Blur"
+        }
+      }
+    },
+    {
       "id": "f893a2eefb32555e",
       "components": {
         "illusion.DirectionalLight": {
@@ -4570,7 +4597,10 @@
           "projection": "Perspective",
           "orthoHeight": 10.0,
           "farPlane": 1000.0,
-          "priority": -2
+          "priority": -2,
+          "focusDistance": 10.0,
+          "fStop": 5.6,
+          "sensorHeight": 0.024
         },
         "illusion.CameraBrain": {
           "defaultBlend": {

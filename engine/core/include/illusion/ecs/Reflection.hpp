@@ -102,6 +102,7 @@ enum class Unit : u8
     Ratio,           ///< A fraction where 1 is the whole (written "ratio").
     Percent,         ///< % (100 is the whole).
     Decibels,        ///< dB
+    Millimeters,     ///< mm
 };
 
 /// Returns the symbol of @p unit used in unit-tagged JSON and the editor, e.g. "deg" ("" for None).
@@ -111,7 +112,7 @@ enum class Unit : u8
 [[nodiscard]] std::optional<Unit> unitFromSymbol(std::string_view symbol) noexcept;
 
 /// Converts @p value from @p from to @p to. Only units of the same quantity convert (Radians and Degrees,
-/// Ratio and Percent, any unit to itself); otherwise returns nullopt.
+/// Ratio and Percent, Meters and Millimeters, any unit to itself); otherwise returns nullopt.
 [[nodiscard]] std::optional<f64> convertUnit(f64 value, Unit from, Unit to) noexcept;
 
 /// How the editor shows a field.

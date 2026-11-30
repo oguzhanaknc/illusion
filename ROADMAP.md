@@ -1792,7 +1792,7 @@ Correct indirect light indoors and in shadow until ray tracing (M10) is availabl
   on bloom; the effects turned on by the saved singletons `DepthOfField` and `MotionBlur` and the lens fields of
   `PostEffects`, the lens per shot on `VirtualCamera`; `RenderQuality` in `RenderSettings` sets the sample
   counts). Five work packages, one PR each:
-- POST-1 (`implementer`): Lens and depth of field. `illusion/render/CinematicEffects.hpp` (`DepthOfField`,
+- ✅ POST-1 (`implementer`): Lens and depth of field. `illusion/render/CinematicEffects.hpp` (`DepthOfField`,
   `FocusMode`, `RenderQuality`, `PostQualitySettings`, `postQualityOf()`, `depthOfFieldSamples()`, `ThinLens`,
   `FocusRange`, `focalLengthOf()`, `thinLensOf()`, `circleOfConfusion()`, `focusRange()`; `shutterFraction()` and
   `motionBlurTileSize()` come with POST-2), `Camera` version 3 (`focusDistance`, `fStop`, `sensorHeight`),
@@ -1812,6 +1812,19 @@ Correct indirect light indoors and in shadow until ray tracing (M10) is availabl
   measurement), `render/10k-instances` within 1 % without the singleton; `samples/showcase/build.jsonl` gets a
   `DepthOfField` with every field non-default and the new `Camera` fields; manual section "Depth of field" of
   `manual/rendering.md` (EN/TR; POST-5 completes it).
+  Done: `CinematicEffects.cpp` (also `shutterFraction()` and `motionBlurTileSize()`, which the header declares,
+  with their CPU tests), `Camera` v3, `Unit::Millimeters` (converts with `Meters`), the `DepthOfField` and
+  `PostQualitySettings` reflection, `PostProcessSettings::quality` and `depthOfField` (the switch the hosts and
+  `postProcessSettingsOf()` set), `RenderSettings::quality` and `depthOfField` in the player and the Game view;
+  the passes `DofFocus`, `DofCoc`, `DofTiles` and `DofGather` (prefilter, gather, median, composite) after TAA
+  and the exposure metering, the ScreenPoint focus in a 1x1 R32F texture in dioptres, `RenderView::cameraCut`
+  resetting the temporal history; `tests/render/TestCinematicEffects.cpp`, `tests/gpu/TestDepthOfField.cpp`
+  with the goldens `dof-bokeh` (three 320x320 images side by side) and `dof-near-far`; on the RTX 4070 SUPER
+  the depth of field takes 0.41 ms at 1080p and 1.6 ms at 4K (High), the frame budgets 8 ms and 20 ms.
+  Open: the Game view outside Play mode uses the default `RenderSettings` (not the project's file) and the
+  Scene views the defaults until POST-5 adds `ViewportQuality::postQuality` and `depthOfField`; 4K is 0.1 ms
+  over the ADR target; `render/10k-instances` was not compared with a build before the change (it records
+  two more empty timer ranges and no passes without the singleton).
 - POST-2 (`implementer`): Motion blur. `MotionBlur` (reflected as "illusion.MotionBlur"), `shutterFraction()`,
   `motionBlurTileSize()`, `Camera` version 4 (`shutterAngle`), `RenderView::shutterAngle`, `RenderSettings::motionBlur`,
   the camera share from depth reprojection, tile max, neighbour max and the reconstruction gather after depth of
