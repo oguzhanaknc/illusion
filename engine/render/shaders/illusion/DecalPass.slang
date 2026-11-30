@@ -20,7 +20,9 @@
 
 static const uint kMaxMaterialTextures = 8;
 static const uint kDecalChannels = ILLUSION_DECAL_CHANNELS;
+static const uint kDecalBaseColorChannel = 1u;
 static const uint kDecalNormalChannel = 2u;
+static const uint kDecalOrmChannel = 4u;
 
 // One decal of the frame, 160 bytes.
 struct DecalRecord
@@ -244,7 +246,9 @@ SurfaceOutput evaluateDecal(DecalVaryings input, out SurfaceInput surfaceIn, out
 #if defined(ILLUSION_PASS_DECAL)
 
 // The decal buffer: each channel's value with the coverage in alpha; the blend state premultiplies it and keeps the
-// remaining weight of the decals below in alpha.
+// remaining weight of the decals below in alpha. A channel the shader does not write has coverage 0, which keeps
+// the decals below exactly; every target has the same blend state and write mask, so no driver needs independent
+// blending to keep them.
 struct DecalTargets
 {
     float4 baseColor : SV_Target0;
@@ -263,15 +267,23 @@ DecalTargets fragmentMain(DecalVaryings input)
         discard;
     }
     DecalTargets targets;
-    targets.baseColor = float4(saturate(output.baseColor), weight);
-    float3 normal = surfaceIn.normal;
+    targets.baseColor = float4(0.0, 0.0, 0.0, 0.0);
+    targets.normal = float4(0.0, 0.0, 0.0, 0.0);
+    targets.orm = float4(0.0, 0.0, 0.0, 0.0);
+    if ((kDecalChannels & kDecalBaseColorChannel) != 0u)
+    {
+        targets.baseColor = float4(saturate(output.baseColor), weight);
+    }
     if ((kDecalChannels & kDecalNormalChannel) != 0u)
     {
-        normal = normalize(surfaceIn.tangent * output.normal.x + surfaceIn.bitangent * output.normal.y +
-                           surfaceIn.normal * output.normal.z);
+        const float3 normal = normalize(surfaceIn.tangent * output.normal.x + surfaceIn.bitangent * output.normal.y +
+                                        surfaceIn.normal * output.normal.z);
+        targets.normal = float4(normal * 0.5 + 0.5, weight);
     }
-    targets.normal = float4(normal * 0.5 + 0.5, weight);
-    targets.orm = float4(saturate(output.occlusion), saturate(output.roughness), saturate(output.metallic), weight);
+    if ((kDecalChannels & kDecalOrmChannel) != 0u)
+    {
+        targets.orm = float4(saturate(output.occlusion), saturate(output.roughness), saturate(output.metallic), weight);
+    }
     return targets;
 }
 

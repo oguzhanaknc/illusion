@@ -1074,21 +1074,17 @@ SceneRenderer::Impl::buildDecalPipeline(const RenderResources::GpuShader& shader
     const nvrhi::FramebufferInfo* framebuffer = &hdrInfo;
     if (pass == ShaderPass::Decal)
     {
-        // Colour: src x srcAlpha + dst x (1 - srcAlpha); alpha keeps the weight left to the surface. Channels
-        // the shader does not write keep the decals below.
-        const std::array<DecalChannels, 3> channels{DecalChannels::BaseColor, DecalChannels::Normal,
-                                                    DecalChannels::ORM};
-        for (usize target = 0; target < channels.size(); ++target)
+        // Colour: src x srcAlpha + dst x (1 - srcAlpha); alpha keeps the weight left to the surface. The same
+        // state on every target: channels the shader does not write have coverage 0 (DecalPass.slang), because
+        // per-target write masks are not kept by every driver (Mesa lavapipe applies the first target's).
+        for (usize target = 0; target < kDecalBufferFormats.size(); ++target)
         {
             pipeline.renderState.blendState.targets[target]
                 .setBlendEnable(true)
                 .setSrcBlend(nvrhi::BlendFactor::SrcAlpha)
                 .setDestBlend(nvrhi::BlendFactor::InvSrcAlpha)
                 .setSrcBlendAlpha(nvrhi::BlendFactor::Zero)
-                .setDestBlendAlpha(nvrhi::BlendFactor::InvSrcAlpha)
-                .setColorWriteMask(hasDecalChannel(shader.layout.decalChannels, channels[target])
-                                       ? nvrhi::ColorMask::All
-                                       : nvrhi::ColorMask(0));
+                .setDestBlendAlpha(nvrhi::BlendFactor::InvSrcAlpha);
         }
         framebuffer = &decalInfo;
     }
