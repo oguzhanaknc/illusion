@@ -82,7 +82,8 @@ void reflectRuntimeStructs(ComponentRegistry& registry)
         .field("quality", &RenderSettings::quality,
                {.description = "Sample counts of depth of field, motion blur and lens flares."})
         .field("depthOfField", &RenderSettings::depthOfField,
-               {.description = "Draw the scene's depth of field."});
+               {.description = "Draw the scene's depth of field."})
+        .field("motionBlur", &RenderSettings::motionBlur, {.description = "Draw the scene's motion blur."});
     reflectStruct<WindowSettings>("illusion.WindowSettings", 1, structs)
         .meta({.displayName = "Window", .docsAnchor = "manual/runtime.md#project-settings"})
         .field("width", &WindowSettings::width,

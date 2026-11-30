@@ -300,6 +300,7 @@ struct CameraWorld::Impl
                     {
                         state.blending = false;
                         state.from = kNullEntity;
+                        ++state.cuts;
                     }
                     else
                     {

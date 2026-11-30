@@ -5,6 +5,7 @@
 #include <illusion/core/Base.hpp>
 #include <illusion/core/Expected.hpp>
 #include <illusion/core/Math.hpp>
+#include <illusion/ecs/Entity.hpp>
 #include <illusion/platform/Window.hpp>
 #include <illusion/player/Player.hpp>
 
@@ -18,6 +19,7 @@
 namespace illusion
 {
 class VirtualFileSystem;
+class World;
 struct WindowSettings;
 } // namespace illusion
 
@@ -97,5 +99,17 @@ parsePlayerArguments(std::span<const std::string_view> arguments);
 // with its cloud files in `user:/cloud` of @p files.
 [[nodiscard]] std::unique_ptr<StoreBackend> createPlayerStore(const PlayerDesc& desc,
                                                               VirtualFileSystem& files);
+
+// Turns the cuts of the rendered Camera's brain (CameraBrainState::cuts) into RenderView::cameraCut.
+class CameraCutWatch
+{
+public:
+    // True when @p camera's brain cut since the last call, or @p camera is not the Camera of the last call.
+    [[nodiscard]] bool update(const World& world, Entity camera) noexcept;
+
+private:
+    Entity m_camera;
+    u64 m_cuts = 0;
+};
 
 } // namespace illusion::detail

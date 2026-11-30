@@ -71,6 +71,11 @@ illusion_add_shaders(illusion_render
         dofGather shaders/DofGather.slang gatherMain compute
         dofMedian shaders/DofGather.slang medianMain compute
         dofComposite shaders/DofGather.slang compositeMain compute
+        motionVelocity shaders/MotionBlur.slang velocityMain compute
+        motionTiles shaders/MotionBlurTiles.slang tilesMain compute
+        motionReduce shaders/MotionBlurTiles.slang reduceMain compute
+        motionNeighbour shaders/MotionBlurTiles.slang neighbourMain compute
+        motionGather shaders/MotionBlur.slang gatherMain compute
         fogInject shaders/VolumetricFog.slang injectMain compute
         fogIntegrate shaders/VolumetricFog.slang integrateMain compute
         fogApply shaders/VolumetricFog.slang applyMain compute

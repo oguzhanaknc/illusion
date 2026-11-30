@@ -58,8 +58,9 @@ enum class CameraProjection : u8
     Orthographic, ///< Parallel rays with a finite reversed-Z far plane.
 };
 
-/// Camera (reflected as "illusion.Camera" v3), looking through the Transform's -z axis. Its lens (focus
-/// distance, f-number and sensor height with the field of view) sets the blur of a DepthOfField.
+/// Camera (reflected as "illusion.Camera" v4), looking through the Transform's -z axis. Its lens (focus
+/// distance, f-number and sensor height with the field of view) sets the blur of a DepthOfField, its shutter
+/// angle the blur of a MotionBlur.
 struct Camera
 {
     f32 fovY = 1.0471976f; ///< Vertical field of view in radians (60 degrees).
@@ -74,6 +75,8 @@ struct Camera
     f32 fStop = 5.6f;
     /// Height of the image on the sensor in metres (0.024: full frame); with fovY it gives the focal length.
     f32 sensorHeight = 0.024f;
+    /// Part of each frame the shutter is open, in radians from 0 to 2 pi (pi: half the frame; MotionBlur).
+    f32 shutterAngle = 3.1415927f;
 };
 
 /// Sun-like light (reflected as "illusion.DirectionalLight"). It shines along the Transform's -z axis.

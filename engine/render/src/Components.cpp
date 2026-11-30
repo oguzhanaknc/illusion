@@ -80,6 +80,8 @@ void reflectRenderComponents(ComponentRegistry& registry)
         .field("temporalAntiAliasing", &PostProcessSettings::temporalAntiAliasing)
         .field("depthOfField", &PostProcessSettings::depthOfField,
                {.description = "Draw the scene's DepthOfField."})
+        .field("motionBlur", &PostProcessSettings::motionBlur,
+               {.description = "Draw the scene's MotionBlur."})
         .field("quality", &PostProcessSettings::quality);
     reflectStruct<EnvironmentDesc>("illusion.EnvironmentDesc", 1, structs)
         .meta({.displayName = "Environment baking", .docsAnchor = "manual/rendering.md#image-based-lighting"})
@@ -169,7 +171,7 @@ void reflectRenderComponents(ComponentRegistry& registry)
         .field("variant", &Decal::variant,
                {.description = "Atlas frame or other variation the decal shader reads."})
         .field("visible", &Decal::visible);
-    reflect<Camera>("illusion.Camera", 3, registry)
+    reflect<Camera>("illusion.Camera", 4, registry)
         .meta({.displayName = "Camera",
                .category = "Rendering",
                .icon = "videocam",
@@ -211,8 +213,18 @@ void reflectRenderComponents(ComponentRegistry& registry)
                 .min = 0.001,
                 .softMax = 0.1,
                 .advanced = true})
-        // v1 cameras retain their perspective projection, v2 cameras get the default lens: new fields take
-        // their defaults.
+        .field("shutterAngle", &Camera::shutterAngle,
+               {.description =
+                    "Part of each frame the shutter is open (180 degrees: half): the length of the "
+                    "motion blur.",
+                .category = "Lens",
+                .unit = Unit::Radians,
+                .displayUnit = Unit::Degrees,
+                .min = 0.0,
+                .max = 6.2831853,
+                .hint = FieldHint::Angle})
+        // v1 cameras retain their perspective projection, v2 cameras get the default lens and v3 cameras the
+        // default shutter: new fields take their defaults.
         .migrate(1, [](JsonMutDocument&, JsonMutValue) {});
     reflect<DirectionalLight>("illusion.DirectionalLight", 1, registry)
         .meta({.displayName = "Directional light",
@@ -393,6 +405,29 @@ void reflectRenderComponents(ComponentRegistry& registry)
                 .min = 0.25,
                 .max = 4.0,
                 .hint = FieldHint::LogSlider});
+    reflect<MotionBlur>("illusion.MotionBlur", 1, registry)
+        .meta({.displayName = "Motion blur",
+               .category = "Rendering",
+               .icon = "motion_blur",
+               .description = "Blurs moving objects and the camera's motion while the shutter is open.",
+               .docsAnchor = "manual/rendering.md#motion-blur",
+               .singleton = true})
+        .field("intensity", &MotionBlur::intensity,
+               {.description = "Multiplies the blur of the camera's shutter.",
+                .min = 0.0,
+                .softMax = 2.0,
+                .hint = FieldHint::Slider})
+        .field("cameraBlur", &MotionBlur::cameraBlur,
+               {.description = "Share of the blur from the camera's own motion: 0 only moving objects blur.",
+                .min = 0.0,
+                .max = 1.0,
+                .hint = FieldHint::Slider})
+        .field("maxBlur", &MotionBlur::maxBlur,
+               {.description = "Longest blur radius as a fraction of the image height.",
+                .unit = Unit::Ratio,
+                .min = 0.005,
+                .max = 0.1,
+                .hint = FieldHint::Slider});
     reflect<VolumetricFog>("illusion.VolumetricFog", 1, registry)
         .meta({.displayName = "Volumetric fog",
                .category = "Rendering",

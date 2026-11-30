@@ -1825,7 +1825,7 @@ Correct indirect light indoors and in shadow until ray tracing (M10) is availabl
   Scene views the defaults until POST-5 adds `ViewportQuality::postQuality` and `depthOfField`; 4K is 0.1 ms
   over the ADR target; `render/10k-instances` was not compared with a build before the change (it records
   two more empty timer ranges and no passes without the singleton).
-- POST-2 (`implementer`): Motion blur. `MotionBlur` (reflected as "illusion.MotionBlur"), `shutterFraction()`,
+- ✅ POST-2 (`implementer`): Motion blur. `MotionBlur` (reflected as "illusion.MotionBlur"), `shutterFraction()`,
   `motionBlurTileSize()`, `Camera` version 4 (`shutterAngle`), `RenderView::shutterAngle`, `RenderSettings::motionBlur`,
   the camera share from depth reprojection, tile max, neighbour max and the reconstruction gather after depth of
   field, skipped on `cameraCut` and without history, `CameraBrainState::cuts` and the hosts setting
@@ -1838,6 +1838,24 @@ Correct indirect light indoors and in shadow until ray tracing (M10) is availabl
   `render/motion-blur-1080p` and `render/motion-blur-4k` (ADR targets 0.25 ms and 0.9 ms at High, budgets from
   the measurement); `build.jsonl` gets a `MotionBlur` with every field non-default and a non-default
   `shutterAngle`; manual section "Motion blur" (EN/TR).
+  Done: `Camera` v4 (`shutterAngle`, degrees in the editor), the `MotionBlur` reflection (singleton),
+  `RenderView::shutterAngle` (from `fromCamera()`), `PostProcessSettings::motionBlur` and
+  `RenderSettings::motionBlur` (the player; the Game view, while Scene views never blur motion until POST-5's
+  `ViewportQuality::motionBlur`), `CameraBrainState::cuts` (a change without a blend, the first live camera
+  included) with `detail::CameraCutWatch` in the player and the same check in the Game view (another Camera is
+  a cut too); the passes `MotionBlur.slang` (velocity from the motion vectors and the camera reprojected from
+  the jittered depth with the unjittered matrices, so TAA's jitter never blurs; gather after McGuire 2012 with a
+  second direction along the pixel's own motion) and `MotionBlurTiles.slang` (8x8 blocks, tiles of
+  `motionBlurTileSize()`, 3x3 neighbours) after the depth of field, the blur radius clamped to the tile size,
+  skipped without the previous camera (first frame, `cameraCut`), a closed shutter or zero intensity, in debug
+  views and the Scene views; `RenderGpuTimings::motionBlur`, five `cinematicPasses`;
+  `tests/render/TestCinematicEffects.cpp`, `tests/runtime/TestCameraRuntime.cpp`, `tests/gpu/TestMotionBlur.cpp`
+  with the golden `motion-blur-objects` (three 192x192 images: objects before a still camera, a turning camera
+  with `cameraBlur` 0 and 1); on the RTX 4070 SUPER the motion blur takes 0.20 ms at 1080p and 0.81 ms at 4K
+  (High), within the ADR targets; the frame budgets 8 ms and 20 ms.
+  Open: the golden was written on the RTX 4070 SUPER and not yet checked on lavapipe; a camera teleported by
+  game code without a brain still blurs one frame (modules mark cuts in POST-5); `render/10k-instances` was not compared with a build before the change (it
+  records one more empty timer range and no passes without the singleton).
 - POST-3 (`implementer`): Lens effects. `PostEffects` version 2 (`lensDirt`, `lensDirtIntensity`, `flareIntensity`,
   `flareThreshold`, `flareGhosts`, `flareGhostSpacing`, `flareHalo`, `flareChromaticShift`), the lens dirt texture
   resolved through `RenderAssetResolver` (loaded like a material texture, a missing asset logged once and drawn

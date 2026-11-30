@@ -855,8 +855,9 @@ Renderer, sahneyi dahili bir HDR görüntüye çizer ve her kareyi post-processi
    kaydırıp kareleri biriktirerek kenarları ve yumuşak gölgelerin gürültüsünü yumuşatır.
 6. Otomatik pozlama görüntüyü ölçer ([PostEffects](#pozlama-ve-renk-derecelendirme) ile).
 7. **Alan derinliği** ([DepthOfField](#depth-of-field) ile) odak dışında kalanları bulanıklaştırır.
-8. **Bloom**, parlak piksellerden ışığı çevreye yayar.
-9. Pozlama (`Camera::exposure`), ACES tonemapping ve UNORM hedefler için sRGB kodlaması;
+8. **Hareket bulanıklığı** ([MotionBlur](#motion-blur) ile) deklanşör açıkken hareket edenleri bulanıklaştırır.
+9. **Bloom**, parlak piksellerden ışığı çevreye yayar.
+10. Pozlama (`Camera::exposure`), ACES tonemapping ve UNORM hedefler için sRGB kodlaması;
    sonuç `render()`'a verilen hedefe yazılır.
 
 ```cpp
@@ -945,11 +946,59 @@ bulanıklığı gösterir: odağın önü mavi, arkası turuncu, keskin yerler s
 derinlik yazmaz; bu yüzden arkalarındakinin odağını alırlar. Bkz.
 [ADR 0067](https://github.com/oguzhanaknc/illusion/blob/main/docs/adr/0067-cinematic-post-effects.md).
 
+### Hareket bulanıklığı {#motion-blur}
+
+Bir `MotionBlur` Component'i (sahne başına bir tane), kameranın deklanşörü açık kaldığı sürede her pikseli
+hareketi boyunca yayar. `Camera::shutterAngle` bu süreyi filmdeki gibi belirler: 180 derece (pi radyan,
+varsayılan) deklanşörü her karenin yarısında, 360 derece tamamında açık tutar, 0 kapatır. Bir pikselin
+bulanıklığı bir karedeki hareketinin bu oranla çarpımıdır; bu yüzden yüksek kare hızı, aynı açıdaki gerçek bir
+kamerada olduğu gibi daha kısa bulanıklık verir. Hareket eden nesneler, skinned Mesh'ler ve kameranın kendi
+hareketi bulanıklaşır; etkin bir `MotionBlur` yoksa hiçbir şey bulanıklaşmaz.
+
+```cpp
+illusion::Camera camera;
+camera.shutterAngle = glm::radians(180.0f); // open half of each frame, the film default
+world.create(cameraTransform, camera);
+
+illusion::MotionBlur blur;
+blur.intensity = 1.0f;  // multiplies the shutter's blur
+blur.cameraBlur = 0.3f; // a third of the camera's own motion; moving objects blur fully
+blur.maxBlur = 0.04f;   // the longest blur radius: 4 % of the image height
+world.create(blur);
+```
+
+- `intensity` deklanşörün bulanıklığını çarpar (0 kapatır).
+- `cameraBlur`, bulanıklığın kameranın kendi hareketinden gelen payıdır: 0 yalnızca dünyada hareket edenleri
+  bulanıklaştırır (dönen bir kamera duran sahneyi keskin bırakır), 1 her şeyi. Oyunlar bunu çoğu zaman ayrı bir
+  "kamera hareket bulanıklığı" seçeneği olarak sunar.
+- `maxBlur`, bulanıklık yarıçapını görüntü yüksekliğinin bir kesri olarak sınırlar (0.04, 1080p'de 43 piksel);
+  böylece hızlı bir dönüş bütün görüntüyü yaymaz.
+
+Renderer bunu [alan derinliğinden](#depth-of-field) sonra, bloom'dan önce çalıştırır; böylece bokeh yayılır ve
+bulanık bir parlak nokta izi boyunca bloom alır; pozlama ondan önce ölçülür. Her pikselin hareketini motion
+vector'lerden alır ve kameranın payını derinliği önceki kamerayla yeniden izdüşürerek ayırır; her tile'ın
+(`motionBlurTileSize()`: 8 piksele yukarı yuvarlanmış yarıçap) ve 3x3 komşusunun en uzun bulanıklığını bulur ve
+yumuşak derinlik testleriyle bu yön ve pikselin kendi yönü boyunca örnek toplar; böylece öndeki keskin bir
+nesne kenarlarını korurken bulanık bir nesne silüetinin dışına taşar. Hiçbir şeyin yarım piksel kadar hareket
+etmediği tile'lar değişmeden kopyalanır; bu yüzden duran bir sahne hareket bulanıklığı yokmuş gibi görünür. İlk
+kare ve `RenderView::cameraCut` olan bir kare (ya da `resetTemporalHistory()` sonrası) bulanıklaşmaz, çünkü
+önceki kamera bilinmez; oyuncu ve editörün Game görünümü bir [kamera beyni](cameras.md#kamera-beyni) kesme
+yaptığında (`CameraBrainState::cuts`) `cameraCut` ayarlar. TAA'nın geçmişi hiçbir zaman bulanık piksel tutmaz.
+
+`PostProcessSettings::quality` hareket boyunca piksel başına örnek sayısını belirler (`postQualityOf()`:
+`Low`'dan `Ultra`'ya 6, 8, 12 veya 16); `PostProcessSettings::motionBlur = false` onu kapatır ve oyunlar bunu
+bir erişilebilirlik seçeneği olan `RenderSettings::motionBlur` ile değiştirir
+([proje ayarları](runtime.md#proje-ayarlar)). Editörün Scene görünümleri hareketi hiç bulanıklaştırmaz.
+`stats().cinematicPasses` beş dispatch'ini sayar, `RenderGpuTimings::motionBlur` onları ölçer. Blend yüzeyler
+ve parçacıklar hareket yazmaz; bu yüzden arkalarındakinin hareketini alırlar. Oyun kodunun beyin olmadan
+ışınladığı bir kamera, host `cameraCut` ayarlamadıkça bir kare boyunca `maxBlur` kadar bulanıklaşır.
+
 ### Kameralar ve görünüm filtreleri
 
 Camera şeması v2, `projection`, `orthoHeight`, `farPlane` ve `priority` ekler; v3,
-[alan derinliğinin](#depth-of-field) lensini (`focusDistance`, `fStop`, `sensorHeight`) ekler. Eski sahneler
-perspective varsayılanlarını ve varsayılan lensi korur. Perspective, `fovY` ve sonsuz uzak düzlem kullanır; orthographic, pozitif
+[alan derinliğinin](#depth-of-field) lensini (`focusDistance`, `fStop`, `sensorHeight`), v4 ise
+[hareket bulanıklığının](#motion-blur) `shutterAngle` değerini ekler. Eski sahneler perspective
+varsayılanlarını, varsayılan lensi ve deklanşörü korur. Perspective, `fovY` ve sonsuz uzak düzlem kullanır; orthographic, pozitif
 `orthoHeight` ve `farPlane > nearPlane` kullanır. `findMainCamera(world)`, Transform'u olan etkin
 Camera'lardan en yüksek öncelikliyi döndürür; eşitlikte en küçük Entity index kazanır. Yoksa null Entity döner.
 

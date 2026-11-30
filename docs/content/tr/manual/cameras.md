@@ -148,8 +148,11 @@ Gerçek `Camera`'nın Entity'sindeki bir `CameraBrain`, her update'te canlı san
 bir kamera canlı olduğunda çiftin geçişiyle geçer: `blends` içinde `from` ve `to` değerleri eşleşen ilk
 kayıt (boş olan her kamerayla eşleşir), yoksa yeni kameranın `blendIn` değeri, o da yoksa `defaultBlend`.
 Bir geçiş bir stil (`Cut`, `Linear`, `EaseInOut` ya da kübik Bezier `Curve`) ve bir süredir. Üçüncü bir
-kamerayla kesilen geçiş, Camera'nın bulunduğu yerden devam eder. Camera'yı kendisi hareket ettiren oyun kodu,
-Camera'nın beyni olduğunda bunu bırakmalıdır.
+kamerayla kesilen geçiş, Camera'nın bulunduğu yerden devam eder. Geçişsiz bir değişim (bir `Cut`, sıfır süre ya
+da ilk canlı kamera) beynin `CameraBrainState::cuts` sayacına eklenir: oyuncu ve Game görünümü o kare için
+renderer'ın zamansal geçmişini bırakır; böylece TAA hayalet bırakmaz ve
+[hareket bulanıklığı](rendering.md#motion-blur) kesmenin üzerinden yayılmaz. Camera'yı kendisi hareket ettiren
+oyun kodu, Camera'nın beyni olduğunda bunu bırakmalıdır.
 
 ## Bir modülden
 

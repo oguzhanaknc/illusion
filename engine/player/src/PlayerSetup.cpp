@@ -1,6 +1,8 @@
 #include "PlayerSetup.hpp"
 
+#include <illusion/camera/CameraComponents.hpp>
 #include <illusion/core/Log.hpp>
+#include <illusion/ecs/World.hpp>
 #include <illusion/platform/FileSystem.hpp>
 #include <illusion/player/PlayerStrings.hpp>
 #include <illusion/runtime/ProjectSettings.hpp>
@@ -281,6 +283,16 @@ std::unique_ptr<StoreBackend> createPlayerStore(const PlayerDesc& desc, VirtualF
                      "the store did not start; achievements, stats and cloud files stay on this machine");
     }
     return std::make_unique<NullStoreService>(files);
+}
+
+bool CameraCutWatch::update(const World& world, Entity camera) noexcept
+{
+    const CameraBrainState* brain = world.tryGet<CameraBrainState>(camera);
+    const u64 cuts = brain != nullptr ? brain->cuts : 0;
+    const bool cut = camera != m_camera || cuts != m_cuts;
+    m_camera = camera;
+    m_cuts = cuts;
+    return cut;
 }
 
 } // namespace illusion::detail
