@@ -74,6 +74,7 @@ struct RenderResources::GpuMaterial
     bool doubleSided = false;
     // Its vertices move (wind, worldOffset()): it draws with its own material in shadow maps too.
     bool moves = false;
+    bool receiveDecals = true; // MaterialDesc::receiveDecals
 };
 
 // A material shader on the GPU: its layout and a vertex and fragment shader per variant that exists.

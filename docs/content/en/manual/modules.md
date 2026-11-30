@@ -382,7 +382,7 @@ multi-config generator. The prefix then contains:
 | `lib/<Config>/` | The static libraries. |
 | `bin/<Config>/` | `illusion_pack`. |
 | `slang/` | The pinned `slangc` (`slang/bin/slangc`) that compiles material shaders. |
-| `share/illusion/shaders/` | The engine's shader library (`illusion/Surface.slang` and the files it includes). |
+| `share/illusion/shaders/` | The engine's shader library (`illusion/Surface.slang` and the files it includes) and the built-in `.shader` files, which the cooker compiles for materials that name `builtin:/shader/...`. |
 | `lib/cmake/illusion/` | The package: `illusionConfig.cmake`, the target files, the CMake modules and `<Config>/illusion-sdk.json`. |
 
 The installed package refers to its own files relative to its location, so you can move the directory.

@@ -298,3 +298,24 @@ TEST_CASE("cooking checks material files and cooks their textures with their col
     CHECK(std::any_of(failed.errors.begin(), failed.errors.end(),
                       [](const std::string& error) { return error.starts_with("game:/bad.material: "); }));
 }
+
+TEST_CASE("receiveDecals is read and written only when a material opts out of decals")
+{
+    reflectAssetStructs();
+    MaterialAsset asset;
+    const std::string receiving = writeMaterialAsset(asset).value();
+    CHECK(receiving.find("receiveDecals") == std::string::npos);
+    CHECK(parseMaterialAsset(receiving).value().receiveDecals);
+
+    asset.receiveDecals = false;
+    const std::string optedOut = writeMaterialAsset(asset).value();
+    CHECK(optedOut.find("\"receiveDecals\": false") != std::string::npos);
+    const Expected<MaterialAsset, std::string> read = parseMaterialAsset(optedOut);
+    REQUIRE(read.hasValue());
+    CHECK_FALSE(read->receiveDecals);
+    CHECK(writeMaterialAsset(*read).value() == optedOut);
+
+    CHECK(
+        parseMaterialAsset(R"({"format": "illusion.material", "version": 2, "receiveDecals": 1})").error() ==
+        "/receiveDecals: must be true or false");
+}

@@ -21,6 +21,7 @@
 #include <illusion/core/AssetRef.hpp>
 #include <illusion/core/Math.hpp>
 #include <illusion/ecs/Reflection.hpp>
+#include <illusion/render/DecalComponents.hpp>
 
 #include <cmath>
 #include <numbers>
@@ -45,6 +46,9 @@ struct MeshRenderer
     /// above 1 it switches to coarser levels nearer the camera, below 1 it keeps detail further away, and 0
     /// always draws full detail.
     f32 lodBias = 1.0f;
+    /// Decal layers it receives on (bits 0 to 7, Decal::receiverLayers); 0 receives no decals. Skinned meshes
+    /// spawned from models start at 0, since box projections slide on them.
+    u32 decalLayers = kDefaultDecalLayers;
 };
 
 /// Projection used by a Camera.

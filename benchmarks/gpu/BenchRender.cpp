@@ -10,10 +10,12 @@
 #include <illusion/ecs/World.hpp>
 #include <illusion/particles/ParticleComponents.hpp>
 #include <illusion/particles/ParticleWorld.hpp>
+#include <illusion/render/DecalComponents.hpp>
 #include <illusion/render/RenderDevice.hpp>
 #include <illusion/render/RenderResources.hpp>
 #include <illusion/render/SceneRenderer.hpp>
 
+#include <cstdio>
 #include <memory>
 #include <optional>
 #include <span>
@@ -44,7 +46,7 @@ struct Scene
     JobSystem jobs;
     RenderView view;
 
-    Scene()
+    explicit Scene(UVec2 size = UVec2(kWidth, kHeight), bool gpuTimers = false)
     {
         RenderDeviceDesc desc;
         desc.headless = true;
@@ -54,10 +56,11 @@ struct Scene
         resources = std::make_unique<RenderResources>(*device);
         SceneRendererDesc rendererDesc;
         rendererDesc.colorFormat = nvrhi::Format::RGBA8_UNORM;
+        rendererDesc.gpuTimers = gpuTimers;
         renderer = SceneRenderer::create(*device, *resources, rendererDesc);
         nvrhi::TextureDesc targetDesc;
-        targetDesc.width = kWidth;
-        targetDesc.height = kHeight;
+        targetDesc.width = size.x;
+        targetDesc.height = size.y;
         targetDesc.format = nvrhi::Format::RGBA8_UNORM;
         targetDesc.isRenderTarget = true;
         targetDesc.debugName = "Benchmark target";
@@ -68,7 +71,7 @@ struct Scene
         Transform camera;
         camera.position = Vec3(0.0f, 8.0f, 30.0f);
         camera.rotation = glm::quatLookAt(glm::normalize(Vec3(0.0f, -8.0f, -30.0f)), Vec3(0.0f, 1.0f, 0.0f));
-        view = RenderView::fromCamera(camera, Camera{}, static_cast<f32>(kWidth) / static_cast<f32>(kHeight));
+        view = RenderView::fromCamera(camera, Camera{}, static_cast<f32>(size.x) / static_cast<f32>(size.y));
         Transform sun;
         sun.rotation = glm::quatLookAt(glm::normalize(Vec3(-0.4f, -1.0f, -0.6f)), Vec3(0.0f, 1.0f, 0.0f));
         world.create(sun, DirectionalLight{});
@@ -187,6 +190,67 @@ ILL_BENCHMARK("render/material-shaders", 2'000.0)
     bench.batch(10'000)
         .unit("instance")
         .run("full frame, 10k cubes, 1,000 materials over 20 shaders, 1280x720", [&] { scene.frame(); });
+}
+
+ILL_BENCHMARK("render/decals-1000", 8'000.0)
+{
+    Scene scene(UVec2(1920, 1080), true);
+    RenderResources& resources = *scene.resources;
+    const MeshHandle ground = resources.createMesh(makePlane(80.0f), "Ground");
+    const MeshHandle wall = resources.createMesh(makeCube(1.0f), "Wall");
+    scene.world.create(Transform{}, RenderMesh{ground, 0, MaterialHandle{}});
+    for (u32 i = 0; i < 2; ++i)
+    {
+        Transform t;
+        t.position = Vec3(i == 0 ? -12.5f : 12.5f, 4.0f, -10.0f);
+        t.scale = Vec3(1.0f, 8.0f, 30.0f);
+        scene.world.create(t, RenderMesh{wall, 0, MaterialHandle{}});
+    }
+    // Four materials of the standard decal shader, every channel, in two sort orders.
+    std::vector<MaterialHandle> materials;
+    for (u32 m = 0; m < 4; ++m)
+    {
+        MaterialDesc material;
+        material.shader = resources.decalShader();
+        const f32 hue = static_cast<f32>(m) / 4.0f;
+        material.shaderParameters = {{"baseColorFactor", {hue, 1.0f - hue, 0.5f, 0.8f}},
+                                     {"emissiveFactor", {0.2f * hue, 0.1f, 0.0f, 0.0f}},
+                                     {"roughnessFactor", {0.3f, 0.0f, 0.0f, 0.0f}}};
+        materials.push_back(resources.createMaterial(material));
+    }
+    for (u32 i = 0; i < 1000; ++i)
+    {
+        Transform t;
+        const bool onWall = i % 5 == 4;
+        if (onWall)
+        {
+            // On the inner faces of the walls.
+            const f32 side = (i / 5) % 2 == 0 ? -12.0f : 12.0f;
+            t.position =
+                Vec3(side, 1.0f + static_cast<f32>((i / 10) % 6) * 1.0f, -static_cast<f32>(i / 60) * 1.5f);
+            t.rotation = decalRotation(Vec3(side < 0.0f ? 1.0f : -1.0f, 0.0f, 0.0f));
+        }
+        else
+        {
+            t.position =
+                Vec3(static_cast<f32>(i % 40) * 0.6f - 12.0f, 0.0f, -static_cast<f32>(i / 40) * 1.0f);
+            t.rotation = decalRotation(Vec3(0.0f, 1.0f, 0.0f));
+        }
+        Decal decal;
+        decal.size = Vec3(0.5f);
+        decal.sortOrder = static_cast<i32>((i / 4) % 2);
+        scene.world.create(t, decal, RenderDecal{materials[i % materials.size()], 0});
+    }
+    scene.frame(); // builds the pipelines and the decal buffer
+    ILL_CHECK(scene.renderer->stats().decals == 1000, "every decal of the benchmark must be visible");
+    bench.batch(1000).unit("decal").run("full frame, 1,000 decals of 4 materials in 2 sort orders, 1920x1080",
+                                        [&] { scene.frame(); });
+    const RenderGpuTimings& timings = scene.renderer->gpuTimings();
+    if (timings.valid)
+    {
+        std::printf("render/decals-1000: decal passes %.3f ms, shading %.3f ms on the GPU\n",
+                    static_cast<double>(timings.decals), static_cast<double>(timings.shading));
+    }
 }
 
 ILL_BENCHMARK("render/10k-lod-spheres", 2'000.0)

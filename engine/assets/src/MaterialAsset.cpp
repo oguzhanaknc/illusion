@@ -349,6 +349,15 @@ Expected<MaterialAsset, std::string> parseMaterialAsset(std::string_view json)
             return unexpected(std::format("/shader: '{}' is not a valid asset path", *path));
         }
     }
+    if (const JsonValue receive = root.find("receiveDecals"); !receive.isAbsent())
+    {
+        const std::optional<bool> value = receive.asBool();
+        if (!value)
+        {
+            return unexpected(std::string("/receiveDecals: must be true or false"));
+        }
+        asset.receiveDecals = *value;
+    }
     if (const JsonValue parameters = root.find("parameters"); !parameters.isAbsent())
     {
         if (!parameters.isObject())
@@ -409,6 +418,10 @@ Expected<std::string, std::string> writeMaterialAsset(const MaterialAsset& asset
     if (parameters->root().size() != 0)
     {
         root.add("parameters", doc.copy(parameters->root()));
+    }
+    if (!asset.receiveDecals)
+    {
+        root.add("receiveDecals", doc.makeBool(false));
     }
     doc.setRoot(root);
     std::string text;

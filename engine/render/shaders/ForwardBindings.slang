@@ -30,6 +30,12 @@ SamplerState g_clampSampler : register(s0, space0);
 Texture3D<float4> g_fogVolume : register(t8, space0);
 // Model-space positions of skinned vertices under the previous frame's pose (Skinning.slang).
 StructuredBuffer<float4> g_previousPositions : register(t10, space0);
+// The decal buffer (ADR 0066, illusion/DecalPass.slang), read while ViewConstants::decals is 1: premultiplied
+// base colour, world normal (n / 2 + 1/2) and occlusion, roughness, metallic, each with the weight the surface
+// keeps in alpha.
+Texture2D<float4> g_decalBaseColor : register(t12, space0);
+Texture2D<float4> g_decalNormal : register(t13, space0);
+Texture2D<float4> g_decalOrm : register(t14, space0);
 [[vk::push_constant]] ConstantBuffer<PushConstants> g_push;
 
 #include "FogSample.slang"

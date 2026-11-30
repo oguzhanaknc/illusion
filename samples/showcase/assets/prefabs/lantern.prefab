@@ -25,7 +25,8 @@
           "layers": 1,
           "castShadows": true,
           "visible": true,
-          "lodBias": 1.0
+          "lodBias": 1.0,
+          "decalLayers": 1
         },
         "illusion.Name": {
           "value": "Lantern"

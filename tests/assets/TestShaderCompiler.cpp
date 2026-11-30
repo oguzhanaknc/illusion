@@ -5,6 +5,7 @@
 
 #include <illusion/assets/AssetCooker.hpp>
 #include <illusion/assets/AssetDatabase.hpp>
+#include <illusion/assets/AssetReflection.hpp>
 #include <illusion/assets/ShaderCompiler.hpp>
 #include <illusion/platform/Archive.hpp>
 #include <illusion/platform/FileSystem.hpp>
@@ -621,6 +622,32 @@ TEST_CASE("a shader that does not compile is not cached and reports its diagnost
     CHECK(error == "game:/broken.shader: not cooked, and there is no shader compiler");
     CHECK_FALSE(database.loadShader("game:/missing.shader", &sharedCompiler(), nullptr, &error).has_value());
     CHECK(error.find("game:/missing.shader") == 0);
+}
+
+TEST_CASE("cooking reads the layout of built-in shaders that materials name from the shader library")
+{
+    reflectAssetStructs();
+    test::TempDirectory directory;
+    writeText(directory.path / "game" / "scorch.material",
+              R"({"format": "illusion.material", "version": 2, "shader": "builtin:/shader/decal",)"
+              R"( "parameters": {"atlasColumns": 2}})");
+    writeText(directory.path / "game" / "wrong.material",
+              R"({"format": "illusion.material", "version": 2, "shader": "builtin:/shader/decal",)"
+              R"( "parameters": {"glow": 2}})");
+    writeText(directory.path / "game" / "unknown.material",
+              R"({"format": "illusion.material", "version": 2, "shader": "builtin:/shader/nothing"})");
+    std::filesystem::create_directories(directory.path / "cache");
+    VirtualFileSystem files;
+    REQUIRE(files.mount("game", directory.path / "game") == FileError::None);
+    REQUIRE(files.mount("cache", directory.path / "cache", MountAccess::ReadWrite) == FileError::None);
+
+    const CookResult result = cookAssets(files, "game:/", "cache", &sharedCompiler());
+    CHECK(result.materials == 3);
+    REQUIRE(result.errors.size() == 2);
+    CHECK(result.errors[0] ==
+          "game:/unknown.material: its shader does not load: builtin:/shader/nothing: not a "
+          "built-in shader");
+    CHECK(result.errors[1].starts_with("game:/wrong.material: /parameters/glow: "));
 }
 
 TEST_CASE("cooking compiles shaders into an archive that loads without sources or compiler")

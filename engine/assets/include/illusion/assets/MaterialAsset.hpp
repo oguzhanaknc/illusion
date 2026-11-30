@@ -24,7 +24,8 @@
 /// four numbers, colours as arrays or `"#rrggbb"` / `"#rrggbbaa"` (sRGB), and the asset paths of its textures
 /// (`""`: no image). Version 1 files have neither and read as they are. What the names and types must be
 /// depends on the shader, so resolveMaterialParameters() checks them once the shader is compiled; names it
-/// does not declare are errors, parameters the file leaves out take the shader's defaults.
+/// does not declare are errors, parameters the file leaves out take the shader's defaults. The optional
+/// "receiveDecals" (default true) set to false keeps decals off the material's surfaces (ADR 0066).
 
 #include <illusion/assets/AssetStreamer.hpp>
 #include <illusion/assets/Model.hpp>
@@ -84,6 +85,8 @@ struct MaterialAsset
     AssetRef shader{};         ///< The material shader (a `.shader` file); empty for the standard shader.
     /// The shader's parameters by name: a JSON object (see the file documentation; `{}` for none).
     JsonText parameters{"{}"};
+    /// Decals land on its surfaces (ADR 0066); written to the file only when false.
+    bool receiveDecals = true;
 };
 
 /// A numeric or boolean shader parameter of a material, by name.

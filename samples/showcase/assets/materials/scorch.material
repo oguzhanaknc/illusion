@@ -1,0 +1,60 @@
+{
+  "format": "illusion.material",
+  "version": 2,
+  "shader": "builtin:/shader/decal",
+  "material": {
+    "name": "Scorch",
+    "baseColorFactor": [1.0, 1.0, 1.0, 1.0],
+    "metallicFactor": 1.0,
+    "roughnessFactor": 1.0,
+    "emissiveFactor": [0.0, 0.0, 0.0],
+    "normalScale": 1.0,
+    "occlusionStrength": 1.0,
+    "alphaCutoff": 0.5,
+    "alphaMode": "Opaque",
+    "doubleSided": false,
+    "windSway": 0.0,
+    "windFlutter": 0.0,
+    "diffuseTransmission": 0.0,
+    "diffuseTransmissionColor": [1.0, 1.0, 1.0],
+    "baseColorTexture": {
+      "image": -1,
+      "wrapU": "Repeat",
+      "wrapV": "Repeat"
+    },
+    "metallicRoughnessTexture": {
+      "image": -1,
+      "wrapU": "Repeat",
+      "wrapV": "Repeat"
+    },
+    "normalTexture": {
+      "image": -1,
+      "wrapU": "Repeat",
+      "wrapV": "Repeat"
+    },
+    "occlusionTexture": {
+      "image": -1,
+      "wrapU": "Repeat",
+      "wrapV": "Repeat"
+    },
+    "emissiveTexture": {
+      "image": -1,
+      "wrapU": "Repeat",
+      "wrapV": "Repeat"
+    }
+  },
+  "textures": {
+    "baseColor": "",
+    "metallicRoughness": "",
+    "normal": "",
+    "occlusion": "",
+    "emissive": ""
+  },
+  "parameters": {
+    "baseColorFactor": [0.12, 0.1, 0.08, 0.85],
+    "emissiveFactor": [0.6, 0.2, 0.05],
+    "roughnessFactor": 0.9,
+    "atlasColumns": 2,
+    "atlasRows": 2
+  }
+}

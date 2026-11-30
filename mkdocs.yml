@@ -70,6 +70,7 @@ plugins:
             Events and Time: Event'ler ve Zaman
             File System: Dosya Sistemi
             Rendering: Rendering
+            Decals: Decal'ler
             Animation: Animasyon
             Material shaders: Material Shader'ları
             Navigation: Navigasyon
@@ -154,6 +155,7 @@ nav:
       - Events and Time: manual/events.md
       - File System: manual/filesystem.md
       - Rendering: manual/rendering.md
+      - Decals: manual/decals.md
       - Animation: manual/animation.md
       - Material shaders: manual/material-shaders.md
       - Cameras: manual/cameras.md

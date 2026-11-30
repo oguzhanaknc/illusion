@@ -376,6 +376,7 @@ doctest_discover_tests(illusion_display_tests
 add_executable(illusion_gpu_tests
     gpu/main.cpp
     AllocationCounter.cpp
+    gpu/TestDecals.cpp
     gpu/TestRenderAssets.cpp
     gpu/TestRenderDevice.cpp
     gpu/TestSceneRenderer.cpp
@@ -395,7 +396,7 @@ target_compile_definitions(illusion_gpu_tests PRIVATE ILLUSION_TEST_DATA_DIR="${
     ILLUSION_TEST_FONT="${ILLUSION_TEST_FONT}" ILLUSION_TEST_SLANGC="${ILLUSION_SLANGC}"
     ILLUSION_TEST_SHADER_LIBRARY="${ILLUSION_SHADER_LIBRARY_DIR}")
 illusion_configure_target(illusion_gpu_tests)
-# Material shaders of TestMaterialShaders.cpp, compiled at build time like the engine's built-in ones.
+# Material shaders of TestMaterialShaders.cpp and TestDecals.cpp, compiled at build time like the engine's built-in ones.
 illusion_add_material_shaders(illusion_gpu_tests
     NAMESPACE illusion::test_shaders
     SHADERS
@@ -404,7 +405,11 @@ illusion_add_material_shaders(illusion_gpu_tests
         swayShader data/shaders/Sway.shader game:/shaders/sway.shader
         unlitShader data/shaders/Unlit.shader game:/shaders/unlit.shader
         skinShader data/shaders/Skin.shader game:/shaders/skin.shader
-        coatShader data/shaders/Coat.shader game:/shaders/coat.shader)
+        coatShader data/shaders/Coat.shader game:/shaders/coat.shader
+        decalPaintShader data/shaders/DecalPaint.shader game:/shaders/decal_paint.shader
+        decalBumpsShader data/shaders/DecalBumps.shader game:/shaders/decal_bumps.shader
+        decalMetalShader data/shaders/DecalMetal.shader game:/shaders/decal_metal.shader
+        decalGlowShader data/shaders/DecalGlow.shader game:/shaders/decal_glow.shader)
 # The exported showcase (samples/CMakeLists.txt) against the golden image of the editor's Play mode.
 if(ILLUSION_BUILD_SAMPLES AND ILLUSION_BUILD_TOOLS)
     target_sources(illusion_gpu_tests PRIVATE gpu/TestShowcaseGame.cpp)

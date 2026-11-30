@@ -95,7 +95,67 @@ void reflectRenderComponents(ComponentRegistry& registry)
                                "coarser levels nearer, 0 always draws full detail.",
                 .min = 0.0,
                 .softMax = 8.0,
-                .step = 0.05});
+                .step = 0.05})
+        .field("decalLayers", &MeshRenderer::decalLayers,
+               {.description = "Decal layers it receives on (bits 0 to 7); 0 receives no decals.",
+                .min = 0.0,
+                .max = static_cast<f64>(kAllDecalLayers),
+                .hint = FieldHint::LayerMask,
+                .advanced = true});
+    reflect<Decal>("illusion.Decal", 1, registry)
+        .meta({.displayName = "Decal",
+               .category = "Rendering",
+               .icon = "texture",
+               .description = "Projects a decal material onto the opaque surfaces inside a box.",
+               .docsAnchor = "manual/decals.md",
+               .requiredComponents = kRequiresTransform})
+        .field("material", &Decal::material,
+               {.description = "A .material file whose shader is a decal shader.",
+                .assetKind = AssetKind::Material})
+        .field("size", &Decal::size,
+               {.description = "Box extents along local x, y and z (the projection depth).",
+                .unit = Unit::Meters,
+                .min = 0.0001})
+        .field("color", &Decal::color, {.min = 0.0, .hint = FieldHint::HdrColor})
+        .field("opacity", &Decal::opacity, {.min = 0.0, .max = 1.0, .hint = FieldHint::Slider})
+        .field("sortOrder", &Decal::sortOrder,
+               {.description = "Decals with a higher order are drawn over lower ones."})
+        .field("receiverLayers", &Decal::receiverLayers,
+               {.description = "Decal layers of the surfaces it lands on (bits 0 to 7).",
+                .min = 0.0,
+                .max = static_cast<f64>(kAllDecalLayers),
+                .hint = FieldHint::LayerMask})
+        .field("angleFadeStart", &Decal::angleFadeStart,
+               {.description =
+                    "Angle between the surface and the box's +z axis up to which it is fully applied.",
+                .category = "Fading",
+                .unit = Unit::Radians,
+                .displayUnit = Unit::Degrees,
+                .min = 0.0,
+                .max = 3.1415927,
+                .hint = FieldHint::Angle})
+        .field("angleFadeEnd", &Decal::angleFadeEnd,
+               {.description = "Angle from which it is not applied at all.",
+                .category = "Fading",
+                .unit = Unit::Radians,
+                .displayUnit = Unit::Degrees,
+                .min = 0.0,
+                .max = 3.1415927,
+                .hint = FieldHint::Angle})
+        .field("depthFade", &Decal::depthFade,
+               {.description = "Fraction of the half depth near the z faces over which it fades out.",
+                .category = "Fading",
+                .min = 0.0,
+                .max = 1.0,
+                .hint = FieldHint::Slider})
+        .field("drawDistance", &Decal::drawDistance,
+               {.description = "Distance beyond which it is not drawn, fading over the last 10 %; 0: always.",
+                .category = "Fading",
+                .unit = Unit::Meters,
+                .min = 0.0})
+        .field("variant", &Decal::variant,
+               {.description = "Atlas frame or other variation the decal shader reads."})
+        .field("visible", &Decal::visible);
     reflect<Camera>("illusion.Camera", 2, registry)
         .meta({.displayName = "Camera",
                .category = "Rendering",
@@ -369,10 +429,19 @@ void reflectRenderComponents(ComponentRegistry& registry)
                                     {.displayName = "Render particles",
                                      .description = "GPU sprite of a ParticleEmitter (runtime state)."},
                                     registry);
+    reflectRuntime<RenderDecal>(
+        "illusion.RenderDecal",
+        {.displayName = "Render decal", .description = "GPU material of a Decal (runtime state)."}, registry);
 }
 
 namespace
 {
+
+// Skinned meshes receive no decals unless asked to: box projections do not follow the skin (ADR 0066).
+u32 decalLayersOf(const MeshData& mesh) noexcept
+{
+    return mesh.skin.empty() ? kDefaultDecalLayers : 0u;
+}
 
 // Creates the entities of spawnModel(); @p addRenderer gives a mesh entity its renderer for (mesh, submesh).
 template <class AddRenderer>
@@ -445,7 +514,9 @@ std::vector<Entity> spawnModel(World& world, const ModelData& model, std::string
         meshes[m] = AssetRef(std::format("{}#mesh/{}", path.value_or(""), m));
     }
     return spawnNodes(world, model, root, [&](Entity entity, u32 mesh, u32 submesh) {
-        world.emplace<MeshRenderer>(entity, MeshRenderer{.mesh = meshes[mesh], .submesh = submesh});
+        MeshRenderer renderer{.mesh = meshes[mesh], .submesh = submesh};
+        renderer.decalLayers = decalLayersOf(model.meshes[mesh]);
+        world.emplace<MeshRenderer>(entity, renderer);
     });
 }
 
@@ -464,6 +535,7 @@ std::vector<Entity> spawnModel(World& world, const ModelData& model, const Model
         renderer.material = material >= 0 && static_cast<usize>(material) < handles.materials.size()
                                 ? handles.materials[static_cast<usize>(material)]
                                 : MaterialHandle{};
+        renderer.decalLayers = decalLayersOf(model.meshes[mesh]);
         world.emplace<RenderMesh>(entity, renderer);
     });
 }

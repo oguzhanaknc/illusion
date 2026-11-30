@@ -103,7 +103,8 @@ receivers (Consequences).
   alpha), DBufferB RGBA8_UNORM (premultiplied world normal encoded as n / 2 + 1/2, remaining weight), DBufferC
   RGBA8_UNORM (premultiplied occlusion, roughness, metallic, remaining weight), cleared to (0, 0, 0, 1) and
   blended with colour = src x srcAlpha + dst x (1 - srcAlpha), alpha = dst x (1 - srcAlpha). Channels a shader
-  does not write are masked off in its pipeline, so their target keeps the decals below.
+  does not write are output with coverage 0, so their target keeps the decals below (one blend state for all
+  three targets: per-target write masks are not kept by every driver).
 - **Drawing a decal** is a unit box from `SV_VertexID` (no vertex buffer), front faces culled, no depth test or
   write, so a camera inside the box still sees it. The fragment loads depth, reconstructs the world point with
   the jittered inverse view-projection the forward pass uses, moves it into the box (discard outside

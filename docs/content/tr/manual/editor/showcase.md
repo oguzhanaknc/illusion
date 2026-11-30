@@ -49,6 +49,12 @@ Component'ini kullanan bir oyun UI'ıdır: nine-slice görüntülü bir durum pa
 biri `assets/locales/en.json` ve `tr.json` içindeki bir anahtarla yerelleştirilmiş), renkli hücrelerden bir grid ve
 döndürülmüş, ölçeklenmiş, kırpılmış bir kadran; bkz. [Oyun UI'ı](../ui.md). Play sırasında Game görünümünde görünür. Diğerlerinin doğusunda, x = 30'daki Nav yard navigasyon Component'lerini kapsar: `Nav Floor` ve `Nav Step` zemindir, `Nav Surface` Entity'si onu agent türü 1 için bake eder ve `assets/navigation/yard.navmesh` dosyasını yükler, `Nav Hole` ondan bir kare keser, `Nav Ladder` zemini basamağın tepesine bağlar, carve eden `Nav Barrel` yolu kapatır ve `Nav Walker` avlunun karşısında bir hedefi olan bir agent'tır ([Navigasyon](../navigation.md)).
 
+Sahne ayrıca [decal'leri](../decals.md) gösterir. `Scorch`, zeminde her alanı ayarlanmış bir `Decal`'dir;
+`assets/materials/scorch.material` ile yapılmıştır (2 x 2 karelik atlaslı ve parlayan standart decal shader'ı).
+`Hidden Decal` aynı Material'dir ve `visible` kapalıdır. `Ground` Mesh'i decal'leri 0 ve 2 katmanlarında alır
+(`decalLayers` 5); `Glass Block`, scorch'un kutusunun içinde durur ve `receiveDecals` değeri `false` olan
+`assets/materials/glass.material` ile çizilir, bu yüzden decal ona inmez.
+
 ## Showcase modülü
 
 Projenin oyun kodu olan `modules/showcase`, sahneyi [scripting API](../../reference/scripting-api.md)'nin

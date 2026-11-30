@@ -47,6 +47,12 @@ with every UI Component: a status panel with a nine-slice image and a stack of t
 localized by a key of `assets/locales/en.json` and `tr.json`), a grid of coloured cells and a rotated, scaled,
 clipped dial; see [Game UI](../ui.md). It shows in the Game view while playing. The Nav yard, east of the others at x = 30, covers the navigation Components: `Nav Floor` and `Nav Step` are the ground, the `Nav Surface` entity bakes it for agent type 1 and loads `assets/navigation/yard.navmesh`, `Nav Hole` cuts a square out of it, `Nav Ladder` links the floor to the top of the step, the carving `Nav Barrel` blocks the way and `Nav Walker` is an agent with a destination across the yard (see [Navigation](../navigation.md)).
 
+The scene also shows [decals](../decals.md). `Scorch` is a `Decal` on the ground with every field set, made from
+`assets/materials/scorch.material` (the standard decal shader with an atlas of 2 by 2 frames and a glow), and
+`Hidden Decal` is the same material with `visible` off. The `Ground` mesh receives decals on layers 0 and 2
+(`decalLayers` 5), and the `Glass Block` stands in the scorch's box with `assets/materials/glass.material`,
+which sets `receiveDecals` to `false`, so the decal does not land on it.
+
 ## The showcase module
 
 The project's game code, `modules/showcase`, plays the scene through the whole

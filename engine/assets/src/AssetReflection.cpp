@@ -92,7 +92,9 @@ void reflectAssetStructs(ComponentRegistry& registry)
                {.description = "The material shader (a .shader file); empty for the standard shader.",
                 .assetKind = AssetKind::Shader})
         .field("parameters", &MaterialAsset::parameters,
-               {.description = "Values of the shader's parameters by name (an object)."});
+               {.description = "Values of the shader's parameters by name (an object)."})
+        .field("receiveDecals", &MaterialAsset::receiveDecals,
+               {.description = "Decals land on its surfaces (opaque and alpha-masked ones only)."});
 }
 
 } // namespace illusion

@@ -138,7 +138,8 @@ endfunction()
 
 # Installs the pinned slangc (without the parts that only CPU targets need) in slang/ and the shader library in
 # share/illusion/shaders under the prefix, with the install component <component>: the cooker (illusion_pack)
-# and the editor compile material shaders with them (ADR 0063).
+# and the editor compile material shaders with them (ADR 0063), and the cooker reads the layouts of the built-in
+# ones (`illusion/<Name>.shader`) from there.
 function(illusion_install_shader_compiler component)
     illusion_require_dependency(slang)
     cmake_path(GET ILLUSION_SLANGC PARENT_PATH slang_bin)
@@ -165,5 +166,5 @@ function(illusion_install_shader_compiler component)
         endif()
     endforeach()
     install(DIRECTORY "${ILLUSION_SHADER_LIBRARY_DIR}/" DESTINATION share/illusion/shaders COMPONENT ${component}
-        FILES_MATCHING PATTERN "*.slang")
+        FILES_MATCHING PATTERN "*.slang" PATTERN "*.shader")
 endfunction()
