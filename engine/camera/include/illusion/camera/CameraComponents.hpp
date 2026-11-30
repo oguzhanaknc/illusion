@@ -27,18 +27,26 @@ class ComponentRegistry;
 /// A camera shot the CameraBrain can show. Its body stage (at most one of CameraFollow, CameraOrbit,
 /// CameraSpringArm, CameraDolly) places it, its aim stage (CameraLookAt or CameraComposer) turns it and
 /// CameraNoise shakes it; without a body it stands at its Entity's Transform, without an aim it keeps the
-/// body's rotation. A socket is a BoneAttachment Entity (ADR 0061) used as follow or lookAt.
+/// body's rotation. A socket is a BoneAttachment Entity (ADR 0061) used as follow or lookAt. Its lens goes to
+/// the brain's Camera (ADR 0067); with a focusTarget the focus distance follows the target.
 struct VirtualCamera
 {
-    i32 priority = 10;        ///< The brain shows the enabled camera with the highest priority.
-    bool enabled = true;      ///< Can be shown; an Inactive Entity cannot either way.
-    Entity follow;            ///< The body's target; null: the camera's own Entity.
-    Entity lookAt;            ///< The aim's target; null: follow, or no aim when both are null.
-    f32 fovY = 1.0471976f;    ///< Vertical field of view in radians (60 degrees).
-    f32 nearPlane = 0.1f;     ///< Near clip distance in metres.
-    f32 dutch = 0.0f;         ///< Roll about the view axis in radians.
-    bool customBlend = false; ///< Blend to this camera with blendIn unless the brain has a pair override.
-    CameraBlend blendIn{};    ///< The blend to this camera when customBlend.
+    i32 priority = 10;         ///< The brain shows the enabled camera with the highest priority.
+    bool enabled = true;       ///< Can be shown; an Inactive Entity cannot either way.
+    Entity follow;             ///< The body's target; null: the camera's own Entity.
+    Entity lookAt;             ///< The aim's target; null: follow, or no aim when both are null.
+    f32 fovY = 1.0471976f;     ///< Vertical field of view in radians (60 degrees).
+    f32 nearPlane = 0.1f;      ///< Near clip distance in metres.
+    f32 dutch = 0.0f;          ///< Roll about the view axis in radians.
+    bool customBlend = false;  ///< Blend to this camera with blendIn unless the brain has a pair override.
+    CameraBlend blendIn{};     ///< The blend to this camera when customBlend.
+    f32 focusDistance = 10.0f; ///< Distance in metres along the view axis in focus without a focusTarget.
+    f32 fStop = 5.6f;          ///< Focal length over the aperture's diameter.
+    f32 shutterAngle = 3.1415927f; ///< Shutter angle in radians (pi: open half of each frame).
+    /// Kept in focus: the focus distance follows its world position (focusDistanceTo()); null for none.
+    Entity focusTarget;
+    f32 focusOffset = 0.0f;  ///< Metres added to the focus target's distance.
+    f32 focusDamping = 0.2f; ///< Smooth time of the focus following its target, in seconds.
 };
 
 /// Body stage: keeps the camera at an offset from the follow target (stepCameraFollow()).
@@ -182,6 +190,7 @@ struct VirtualCameraState
     CameraLookAtState lookAt;     ///< State of CameraLookAt.
     CameraComposerState composer; ///< State of CameraComposer.
     CameraNoiseState noise;       ///< State of CameraNoise.
+    f32 focusVelocity = 0.0f;     ///< Metres per second of the damped focus distance (smoothDamp()).
 };
 
 /// What CameraWorld keeps for a CameraBrain (runtime only, never saved).

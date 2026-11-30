@@ -1881,7 +1881,7 @@ Correct indirect light indoors and in shadow until ray tracing (M10) is availabl
   `assets/textures/lens_dirt.png`.
   Open: the golden was written on the RTX 4070 SUPER and not yet checked on lavapipe; 4K was not measured; the
   halo is Chapman's (a ring only for light near the centre; an off-centre sun gives an arc beyond the far ghost).
-- POST-4 (`implementer`): Lenses of virtual cameras. `illusion/camera/CameraLens.hpp` (`CameraLens`,
+- ✅ POST-4 (`implementer`): Lenses of virtual cameras. `illusion/camera/CameraLens.hpp` (`CameraLens`,
   `blendCameraLenses()`, `focusDistanceTo()`), `CameraPose::lens`, the `VirtualCamera` lens fields (`focusDistance`,
   `fStop`, `shutterAngle`, `focusTarget`, `focusOffset`, `focusDamping`) and `VirtualCameraState::focusVelocity`,
   `blendCameraPoses()` blending the lens, `CameraWorld` keeping a focus target in focus and writing the three lens
@@ -1891,6 +1891,20 @@ Correct indirect light indoors and in shadow until ray tracing (M10) is availabl
   allocation); `tests/runtime` (a brain's Camera carries the shot's lens into `RenderView::lens`); benchmark
   `camera/world-100` within 3 %; `build.jsonl` sets every new `VirtualCamera` field non-default (the showcase rig
   focuses on its character).
+  Done: `CameraLens.cpp` (`blendCameraLenses()` returns its ends exactly and floors the distance and f-number so
+  the dioptres and stops stay finite; `focusDistanceTo()` measures along the pose's -z axis, the Dutch angle
+  aside), `CameraPose::lens`, `VirtualCamera` version 2 (the six lens fields in the "Lens" category, `focusDamping`
+  0.2 s; v1 files load with the default lens), `VirtualCameraState::focusVelocity`; `CameraWorld` sets the focus of
+  a shot with a focus target before its noise (snapped when the camera starts afresh, as the stages are, damped
+  otherwise, never nearer than the near plane) and writes `focusDistance`, `fStop` and `shutterAngle` beside `fovY`
+  only when the reflected "illusion.Camera" has all three as floats; the editor's Game view preview through a
+  virtual camera and its frustum visualiser take the shot's lens; `tests/camera/TestCameraLens.cpp` (also the
+  reflection round trip and v1 loading) and a `RenderView::lens` case in `tests/runtime/TestCameraRuntime.cpp`;
+  `camera/world-100` 2087 ns against 2101 ns before (median of five Release runs on the desktop); the showcase's
+  Follow Camera focuses on its Camera Target; section "Lens and focus" of `manual/cameras.md` (EN/TR; POST-5
+  completes it).
+  Open: the brief's "Camera without the lens fields" is tested by publishing a lens-less reflection of `Camera`
+  in the test and restoring it; the benchmark scene has no focus target.
 - POST-5 (`mechanic`): Scripting API, editor and documentation. `CameraService::setFocusDistance()`,
   `setFocusTarget()` and `setAperture()` with `CameraWorldService` (module API version raised to the next free),
   called by the showcase module and `tests/modules`; `ViewportQuality::postQuality`, `depthOfField` and `motionBlur`

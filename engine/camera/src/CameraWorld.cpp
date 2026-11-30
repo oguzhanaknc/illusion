@@ -146,10 +146,15 @@ struct CameraWorld::Impl
     std::vector<Entity> scratch;
     std::vector<RunningShake> shakes;
     bool shakesLogged = false;
-    // Camera::fovY and Camera::nearPlane, found through reflection: engine/render is not linked.
+    // Camera::fovY, Camera::nearPlane and the lens fields, found through reflection: engine/render is not
+    // linked. A Camera reflected without the lens fields keeps its own lens.
     ComponentId cameraComponent = kInvalidComponentId;
     u32 fovOffset = 0;
     u32 nearOffset = 0;
+    bool hasLens = false;
+    u32 focusDistanceOffset = 0;
+    u32 fStopOffset = 0;
+    u32 shutterAngleOffset = 0;
     u32 registryCount = 0;
 
     Impl(World& cameraWorld, const CameraWorldDesc& worldDesc)
@@ -376,11 +381,36 @@ struct CameraWorld::Impl
         return stepCameraSpringArm(settings, state.arm, {target, rotation, input.collision}, dt);
     }
 
+    // Keeps the focus target of @p camera in focus: the focus distance of @p pose damped towards the target's
+    // distance, from where the camera's previous evaluation left it unless @p fresh.
+    void focus(const VirtualCamera& camera, VirtualCameraState& state, CameraPose& pose, bool fresh,
+               f32 dt) const
+    {
+        const Transform* target = transformOf(camera.focusTarget);
+        if (target == nullptr)
+        {
+            state.focusVelocity = 0.0f;
+            return;
+        }
+        const f32 distance = focusDistanceTo(pose, target->position) + camera.focusOffset;
+        const f32 goal = distance > pose.nearPlane ? distance : pose.nearPlane;
+        if (fresh)
+        {
+            state.focusVelocity = 0.0f;
+            pose.lens.focusDistance = goal;
+            return;
+        }
+        f32 value = state.pose.lens.focusDistance;
+        smoothDamp(value, state.focusVelocity, goal, camera.focusDamping, dt);
+        pose.lens.focusDistance = value > pose.nearPlane ? value : pose.nearPlane;
+    }
+
     void evaluateCamera(Entity entity, const CameraWorldUpdate& input, f32 dt)
     {
         const VirtualCamera& camera = world->get<VirtualCamera>(entity);
         VirtualCameraState& state = world->get<VirtualCameraState>(entity);
-        if (state.evaluated == 0 || state.evaluated + 1 != update)
+        const bool fresh = state.evaluated == 0 || state.evaluated + 1 != update;
+        if (fresh)
         {
             state.follow.initialised = false;
             state.arm.initialised = false;
@@ -466,7 +496,15 @@ struct CameraWorld::Impl
             }
         }
 
-        CameraPose pose{placement.position, rotation, camera.fovY, camera.nearPlane, camera.dutch};
+        CameraPose pose{.position = placement.position,
+                        .rotation = rotation,
+                        .fovY = camera.fovY,
+                        .nearPlane = camera.nearPlane,
+                        .dutch = camera.dutch,
+                        .lens = {.focusDistance = camera.focusDistance,
+                                 .fStop = camera.fStop,
+                                 .shutterAngle = camera.shutterAngle}};
+        focus(camera, state, pose, fresh, dt);
         if (const CameraNoise* noise = world->tryGet<CameraNoise>(entity))
         {
             const CameraNoiseSettings settings{noise->positionAmplitude, noise->positionFrequency,
@@ -520,6 +558,18 @@ struct CameraWorld::Impl
             cameraComponent = id;
             fovOffset = fov->offset;
             nearOffset = nearPlane->offset;
+            const FieldInfo* focusDistance = type->field("focusDistance");
+            const FieldInfo* fStop = type->field("fStop");
+            const FieldInfo* shutterAngle = type->field("shutterAngle");
+            hasLens = focusDistance != nullptr && fStop != nullptr && shutterAngle != nullptr &&
+                      focusDistance->type == FieldType::F32 && fStop->type == FieldType::F32 &&
+                      shutterAngle->type == FieldType::F32;
+            if (hasLens)
+            {
+                focusDistanceOffset = focusDistance->offset;
+                fStopOffset = fStop->offset;
+                shutterAngleOffset = shutterAngle->offset;
+            }
         }
     }
 
@@ -551,6 +601,12 @@ struct CameraWorld::Impl
                 auto* bytes = static_cast<std::byte*>(data);
                 *reinterpret_cast<f32*>(bytes + fovOffset) = pose.fovY;
                 *reinterpret_cast<f32*>(bytes + nearOffset) = pose.nearPlane;
+                if (hasLens)
+                {
+                    *reinterpret_cast<f32*>(bytes + focusDistanceOffset) = pose.lens.focusDistance;
+                    *reinterpret_cast<f32*>(bytes + fStopOffset) = pose.lens.fStop;
+                    *reinterpret_cast<f32*>(bytes + shutterAngleOffset) = pose.lens.shutterAngle;
+                }
             }
         }
     }

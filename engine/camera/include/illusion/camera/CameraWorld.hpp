@@ -117,8 +117,10 @@ struct CameraWorldUpdate
 /// CameraBrain's live camera (the highest priority among enabled VirtualCameras without Inactive; ties: the
 /// one that became capable last), evaluates each live camera and each camera blended from once, in Entity
 /// order (a camera not evaluated in the previous update starts its damping afresh), blends, adds the
-/// shakes and writes the brain's world Transform (its LocalTransform when it has a parent) and the fovY and
-/// nearPlane of its "illusion.Camera" Component. A brain without a live camera changes nothing.
+/// shakes and writes the brain's world Transform (its LocalTransform when it has a parent) and the fovY,
+/// nearPlane, focusDistance, fStop and shutterAngle of its "illusion.Camera" Component (the lens only when
+/// that Component reflects it). A VirtualCamera with a focusTarget keeps it in focus, damped with
+/// smoothDamp(). A brain without a live camera changes nothing.
 /// Deterministic: the same World, input and steps give the same poses. Allocates only when more cameras or
 /// brains exist than ever before. Use on the World's thread, outside queries.
 class CameraWorld : NonCopyable

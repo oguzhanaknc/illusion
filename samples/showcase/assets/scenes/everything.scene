@@ -65,7 +65,7 @@
     "illusion.UiTextField": 1,
     "illusion.UiToggle": 1,
     "illusion.UiTransition": 1,
-    "illusion.VirtualCamera": 1,
+    "illusion.VirtualCamera": 2,
     "illusion.VolumetricFog": 1,
     "illusion.Wind": 1
   },
@@ -3307,7 +3307,13 @@
             "duration": 0.4,
             "control1": [0.2, 0.0],
             "control2": [0.8, 1.0]
-          }
+          },
+          "focusDistance": 8.0,
+          "fStop": 2.8,
+          "shutterAngle": 2.5,
+          "focusTarget": "62db179ca8487c5a",
+          "focusOffset": 0.3,
+          "focusDamping": 0.4
         }
       }
     },
@@ -3402,7 +3408,13 @@
             "duration": 1.0,
             "control1": [0.42, 0.0],
             "control2": [0.58, 1.0]
-          }
+          },
+          "focusDistance": 10.0,
+          "fStop": 5.6,
+          "shutterAngle": 3.1415927,
+          "focusTarget": null,
+          "focusOffset": 0.0,
+          "focusDamping": 0.2
         }
       }
     },
@@ -3962,7 +3974,13 @@
             "duration": 1.0,
             "control1": [0.42, 0.0],
             "control2": [0.58, 1.0]
-          }
+          },
+          "focusDistance": 10.0,
+          "fStop": 5.6,
+          "shutterAngle": 3.1415927,
+          "focusTarget": null,
+          "focusOffset": 0.0,
+          "focusDamping": 0.2
         }
       }
     },
@@ -4039,7 +4057,13 @@
             "duration": 1.0,
             "control1": [0.42, 0.0],
             "control2": [0.58, 1.0]
-          }
+          },
+          "focusDistance": 10.0,
+          "fStop": 5.6,
+          "shutterAngle": 3.1415927,
+          "focusTarget": null,
+          "focusOffset": 0.0,
+          "focusDamping": 0.2
         }
       }
     },

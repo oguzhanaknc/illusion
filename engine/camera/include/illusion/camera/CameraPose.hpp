@@ -4,6 +4,7 @@
 /// The pose a virtual camera produces (docs/adr/0064-virtual-cameras.md) and the plain data its stages share.
 /// Cameras look along their local -z axis with +y up.
 
+#include <illusion/camera/CameraLens.hpp>
 #include <illusion/core/Base.hpp>
 #include <illusion/core/Math.hpp>
 
@@ -17,7 +18,8 @@ struct CameraPose
     Quat rotation{1.0f, 0.0f, 0.0f, 0.0f}; ///< World rotation without the Dutch angle.
     f32 fovY = 1.0471976f;                 ///< Vertical field of view in radians (60 degrees).
     f32 nearPlane = 0.1f;                  ///< Near clip distance in metres.
-    f32 dutch = 0.0f; ///< Roll about the view axis in radians; positive turns the camera counter-clockwise.
+    f32 dutch = 0.0f;  ///< Roll about the view axis in radians; positive turns the camera counter-clockwise.
+    CameraLens lens{}; ///< Focus, aperture and shutter.
 };
 
 /// The followed or looked-at object of a stage, in world space.

@@ -71,6 +71,7 @@ CameraPose blendCameraPoses(const CameraPose& from, const CameraPose& to, f32 t)
     pose.fovY = glm::mix(from.fovY, to.fovY, weight);
     pose.nearPlane = glm::mix(from.nearPlane, to.nearPlane, weight);
     pose.dutch = glm::mix(from.dutch, to.dutch, weight);
+    pose.lens = blendCameraLenses(from.lens, to.lens, weight);
     return pose;
 }
 

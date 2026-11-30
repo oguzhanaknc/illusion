@@ -18,6 +18,7 @@
 #include <illusion/physics/PhysicsWorld.hpp>
 #include <illusion/platform/FileSystem.hpp>
 #include <illusion/render/Components.hpp>
+#include <illusion/render/SceneRenderer.hpp>
 #include <illusion/runtime/GameSession.hpp>
 #include <illusion/runtime/PhysicsCameraCollision.hpp>
 #include <illusion/runtime/ProjectSettings.hpp>
@@ -245,4 +246,31 @@ TEST_CASE("a brain's cut increments its cuts once and the player sets cameraCut 
     const Entity other = world.create(at(Vec3(0.0f)), Camera{});
     CHECK(watch.update(world, other));
     CHECK_FALSE(watch.update(world, other));
+}
+
+TEST_CASE("a brain's Camera carries the live shot's lens and focus target into RenderView::lens")
+{
+    Fixture fixture;
+    World& world = fixture.world();
+    const Entity subject = world.create(at(Vec3(0.0f, 1.0f, -6.0f)));
+    VirtualCamera shot;
+    shot.focusDistance = 30.0f;
+    shot.fStop = 1.8f;
+    shot.shutterAngle = 1.5f;
+    shot.focusTarget = subject;
+    shot.focusOffset = 0.5f;
+    world.create(at(Vec3(0.0f, 1.0f, 0.0f)), shot);
+    Camera camera;
+    camera.sensorHeight = 0.0156f;
+    const Entity brain = world.create(at(Vec3(0.0f)), camera, CameraBrain{});
+    fixture.session->start();
+    fixture.session->update(test::kStep);
+
+    REQUIRE(findMainCamera(world) == brain);
+    const RenderView view =
+        RenderView::fromCamera(world.get<Transform>(brain), world.get<Camera>(brain), 16.0f / 9.0f);
+    CHECK(view.lens.focusDistance == doctest::Approx(6.5f));
+    CHECK(view.lens.fStop == 1.8f);
+    CHECK(view.lens.sensorHeight == 0.0156f);
+    CHECK(view.shutterAngle == 1.5f);
 }

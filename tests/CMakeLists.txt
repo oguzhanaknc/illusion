@@ -92,6 +92,7 @@ add_executable(illusion_tests
     camera/TestCameraBlend.cpp
     camera/TestCameraBody.cpp
     camera/TestCameraDamping.cpp
+    camera/TestCameraLens.cpp
     camera/TestCameraNoise.cpp
     camera/TestCameraRig.cpp
     camera/TestCameraService.cpp

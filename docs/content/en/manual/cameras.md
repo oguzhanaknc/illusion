@@ -17,6 +17,7 @@ A `VirtualCamera` Component makes an Entity a shot. The brain shows the enabled 
 | `follow` | The body stage's target; empty: the camera's own Entity |
 | `lookAt` | The aim stage's target; empty: the `follow` target |
 | `fovY`, `nearPlane`, `dutch` | The lens the brain gives the Camera; `dutch` rolls the view |
+| `focusDistance`, `fStop`, `shutterAngle`, `focusTarget`, `focusOffset`, `focusDamping` | Focus, aperture and shutter ([lens and focus](#lens-and-focus)) |
 | `customBlend`, `blendIn` | The blend used when this camera becomes live, unless the brain has a pair override |
 
 The other camera Components on the same Entity are its stages: at most one **body** (where the camera is),
@@ -144,8 +145,8 @@ static_cast<void>(session.cameras().shake(shake));
 ## The camera brain
 
 A `CameraBrain` on the Entity of the real `Camera` writes the Camera's world `Transform` (and its
-`LocalTransform` when it has a parent) and its `fovY` and `nearPlane` every update from the live virtual
-camera. When another camera becomes live, it blends over the blend of the pair: the first entry of
+`LocalTransform` when it has a parent) and its `fovY`, `nearPlane` and lens every update from the live
+virtual camera. When another camera becomes live, it blends over the blend of the pair: the first entry of
 `blends` whose `from` and `to` match (an empty one matches any camera), else the new camera's `blendIn`,
 else `defaultBlend`. A blend is a style (`Cut`, `Linear`, `EaseInOut` or a cubic Bezier `Curve`) and a
 duration. A blend that is broken off by a third camera blends on from where the Camera is. A change without a
@@ -154,6 +155,26 @@ player and the Game view then drop the renderer's temporal history for that fram
 [motion blur](rendering.md#motion-blur) does not smear across the cut. Game code that moved the Camera itself
 must stop when it has a brain.
 
+## Lens and focus
+
+A virtual camera also carries the lens of the [depth of field](rendering.md#depth-of-field) and the
+[motion blur](rendering.md#motion-blur): the brain writes its `focusDistance`, `fStop` and `shutterAngle` to the
+Camera beside `fovY`. The Camera's `sensorHeight` stays its own, a property of the body rather than of the shot.
+
+| Field | Meaning |
+| --- | --- |
+| `focusDistance` | Distance in metres along the view axis that is in focus (10) |
+| `fStop` | The f-number: lower blurs more (5.6) |
+| `shutterAngle` | Part of each frame the shutter is open (180 degrees: half) |
+| `focusTarget` | An Entity kept in focus; empty: `focusDistance` |
+| `focusOffset` | Metres added to the target's distance (0) |
+| `focusDamping` | Smooth time in seconds of the focus following its target (0.2) |
+
+With a `focusTarget`, the focus distance is the target's depth along the camera's view axis plus `focusOffset`,
+at least the near plane, and follows it damped like the stages; a camera that becomes live starts in focus. A
+blend between two shots pulls focus: the focus distance blends in dioptres (one over the distance), so a pull
+from 2 m to 8 m is at 3.2 m half way rather than at 5 m; the f-number blends in stops and the shutter angle
+linearly.
 ## From a module
 
 A game module finds the `CameraService` with `context.service<illusion::CameraService>()` (`USES camera` in
