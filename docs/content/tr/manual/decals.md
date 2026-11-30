@@ -5,7 +5,8 @@ bir sandıkta bir tabela (ADR 0066). Decal, indiği yüzeyin base color, normal,
 değerlerini değiştirir ve parlayabilir. Depth prepass'ten sonra çizilir; bu yüzden alıcı Mesh'te hiçbir
 değişiklik gerekmez ve sonucu forward pass bir kez aydınlatır.
 
-Header'lar: `<illusion/render/DecalComponents.hpp>`, `<illusion/render/SceneComponents.hpp>`
+Header'lar: `<illusion/render/DecalComponents.hpp>`, `<illusion/render/SceneComponents.hpp>`,
+`<illusion/render/DecalService.hpp>`
 
 ## Decal Component'i
 
@@ -83,6 +84,27 @@ yansıtması skin ile birlikte deforme olmaz, bu yüzden Mesh bükülürken iz k
 - `SceneRendererDesc::decals = false`, decal'siz oyunlar için ne receiver mask'i ne de decal buffer'ı
   oluşturur. `Decal` Component'leri o zaman çizilmez.
 
+## Oyun kodunun oluşturduğu decal'ler {#oyun-kodunun-olusturdugu-decaller}
+
+Oyun kodu çalışma anında decal'leri (kurşun delikleri, kan, ayak izleri)
+[`DecalService`](../reference/scripting-api.md#decalservice) ile oluşturur. Bunlar `GameSession`'ın ECS
+dışındaki `DecalPool`'unda (`<illusion/render/DecalPool.hpp>`) yaşar: Session oluşturulurken ayrılan sabit
+sayıda slot, bu yüzden oluşturmak hiç bellek ayırmaz. Her slot doluyken yeni bir decal en eski canlı decal'in
+yerini alır (`DecalPoolStatistics::evicted` bunları sayar). Havuzun boyutu bir proje ayarıdır,
+`settings:/decals.json`:
+
+| Alan | Varsayılan | Anlamı |
+| --- | --- | --- |
+| `capacity` | 1024 | En eskisi değiştirilmeden önceki canlı decal sayısı, 1 ile 65536 arası |
+| `materialCapacity` | 64 | Oyun kodunun kullanabileceği farklı decal Material'leri, 1 ile 1024 arası |
+
+Her update'te Session'ın Decals adımı (Cameras'tan sonra) decal'leri yaşlandırır, belirme ve sönme solmalarını
+uygular, biten decal'leri emekliye ayırır ve bağlı decal'leri bu update'in Transform'larıyla taşır; ardından
+render çözücüsü Material'lerini yükler. Shader'ı decal Shader'ı olmayan bir Material hiçbir şey çizmez ve bir
+kez uyarı yazar. Havuzdaki decal'ler aynı `sortOrder`'daki `Decal` Component'lerinden sonra, bir Material
+içinde de oluşturulma sırasıyla çizilir ve kayıtlı oyunlara kaydedilmez. Player ve Play modu havuzu renderer'a
+`RenderView::decals` olarak verir.
+
 ## Decal'lerin etkilemedikleri
 
 Decal'ler bir yüzeyin nasıl aydınlatıldığını ve gölgelendiğini değiştirir, başka bir şeyi değil:
@@ -104,4 +126,3 @@ Material'den 1.000 decal, 1920x1080):
 - depth prepass'in yazdığı receiver mask'i `render/10k-instances` değerinin %2'sinden azına mal olur.
 
 Decal buffer, render çözünürlüğünün piksel başına 12 byte'ıdır ve yalnızca bir decal ona yazarken vardır.
-Oyun kodunun oluşturduğu decal'ler, kendi havuzları ve scripting API'leriyle DECAL-3 ile gelir.

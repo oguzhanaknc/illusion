@@ -35,6 +35,8 @@
 #include <illusion/physics/Ragdoll.hpp>
 #include <illusion/platform/FileSystem.hpp>
 #include <illusion/platform/Input.hpp>
+#include <illusion/render/DecalPool.hpp>
+#include <illusion/render/DecalPoolService.hpp>
 #include <illusion/render/RenderAssets.hpp>
 #include <illusion/runtime/GameLocalization.hpp>
 #include <illusion/runtime/GameSession.hpp>
@@ -458,6 +460,9 @@ struct GameSession::Impl
         , cameras(world)
         , cameraCollision(world, physics)
         , cameraService(cameras)
+        , decals(world, DecalPoolDesc{.capacity = sessionDesc.settings.decals.capacity,
+                                      .materialCapacity = sessionDesc.settings.decals.materialCapacity})
+        , decalService(decals)
         , physicsService(physics)
         , audioService(audio)
         , particleService(particles)
@@ -704,6 +709,8 @@ struct GameSession::Impl
     CameraWorld cameras;
     PhysicsCameraCollision cameraCollision;
     CameraWorldService cameraService;
+    DecalPool decals;
+    DecalPoolService decalService;
     UiFrame uiFrame{};
     Vec2 pointerScale{1.0f};
     std::optional<GameUiPointer> uiPointer;
@@ -804,6 +811,7 @@ void GameSession::start()
         services.provide<NavService>(impl.navigationService);
         services.provide<AiService>(impl.aiService);
         services.provide<CameraService>(impl.cameraService);
+        services.provide<DecalService>(impl.decalService);
         if (impl.animationService)
         {
             services.provide<AnimationService>(*impl.animationService);
@@ -893,6 +901,7 @@ void GameSession::update(f64 deltaSeconds)
     if (impl.started)
     {
         impl.updateCameras(step);
+        impl.decals.update(static_cast<f32>(step));
     }
     impl.localization.applyPendingLocale();
     impl.glyphs.refresh();
@@ -917,6 +926,7 @@ void GameSession::update(f64 deltaSeconds)
     if (impl.renderAssets)
     {
         impl.renderAssets->update(impl.world, impl.desc.jobs);
+        static_cast<void>(impl.renderAssets->resolveDecals(impl.decals));
     }
     impl.input.beginFrame();
     ++impl.updates;
@@ -971,6 +981,11 @@ AiWorld& GameSession::ai() noexcept
 CameraWorld& GameSession::cameras() noexcept
 {
     return m_impl->cameras;
+}
+
+DecalPool& GameSession::decals() noexcept
+{
+    return m_impl->decals;
 }
 
 AudioWorld& GameSession::audio() noexcept

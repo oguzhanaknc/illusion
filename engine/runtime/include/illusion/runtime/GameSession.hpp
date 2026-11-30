@@ -44,6 +44,7 @@ class AiWorld;
 class AnimationWorld;
 class AssetStreamer;
 class CameraWorld;
+class DecalPool;
 class GamepadSystem;
 class InputActions;
 class InputState;
@@ -163,17 +164,20 @@ struct GameSessionDesc
 ///    live VirtualCamera, blending and shaking; spring arms cast spheres through physics() that pass through
 ///    the follow target's own bodies (PhysicsCameraCollision), orbits and arms read their look actions in
 ///    Play mode, and the composer frames for the aspect of setUiFrame() (16:9 while it is empty).
-/// 10. **UI:** the UiWorld lays out for the frame of setUiFrame(), handles the pointer and wheel of
+/// 10. **Decals:** while started, DecalPool::update() (ADR 0066) ages the spawned decals, fades and retires
+///    them and moves the attached ones with this update's Transforms.
+/// 11. **UI:** the UiWorld lays out for the frame of setUiFrame(), handles the pointer and wheel of
 ///    keyboardMouse() and the actions `ui.navigate`, `ui.submit` and `ui.cancel` (Play mode), and records
 ///    the draw list (ui()). UiGlyph labels come from the actions: the first binding for the device used
 ///    last, through localization().
-/// 11. **Particles and audio:** ParticleWorld::update() and AudioWorld::update().
-/// 12. **Resolvers:** the physics and render asset resolvers turn asset references into runtime Components.
+/// 12. **Particles and audio:** ParticleWorld::update() and AudioWorld::update().
+/// 13. **Resolvers:** the physics and render asset resolvers turn asset references into runtime Components;
+///    the render resolver also resolves the materials of decals() (RenderAssetResolver::resolveDecals()).
 ///
 /// Modules find the services PhysicsService, AudioService, ParticleService, InputService, SceneService,
 /// UiService (over ui() and localization()), NavService (over navigation()), AiService (over ai()),
-/// CameraService (over cameras()), with GameSessionDesc::streamer AnimationService, with
-/// GameSessionDesc::store StoreService and with GameSessionDesc::saves SaveService.
+/// CameraService (over cameras()), DecalService (over decals()), with GameSessionDesc::streamer
+/// AnimationService, with GameSessionDesc::store StoreService and with GameSessionDesc::saves SaveService.
 ///
 /// The session's Localization (localization()) holds the string tables of the project's locale files,
 /// `assets:/locales/*.json`, read by create(): the keys of every file, with the English text of `en.json`
@@ -259,6 +263,9 @@ public:
 
     /// The virtual cameras of the World and their brains.
     [[nodiscard]] CameraWorld& cameras() noexcept;
+    /// The decals game code spawned (DecalService), sized by ProjectSettings::decals; hosts pass it to the
+    /// renderer as RenderView::decals.
+    [[nodiscard]] DecalPool& decals() noexcept;
 
     /// Sets the target the UI is laid out for from the next update() on (the host's view size and safe
     /// insets). Starts empty. The cursor of keyboardMouse() times @p pointerScale is the pointer in the

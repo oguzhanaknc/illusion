@@ -62,6 +62,8 @@ TEST_CASE("project settings default to a game that needs no settings files")
     CHECK(settings.window.mode == WindowMode::Windowed);
     CHECK(settings.window.resizable);
     CHECK(settings.save.cloud);
+    CHECK(settings.decals.capacity == 1024);
+    CHECK(settings.decals.materialCapacity == 64);
 
     Fixture f;
     ProjectSettings loaded;
@@ -90,6 +92,10 @@ TEST_CASE("project settings round-trip through their settings files")
     window.resizable = false;
     SaveSettings save;
     save.cloud = false;
+    DecalSettings decals;
+    decals.capacity = 4096;
+    decals.materialCapacity = 16;
+    REQUIRE(f.files.writeText(kDecalSettingsFile, settingsFile(decals)) == FileError::None);
     REQUIRE(f.files.writeText(kSaveSettingsFile, settingsFile(save)) == FileError::None);
     REQUIRE(f.files.writeText(kPhysicsSettingsFile, settingsFile(physics)) == FileError::None);
     REQUIRE(f.files.writeText(kAudioSettingsFile, settingsFile(audio)) == FileError::None);
@@ -112,6 +118,8 @@ TEST_CASE("project settings round-trip through their settings files")
     CHECK(settings.window.mode == WindowMode::Borderless);
     CHECK_FALSE(settings.window.resizable);
     CHECK_FALSE(settings.save.cloud);
+    CHECK(settings.decals.capacity == 4096);
+    CHECK(settings.decals.materialCapacity == 16);
 }
 
 TEST_CASE("window settings name their mode and reject an unknown one")

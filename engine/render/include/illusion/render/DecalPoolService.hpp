@@ -25,6 +25,7 @@ public:
         : m_decals(decals)
     {
     }
+    /// Leaves the DecalPool as it is.
     ~DecalPoolService() override;
 
     /// The DecalPool it serves.

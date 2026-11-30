@@ -17,6 +17,7 @@
 #include <illusion/ecs/World.hpp>
 #include <illusion/particles/ParticleComponents.hpp>
 #include <illusion/render/Components.hpp>
+#include <illusion/render/DecalPool.hpp>
 #include <illusion/render/RenderAssets.hpp>
 #include <illusion/render/SceneComponents.hpp>
 #include <illusion/render/UploadQueue.hpp>
@@ -1871,6 +1872,10 @@ struct RenderAssetResolver::Impl
         {
             --cache->textures.at(key).references;
         }
+        for (const u64 key : heldPoolMaterials)
+        {
+            --cache->materials.at(key).references;
+        }
     }
 
     Impl(const Impl&) = delete;
@@ -2166,6 +2171,49 @@ struct RenderAssetResolver::Impl
             });
     }
 
+    // Resolves the materials of a DecalPool as resolve() does for a Decal; a warning per material and load.
+    u32 resolveDecals(DecalPool& decals)
+    {
+        const std::span<const AssetRef> materials = decals.materials();
+        if (poolWarned.size() < materials.size())
+        {
+            poolWarned.resize(materials.size(), 0);
+        }
+        u32 pending = 0;
+        for (u32 i = 0; i < materials.size(); ++i)
+        {
+            const DecalMaterial handle{i + 1};
+            MaterialEntry& entry = cache->requestMaterial(materials[i].id);
+            if (!heldPoolMaterials.contains(materials[i].id.value))
+            {
+                hold(heldPoolMaterials, materials[i].id.value, entry.references);
+            }
+            MaterialHandle material;
+            if (entry.status == Status::Loading)
+            {
+                ++pending;
+            }
+            else if (entry.status == Status::Ready)
+            {
+                const ShaderAsset* layout =
+                    cache->resources->shaderLayout(cache->resources->materialShader(entry.handle));
+                if (layout != nullptr && layout->decalChannels != DecalChannels::None)
+                {
+                    material = entry.handle;
+                }
+                else if (poolWarned[i] != epoch + 1)
+                {
+                    poolWarned[i] = epoch + 1;
+                    ILL_LOG_WARN("Render",
+                                 "decal material '{}' does not use a decal shader; its decals draw nothing",
+                                 materials[i].path());
+                }
+            }
+            decals.setResolvedMaterial(handle, material);
+        }
+        return pending;
+    }
+
     // Raises the cache's demand of the material of every visible renderer to its projected size.
     void reportDemand(World& world, JobSystem* jobs, std::span<const TextureStreamingView> views)
     {
@@ -2259,6 +2307,8 @@ struct RenderAssetResolver::Impl
     std::unordered_set<u64> heldMaterials;
     std::unordered_set<u64> heldEnvironments;
     std::unordered_set<u64> heldTextures;
+    std::unordered_set<u64> heldPoolMaterials; // of resolveDecals(), never released by releaseUnused()
+    std::vector<u64> poolWarned;               // per pool material: epoch + 1 of its last warning
 };
 
 RenderAssetResolver::RenderAssetResolver(RenderAssetCache& cache)
@@ -2303,6 +2353,12 @@ void RenderAssetResolver::waitIdle(World& world, JobSystem* jobs)
         m_impl->owner->waitIdle();
         update(world, jobs);
     }
+}
+
+u32 RenderAssetResolver::resolveDecals(DecalPool& decals)
+{
+    ILL_PROFILE_SCOPE_N("RenderAssetResolver::resolveDecals");
+    return m_impl->resolveDecals(decals);
 }
 
 const RenderAssetResolverStatistics& RenderAssetResolver::statistics() const noexcept

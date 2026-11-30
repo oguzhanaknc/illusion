@@ -2,7 +2,7 @@
 
 Oyun kodu, bir [oyun modülünde](../manual/modules.md) C++ olarak yazılır. Shared bir modül (editörün hot
 reload yapılabilen Build'i) `illusion::core`'un kendi kopyasını taşır, ama başka hiçbir engine
-kütüphanesini taşımaz: fiziğe, sese, parçacıklara, animasyona, navigasyona, AI'a, girdiye, sahnelere, mağazaya, oyun UI'ına ve kayıtlı oyunlara on bir
+kütüphanesini taşımaz: fiziğe, sese, parçacıklara, animasyona, navigasyona, AI'a, girdiye, sahnelere, mağazaya, oyun UI'ına, kayıtlı oyunlara, kameralara ve decal'lere on üç
 **host servis arayüzü** üzerinden ulaşır.
 Her biri veri üyesi olmayan soyut bir sınıftır; host onu kendi engine nesnesi üzerinde bir adaptörle
 uygular ve modüle verir, modül de onu `context.service<T>()` ile bulur. Tasarım ADR 0041'dedir;
@@ -22,6 +22,7 @@ uygular ve modüle verir, modül de onu `context.service<T>()` ile bulur. Tasar�
 | `NavService` | `nav` | `illusion/nav/NavService.hpp` | `NavWorld` üzerinde `NavWorldService` (`illusion::nav`; ADR 0062) |
 | `AiService` | `ai` | `illusion/ai/AiService.hpp` | `AiWorld` üzerinde `AiWorldService` (`illusion::ai`; ADR 0062) |
 | `CameraService` | `camera` | `illusion/camera/CameraService.hpp` | `CameraWorld` üzerinde `CameraWorldService` (`illusion::camera`; ADR 0064) |
+| `DecalService` | `render` | `illusion/render/DecalService.hpp` | `DecalPool` üzerinde `DecalPoolService` (`illusion::render`; ADR 0066) |
 
 ```cmake
 illusion_add_module(tetris SOURCES game/Tetris.cpp USES physics audio input runtime)
@@ -65,11 +66,11 @@ void update(illusion::ModuleContext& context, illusion::f64)
 - **Maliyet.** Bir çağrı tek bir dolaylı çağrıdır; `services/virtual-call` Benchmark'ı onu 10 ns'nin
   altında tutar.
 - **Uyumluluk.** Arayüzler modül ABI'sinin parçasıdır: bir fonksiyon eklemek veya değiştirmek
-  `kModuleApiVersion`'ı değiştirir (`AnimationService::setAimTarget()` ile birlikte 14; 13 `CameraService`'i ekledi) ve modüller yeniden Build edilmelidir.
+  `kModuleApiVersion`'ı değiştirir (`DecalService` ile birlikte 15; 14 `AnimationService::setAimTarget()`'ı ekledi) ve modüller yeniden Build edilmelidir.
 
 ## Kapsam
 
-"Scripting API" Doxygen grubu `ModuleContext`'i ve on arayüzü içerir.
+"Scripting API" Doxygen grubu `ModuleContext`'i ve on üç arayüzü içerir.
 [Showcase modülü](../manual/editor/showcase.md#showcase-modulu) grubun her public fonksiyonunu çağırır;
 biri orada çağrılmıyorsa ya da modül testlerinin bir sayaçlı proxy'sinin (`tests/modules/CountingServices.hpp`)
 sayaç sayısı yanlışsa `python tools/check_api_coverage.py` CI'da başarısız olur. Bu yüzden yeni bir
@@ -439,3 +440,53 @@ if (illusion::CameraService* cameras = context.service<illusion::CameraService>(
 ```
 
 [Cameras](../manual/cameras.md#bir-modulden) kılavuz sayfası shot'ları, stage'leri ve brain'i anlatır.
+
+## DecalService
+
+Çalışma anında oluşturulan decal'ler (ADR 0066): kurşun delikleri, kan, yanık izleri, ayak izleri. Session'ın
+ECS dışındaki `DecalPool`'unda yaşarlar; havuz en fazla kapasitesi kadar decal tutar ve dolduğunda en eski
+canlı decal'in yerine yenisini koyar. `GameSession` havuzun boyutunu projenin `settings:/decals.json`
+dosyasından alır. Oluşturulan decal'ler bir sonraki karede çizilir, aynı `sortOrder`'daki `Decal`
+Component'lerinden sonra çizilir ve kayıtlı oyunlara kaydedilmez. Tipler (`DecalSpawn`, `DecalMaterial`,
+`DecalHandle`, `DecalError`, `decalRotation()`) `illusion/render/DecalComponents.hpp` içindedir.
+
+| Fonksiyon | Amaç |
+| --- | --- |
+| `material` | Bir decal `.material`'inin havuzdaki Handle'ı, ilk kullanımda kaydedilir: bir kez (`start` içinde) çağırın ve Handle'ı saklayın |
+| `spawn` | Bir `DecalSpawn` oluşturur (Material, konum, dönüş, boyut, renk, opaklık, ömür, solmalar, sort order, alıcı katmanları, açı ve derinlik solmaları, varyant, izlenecek bir Entity); havuz doluysa en eski decal'in yerini alır |
+| `fadeOut` | Bir decal'i mevcut ağırlığından başlayarak verilen saniyede söndürmeye başlar (0: bir sonraki update'te emekliye ayrılır) |
+| `remove` | Bir decal'i hemen emekliye ayırır |
+| `clear` | Oluşturulan her decal'i emekliye ayırır; Material'ler kayıtlı kalır |
+| `isAlive` | Bir Handle'ın decal'inin hâlâ canlı olup olmadığı (decal emekliye ayrıldığında ya da slot'u yeniden kullanıldığında Handle bayatlar) |
+| `aliveCount`, `capacity` | Canlı decal'ler ve havuzun en eskisini değiştirmeden önce tuttuğu decal sayısı |
+
+`lifetime`'ı olan bir decal yaşı ona ulaşınca `fadeOutSeconds` boyunca söner; 0, decal'i havuzdan atılana,
+söndürülene ya da kaldırılana kadar tutar. Bağlı bir decal (`attachTo`) Entity'nin `Transform`'una göre
+yerleşimini korur, Entity `Inactive` iken gizlenir ve onunla birlikte emekliye ayrılır. Başarısız olabilen
+çağrılar bir `Expected<..., DecalError>` döndürür; `decalErrorName()` adını verir:
+
+| Hata | Ne zaman |
+| --- | --- |
+| `InvalidMaterial` | Material referansı boş |
+| `TooManyMaterials` | Havuzun Material tablosu (`materialCapacity`) dolu |
+| `UnknownMaterial` | `DecalMaterial` bu havuzda oluşturulmadı |
+| `InvalidSpawn` | Bir değer sonlu değil ya da aralık dışında: 0 veya daha küçük bir boyut, [0, 1] dışında bir opaklık veya derinlik solması, [0, pi] dışında ya da sırası bozuk açılar, negatif bir süre |
+| `InvalidAttachment` | `attachTo`, `Transform`'u olan canlı bir Entity değil |
+| `NotFound` | Handle'ın decal'i emekliye ayrıldı ya da slot'u yeniden kullanıldı |
+
+```cpp
+if (illusion::DecalService* decals = context.service<illusion::DecalService>())
+{
+    if (hit)
+    {
+        static_cast<void>(decals->spawn({.material = holeMaterial,
+                                         .position = hit->point,
+                                         .rotation = illusion::decalRotation(hit->normal, spin),
+                                         .lifetime = 30.0f,
+                                         .variant = shots % 4,
+                                         .attachTo = hit->entity}));
+    }
+}
+```
+
+[Decal'ler](../manual/decals.md#oyun-kodunun-olusturdugu-decaller) kılavuz sayfası havuzu ve ayarlarını anlatır.

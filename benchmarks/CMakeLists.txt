@@ -10,6 +10,7 @@ add_executable(illusion_benchmarks
     BenchCamera.cpp
     BenchCore.cpp
     BenchDebugDraw.cpp
+    BenchDecals.cpp
     BenchEcs.cpp
     BenchEventBus.cpp
     BenchInput.cpp

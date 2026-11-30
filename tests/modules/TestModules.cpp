@@ -25,6 +25,8 @@
 #include <illusion/nav/NavWorldService.hpp>
 #include <illusion/physics/PhysicsWorldService.hpp>
 #include <illusion/platform/FileSystem.hpp>
+#include <illusion/render/DecalPool.hpp>
+#include <illusion/render/DecalPoolService.hpp>
 
 #include <doctest/doctest.h>
 
@@ -829,6 +831,9 @@ TEST_CASE("a shared module calls every function of the service interfaces throug
     test::CountingNav nav;
     test::CountingAi ai;
     test::CountingCamera cameras;
+    DecalPool pool(f.secondWorld, {.capacity = 4, .materialCapacity = 2});
+    DecalPoolService poolService(pool);
+    test::CountingDecals decals(&poolService);
     ServiceSet services;
     services.provide<PhysicsService>(physics);
     services.provide<AudioService>(audio);
@@ -840,6 +845,7 @@ TEST_CASE("a shared module calls every function of the service interfaces throug
     services.provide<NavService>(nav);
     services.provide<AiService>(ai);
     services.provide<CameraService>(cameras);
+    services.provide<DecalService>(decals);
     f.host->attachWorld(f.secondWorld, WorldRole::Simulation, std::move(services));
     install(TEST_MODULE_V1, f.library);
     REQUIRE_FALSE(f.host->load(f.library));
@@ -857,6 +863,12 @@ TEST_CASE("a shared module calls every function of the service interfaces throug
     CHECK(nav.everyFunctionCalledOnce());
     CHECK(ai.everyFunctionCalledOnce());
     CHECK(cameras.everyFunctionCalledOnce());
+    CHECK(decals.everyFunctionCalledOnce());
+    // The real pool saw the module's decal: spawned, faded, removed.
+    CHECK(pool.statistics().materials == 1);
+    CHECK(pool.statistics().spawned == 1);
+    CHECK(pool.statistics().retired == 1);
+    CHECK(pool.aliveCount() == 0);
     CHECK(f.host->detachWorld(f.secondWorld));
 }
 

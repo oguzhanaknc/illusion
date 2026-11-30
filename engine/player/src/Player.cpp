@@ -501,6 +501,7 @@ int runGame(const PlayerDesc& desc, const PlayerOptions& options, VirtualFileSys
                 renderView.deltaSeconds =
                     static_cast<f32>(options.fixedStep ? settings.physics.stepSeconds : delta);
                 renderView.animation = session.animation();
+                renderView.decals = &session.decals();
                 renderer->render(commands, view.texture, world, renderView, &jobs);
                 (void)uiRenderer->render(commands, view.texture, session.ui().drawData());
                 present->draw(commands, swapchain->currentFramebuffer(), view.texture);

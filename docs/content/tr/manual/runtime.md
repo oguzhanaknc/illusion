@@ -77,9 +77,10 @@ Her `update(deltaSeconds)` şunları çalıştırır:
 | 7. Fizik | `PhysicsWorld::update()`: gövdeler World ile eşitlenir, adım atar ve Transform'larını yazar; ardından çalışan ragdoll'ların pozları `AnimationWorld`'e gider, o da bir sonraki Animation adımında onları harmanlar |
 | 8. Hiyerarşi | `updateTransformHierarchy()`: çocuklar ebeveynlerini izler, `Disabled` `Inactive` olur |
 | 9. Kameralar | Session başlamışken `CameraWorld::update()` (ADR 0064) her `CameraBrain`'in Camera'sını canlı sanal kamerasına taşır, geçiş yapar ve sarsar; spring arm'lar takip hedefinin kendi gövdelerinden geçen küre atışlarını fizik üzerinden yapar, orbit ve arm'lar bakış action'larını okur (Play modu) ve composer, `setUiFrame()`'in en-boy oranına göre kadraj kurar. `cameras()`, `CameraWorld`'ü host'a verir, bkz. [Kameralar](cameras.md) |
-| 10. UI | `UiWorld`, `setUiFrame()`'in karesi için UI Entity'lerini yerleştirir, işaretçiyi ve `ui.navigate`, `ui.submit` ile `ui.cancel` action'larını işler (Play modu) ve çizim listesini kaydeder (`ui()`), bkz. [Oyun UI'ı](ui.md) |
-| 11. Parçacıklar ve ses | `ParticleWorld::update()` ve `AudioWorld::update()`: kaynaklar Entity'lerini izler, dinleyici hareket eder |
-| 12. Çözücüler | Asset referansları runtime Component'lerine dönüşür (`Collider` Mesh'leri, `MeshRenderer` → `RenderMesh`) |
+| 10. Decal'ler | Session başlamışken `DecalPool::update()` (ADR 0066), oyun kodunun `DecalService` ile oluşturduğu decal'leri yaşlandırır, söndürür, emekliye ayırır ve bağlı olanları bu update'in Transform'larıyla taşır. `decals()` havuzu host'a verir, host da onu renderer'a `RenderView::decals` olarak verir; bkz. [Decal'ler](decals.md#oyun-kodunun-olusturdugu-decaller) |
+| 11. UI | `UiWorld`, `setUiFrame()`'in karesi için UI Entity'lerini yerleştirir, işaretçiyi ve `ui.navigate`, `ui.submit` ile `ui.cancel` action'larını işler (Play modu) ve çizim listesini kaydeder (`ui()`), bkz. [Oyun UI'ı](ui.md) |
+| 12. Parçacıklar ve ses | `ParticleWorld::update()` ve `AudioWorld::update()`: kaynaklar Entity'lerini izler, dinleyici hareket eder |
+| 13. Çözücüler | Asset referansları runtime Component'lerine dönüşür (`Collider` Mesh'leri, `MeshRenderer` → `RenderMesh`); oluşturulan decal'lerin Material'leri çözülür (`RenderAssetResolver::resolveDecals()`) |
 
 Oturumun `localization()` nesnesi, `create()`'in okuduğu projenin `assets:/locales/*.json` dosyalarındaki
 string tablolarını tutar: her dosyanın anahtarları ve `en.json`'un İngilizce metni. `UiText::key` orada aranır
@@ -138,6 +139,7 @@ adını vererek başarısız olur.
 | `settings:/render.json` | `RenderSettings` | `vsync`, `maxFramesPerSecond`, `renderScale` |
 | `settings:/window.json` | `WindowSettings` | `width`, `height` (piksel), `mode` (`Windowed`, `Borderless` veya `Fullscreen`), `resizable` |
 | `settings:/save.json` | `SaveSettings` | `cloud` (slot dosyalarını mağazanın bulutuna yansıtır, varsayılan olarak açık; bkz. [Buluttaki kayıtlı oyunlar](#buluttaki-kaytl-oyunlar)) |
+| `settings:/decals.json` | `DecalSettings` | `capacity` (canlı decal'ler, 1024), `materialCapacity` (decal Material'leri, 64); bkz. [Decal'ler](decals.md#oyun-kodunun-olusturdugu-decaller) |
 
 ```json
 {

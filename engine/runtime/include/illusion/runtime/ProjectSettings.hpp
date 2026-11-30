@@ -1,9 +1,9 @@
 #pragma once
 
 /// @file
-/// The project settings a game runs with: physics, audio, input, rendering and the window, each a reflected
-/// struct saved in its own settings file (SettingsFile.hpp) on the project's `settings:` mount. A missing
-/// file keeps the defaults, so a new project needs none of them.
+/// The project settings a game runs with: physics, audio, input, rendering, the window, saved games and
+/// decals, each a reflected struct saved in its own settings file (SettingsFile.hpp) on the project's
+/// `settings:` mount. A missing file keeps the defaults, so a new project needs none of them.
 ///
 /// @code
 /// illusion::reflectRuntimeStructs();
@@ -98,6 +98,14 @@ struct SaveSettings
     bool cloud = true; ///< Mirror slot files to the store's cloud when the store has one.
 };
 
+/// Decals spawned at run time (`settings:/decals.json`, type "illusion.DecalSettings"; ADR 0066): the size of
+/// the GameSession's DecalPool.
+struct DecalSettings
+{
+    u32 capacity = 1024;       ///< Live spawned decals before the oldest is replaced, 1 to 65536.
+    u32 materialCapacity = 64; ///< Distinct decal materials game code may use, 1 to 1024.
+};
+
 /// Every project settings struct.
 struct ProjectSettings
 {
@@ -107,6 +115,7 @@ struct ProjectSettings
     RenderSettings render{};   ///< `settings:/render.json`.
     WindowSettings window{};   ///< `settings:/window.json`.
     SaveSettings save{};       ///< `settings:/save.json`.
+    DecalSettings decals{};    ///< `settings:/decals.json`.
 };
 
 /// File of PhysicsSettings.
@@ -121,10 +130,12 @@ inline constexpr std::string_view kRenderSettingsFile = "settings:/render.json";
 inline constexpr std::string_view kWindowSettingsFile = "settings:/window.json";
 /// Virtual path of the SaveSettings file.
 inline constexpr std::string_view kSaveSettingsFile = "settings:/save.json";
+/// File of DecalSettings.
+inline constexpr std::string_view kDecalSettingsFile = "settings:/decals.json";
 
-/// Reflects PhysicsSettings, AudioSettings, InputSettings, RenderSettings, WindowSettings and SaveSettings
-/// as structs of @p registry (as "illusion.PhysicsSettings", ...), so that settings files and editors can
-/// read and write them. Call it at startup, before loadProjectSettings().
+/// Reflects PhysicsSettings, AudioSettings, InputSettings, RenderSettings, WindowSettings, SaveSettings and
+/// DecalSettings as structs of @p registry (as "illusion.PhysicsSettings", ...), so that settings files and
+/// editors can read and write them. Call it at startup, before loadProjectSettings().
 void reflectRuntimeStructs(ComponentRegistry& registry);
 
 /// reflectRuntimeStructs() on ComponentRegistry::instance().

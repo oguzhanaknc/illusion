@@ -32,9 +32,14 @@ class World;
 /// Creation parameters of a DecalPool.
 struct DecalPoolDesc
 {
-    u32 capacity = 1024;       ///< Live decals before the oldest is replaced, 1 to 65536.
-    u32 materialCapacity = 64; ///< Distinct decal materials, 1 to 1024.
+    u32 capacity = 1024;       ///< Live decals before the oldest is replaced, 1 to 65536 (clamped).
+    u32 materialCapacity = 64; ///< Distinct decal materials, 1 to 1024 (clamped).
 };
+
+/// Largest DecalPoolDesc::capacity.
+inline constexpr u32 kMaxDecalPoolCapacity = 65536;
+/// Largest DecalPoolDesc::materialCapacity.
+inline constexpr u32 kMaxDecalPoolMaterials = 1024;
 
 /// One slot of a DecalPool, as the renderer and tools read it.
 struct PooledDecal
@@ -53,7 +58,8 @@ struct PooledDecal
     f32 lifetime = 0.0f;       ///< Seconds until it fades out; 0: until evicted or removed.
     f32 fadeInSeconds = 0.0f;  ///< Seconds it takes to appear.
     f32 fadeOutSeconds = 1.0f; ///< Seconds it takes to disappear.
-    f32 fadeOutAge = 0.0f;     ///< Age at which fading out began; 0 while it has not.
+    bool fadingOut = false;    ///< Its lifetime ended or fadeOut() was called.
+    f32 fadeOutAge = 0.0f;     ///< Age at which fading out began (meaningful while fadingOut).
     i32 sortOrder = 0;         ///< Draw order.
     u32 receiverLayers = kAllDecalLayers; ///< Decal layers it lands on.
     f32 angleFadeStart = 1.0471976f;      ///< Radians; see Decal::angleFadeStart.
@@ -83,6 +89,7 @@ class DecalPool : NonCopyable
 public:
     /// Reserves @p desc capacity slots for decals over @p world.
     explicit DecalPool(World& world, const DecalPoolDesc& desc = {});
+    /// Releases the slots and the material table.
     ~DecalPool();
 
     /// The handle of @p material, interned on first use.

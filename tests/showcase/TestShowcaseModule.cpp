@@ -43,6 +43,8 @@
 #include <illusion/platform/FileSystem.hpp>
 #include <illusion/platform/Input.hpp>
 #include <illusion/render/Components.hpp>
+#include <illusion/render/DecalPool.hpp>
+#include <illusion/render/DecalPoolService.hpp>
 #include <illusion/runtime/GameSession.hpp>
 #include <illusion/runtime/ProjectSettings.hpp>
 #include <illusion/runtime/SceneLoaderService.hpp>
@@ -262,6 +264,8 @@ TEST_CASE("the showcase module calls every function of the scripting API on the 
     AiWorldService aiService(ai);
     CameraWorld cameras(world);
     CameraWorldService cameraService(cameras);
+    DecalPool decals(world, {.capacity = 8, .materialCapacity = 4});
+    DecalPoolService decalService(decals);
     GuidGenerator guids(3);
     test::CountingPhysics countingPhysics(&physicsService);
     test::CountingAudio countingAudio(&audioService);
@@ -275,6 +279,7 @@ TEST_CASE("the showcase module calls every function of the scripting API on the 
     test::CountingNav countingNav(&navService);
     test::CountingAi countingAi(&aiService);
     test::CountingCamera countingCamera(&cameraService);
+    test::CountingDecals countingDecals(&decalService);
     ServiceSet services;
     services.provide<PhysicsService>(countingPhysics);
     services.provide<AudioService>(countingAudio);
@@ -288,6 +293,7 @@ TEST_CASE("the showcase module calls every function of the scripting API on the 
     services.provide<NavService>(countingNav);
     services.provide<AiService>(countingAi);
     services.provide<CameraService>(countingCamera);
+    services.provide<DecalService>(countingDecals);
 
     ModuleHostDesc hostDesc;
     hostDesc.shadowDirectory = directory.path / "shadow";
@@ -305,6 +311,7 @@ TEST_CASE("the showcase module calls every function of the scripting API on the 
         navigation.update(static_cast<f32>(kStep), &jobs, true);
         physics.update(kStep);
         cameras.update(static_cast<f32>(kStep));
+        decals.update(static_cast<f32>(kStep));
         particles.update(static_cast<f32>(kStep), &jobs);
         audio.update(kStep);
         storeService.update();
@@ -338,6 +345,7 @@ TEST_CASE("the showcase module calls every function of the scripting API on the 
     INFO("uncalled navigation functions: " << uncalled(countingNav.calls));
     INFO("uncalled AI functions: " << uncalled(countingAi.calls));
     INFO("uncalled camera functions: " << uncalled(countingCamera.calls));
+    INFO("uncalled decal functions: " << uncalled(countingDecals.calls));
     CHECK(countingPhysics.everyFunctionCalled());
     CHECK(countingAudio.everyFunctionCalled());
     CHECK(countingInput.everyFunctionCalled());
@@ -350,6 +358,7 @@ TEST_CASE("the showcase module calls every function of the scripting API on the 
     CHECK(countingNav.everyFunctionCalled());
     CHECK(countingAi.everyFunctionCalled());
     CHECK(countingCamera.everyFunctionCalled());
+    CHECK(countingDecals.everyFunctionCalled());
     CHECK(sceneService.exitRequested());
 
     // The game ran on the real services: it counted its frames, met contacts and spawned a gem and a lantern.
@@ -367,6 +376,12 @@ TEST_CASE("the showcase module calls every function of the scripting API on the 
     CHECK(world.get<VirtualCamera>(shoulder).fovY == doctest::Approx(0.7f));
     CHECK(world.get<CameraSpringArm>(shoulder).side == doctest::Approx(1.0f));
     CHECK(world.get<VirtualCamera>(findNamed(world, "Orbit Camera")).priority == 20);
+
+    // Three decals were spawned (one removed at once, two faded out), and the pool was empty when cleared.
+    CHECK(decals.statistics().spawned == 3);
+    CHECK(decals.statistics().materials == 1);
+    CHECK(decals.statistics().evicted == 0);
+    CHECK(decals.aliveCount() == 0);
 
     // Without a store the game kept its achievements and stats in memory and saved its run in user:/cloud.
     CHECK(storeService.isAchievementUnlocked("SHOWCASE_WALKER").valueOr(false));

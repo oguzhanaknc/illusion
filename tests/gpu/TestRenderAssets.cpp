@@ -14,6 +14,7 @@
 #include <illusion/ecs/World.hpp>
 #include <illusion/particles/ParticleComponents.hpp>
 #include <illusion/render/Components.hpp>
+#include <illusion/render/DecalPool.hpp>
 #include <illusion/render/RenderAssets.hpp>
 #include <illusion/render/RenderDevice.hpp>
 #include <illusion/render/RenderResources.hpp>
@@ -704,6 +705,56 @@ TEST_CASE(
         world.remove<Decal>(decal);
         resolver.update(world, &jobs);
         CHECK_FALSE(world.has<RenderDecal>(decal));
+    }
+    device->waitIdle();
+    CHECK(device->validationErrorCount() == 0);
+}
+
+TEST_CASE("a decal pool's materials resolve like Decals and stay held after releaseUnused()")
+{
+    reflectAll();
+    auto device = RenderDevice::create(headless());
+    REQUIRE(device != nullptr);
+    {
+        test::AssetProject project;
+        const auto write = [&](std::string_view path, std::string_view text) {
+            REQUIRE(project.files.writeFile(std::string(path), bytesOf(text)) == FileError::None);
+        };
+        write("game:/scorch.material",
+              shaderMaterial("builtin:/shader/decal", R"({"baseColorFactor": [0.1, 0.1, 0.1, 1]})"));
+        write("game:/paint.material", kPaint);
+        JobSystem jobs(JobSystemDesc{2, 256});
+        AssetStreamer streamer(project.files, jobs);
+        RenderResources resources(*device);
+        RenderAssetCache cache(resources, streamer, smallBakes());
+        World world;
+        DecalPool pool(world, {.capacity = 4, .materialCapacity = 4});
+        const DecalMaterial scorch = pool.material(AssetRef("game:/scorch.material")).value();
+        const DecalMaterial paint = pool.material(AssetRef("game:/paint.material")).value();
+        const DecalMaterial missing = pool.material(AssetRef("game:/missing.material")).value();
+        {
+            RenderAssetResolver resolver(cache);
+            while (resolver.resolveDecals(pool) > 0)
+            {
+                cache.waitIdle();
+            }
+            CHECK(resources.materialShader(pool.resolvedMaterial(scorch)) == resources.decalShader());
+            CHECK(pool.resolvedMaterial(paint).index == 0);   // not a decal shader
+            CHECK(pool.resolvedMaterial(missing).index == 0); // failed to load
+            CHECK(cache.references(AssetId::fromPath("game:/scorch.material")) == 1);
+
+            // No Decal Component uses it, yet the pool keeps it.
+            CHECK(resolver.releaseUnused(world) == 0);
+            CHECK(cache.references(AssetId::fromPath("game:/scorch.material")) == 1);
+            const MaterialHandle resolved = pool.resolvedMaterial(scorch);
+            {
+                test::ScopedAllocationCounter counter;
+                CHECK(resolver.resolveDecals(pool) == 0);
+                CHECK(counter.count() == 0);
+            }
+            CHECK(pool.resolvedMaterial(scorch) == resolved);
+        }
+        CHECK(cache.references(AssetId::fromPath("game:/scorch.material")) == 0);
     }
     device->waitIdle();
     CHECK(device->validationErrorCount() == 0);

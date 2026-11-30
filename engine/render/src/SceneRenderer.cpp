@@ -14,6 +14,7 @@
 #include <illusion/ecs/Wind.hpp>
 #include <illusion/ecs/World.hpp>
 #include <illusion/render/BuiltinShaders.hpp>
+#include <illusion/render/DecalPool.hpp>
 #include <illusion/render/RenderDevice.hpp>
 #include <illusion/render/SceneRenderer.hpp>
 #include <illusion/render/SkyAtmosphere.hpp>
@@ -173,8 +174,25 @@ struct DecalItem
     const RenderResources::GpuMaterial* material;
     DecalChannels channels;
     i32 sortOrder;
-    u32 entity; // Entity index: the draw order among equals
+    u32 pooled; // 1 for a decal of RenderView::decals: drawn after the Decal Components of its sort order
+    u64 order;  // Entity index, or spawn sequence when pooled: the draw order among equals
     f32 distanceSquared;
+};
+
+// What a Decal Component and a pooled decal give the renderer.
+struct DecalSource
+{
+    Mat4 placement; // world placement of the box centre, without size
+    Vec3 size;
+    Vec4 color;
+    f32 opacity;
+    f32 angleFadeStart;
+    f32 angleFadeEnd;
+    f32 depthFade;
+    f32 drawDistance;
+    u32 receiverLayers;
+    u32 variant;
+    Vec3 life; // age, life fraction, fade weight
 };
 
 // Bit 0: visible to the camera; bit 1 + v: casts a shadow into shadow view v.
@@ -1769,61 +1787,66 @@ void SceneRenderer::Impl::gatherDecals(World& world, const RenderView& view, Job
         return;
     }
     auto query = world.query<const Transform, const Decal, const RenderDecal>().without<Inactive>();
-    const u32 candidates = query.count();
+    const u32 sceneCandidates = query.count();
+    const DecalPool* pool = view.decals;
+    const std::span<const PooledDecal> pooled =
+        pool != nullptr ? pool->slots() : std::span<const PooledDecal>{};
+    const u32 candidates = sceneCandidates + static_cast<u32>(pooled.size());
     if (decalItems.size() < candidates)
     {
         decalItems.resize(candidates);
     }
     const Frustum frustum = Frustum::fromViewProjection(view.projection * view.view);
-    std::atomic<u32> count{0};
-    const auto test = [&](Entity entity, const Transform& transform, const Decal& decal,
-                          const RenderDecal& target) {
-        if (!decal.visible || target.material.index == 0 || !resources->isValid(target.material) ||
-            (entity.index / 64u < view.hiddenEntities.size() &&
-             (view.hiddenEntities[entity.index / 64u] & (u64{1} << (entity.index % 64u))) != 0))
+    const auto hidden = [&view](Entity entity) {
+        return !entity.isNull() && entity.index / 64u < view.hiddenEntities.size() &&
+               (view.hiddenEntities[entity.index / 64u] & (u64{1} << (entity.index % 64u))) != 0;
+    };
+    // Fills @p item from @p source drawn with @p handle; false when it is not drawn.
+    const auto build = [this, &frustum, &view](const DecalSource& source, MaterialHandle handle,
+                                               DecalItem& item) {
+        if (handle.index == 0 || !resources->isValid(handle))
         {
-            return;
+            return false;
         }
-        const RenderResources::GpuMaterial* material = resources->material(target.material);
+        const RenderResources::GpuMaterial* material = resources->material(handle);
         const RenderResources::GpuShader* shader = resources->shader(material->shader);
         if (shader == nullptr || shader->layout.decalChannels == DecalChannels::None)
         {
-            return;
+            return false;
         }
-        const Vec3 size = decal.size;
+        const Vec3 size = source.size;
         if (!(size.x > 0.0f && size.y > 0.0f && size.z > 0.0f) || !std::isfinite(size.x + size.y + size.z))
         {
-            return;
+            return false;
         }
-        const Mat4 box = transform.matrix() * glm::scale(Mat4(1.0f), size);
+        const Mat4 box = source.placement * glm::scale(Mat4(1.0f), size);
         const Vec3 centre(box[3]);
         // Half the box's diagonal bounds it in any rotation.
         const f32 radius =
             0.5f * std::sqrt(glm::dot(Vec3(box[0]), Vec3(box[0])) + glm::dot(Vec3(box[1]), Vec3(box[1])) +
                              glm::dot(Vec3(box[2]), Vec3(box[2])));
         const f32 drawDistance =
-            std::isfinite(decal.drawDistance) ? std::max(decal.drawDistance, 0.0f) : 0.0f;
+            std::isfinite(source.drawDistance) ? std::max(source.drawDistance, 0.0f) : 0.0f;
         const Vec3 offset = centre - view.position;
         const f32 distanceSquared = glm::dot(offset, offset);
         if ((drawDistance > 0.0f && distanceSquared >= drawDistance * drawDistance) ||
             !frustum.intersects(Sphere{centre, radius}))
         {
-            return;
+            return false;
         }
         const Mat4 inverse = glm::inverse(box);
         if (!std::isfinite(inverse[0][0] + inverse[1][1] + inverse[2][2] + inverse[3][0] + inverse[3][1] +
                            inverse[3][2]) ||
             !std::isfinite(radius))
         {
-            return;
+            return false;
         }
         const auto finite = [](f32 value, f32 fallback) {
             return std::isfinite(value) ? value : fallback;
         };
         constexpr f32 kPi = 3.14159265f;
-        const f32 fadeStart = std::clamp(finite(decal.angleFadeStart, 0.0f), 0.0f, kPi);
-        const f32 fadeEnd = std::clamp(finite(decal.angleFadeEnd, kPi), fadeStart, kPi);
-        DecalItem item{};
+        const f32 fadeStart = std::clamp(finite(source.angleFadeStart, 0.0f), 0.0f, kPi);
+        const f32 fadeEnd = std::clamp(finite(source.angleFadeEnd, kPi), fadeStart, kPi);
         for (glm::length_t row = 0; row < 3; ++row)
         {
             const auto at = static_cast<usize>(row);
@@ -1831,19 +1854,37 @@ void SceneRenderer::Impl::gatherDecals(World& world, const RenderView& view, Job
             item.record.worldToDecal.at(at) =
                 Vec4(inverse[0][row], inverse[1][row], inverse[2][row], inverse[3][row]);
         }
-        item.record.color = decal.color;
+        item.record.color = source.color;
         item.record.fades = Vec4(std::cos(fadeStart), std::cos(fadeEnd),
-                                 std::clamp(finite(decal.depthFade, 0.0f), 0.0f, 1.0f), drawDistance);
-        item.record.state = Vec4(0.0f, 0.0f, 1.0f, std::clamp(finite(decal.opacity, 0.0f), 0.0f, 1.0f));
-        item.record.info = {decal.receiverLayers & kAllDecalLayers, material->index, decal.variant, 0u};
+                                 std::clamp(finite(source.depthFade, 0.0f), 0.0f, 1.0f), drawDistance);
+        item.record.state = Vec4(source.life, std::clamp(finite(source.opacity, 0.0f), 0.0f, 1.0f));
+        item.record.info = {source.receiverLayers & kAllDecalLayers, material->index, source.variant, 0u};
         item.material = material;
         item.channels = shader->layout.decalChannels;
-        item.sortOrder = decal.sortOrder;
-        item.entity = entity.index;
         item.distanceSquared = distanceSquared;
-        decalItems[count.fetch_add(1, std::memory_order_relaxed)] = item;
+        return true;
     };
-    if (jobs != nullptr && candidates > kParallelDecals)
+    std::atomic<u32> count{0};
+    const auto test = [&](Entity entity, const Transform& transform, const Decal& decal,
+                          const RenderDecal& target) {
+        if (!decal.visible || hidden(entity))
+        {
+            return;
+        }
+        const DecalSource source{
+            transform.matrix(),   decal.size,         decal.color,           decal.opacity,
+            decal.angleFadeStart, decal.angleFadeEnd, decal.depthFade,       decal.drawDistance,
+            decal.receiverLayers, decal.variant,      Vec3(0.0f, 0.0f, 1.0f)};
+        DecalItem item{};
+        if (build(source, target.material, item))
+        {
+            item.sortOrder = decal.sortOrder;
+            item.pooled = 0;
+            item.order = entity.index;
+            decalItems[count.fetch_add(1, std::memory_order_relaxed)] = item;
+        }
+    };
+    if (jobs != nullptr && sceneCandidates > kParallelDecals)
     {
         query.parallelEach(*jobs, test);
     }
@@ -1851,11 +1892,49 @@ void SceneRenderer::Impl::gatherDecals(World& world, const RenderView& view, Job
     {
         query.each(test);
     }
+    const auto testPooled = [&](u32 begin, u32 end) {
+        for (u32 i = begin; i < end; ++i)
+        {
+            const PooledDecal& decal = pooled[i];
+            if (!decal.alive || decal.hidden || !(decal.fade > 0.0f) || hidden(decal.attachTo))
+            {
+                continue;
+            }
+            const f32 life = decal.lifetime > 0.0f ? std::min(decal.age / decal.lifetime, 1.0f) : 0.0f;
+            const DecalSource source{decal.world,
+                                     decal.size,
+                                     decal.color,
+                                     decal.opacity,
+                                     decal.angleFadeStart,
+                                     decal.angleFadeEnd,
+                                     decal.depthFade,
+                                     0.0f,
+                                     decal.receiverLayers,
+                                     decal.variant,
+                                     Vec3(decal.age, life, decal.fade)};
+            DecalItem item{};
+            if (build(source, pool->resolvedMaterial(decal.material), item))
+            {
+                item.sortOrder = decal.sortOrder;
+                item.pooled = 1;
+                item.order = decal.sequence;
+                decalItems[count.fetch_add(1, std::memory_order_relaxed)] = item;
+            }
+        }
+    };
+    if (jobs != nullptr && pooled.size() > kParallelDecals)
+    {
+        jobs->parallelFor(static_cast<u32>(pooled.size()), kParallelDecals, testPooled);
+    }
+    else
+    {
+        testPooled(0, static_cast<u32>(pooled.size()));
+    }
     const u32 visible = count.load();
     decalOrder.resize(visible);
     std::iota(decalOrder.begin(), decalOrder.end(), 0u);
-    // Draw order: sort order, then material, then Entity, so the order and the image do not depend on the
-    // jobs.
+    // Draw order: sort order, then Decal Components before pooled decals, then material, then Entity or
+    // spawn sequence, so the order and the image do not depend on the jobs.
     const auto drawsBefore = [this](u32 a, u32 b) {
         const DecalItem& x = decalItems[a];
         const DecalItem& y = decalItems[b];
@@ -1863,11 +1942,15 @@ void SceneRenderer::Impl::gatherDecals(World& world, const RenderView& view, Job
         {
             return x.sortOrder < y.sortOrder;
         }
+        if (x.pooled != y.pooled)
+        {
+            return x.pooled < y.pooled;
+        }
         if (x.material->index != y.material->index)
         {
             return x.material->index < y.material->index;
         }
-        return x.entity < y.entity;
+        return x.order < y.order;
     };
     decalCount = std::min(visible, SceneRenderer::kMaxVisibleDecals);
     stats.decalsDropped = visible - decalCount;

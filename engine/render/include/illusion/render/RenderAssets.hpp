@@ -63,6 +63,7 @@ namespace illusion
 {
 
 class AssetStreamer;
+class DecalPool;
 class JobSystem;
 class ShaderLoader;
 class World;
@@ -207,6 +208,12 @@ public:
 
     /// Calls update() and RenderAssetCache::waitIdle() until nothing in @p world waits for assets.
     void waitIdle(World& world, JobSystem* jobs = nullptr);
+
+    /// Resolves the materials interned by @p decals (DecalPool::setResolvedMaterial()): a material that is
+    /// loading or failed, or whose shader is not a decal shader, leaves none. Call it after update(); the
+    /// materials stay held until the resolver is destroyed. Allocates only on a material's first call.
+    /// Returns the number of materials still loading.
+    u32 resolveDecals(DecalPool& decals);
 
     /// Stops using the assets no MeshRenderer or SkyLight of @p world refers to any more, so that
     /// RenderAssetCache::evictUnused() can free them. Walks every renderer: call it when assets may have

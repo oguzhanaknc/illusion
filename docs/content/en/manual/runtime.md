@@ -73,9 +73,10 @@ Every `update(deltaSeconds)` runs:
 | 7. Physics | `PhysicsWorld::update()`: bodies sync with the World, step and write their Transforms; then the poses of the running ragdolls go to the `AnimationWorld`, which blends them in at the next Animation step |
 | 8. Hierarchy | `updateTransformHierarchy()`: children follow their parents, `Disabled` becomes `Inactive` |
 | 9. Cameras | While started, `CameraWorld::update()` (ADR 0064) moves every `CameraBrain`'s Camera to its live virtual camera, blending and shaking; spring arms cast spheres through physics that pass through the follow target's own bodies, orbits and arms read their look actions (Play mode), and the composer frames for the aspect of `setUiFrame()`. `cameras()` gives the `CameraWorld` to the host, see [Cameras](cameras.md) |
-| 10. UI | `UiWorld` lays out the UI Entities for the frame of `setUiFrame()`, handles the pointer and the actions `ui.navigate`, `ui.submit` and `ui.cancel` (Play mode), and records the draw list (`ui()`), see [Game UI](ui.md) |
-| 11. Particles and audio | `ParticleWorld::update()` and `AudioWorld::update()`: sources follow their Entities, the listener moves |
-| 12. Resolvers | Asset references become runtime Components (`Collider` meshes, `MeshRenderer` → `RenderMesh`) |
+| 10. Decals | While started, `DecalPool::update()` (ADR 0066) ages the decals game code spawned through `DecalService`, fades and retires them and moves the attached ones with this update's Transforms. `decals()` gives the pool to the host, which passes it to the renderer as `RenderView::decals`; see [Decals](decals.md#decals-spawned-by-game-code) |
+| 11. UI | `UiWorld` lays out the UI Entities for the frame of `setUiFrame()`, handles the pointer and the actions `ui.navigate`, `ui.submit` and `ui.cancel` (Play mode), and records the draw list (`ui()`), see [Game UI](ui.md) |
+| 12. Particles and audio | `ParticleWorld::update()` and `AudioWorld::update()`: sources follow their Entities, the listener moves |
+| 13. Resolvers | Asset references become runtime Components (`Collider` meshes, `MeshRenderer` → `RenderMesh`); the materials of the spawned decals are resolved (`RenderAssetResolver::resolveDecals()`) |
 
 The session's `localization()` holds the string tables of the project's `assets:/locales/*.json`, which
 `create()` reads: the keys of every file, with the English text of `en.json`. `UiText::key` is looked up
@@ -133,6 +134,7 @@ on a file that cannot be read or holds invalid values.
 | `settings:/render.json` | `RenderSettings` | `vsync`, `maxFramesPerSecond`, `renderScale` |
 | `settings:/window.json` | `WindowSettings` | `width`, `height` (pixels), `mode` (`Windowed`, `Borderless` or `Fullscreen`), `resizable` |
 | `settings:/save.json` | `SaveSettings` | `cloud` (mirror slot files to the store's cloud, on by default; see [Saved games in the cloud](#saved-games-in-the-cloud)) |
+| `settings:/decals.json` | `DecalSettings` | `capacity` (live spawned decals, 1024), `materialCapacity` (decal materials, 64); see [Decals](decals.md#decals-spawned-by-game-code) |
 
 ```json
 {

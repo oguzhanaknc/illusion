@@ -25,6 +25,7 @@ namespace illusion
 {
 
 class AnimationWorld;
+class DecalPool;
 class JobSystem;
 class RenderDevice;
 class RenderResources;
@@ -54,6 +55,10 @@ struct RenderView
     /// AnimationPose this AnimationWorld wrote in its last update are skinned on the GPU; the others, and all
     /// of them when null, are drawn in their bind pose. Keep alive until render() returns.
     const AnimationWorld* animation = nullptr;
+    /// Borrowed decals spawned at run time (docs/adr/0066-decals.md), drawn with the Decal Components: the
+    /// live, visible ones whose material DecalPool::resolvedMaterial() has. Keep alive until render()
+    /// returns.
+    const DecalPool* decals = nullptr;
 
     /// View looking through @p camera placed at @p transform, for a target with @p aspect (width / height).
     [[nodiscard]] static RenderView fromCamera(const Transform& transform, const Camera& camera,

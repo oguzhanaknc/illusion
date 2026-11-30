@@ -13,6 +13,7 @@
 #include <illusion/nav/NavService.hpp>
 #include <illusion/particles/ParticleService.hpp>
 #include <illusion/physics/PhysicsService.hpp>
+#include <illusion/render/DecalService.hpp>
 #include <illusion/runtime/SceneService.hpp>
 #include <illusion/save/SaveService.hpp>
 #include <illusion/store/StoreService.hpp>
@@ -953,6 +954,52 @@ public:
     [[nodiscard]] Expected<f32, CameraError> blendProgress(Entity e) const override
     {
         return forward<Expected<f32, CameraError>>(11, [&](CameraService& s) { return s.blendProgress(e); });
+    }
+};
+
+// Counts the calls of every DecalService function.
+class CountingDecals final : public CountingProxy<DecalService, 8>
+{
+public:
+    explicit CountingDecals(DecalService* inner = nullptr) noexcept
+        : CountingProxy(inner)
+    {
+    }
+
+    using Void = Expected<void, DecalError>;
+
+    Expected<DecalMaterial, DecalError> material(const AssetRef& material) override
+    {
+        return forward<Expected<DecalMaterial, DecalError>>(
+            0, [&](DecalService& s) { return s.material(material); });
+    }
+    Expected<DecalHandle, DecalError> spawn(const DecalSpawn& decal) override
+    {
+        return forward<Expected<DecalHandle, DecalError>>(1, [&](DecalService& s) { return s.spawn(decal); });
+    }
+    Void fadeOut(DecalHandle decal, f32 seconds) override
+    {
+        return forward<Void>(2, [&](DecalService& s) { return s.fadeOut(decal, seconds); });
+    }
+    Void remove(DecalHandle decal) override
+    {
+        return forward<Void>(3, [&](DecalService& s) { return s.remove(decal); });
+    }
+    void clear() override
+    {
+        forward<void>(4, [&](DecalService& s) { s.clear(); });
+    }
+    [[nodiscard]] bool isAlive(DecalHandle decal) const override
+    {
+        return forward<bool>(5, [&](DecalService& s) { return s.isAlive(decal); });
+    }
+    [[nodiscard]] u32 aliveCount() const override
+    {
+        return forward<u32>(6, [&](DecalService& s) { return s.aliveCount(); });
+    }
+    [[nodiscard]] u32 capacity() const override
+    {
+        return forward<u32>(7, [&](DecalService& s) { return s.capacity(); });
     }
 };
 
