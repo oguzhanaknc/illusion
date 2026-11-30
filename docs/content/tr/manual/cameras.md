@@ -18,6 +18,7 @@ arasından `priority` değeri en yüksek olanı gösterir; öncelikler eşitse e
 | `follow` | Gövde aşamasının hedefi; boşsa kameranın kendi Entity'si |
 | `lookAt` | Nişan aşamasının hedefi; boşsa `follow` hedefi |
 | `fovY`, `nearPlane`, `dutch` | Beynin Camera'ya verdiği lens; `dutch` görüntüyü yatırır |
+| `focusDistance`, `fStop`, `shutterAngle`, `focusTarget`, `focusOffset`, `focusDamping` | Odak, diyafram ve enstantane ([lens ve odak](#lens-and-focus)) |
 | `customBlend`, `blendIn` | Beynin çift için bir geçişi yoksa bu kamera canlı olduğunda kullanılan geçiş |
 
 Aynı Entity'deki diğer kamera Component'leri onun aşamalarıdır: en fazla bir **gövde** (kameranın nerede
@@ -144,7 +145,7 @@ static_cast<void>(session.cameras().shake(shake));
 ## Kamera beyni
 
 Gerçek `Camera`'nın Entity'sindeki bir `CameraBrain`, her update'te canlı sanal kameradan Camera'nın dünya
-`Transform`'unu (ebeveyni varsa `LocalTransform`'unu da) ve `fovY` ile `nearPlane` değerlerini yazar. Başka
+`Transform`'unu (ebeveyni varsa `LocalTransform`'unu da), `fovY` ve `nearPlane` değerlerini ve lensini yazar. Başka
 bir kamera canlı olduğunda çiftin geçişiyle geçer: `blends` içinde `from` ve `to` değerleri eşleşen ilk
 kayıt (boş olan her kamerayla eşleşir), yoksa yeni kameranın `blendIn` değeri, o da yoksa `defaultBlend`.
 Bir geçiş bir stil (`Cut`, `Linear`, `EaseInOut` ya da kübik Bezier `Curve`) ve bir süredir. Üçüncü bir
@@ -154,6 +155,26 @@ renderer'ın zamansal geçmişini bırakır; böylece TAA hayalet bırakmaz ve
 [hareket bulanıklığı](rendering.md#motion-blur) kesmenin üzerinden yayılmaz. Camera'yı kendisi hareket ettiren
 oyun kodu, Camera'nın beyni olduğunda bunu bırakmalıdır.
 
+## Lens ve odak {#lens-and-focus}
+
+Sanal kamera [alan derinliği](rendering.md#depth-of-field) ve [hareket bulanıklığı](rendering.md#motion-blur)
+için lensi de taşır: beyin onun `focusDistance`, `fStop` ve `shutterAngle` değerlerini `fovY` ile birlikte
+Camera'ya yazar. Camera'nın `sensorHeight` değeri ona aittir; çekimin değil gövdenin bir özelliğidir.
+
+| Alan | Anlamı |
+| --- | --- |
+| `focusDistance` | Görüş ekseni boyunca netlikteki uzaklık, metre (10) |
+| `fStop` | f-sayısı: düştükçe bulanıklık artar (5.6) |
+| `shutterAngle` | Her karede enstantanenin açık kaldığı kısım (180 derece: yarısı) |
+| `focusTarget` | Netlikte tutulan Entity; boşsa `focusDistance` |
+| `focusOffset` | Hedefin uzaklığına eklenen metre (0) |
+| `focusDamping` | Odağın hedefini izlemesinin yumuşatma süresi, saniye (0.2) |
+
+`focusTarget` varsa odak uzaklığı, hedefin kameranın görüş ekseni boyunca derinliği artı `focusOffset` olur,
+en az yakın düzlem kadardır ve hedefi aşamalar gibi sönümlenerek izler; canlı olan bir kamera netlikte başlar.
+İki çekim arasındaki geçiş odak çeker: odak uzaklığı dioptri cinsinden (uzaklığın tersi) karışır; böylece 2 m'den
+8 m'ye bir odak çekişi yarı yolda 5 m'de değil 3.2 m'dedir. f-sayısı stop cinsinden, enstantane açısı doğrusal
+karışır.
 ## Bir modülden
 
 Bir oyun modülü `CameraService`'i `context.service<illusion::CameraService>()` ile bulur

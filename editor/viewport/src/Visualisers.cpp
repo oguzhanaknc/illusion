@@ -684,7 +684,10 @@ u32 recordVirtualCameras(Recorder& out, World& world, const VisualiserOptions& o
                             .rotation = transform.rotation,
                             .fovY = camera.fovY,
                             .nearPlane = camera.nearPlane,
-                            .dutch = camera.dutch};
+                            .dutch = camera.dutch,
+                            .lens = {.focusDistance = camera.focusDistance,
+                                     .fStop = camera.fStop,
+                                     .shutterAngle = camera.shutterAngle}};
             const VirtualCameraState* state = world.tryGet<VirtualCameraState>(entity);
             if (state != nullptr && state->evaluated != 0 && (isLive || isFrom) &&
                 entity != options.previewCamera)

@@ -9,6 +9,7 @@ add_library(illusion_camera STATIC
     src/CameraBody.cpp
     src/CameraComponents.cpp
     src/CameraDamping.cpp
+    src/CameraLens.cpp
     src/CameraNoise.cpp
     src/CameraPose.cpp
     src/CameraWorld.cpp

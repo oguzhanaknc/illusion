@@ -35,8 +35,8 @@ struct CameraBlend
 /// The y of the cubic Bezier (0, 0), @p control1, @p control2, (1, 1) at x = @p t (clamped to [0, 1]).
 [[nodiscard]] f32 cubicBezierEase(Vec2 control1, Vec2 control2, f32 t) noexcept;
 
-/// @p from and @p to mixed by @p t in [0, 1]: positions and lens values linearly, rotations by shortest-arc
-/// slerp.
+/// @p from and @p to mixed by @p t in [0, 1]: positions, field of view, near plane and Dutch angle linearly,
+/// rotations by shortest-arc slerp, the lens with blendCameraLenses().
 [[nodiscard]] CameraPose blendCameraPoses(const CameraPose& from, const CameraPose& to, f32 t) noexcept;
 
 } // namespace illusion

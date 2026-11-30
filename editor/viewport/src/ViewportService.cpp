@@ -1397,10 +1397,16 @@ struct ViewportService::Impl
                                       .rotation = placed.rotation,
                                       .fovY = virtualCamera.fovY,
                                       .nearPlane = virtualCamera.nearPlane,
-                                      .dutch = virtualCamera.dutch};
+                                      .dutch = virtualCamera.dutch,
+                                      .lens = {.focusDistance = virtualCamera.focusDistance,
+                                               .fStop = virtualCamera.fStop,
+                                               .shutterAngle = virtualCamera.shutterAngle}};
                 Camera lens;
                 lens.fovY = pose.fovY;
                 lens.nearPlane = pose.nearPlane;
+                lens.focusDistance = pose.lens.focusDistance;
+                lens.fStop = pose.lens.fStop;
+                lens.shutterAngle = pose.lens.shutterAngle;
                 return RenderView::fromCamera(Transform{.position = pose.position,
                                                         .rotation = cameraViewRotation(pose),
                                                         .scale = Vec3(1.0f)},

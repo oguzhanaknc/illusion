@@ -1,4 +1,5 @@
 #include <illusion/camera/CameraComponents.hpp>
+#include <illusion/core/Json.hpp>
 #include <illusion/ecs/Reflection.hpp>
 #include <illusion/ecs/StructRegistry.hpp>
 
@@ -68,7 +69,7 @@ void registerStructs(ComponentRegistry& registry)
 
 void registerVirtualCamera(ComponentRegistry& registry)
 {
-    reflect<VirtualCamera>("illusion.VirtualCamera", 1, registry)
+    reflect<VirtualCamera>("illusion.VirtualCamera", 2, registry)
         .meta({.displayName = "Virtual camera",
                .category = "Camera",
                .icon = "videocam",
@@ -99,7 +100,41 @@ void registerVirtualCamera(ComponentRegistry& registry)
                {.description = "Blend to this camera with blendIn unless the brain has a pair override.",
                 .category = "Blend"})
         .field("blendIn", &VirtualCamera::blendIn,
-               {.description = "The blend to this camera.", .category = "Blend"});
+               {.description = "The blend to this camera.", .category = "Blend"})
+        .field("focusDistance", &VirtualCamera::focusDistance,
+               {.description = "Distance along the view axis that is in focus without a focus target.",
+                .category = "Lens",
+                .unit = Unit::Meters,
+                .min = 0.01,
+                .softMax = 100.0,
+                .hint = FieldHint::LogSlider})
+        .field("fStop", &VirtualCamera::fStop,
+               {.displayName = "f-number",
+                .description = "Focal length over the aperture's diameter: lower blurs more.",
+                .category = "Lens",
+                .min = 0.7,
+                .max = 64.0,
+                .hint = FieldHint::LogSlider})
+        .field("shutterAngle", &VirtualCamera::shutterAngle,
+               {.description =
+                    "Part of each frame the shutter is open (180 degrees: half): the length of the "
+                    "motion blur.",
+                .category = "Lens",
+                .unit = Unit::Radians,
+                .displayUnit = Unit::Degrees,
+                .min = 0.0,
+                .max = 6.2831853,
+                .hint = FieldHint::Angle})
+        .field("focusTarget", &VirtualCamera::focusTarget,
+               {.description = "Kept in focus; empty: the focus distance.", .category = "Lens"})
+        .field("focusOffset", &VirtualCamera::focusOffset,
+               {.description = "Added to the focus target's distance.",
+                .category = "Lens",
+                .unit = Unit::Meters})
+        .field("focusDamping", &VirtualCamera::focusDamping,
+               seconds("Smooth time of the focus following its target.", "Lens"))
+        // v1 cameras get the default lens: new fields take their defaults.
+        .migrate(1, [](JsonMutDocument&, JsonMutValue) {});
 }
 
 void registerBodies(ComponentRegistry& registry)
