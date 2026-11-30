@@ -380,6 +380,7 @@ add_executable(illusion_gpu_tests
     AllocationCounter.cpp
     gpu/TestDecals.cpp
     gpu/TestDepthOfField.cpp
+    gpu/TestLensFlares.cpp
     gpu/TestMotionBlur.cpp
     gpu/TestRenderAssets.cpp
     gpu/TestRenderDevice.cpp

@@ -292,7 +292,7 @@ void reflectRenderComponents(ComponentRegistry& registry)
                 .max = 0.5,
                 .hint = FieldHint::Angle})
         .field("resolution", &ProceduralSky::resolution, {.min = 8.0, .max = 8192.0, .advanced = true});
-    reflect<PostEffects>("illusion.PostEffects", 1, registry)
+    reflect<PostEffects>("illusion.PostEffects", 2, registry)
         .meta(
             {.displayName = "Post effects",
              .category = "Rendering",
@@ -346,7 +346,52 @@ void reflectRenderComponents(ComponentRegistry& registry)
                {.description = "Colour fringes at the corners, in pixels.",
                 .category = "Lens",
                 .min = 0.0,
-                .softMax = 8.0});
+                .softMax = 8.0})
+        .field("lensDirt", &PostEffects::lensDirt,
+               {.description = "Texture of dust on the lens, lit by bloom and flares.",
+                .category = "Lens",
+                .assetKind = AssetKind::Texture})
+        .field("lensDirtIntensity", &PostEffects::lensDirtIntensity,
+               {.description = "Brightness of the lit lens dirt (0: none).",
+                .category = "Lens",
+                .min = 0.0,
+                .softMax = 4.0})
+        .field("flareIntensity", &PostEffects::flareIntensity,
+               {.description = "Brightness of the lens flare ghosts and halo (0: no flares).",
+                .category = "Lens",
+                .min = 0.0,
+                .softMax = 4.0})
+        .field("flareThreshold", &PostEffects::flareThreshold,
+               {.description = "Brightness after exposure above which light flares.",
+                .category = "Lens",
+                .min = 0.0,
+                .softMax = 16.0})
+        .field("flareGhosts", &PostEffects::flareGhosts,
+               {.description = "Ghost images mirrored through the image centre.",
+                .category = "Lens",
+                .min = 0.0,
+                .max = 8.0,
+                .hint = FieldHint::Slider})
+        .field("flareGhostSpacing", &PostEffects::flareGhostSpacing,
+               {.description = "Step between ghosts as a fraction of their distance to the centre.",
+                .category = "Lens",
+                .min = 0.0,
+                .max = 1.0,
+                .hint = FieldHint::Slider})
+        .field("flareHalo", &PostEffects::flareHalo,
+               {.description = "Radius of the halo ring as a fraction of the half diagonal (0: none).",
+                .category = "Lens",
+                .min = 0.0,
+                .max = 1.0,
+                .hint = FieldHint::Slider})
+        .field("flareChromaticShift", &PostEffects::flareChromaticShift,
+               {.description = "Red and blue offset of the flares as a fraction of the image width.",
+                .category = "Lens",
+                .min = 0.0,
+                .max = 0.1,
+                .hint = FieldHint::Slider})
+        // v1 post effects get the default lens: no dirt, no flares.
+        .migrate(1, [](JsonMutDocument&, JsonMutValue) {});
     reflect<DepthOfField>("illusion.DepthOfField", 1, registry)
         .meta(
             {.displayName = "Depth of field",
@@ -558,6 +603,10 @@ void reflectRenderComponents(ComponentRegistry& registry)
                                     {.displayName = "Render particles",
                                      .description = "GPU sprite of a ParticleEmitter (runtime state)."},
                                     registry);
+    reflectRuntime<RenderLensDirt>("illusion.RenderLensDirt",
+                                   {.displayName = "Render lens dirt",
+                                    .description = "GPU lens dirt texture of PostEffects (runtime state)."},
+                                   registry);
     reflectRuntime<RenderDecal>(
         "illusion.RenderDecal",
         {.displayName = "Render decal", .description = "GPU material of a Decal (runtime state)."}, registry);

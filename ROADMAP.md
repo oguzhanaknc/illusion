@@ -1856,7 +1856,7 @@ Correct indirect light indoors and in shadow until ray tracing (M10) is availabl
   Open: the golden was written on the RTX 4070 SUPER and not yet checked on lavapipe; a camera teleported by
   game code without a brain still blurs one frame (modules mark cuts in POST-5); `render/10k-instances` was not compared with a build before the change (it
   records one more empty timer range and no passes without the singleton).
-- POST-3 (`implementer`): Lens effects. `PostEffects` version 2 (`lensDirt`, `lensDirtIntensity`, `flareIntensity`,
+- ✅ POST-3 (`implementer`): Lens effects. `PostEffects` version 2 (`lensDirt`, `lensDirtIntensity`, `flareIntensity`,
   `flareThreshold`, `flareGhosts`, `flareGhostSpacing`, `flareHalo`, `flareChromaticShift`), the lens dirt texture
   resolved through `RenderAssetResolver` (loaded like a material texture, a missing asset logged once and drawn
   without dirt), the flare pass on bloom level 2 and the tonemap additions, skipped at Low quality and without
@@ -1865,6 +1865,22 @@ Correct indirect light indoors and in shadow until ray tracing (M10) is availabl
   flares without bloom or at Low, zero validation errors; GPU benchmark `render/lens-flares-1080p` (ADR target
   0.08 ms, 0.15 ms at 4K, budget from the measurement); `samples/showcase/make_assets.py` generates a dirt texture
   and `build.jsonl` sets every new `PostEffects` field non-default; manual section "Lens effects" (EN/TR).
+  Done: `PostEffects` v2 (the eight lens fields, category "Lens"; v1 files load with no dirt and no flares), the
+  runtime `RenderLensDirt` that `RenderAssetResolver` writes for a `lensDirt` (an uncompressed sRGB texture shared
+  with particle sprites; a texture that fails is logged once by the cache and drawn without dirt; code may add its
+  own), `LensFlare.slang` (ghosts mirrored through the centre, a halo, a red/blue shift, faded to the edges, the
+  threshold applied after the current exposure) reading bloom level 2 as the downsample leaves it, before the
+  upsample adds the wider levels, and the tonemap adding the flares with a cubic B-spline upsample from four
+  bilinear taps (a plain bilinear one showed the 8x magnification as facets) and
+  `(bloom + flares) * dirt * lensDirtIntensity` (the dirt sampled at the mip nearest the image size); the pass is
+  skipped without bloom, at Low (`lensFlares`) and at zero intensity and counts in `cinematicPasses`; the tonemap
+  binding sets are made lazily and again when the flare or dirt texture changes; `tests/gpu/TestLensFlares.cpp`
+  with the golden `lens-flare` (two 256x256 images: flares, then flares and dirt), `TestCinematicEffects.cpp`
+  (the v2 round trip, v1 loading); on the RTX 4070 SUPER flares and a 512x512 dirt texture add 0.025 ms to post at
+  1080p (0.131 against 0.106 ms), the frame budget 8 ms; `tools/make_assets.py` writes
+  `assets/textures/lens_dirt.png`.
+  Open: the golden was written on the RTX 4070 SUPER and not yet checked on lavapipe; 4K was not measured; the
+  halo is Chapman's (a ring only for light near the centre; an off-centre sun gives an arc beyond the far ghost).
 - POST-4 (`implementer`): Lenses of virtual cameras. `illusion/camera/CameraLens.hpp` (`CameraLens`,
   `blendCameraLenses()`, `focusDistanceTo()`), `CameraPose::lens`, the `VirtualCamera` lens fields (`focusDistance`,
   `fStop`, `shutterAngle`, `focusTarget`, `focusOffset`, `focusDamping`) and `VirtualCameraState::focusVelocity`,

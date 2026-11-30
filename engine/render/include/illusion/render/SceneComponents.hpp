@@ -159,6 +159,16 @@ struct PostEffects
     f32 vignette = 0.0f;    ///< Darkening of the corners, 0 to 1.
     f32 grain = 0.0f;       ///< Strength of animated film grain, 0 to 1.
     f32 chromaticAberration = 0.0f; ///< Colour fringes at the corners, in pixels.
+    /// Texture of dust and smudges on the lens, lit by bloom and flares and stretched over the image (empty
+    /// for none).
+    AssetRef lensDirt{};
+    f32 lensDirtIntensity = 0.0f; ///< Brightness of the lit lens dirt (0: none).
+    f32 flareIntensity = 0.0f;    ///< Brightness of the lens flare ghosts and halo (0: no flares).
+    f32 flareThreshold = 1.0f;    ///< Brightness after exposure above which light flares.
+    u32 flareGhosts = 4;          ///< Ghost images mirrored through the image centre, 0 to 8.
+    f32 flareGhostSpacing = 0.3f; ///< Step between ghosts as a fraction of their distance to the centre.
+    f32 flareHalo = 0.6f; ///< Radius of the halo ring as a fraction of the half diagonal (0: no halo).
+    f32 flareChromaticShift = 0.01f; ///< Red and blue offset of the flares as a fraction of the image width.
 };
 
 /// Light-scattering fog in the air (reflected as "illusion.VolumetricFog", one per scene, ADR 0050): thick

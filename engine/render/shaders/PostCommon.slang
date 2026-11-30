@@ -26,6 +26,9 @@ struct PostConstants
     float4x4 motionPrevious; // jittered clip -> clip of the previous frame
     float4 motionBlur;  // x: blur radius per pixel of motion, y: camera share, z: largest radius in pixels, w: taps
     float4 motionTiles; // x: tile size in pixels, y: 8x8 blocks per tile side, zw: tiles
+    float4 lens;       // x: lens dirt intensity (0: none), y: flare intensity (0: none), z: dirt mip
+    float4 flare;      // x: threshold, y: ghosts, z: ghost spacing, w: halo radius (fraction of the half diagonal)
+    float4 flareShift; // x: red and blue offset (fraction of the width)
 };
 
 struct PostPush

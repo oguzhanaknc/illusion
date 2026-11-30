@@ -140,8 +140,8 @@ struct RenderStats
     /// material and one sort order, in each pass the material's shader writes.
     u32 decalDrawCalls = 0;
     u32 decalsDropped = 0; ///< Visible decals beyond SceneRenderer::kMaxVisibleDecals (the farthest).
-    /// Compute dispatches of the cinematic effects (depth of field, motion blur) recorded this frame; 0
-    /// without them.
+    /// Compute dispatches of the cinematic effects (depth of field, motion blur, lens flares) recorded this
+    /// frame; 0 without them.
     u32 cinematicPasses = 0;
 };
 
@@ -155,7 +155,7 @@ struct RenderGpuTimings
     f32 ambientOcclusion = 0.0f; ///< Screen-space ambient occlusion.
     /// Volumetric fog, lighting, decal emission, transparency, wireframe and transparent IDs.
     f32 shading = 0.0f;
-    f32 post = 0.0f;         ///< Temporal resolve, exposure, bloom and tonemapping.
+    f32 post = 0.0f;         ///< Temporal resolve, exposure, bloom, lens flares and tonemapping.
     f32 skinning = 0.0f;     ///< Skinning of animated meshes.
     f32 decals = 0.0f;       ///< The decal pass and the decal emission pass together.
     f32 depthOfField = 0.0f; ///< The depth of field passes, with the ScreenPoint focus.

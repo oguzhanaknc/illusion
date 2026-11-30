@@ -53,6 +53,15 @@ struct RenderSky
     u64 sourceKey = 0;               ///< Key of the SkyLight it was resolved from; 0 for code.
 };
 
+/// The lens dirt texture of PostEffects on the GPU (runtime state, reflected as "illusion.RenderLensDirt",
+/// TypeMeta::transient). A RenderAssetResolver writes it for a PostEffects with a lensDirt asset; code that
+/// makes its own texture adds it next to a PostEffects without one.
+struct RenderLensDirt
+{
+    TextureHandle texture{}; ///< Dirt texture (none: no dirt is drawn).
+    u64 sourceKey = 0;       ///< Key of the texture it was resolved from; 0 for code.
+};
+
 /// The sprite of a ParticleEmitter on the GPU (runtime state, reflected as "illusion.RenderParticles",
 /// TypeMeta::transient). A RenderAssetResolver writes it for an emitter with a texture; emitters without
 /// one draw a soft round dot.
@@ -64,10 +73,11 @@ struct RenderParticles
 
 /// Reflects the render Components of SceneComponents.hpp (MeshRenderer, Camera, DirectionalLight,
 /// PointLight, SkyLight and ProceduralSky as "illusion.<Name>"), Decal (DecalComponents.hpp) and
-/// DepthOfField (CinematicEffects.hpp) with editor metadata, and RenderMesh, RenderSky, RenderParticles and
-/// RenderDecal as runtime state (TypeMeta::transient). Also reflects the structs ShadowSettings,
-/// PostProcessSettings (with AmbientOcclusionSettings, BloomSettings, TemporalAntiAliasingSettings and
-/// PostQualitySettings) and EnvironmentDesc as "illusion.<Name>" in registry.structs().
+/// DepthOfField (CinematicEffects.hpp) with editor metadata, and RenderMesh, RenderSky, RenderParticles,
+/// RenderLensDirt and RenderDecal as runtime state (TypeMeta::transient). Also reflects the structs
+/// ShadowSettings, PostProcessSettings (with AmbientOcclusionSettings, BloomSettings,
+/// TemporalAntiAliasingSettings and PostQualitySettings) and EnvironmentDesc as "illusion.<Name>" in
+/// registry.structs().
 void reflectRenderComponents(ComponentRegistry& registry = ComponentRegistry::instance());
 
 /// Creates the node hierarchy of @p model: one Entity per node with its Name, Hierarchy, LocalTransform and

@@ -1,7 +1,7 @@
 #pragma once
 
 // Internal: post-processing passes of the SceneRenderer (GTAO, TAA, exposure, depth of field, motion blur,
-// bloom, tonemapping) and their size-dependent textures and cached binding sets.
+// bloom, lens flares, tonemapping with lens dirt) and their size-dependent textures and cached binding sets.
 
 #include <illusion/render/PostProcess.hpp>
 #include <illusion/render/SceneComponents.hpp>
@@ -35,6 +35,7 @@ public:
         const PostEffects* effects = nullptr;       // the scene's, or none: manual exposure, ACES, no grading
         const DepthOfField* depthOfField = nullptr; // the scene's, or none: nothing blurs
         const MotionBlur* motionBlur = nullptr;     // the scene's, or none: nothing blurs
+        nvrhi::ITexture* lensDirt = nullptr;        // the PostEffects' lens dirt, or none: no dirt
         ThinLens lens;
         f32 shutterAngle = 3.1415927f;
         bool cameraCut = false;             // the ScreenPoint focus snaps
@@ -66,7 +67,7 @@ public:
     // The motion blur of the MotionBlur given to beginFrame(), when it is drawn this frame.
     void resolveMotionBlur(nvrhi::ICommandList* commands);
 
-    // Bloom and tonemapping of the image so far into `output`.
+    // Bloom, lens flares and tonemapping of the image so far into `output`.
     void resolveOutput(nvrhi::ICommandList* commands, nvrhi::IFramebuffer* output,
                        const PostProcessSettings& settings);
 
@@ -100,6 +101,10 @@ private:
         Mat4 motionPrevious; // jittered clip -> clip of the previous frame
         Vec4 motionBlur;  // x: radius per pixel of motion, y: camera share, z: largest radius (px), w: taps
         Vec4 motionTiles; // x: tile size in pixels, y: 8x8 blocks per tile side, zw: tiles
+        Vec4 lens;        // x: dirt intensity (0: none), y: flare intensity (0: none), z: dirt mip
+        Vec4 flare;       // x: threshold, y: ghosts, z: ghost spacing, w: halo radius (fraction of the half
+                          // diagonal)
+        Vec4 flareShift;  // x: red and blue offset (fraction of the width)
     };
     struct Push
     {
@@ -132,10 +137,16 @@ private:
     void dispatch(nvrhi::ICommandList* commands, nvrhi::IComputePipeline* pipeline, nvrhi::IBindingSet* set,
                   const Push& push, u32 width, u32 height) const;
     [[nodiscard]] nvrhi::BindingSetHandle tonemapSet(nvrhi::ITexture* source) const;
+    // The tonemap's binding set of @p source, made again after the flares or the lens dirt changed.
+    [[nodiscard]] nvrhi::IBindingSet* tonemapSetOf(Source source);
     // The depth of field's constants and mode for this frame.
     void prepareDepthOfField(Constants& constants, const Frame& frame, const PostProcessSettings& settings);
     // Creates the depth of field's textures and binding sets on the first frame that draws it.
     [[nodiscard]] bool ensureDepthOfField();
+    // The lens flares' and lens dirt's constants and switches for this frame.
+    void prepareLens(Constants& constants, const Frame& frame, const PostProcessSettings& settings);
+    // Creates the flares' texture and binding set on the first frame that draws them.
+    [[nodiscard]] bool ensureFlares();
     // The motion blur's constants and switch for this frame.
     void prepareMotionBlur(Constants& constants, const Frame& frame, const PostProcessSettings& settings);
     // Creates the motion blur's textures and binding sets on the first frame that draws it.
@@ -172,12 +183,16 @@ private:
     nvrhi::ComputePipelineHandle m_motionReduce;
     nvrhi::ComputePipelineHandle m_motionNeighbour;
     nvrhi::ComputePipelineHandle m_motionGather;
+    nvrhi::ComputePipelineHandle m_lensFlare;
     nvrhi::TextureHandle m_focusValue; // 1x1 R32F: the ScreenPoint focus in dioptres, kept between frames
     bool m_focusValid = false;         // m_focusValue holds last frame's focus (it adapts from it)
     DofMode m_dofMode = DofMode::Off;
     bool m_dofScreenPoint = false; // this frame meters the focus
     bool m_dofMedian = false;
-    bool m_motionBlur = false; // this frame blurs motion
+    bool m_motionBlur = false;             // this frame blurs motion
+    bool m_flares = false;                 // this frame draws lens flares
+    u32 m_flareLevel = 0;                  // the bloom level the flares read
+    nvrhi::ITexture* m_lensDirt = nullptr; // this frame's lens dirt texture (null: none)
     UVec2 m_motionTileCount{0};
     u32 m_cinematicPasses = 0;
     Source m_source = kHdr; // the image the passes after the current one read
@@ -211,6 +226,12 @@ private:
     nvrhi::TextureHandle m_motionTileMax;      // RG16F: the longest radius of every tile
     nvrhi::TextureHandle m_motionNeighbourMax; // RG16F: the same over each tile's 3x3 neighbours
     nvrhi::TextureHandle m_motionOutput;       // full resolution RGBA16F
+    // Lens flares: created by ensureFlares(), dropped by resize().
+    nvrhi::TextureHandle m_flareTexture; // RGBA16F at the size of bloom level m_flareLevel
+    nvrhi::BindingSetHandle m_flareSet;
+    // The flares and lens dirt the tonemap sets were made with: other ones make them again.
+    nvrhi::ITexture* m_tonemapFlares = nullptr;
+    nvrhi::ITexture* m_tonemapDirt = nullptr;
 
     nvrhi::BindingSetHandle m_gtaoSet;
     nvrhi::BindingSetHandle m_gtaoBlurSet;

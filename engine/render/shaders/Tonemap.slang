@@ -1,12 +1,14 @@
-// Final composite: chromatic aberration, bloom mixed into the HDR image, exposure (manual or automatic),
-// white balance, contrast and saturation, ACES or AgX tonemapping, vignette, (for UNORM targets) sRGB
-// encoding and film grain. Drawn as a full-screen triangle into the output target.
+// Final composite: chromatic aberration, bloom mixed into the HDR image, lens flares and lens dirt, exposure
+// (manual or automatic), white balance, contrast and saturation, ACES or AgX tonemapping, vignette, (for UNORM
+// targets) sRGB encoding and film grain. Drawn as a full-screen triangle into the output target.
 
 #include "PostCommon.slang"
 
 Texture2D g_color : register(t0);
 Texture2D g_bloom : register(t1);
 Texture2D<float> g_exposure : register(t2); // automatic exposure, 1x1
+Texture2D g_flares : register(t3);          // LensFlare.slang
+Texture2D g_dirt : register(t4);            // the lens dirt, stretched over the image
 SamplerState g_linearClamp : register(s0);
 
 struct VertexOutput
@@ -56,6 +58,31 @@ float3 tonemapAgx(float3 color)
     return pow(saturate(x), 2.2);
 }
 
+// Cubic B-spline filtered sample of `source` from four bilinear taps (Sigg and Hadwiger 2005): magnifies the
+// small flare texture without the facets of a bilinear one.
+float3 sampleBSpline(Texture2D source, float2 uv)
+{
+    uint width;
+    uint height;
+    source.GetDimensions(width, height);
+    const float2 size = float2(width, height);
+    const float2 position = uv * size - 0.5;
+    const float2 base = floor(position);
+    const float2 f = position - base;
+    const float2 w0 = (1.0 - f) * (1.0 - f) * (1.0 - f) / 6.0;
+    const float2 w1 = (3.0 * f * f * f - 6.0 * f * f + 4.0) / 6.0;
+    const float2 w3 = f * f * f / 6.0;
+    const float2 w2 = 1.0 - w0 - w1 - w3;
+    const float2 g0 = w0 + w1;
+    const float2 g1 = w2 + w3;
+    const float2 h0 = (base - 0.5 + w1 / g0) / size;
+    const float2 h1 = (base + 1.5 + w3 / g1) / size;
+    return g0.y * (g0.x * source.SampleLevel(g_linearClamp, float2(h0.x, h0.y), 0.0).rgb +
+                   g1.x * source.SampleLevel(g_linearClamp, float2(h1.x, h0.y), 0.0).rgb) +
+           g1.y * (g0.x * source.SampleLevel(g_linearClamp, float2(h0.x, h1.y), 0.0).rgb +
+                   g1.x * source.SampleLevel(g_linearClamp, float2(h1.x, h1.y), 0.0).rgb);
+}
+
 float3 linearToSrgb(float3 c)
 {
     return select(c <= 0.0031308, c * 12.92, 1.055 * pow(c, 1.0 / 2.4) - 0.055);
@@ -78,6 +105,18 @@ float4 fragmentMain(VertexOutput input) : SV_Target
     {
         const float3 bloom = g_bloom.SampleLevel(g_linearClamp, input.uv, 0.0).rgb / g_post.bloom.x;
         color = lerp(color, bloom, g_post.bloom.y);
+        float3 lensLight = bloom;
+        if (g_post.lens.y > 0.0)
+        {
+            const float3 flares = sampleBSpline(g_flares, input.uv) * g_post.lens.y;
+            color += flares;
+            lensLight += flares;
+        }
+        if (g_post.lens.x > 0.0)
+        {
+            const float3 dirt = g_dirt.SampleLevel(g_linearClamp, input.uv, g_post.lens.z).rgb;
+            color += lensLight * dirt * g_post.lens.x;
+        }
     }
     if (g_post.output.z > 0.5)
     {
