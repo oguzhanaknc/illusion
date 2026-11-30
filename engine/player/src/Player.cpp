@@ -344,6 +344,7 @@ int runGame(const PlayerDesc& desc, const PlayerOptions& options, VirtualFileSys
     rendererDesc.colorFormat = kViewFormat;
     rendererDesc.post.quality = postQualityOf(settings.render.quality);
     rendererDesc.post.depthOfField = settings.render.depthOfField;
+    rendererDesc.post.motionBlur = settings.render.motionBlur;
     std::unique_ptr<SceneRenderer> renderer = SceneRenderer::create(*device, resources, rendererDesc);
     if (!renderer)
     {
@@ -353,6 +354,7 @@ int runGame(const PlayerDesc& desc, const PlayerOptions& options, VirtualFileSys
                                     {}},
                       desc.name, dialogs);
     }
+    detail::CameraCutWatch cuts;
     UiRendererDesc uiRendererDesc;
     uiRendererDesc.outputFormat = kViewFormat;
     std::unique_ptr<UiRenderer> uiRenderer = UiRenderer::create(*device, resources, uiRendererDesc);
@@ -504,6 +506,7 @@ int runGame(const PlayerDesc& desc, const PlayerOptions& options, VirtualFileSys
                     static_cast<f32>(options.fixedStep ? settings.physics.stepSeconds : delta);
                 renderView.animation = session.animation();
                 renderView.decals = &session.decals();
+                renderView.cameraCut = cuts.update(world, camera);
                 renderer->render(commands, view.texture, world, renderView, &jobs);
                 (void)uiRenderer->render(commands, view.texture, session.ui().drawData());
                 present->draw(commands, swapchain->currentFramebuffer(), view.texture);

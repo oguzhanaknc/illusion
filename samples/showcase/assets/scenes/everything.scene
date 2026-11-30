@@ -10,7 +10,7 @@
     "illusion.AudioSource": 1,
     "illusion.BehaviorAgent": 1,
     "illusion.BoneAttachment": 1,
-    "illusion.Camera": 3,
+    "illusion.Camera": 4,
     "illusion.CameraBrain": 1,
     "illusion.CameraComposer": 1,
     "illusion.CameraDolly": 1,
@@ -32,6 +32,7 @@
     "illusion.LocalTransform": 1,
     "illusion.LookAt": 1,
     "illusion.MeshRenderer": 1,
+    "illusion.MotionBlur": 1,
     "illusion.Name": 1,
     "illusion.NavAgent": 1,
     "illusion.NavArea": 1,
@@ -3553,7 +3554,8 @@
           "priority": 0,
           "focusDistance": 12.0,
           "fStop": 2.8,
-          "sensorHeight": 0.0156
+          "sensorHeight": 0.0156,
+          "shutterAngle": 2.5
         },
         "illusion.Name": {
           "value": "Camera"
@@ -3775,6 +3777,20 @@
       }
     },
     {
+      "id": "7a2d99b9da657470",
+      "components": {
+        "illusion.Disabled": {},
+        "illusion.MotionBlur": {
+          "intensity": 0.8,
+          "cameraBlur": 0.4,
+          "maxBlur": 0.03
+        },
+        "illusion.Name": {
+          "value": "Shutter Blur"
+        }
+      }
+    },
+    {
       "id": "7bc42e82782acb92",
       "components": {
         "illusion.Name": {
@@ -3855,7 +3871,8 @@
           "priority": -1,
           "focusDistance": 10.0,
           "fStop": 5.6,
-          "sensorHeight": 0.024
+          "sensorHeight": 0.024,
+          "shutterAngle": 3.1415927
         },
         "illusion.Name": {
           "value": "Map Camera"
@@ -4600,7 +4617,8 @@
           "priority": -2,
           "focusDistance": 10.0,
           "fStop": 5.6,
-          "sensorHeight": 0.024
+          "sensorHeight": 0.024,
+          "shutterAngle": 3.1415927
         },
         "illusion.CameraBrain": {
           "defaultBlend": {

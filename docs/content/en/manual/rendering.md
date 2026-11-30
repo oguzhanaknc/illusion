@@ -824,8 +824,9 @@ The renderer shades into an internal HDR image and finishes each frame with post
    camera by a fraction of a pixel every frame and accumulating frames.
 6. Automatic exposure meters the image (with a [PostEffects](#exposure-and-colour-grading)).
 7. **Depth of field** (with a [DepthOfField](#depth-of-field)) blurs what is out of focus.
-8. **Bloom** spreads light from bright pixels.
-9. Exposure (`Camera::exposure`), ACES tonemapping and, for UNORM targets, sRGB encoding into the
+8. **Motion blur** (with a [MotionBlur](#motion-blur)) blurs what moves while the shutter is open.
+9. **Bloom** spreads light from bright pixels.
+10. Exposure (`Camera::exposure`), ACES tonemapping and, for UNORM targets, sRGB encoding into the
    target passed to `render()`.
 
 ```cpp
@@ -909,11 +910,58 @@ are the same at every level; `PostProcessSettings::depthOfField = false` turns i
 it, black where sharp. Blended surfaces and particles write no depth, so they take the focus of what is behind
 them. See [ADR 0067](https://github.com/oguzhanaknc/illusion/blob/main/docs/adr/0067-cinematic-post-effects.md).
 
+### Motion blur
+
+A `MotionBlur` Component (one per scene) smears every pixel along its motion during the time the camera's
+shutter is open. `Camera::shutterAngle` sets that time as in film: 180 degrees (pi radians, the default) opens
+the shutter for half of each frame, 360 degrees for all of it, 0 closes it. A pixel's blur is its motion over
+one frame times that fraction, so a higher frame rate gives shorter blur, as with a real camera at the same
+angle. Moving objects, skinned meshes and the camera's own motion blur; without an active `MotionBlur` nothing
+blurs.
+
+```cpp
+illusion::Camera camera;
+camera.shutterAngle = glm::radians(180.0f); // open half of each frame, the film default
+world.create(cameraTransform, camera);
+
+illusion::MotionBlur blur;
+blur.intensity = 1.0f;  // multiplies the shutter's blur
+blur.cameraBlur = 0.3f; // a third of the camera's own motion; moving objects blur fully
+blur.maxBlur = 0.04f;   // the longest blur radius: 4 % of the image height
+world.create(blur);
+```
+
+- `intensity` multiplies the blur of the shutter (0 turns it off).
+- `cameraBlur` is the share of the blur that comes from the camera's own motion: 0 blurs only what moves in the
+  world (a turning camera leaves the still scene sharp), 1 blurs everything. Games often offer it as a separate
+  "camera motion blur" option.
+- `maxBlur` limits the blur radius as a fraction of the image height (0.04 is 43 pixels at 1080p), so a fast
+  turn does not smear the whole image.
+
+The renderer runs it after the [depth of field](#depth-of-field) and before bloom, so bokeh smears and a
+blurred highlight blooms along its streak; exposure is metered before it. It takes each pixel's motion from the
+motion vectors and splits off the camera's share by reprojecting the depth with the previous camera, finds the
+longest blur of every tile (`motionBlurTileSize()`: the radius rounded up to 8 pixels) and of its 3x3
+neighbours, and gathers samples along that direction and the pixel's own with soft depth tests, so a sharp
+object in front keeps its edges while a blurred one spills past its silhouette. Tiles where nothing moves by
+half a pixel are copied unchanged, so a still scene looks exactly as without motion blur. The first frame and
+a frame with `RenderView::cameraCut` (or after `resetTemporalHistory()`) do not blur, since the previous camera
+is unknown; the player and the editor's Game view set `cameraCut` when a [camera brain](cameras.md#the-camera-brain)
+cuts (`CameraBrainState::cuts`). TAA's history never holds blurred pixels.
+
+`PostProcessSettings::quality` sets the samples per pixel along the motion (`postQualityOf()`: 6, 8, 12 or 16
+from `Low` to `Ultra`); `PostProcessSettings::motionBlur = false` turns it off, and games switch it with
+`RenderSettings::motionBlur` ([project settings](runtime.md#project-settings)), an accessibility option. The
+editor's Scene views never blur motion. `stats().cinematicPasses` counts its five dispatches and
+`RenderGpuTimings::motionBlur` measures them. Blended surfaces and particles write no motion, so they take the
+motion of what is behind them; a camera that game code teleports without a brain blurs by `maxBlur` for one
+frame unless the host sets `cameraCut`.
+
 ### Cameras and view filters
 
 Camera schema v2 adds `projection`, `orthoHeight`, `farPlane` and `priority`; v3 adds the lens
-(`focusDistance`, `fStop`, `sensorHeight`) of the [depth of field](#depth-of-field). Old scenes retain
-perspective defaults and the default lens. Perspective uses `fovY` and an infinite far plane; orthographic uses a positive
+(`focusDistance`, `fStop`, `sensorHeight`) of the [depth of field](#depth-of-field) and v4 the `shutterAngle` of
+the [motion blur](#motion-blur). Old scenes retain perspective defaults, the default lens and shutter. Perspective uses `fovY` and an infinite far plane; orthographic uses a positive
 `orthoHeight` and `farPlane > nearPlane`. `findMainCamera(world)` returns the active Camera with a
 Transform and the highest priority (lowest Entity index breaks ties), or a null Entity.
 

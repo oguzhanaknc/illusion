@@ -61,8 +61,11 @@ struct RenderView
     const DecalPool* decals = nullptr;
     /// The camera's lens, for a DepthOfField (fromCamera() fills it with thinLensOf()).
     ThinLens lens{};
+    /// The camera's shutter angle in radians, for a MotionBlur (fromCamera() copies Camera::shutterAngle).
+    f32 shutterAngle = 3.1415927f;
     /// The view jumped to another shot this frame: temporal history is dropped as after
-    /// SceneRenderer::resetTemporalHistory(), and the ScreenPoint focus of a DepthOfField snaps to its depth.
+    /// SceneRenderer::resetTemporalHistory(), the ScreenPoint focus of a DepthOfField snaps to its depth and
+    /// a MotionBlur blurs nothing.
     bool cameraCut = false;
 
     /// View looking through @p camera placed at @p transform, for a target with @p aspect (width / height).
@@ -137,7 +140,8 @@ struct RenderStats
     /// material and one sort order, in each pass the material's shader writes.
     u32 decalDrawCalls = 0;
     u32 decalsDropped = 0; ///< Visible decals beyond SceneRenderer::kMaxVisibleDecals (the farthest).
-    /// Compute dispatches of the cinematic effects (depth of field) recorded this frame; 0 without them.
+    /// Compute dispatches of the cinematic effects (depth of field, motion blur) recorded this frame; 0
+    /// without them.
     u32 cinematicPasses = 0;
 };
 
@@ -155,6 +159,7 @@ struct RenderGpuTimings
     f32 skinning = 0.0f;     ///< Skinning of animated meshes.
     f32 decals = 0.0f;       ///< The decal pass and the decal emission pass together.
     f32 depthOfField = 0.0f; ///< The depth of field passes, with the ScreenPoint focus.
+    f32 motionBlur = 0.0f;   ///< The motion blur passes.
 };
 
 /// Where the skinning pass of a SceneRenderer wrote the vertices of one skinned instance.

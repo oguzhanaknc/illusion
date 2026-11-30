@@ -388,3 +388,66 @@ ILL_BENCHMARK("render/depth-of-field-4k", 20'000'000.0)
                                      [&] { scene.frame(); });
     reportDepthOfField(scene, "render/depth-of-field-4k");
 }
+
+namespace
+{
+
+// 2k cubes seen by a camera that turns 0.02 radians every frame, back and forth, with a MotionBlur: every
+// pixel blurs (the default 180 degree shutter).
+void motionBlurScene(Scene& scene)
+{
+    scene.addCubes(2'000, 10);
+    scene.world.create(MotionBlur{});
+    scene.frame(); // the first frame has no previous camera
+}
+
+void turn(Scene& scene, u64 frame)
+{
+    const f32 angle = frame % 2 == 0 ? 0.02f : -0.02f;
+    scene.view.view = glm::rotate(Mat4(1.0f), angle, Vec3(0.0f, 1.0f, 0.0f)) * scene.view.view;
+}
+
+void reportMotionBlur(Scene& scene, const char* name)
+{
+    const RenderGpuTimings& timings = scene.renderer->gpuTimings();
+    if (timings.valid)
+    {
+        std::printf("%s: motion blur %.3f ms, post %.3f ms on the GPU\n", name,
+                    static_cast<double>(timings.motionBlur), static_cast<double>(timings.post));
+    }
+}
+
+} // namespace
+
+// ADR 0067 targets on the RTX 4070 SUPER at High: 0.25 ms of motion blur at 1920x1080, 0.9 ms at 3840x2160
+// (printed from the GPU timers; measured 0.20 ms and 0.81 ms). The budgets are for the whole frame (measured
+// 1.1 ms and 2.5 ms).
+ILL_BENCHMARK("render/motion-blur-1080p", 8'000'000.0)
+{
+    Scene scene(UVec2(1920, 1080), true);
+    motionBlurScene(scene);
+    u64 frame = 0;
+    turn(scene, frame++);
+    scene.frame();
+    ILL_CHECK(scene.renderer->stats().cinematicPasses > 0, "the benchmark must draw its motion blur");
+    bench.batch(1).unit("frame").run("full frame with motion blur (High), 2k cubes, 1920x1080", [&] {
+        turn(scene, frame++);
+        scene.frame();
+    });
+    reportMotionBlur(scene, "render/motion-blur-1080p");
+}
+
+ILL_BENCHMARK("render/motion-blur-4k", 20'000'000.0)
+{
+    Scene scene(UVec2(3840, 2160), true);
+    motionBlurScene(scene);
+    u64 frame = 0;
+    turn(scene, frame++);
+    scene.frame();
+    ILL_CHECK(scene.renderer->stats().cinematicPasses > 0, "the benchmark must draw its motion blur");
+    bench.batch(1).unit("frame").run("full frame with motion blur (High), 2k cubes, 3840x2160", [&] {
+        turn(scene, frame++);
+        scene.frame();
+    });
+    reportMotionBlur(scene, "render/motion-blur-4k");
+}

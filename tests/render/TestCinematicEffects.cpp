@@ -167,6 +167,31 @@ TEST_CASE("the shutter fraction and the motion blur tile size are clamped to the
     CHECK(motionBlurTileSize(1.0f, 2160) == 128);
 }
 
+TEST_CASE("the shutter fraction is linear in the angle and ignores values that are not finite")
+{
+    constexpr f32 pi = std::numbers::pi_v<f32>;
+    CHECK(shutterFraction(2.0f * pi) == doctest::Approx(1.0f));
+    CHECK(shutterFraction(pi * 0.5f) == doctest::Approx(0.25f));
+    CHECK(shutterFraction(pi * 1.5f) == doctest::Approx(0.75f));
+    CHECK(shutterFraction(std::numeric_limits<f32>::quiet_NaN()) == 0.0f);
+    CHECK(shutterFraction(std::numeric_limits<f32>::infinity()) == 0.0f);
+    CHECK(shutterFraction(-std::numeric_limits<f32>::infinity()) == 0.0f);
+}
+
+TEST_CASE("the motion blur tile size covers the blur radius in multiples of 8 from 8 to 128")
+{
+    CHECK(motionBlurTileSize(0.04f, 720) == 32);    // 28.8 px
+    CHECK(motionBlurTileSize(0.04f, 2160) == 88);   // 86.4 px
+    CHECK(motionBlurTileSize(0.1f, 1080) == 112);   // 108 px
+    CHECK(motionBlurTileSize(0.1f, 2160) == 128);   // 216 px, clamped
+    CHECK(motionBlurTileSize(0.03125f, 512) == 16); // exactly 16 px
+    CHECK(motionBlurTileSize(0.005f, 100) == 8);    // half a pixel
+    CHECK(motionBlurTileSize(0.04f, 0) == 8);
+    CHECK(motionBlurTileSize(-1.0f, 1080) == 8);
+    CHECK(motionBlurTileSize(std::numeric_limits<f32>::quiet_NaN(), 1080) == 8);
+    CHECK(motionBlurTileSize(std::numeric_limits<f32>::infinity(), 1080) == 8);
+}
+
 TEST_CASE("a perspective view carries the lens of its camera")
 {
     Camera camera;
@@ -176,25 +201,33 @@ TEST_CASE("a perspective view carries the lens of its camera")
     CHECK(view.lens.fStop == 2.8f);
     CHECK(view.lens.focusDistance == 3.0f);
     CHECK(view.lens.focalLength == doctest::Approx(thinLensOf(camera).focalLength));
+    CHECK(view.shutterAngle == Camera{}.shutterAngle);
+    camera.shutterAngle = 1.0f;
+    CHECK(RenderView::fromCamera(Transform{}, camera, 1.0f).shutterAngle == 1.0f);
     CHECK_FALSE(view.cameraCut);
 }
 
-TEST_CASE("the lens of a Camera and a DepthOfField are saved and loaded with every field")
+TEST_CASE("the lens of a Camera, a DepthOfField and a MotionBlur are saved and loaded with every field")
 {
     reflectCoreComponents();
     reflectRenderComponents();
     const ComponentRegistry& registry = ComponentRegistry::instance();
     REQUIRE(registry.findByStableName("illusion.DepthOfField") == componentId<DepthOfField>());
     CHECK(registry.reflection(componentId<DepthOfField>())->meta.singleton);
-    CHECK(registry.reflection(componentId<Camera>())->version == 3);
+    REQUIRE(registry.findByStableName("illusion.MotionBlur") == componentId<MotionBlur>());
+    CHECK(registry.reflection(componentId<MotionBlur>())->meta.singleton);
+    CHECK(registry.reflection(componentId<Camera>())->version == 4);
     CHECK(registry.reflection(componentId<Camera>())->field("sensorHeight")->meta.displayUnit ==
           Unit::Millimeters);
+    CHECK(registry.reflection(componentId<Camera>())->field("shutterAngle")->meta.displayUnit ==
+          Unit::Degrees);
 
     World world;
     Camera camera;
     camera.focusDistance = 3.5f;
     camera.fStop = 1.4f;
     camera.sensorHeight = 0.0156f;
+    camera.shutterAngle = 1.5f;
     DepthOfField dof;
     dof.focusMode = FocusMode::ScreenPoint;
     dof.focusPoint = Vec2(0.25f, 0.75f);
@@ -205,8 +238,13 @@ TEST_CASE("the lens of a Camera and a DepthOfField are saved and loaded with eve
     dof.bladeCount = 6;
     dof.bladeRotation = 0.3f;
     dof.bokehAspect = 0.5f;
+    MotionBlur blur;
+    blur.intensity = 0.75f;
+    blur.cameraBlur = 0.25f;
+    blur.maxBlur = 0.06f;
     world.create(Transform{}, camera);
     world.create(dof);
+    world.create(blur);
     assignMissingGuids(world);
     const SceneSaveResult saved = saveScene(world, {.order = SceneOrder::AsGiven});
     REQUIRE(saved.ok());
@@ -215,11 +253,16 @@ TEST_CASE("the lens of a Camera and a DepthOfField are saved and loaded with eve
     World loaded;
     const SceneLoadResult result = loadScene(loaded, saved.json);
     REQUIRE(result.ok());
-    REQUIRE(result.entities.size() == 2);
+    REQUIRE(result.entities.size() == 3);
     const Camera& lens = loaded.get<Camera>(result.entities[0]);
     CHECK(lens.focusDistance == 3.5f);
     CHECK(lens.fStop == 1.4f);
     CHECK(lens.sensorHeight == 0.0156f);
+    CHECK(lens.shutterAngle == 1.5f);
+    const MotionBlur& blurCopy = loaded.get<MotionBlur>(result.entities[2]);
+    CHECK(blurCopy.intensity == 0.75f);
+    CHECK(blurCopy.cameraBlur == 0.25f);
+    CHECK(blurCopy.maxBlur == 0.06f);
     const DepthOfField& copy = loaded.get<DepthOfField>(result.entities[1]);
     CHECK(copy.focusMode == FocusMode::ScreenPoint);
     CHECK(copy.focusPoint == Vec2(0.25f, 0.75f));
@@ -260,6 +303,30 @@ TEST_CASE("a version 2 camera loads unchanged with the default lens")
     CHECK(camera.focusDistance == Camera{}.focusDistance);
     CHECK(camera.fStop == Camera{}.fStop);
     CHECK(camera.sensorHeight == Camera{}.sensorHeight);
+    CHECK(camera.shutterAngle == Camera{}.shutterAngle);
+}
+
+TEST_CASE("a version 3 camera loads unchanged with the default shutter")
+{
+    reflectCoreComponents();
+    reflectRenderComponents();
+    const std::string scene = R"({
+  "format": "illusion.scene",
+  "version": 2,
+  "types": {"illusion.Camera": 3, "illusion.Transform": 1},
+  "settings": {},
+  "entities": [
+    {"id": "51a7e2c0d4b93f01", "components": {"illusion.Camera": {"fovY": 0.9, "focusDistance": 4.0, "fStop": 2.0}, "illusion.Transform": {}}}
+  ]
+})";
+    World world;
+    const SceneLoadResult result = loadScene(world, scene);
+    REQUIRE(result.ok());
+    const Camera& camera = world.get<Camera>(result.entities[0]);
+    CHECK(camera.fovY == 0.9f);
+    CHECK(camera.focusDistance == 4.0f);
+    CHECK(camera.fStop == 2.0f);
+    CHECK(camera.shutterAngle == Camera{}.shutterAngle);
 }
 
 TEST_CASE("the sensor height can be written in millimetres")

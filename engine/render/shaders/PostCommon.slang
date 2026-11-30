@@ -22,6 +22,10 @@ struct PostConstants
     float4 dofBlur;  // x: near scale, y: far scale, z: largest radius in pixels, w: gather rings
     float4 dofBokeh; // x: blades (0: circle), y: blade rotation, z: aspect, w: 1 for the circle of confusion view
     float4 dofMeter; // xy: focus point (uv), z: metering window in pixels, w: blend towards the metered focus
+    float4x4 motionCurrent;  // jittered clip -> unjittered clip of this frame
+    float4x4 motionPrevious; // jittered clip -> clip of the previous frame
+    float4 motionBlur;  // x: blur radius per pixel of motion, y: camera share, z: largest radius in pixels, w: taps
+    float4 motionTiles; // x: tile size in pixels, y: 8x8 blocks per tile side, zw: tiles
 };
 
 struct PostPush

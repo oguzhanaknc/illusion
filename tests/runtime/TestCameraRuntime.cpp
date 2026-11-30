@@ -1,6 +1,7 @@
 // The Cameras step of GameSession (ADR 0064): CameraWorld after the hierarchy, with the spring arm casting
 // spheres through PhysicsWorld (PhysicsCameraCollision).
 
+#include "PlayerSetup.hpp"
 #include "TestSupport.hpp"
 #include "physics/PhysicsTestSupport.hpp"
 
@@ -202,4 +203,46 @@ TEST_CASE("fixed-step sessions with cameras repeat bit for bit")
         CHECK(std::memcmp(&first[i].position, &second[i].position, sizeof(Vec3)) == 0);
         CHECK(std::memcmp(&first[i].rotation, &second[i].rotation, sizeof(Quat)) == 0);
     }
+}
+
+TEST_CASE("a brain's cut increments its cuts once and the player sets cameraCut for one frame")
+{
+    Fixture fixture;
+    const ArmScene scene(fixture, false);
+    World& world = fixture.world();
+    VirtualCamera wide;
+    wide.priority = 0;
+    const Entity second = world.create(at(Vec3(5.0f, 2.0f, 5.0f)), wide);
+    CameraBrain& brain = world.get<CameraBrain>(scene.brain);
+    brain.defaultBlend.style = CameraBlendStyle::Cut;
+    brain.defaultBlend.duration = 0.0f;
+    fixture.session->start();
+    detail::CameraCutWatch watch;
+    fixture.session->update(test::kStep);
+    const u64 first = world.get<CameraBrainState>(scene.brain).cuts;
+    CHECK(first == 1); // the first live camera has no pose to blend from
+    CHECK(watch.update(world, scene.brain));
+    fixture.session->update(test::kStep);
+    CHECK_FALSE(watch.update(world, scene.brain));
+
+    world.get<VirtualCamera>(second).priority = 20;
+    fixture.session->update(test::kStep);
+    CHECK(world.get<CameraBrainState>(scene.brain).cuts == first + 1);
+    CHECK(watch.update(world, scene.brain));
+    fixture.session->update(test::kStep);
+    CHECK(world.get<CameraBrainState>(scene.brain).cuts == first + 1);
+    CHECK_FALSE(watch.update(world, scene.brain));
+
+    // A blend is no cut. The update added the brain's state, so the Component moved.
+    CameraBrain& blending = world.get<CameraBrain>(scene.brain);
+    blending.defaultBlend.style = CameraBlendStyle::Linear;
+    blending.defaultBlend.duration = 1.0f;
+    world.get<VirtualCamera>(second).priority = 0;
+    fixture.session->update(test::kStep);
+    CHECK(world.get<CameraBrainState>(scene.brain).cuts == first + 1);
+    CHECK_FALSE(watch.update(world, scene.brain));
+    // Another Camera is a cut for the renderer.
+    const Entity other = world.create(at(Vec3(0.0f)), Camera{});
+    CHECK(watch.update(world, other));
+    CHECK_FALSE(watch.update(world, other));
 }

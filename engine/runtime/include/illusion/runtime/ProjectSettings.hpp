@@ -84,6 +84,7 @@ struct RenderSettings
     /// Sample counts of the cinematic effects (postQualityOf(), PostProcessSettings::quality).
     RenderQuality quality = RenderQuality::High;
     bool depthOfField = true; ///< Draw the scene's DepthOfField; an option players can turn off.
+    bool motionBlur = true;   ///< Draw the scene's MotionBlur; an option players can turn off.
 };
 
 /// The game's window (`settings:/window.json`, type "illusion.WindowSettings"), applied by the player; the

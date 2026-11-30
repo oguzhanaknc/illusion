@@ -44,6 +44,8 @@ struct PostProcessSettings
     TemporalAntiAliasingSettings temporalAntiAliasing; ///< Temporal anti-aliasing.
     /// Draw the scene's DepthOfField; false leaves every surface sharp (RenderSettings::depthOfField).
     bool depthOfField = true;
+    /// Draw the scene's MotionBlur; false leaves moving surfaces sharp (RenderSettings::motionBlur).
+    bool motionBlur = true;
     PostQualitySettings quality; ///< Sample counts of the cinematic effects (postQualityOf()).
 };
 

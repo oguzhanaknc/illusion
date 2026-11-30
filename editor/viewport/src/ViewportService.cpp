@@ -341,6 +341,9 @@ struct ViewportService::Impl
         std::optional<ViewportQuality> quality;            // what the renderer was last set to
         RenderQuality renderQuality = RenderQuality::High; // the cinematic quality it was last set to
         bool depthOfField = true;                          // the depth of field switch it was last set to
+        bool motionBlur = true;                            // the motion blur switch it was last set to
+        Entity cutCamera{}; // the Camera a Game view showed last, and the cuts of its brain then
+        u64 cameraCuts = 0;
         // Hover: the entity under the cursor, read from the ids one pixel at a time.
         bool hoverWanted = false;
         Vec2 hoverPixel{0.0f};
@@ -791,23 +794,27 @@ struct ViewportService::Impl
     }
 
     // Gives the renderer of @p viewport the user's render quality, and a Game view the cinematic quality and
-    // depth of field switch of @p game, when they changed.
+    // the depth of field and motion blur switches of @p game, when they changed. Scene views never blur
+    // motion: their flying camera would smear.
     static void applyQuality(Viewport& viewport, const ViewportQuality& quality, const RenderSettings& game)
     {
-        const RenderSettings render = viewport.kind == ViewportKind::Game ? game : RenderSettings{};
+        RenderSettings render = viewport.kind == ViewportKind::Game ? game : RenderSettings{};
+        render.motionBlur = render.motionBlur && viewport.kind == ViewportKind::Game;
         if (viewport.quality == quality && viewport.renderQuality == render.quality &&
-            viewport.depthOfField == render.depthOfField)
+            viewport.depthOfField == render.depthOfField && viewport.motionBlur == render.motionBlur)
         {
             return;
         }
         viewport.quality = quality;
         viewport.renderQuality = render.quality;
         viewport.depthOfField = render.depthOfField;
+        viewport.motionBlur = render.motionBlur;
         SceneRenderer& renderer = *viewport.renderer;
         renderer.setShadowSettings(shadowSettingsOf(quality, renderer.shadowSettings(), viewport.secondary));
         PostProcessSettings post = postProcessSettingsOf(quality, renderer.postProcessSettings());
         post.quality = postQualityOf(render.quality);
         post.depthOfField = render.depthOfField;
+        post.motionBlur = render.motionBlur;
         renderer.setPostProcessSettings(post);
         renderer.setOcclusionCulling(quality.occlusionCulling);
     }
@@ -1445,6 +1452,15 @@ struct ViewportService::Impl
         RenderView& view = *found;
         view.animation = shownAnimation();
         view.decals = shownDecals();
+        if (viewport.kind == ViewportKind::Game)
+        {
+            // A brain's cut, or another Camera, drops the temporal history, as in the player.
+            const CameraBrainState* brain = shown().tryGet<CameraBrainState>(viewport.sceneCamera);
+            const u64 cuts = brain != nullptr ? brain->cuts : 0;
+            view.cameraCut = viewport.sceneCamera != viewport.cutCamera || cuts != viewport.cameraCuts;
+            viewport.cutCamera = viewport.sceneCamera;
+            viewport.cameraCuts = cuts;
+        }
         // The user's hidden entities are a Scene view setting; the game view shows what the game shows.
         if (viewport.kind == ViewportKind::Scene)
         {

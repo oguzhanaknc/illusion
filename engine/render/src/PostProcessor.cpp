@@ -20,6 +20,8 @@ constexpr nvrhi::Format kHdrFormat = nvrhi::Format::RGBA16_FLOAT;
 constexpr u32 kDofTileSize = 16;
 // Side of the ScreenPoint focus's metering window as a fraction of the image height.
 constexpr f32 kFocusWindow = 0.02f;
+// Side of the motion blur's first tile reduction in pixels (MotionBlurTiles.slang).
+constexpr u32 kMotionBlock = 8;
 
 f32 finiteOr(f32 value, f32 fallback) noexcept
 {
@@ -144,6 +146,11 @@ bool PostProcessor::initialize(nvrhi::IDevice* device, nvrhi::Format outputForma
     m_dofMedianFilter = pipeline(shaders::dofMedian(), "Depth of field median");
     m_dofComposite = pipeline(shaders::dofComposite(), "Depth of field composite");
     m_focusValue = createTarget(device, 1, 1, nvrhi::Format::R32_FLOAT, 1, "Depth of field focus");
+    m_motionVelocity = pipeline(shaders::motionVelocity(), "Motion blur velocity");
+    m_motionTiles = pipeline(shaders::motionTiles(), "Motion blur tiles");
+    m_motionReduce = pipeline(shaders::motionReduce(), "Motion blur tile reduction");
+    m_motionNeighbour = pipeline(shaders::motionNeighbour(), "Motion blur neighbour tiles");
+    m_motionGather = pipeline(shaders::motionGather(), "Motion blur gather");
 
     m_tonemapVertex = createShader(device, nvrhi::ShaderType::Vertex, shaders::tonemapVertex(), "Tonemap VS");
     m_tonemapFragment =
@@ -164,7 +171,8 @@ bool PostProcessor::initialize(nvrhi::IDevice* device, nvrhi::Format outputForma
     return m_constants && m_linearClamp && m_dummy && m_gtao && m_gtaoBlur && m_taa && m_bloomDownsample &&
            m_bloomUpsample && m_exposure && m_exposureValue && m_tonemap && m_dofFocus && m_dofCoc &&
            m_dofTileReduce && m_dofDilate && m_dofPrefilter && m_dofGather && m_dofMedianFilter &&
-           m_dofComposite && m_focusValue;
+           m_dofComposite && m_focusValue && m_motionVelocity && m_motionTiles && m_motionReduce &&
+           m_motionNeighbour && m_motionGather;
 }
 
 nvrhi::BindingSetHandle PostProcessor::computeSet(nvrhi::ITexture* t0, nvrhi::TextureSubresourceSet t0Range,
@@ -254,6 +262,55 @@ bool PostProcessor::ensureDepthOfField()
     return true;
 }
 
+bool PostProcessor::ensureMotionBlur()
+{
+    if (m_motionOutput)
+    {
+        return true;
+    }
+    ILL_PROFILE_SCOPE();
+    const u32 blocksX = (m_width + kMotionBlock - 1) / kMotionBlock;
+    const u32 blocksY = (m_height + kMotionBlock - 1) / kMotionBlock;
+    m_motionVelocities = createTarget(m_device, m_width, m_height, kHdrFormat, 1, "Motion blur velocities");
+    m_motionBlocks =
+        createTarget(m_device, blocksX, blocksY, nvrhi::Format::RG16_FLOAT, 1, "Motion blur blocks");
+    m_motionTileMax =
+        createTarget(m_device, blocksX, blocksY, nvrhi::Format::RG16_FLOAT, 1, "Motion blur tiles");
+    m_motionNeighbourMax =
+        createTarget(m_device, blocksX, blocksY, nvrhi::Format::RG16_FLOAT, 1, "Motion blur neighbour tiles");
+    nvrhi::TextureHandle output = createTarget(m_device, m_width, m_height, kHdrFormat, 1, "Motion blur");
+    if (!m_motionVelocities || !m_motionBlocks || !m_motionTileMax || !m_motionNeighbourMax || !output)
+    {
+        return false;
+    }
+    const nvrhi::TextureSubresourceSet all = nvrhi::AllSubresources;
+    m_motionVelocitySet = computeSet(m_depth, all, m_motion, nullptr, m_motionVelocities, mip(0));
+    m_motionTilesSet = computeSet(m_motionVelocities, all, nullptr, nullptr, m_motionBlocks, mip(0));
+    m_motionReduceSet = computeSet(m_motionBlocks, all, nullptr, nullptr, m_motionTileMax, mip(0));
+    m_motionNeighbourSet = computeSet(m_motionTileMax, all, nullptr, nullptr, m_motionNeighbourMax, mip(0));
+    m_bloomFirstSets[kMotionBlur] = computeSet(output, all, nullptr, nullptr, m_bloom, mip(0));
+    m_tonemapSets[kMotionBlur] = tonemapSet(output);
+    m_motionOutput = output;
+    return true;
+}
+
+nvrhi::ITexture* PostProcessor::sourceTexture(Source source) const noexcept
+{
+    switch (source)
+    {
+    case kHistory0:
+        return m_history[0];
+    case kHistory1:
+        return m_history[1];
+    case kDepthOfField:
+        return m_dofOutput;
+    case kMotionBlur:
+        return m_motionOutput;
+    default:
+        return m_hdr;
+    }
+}
+
 void PostProcessor::resize(nvrhi::ITexture* hdr, nvrhi::ITexture* depth, nvrhi::ITexture* motion,
                            const PostProcessSettings& settings)
 {
@@ -264,6 +321,19 @@ void PostProcessor::resize(nvrhi::ITexture* hdr, nvrhi::ITexture* depth, nvrhi::
     m_focusValid = false;
     m_hdr = hdr;
     m_depth = depth;
+    m_motion = motion;
+    m_motionVelocities = nullptr;
+    m_motionBlocks = nullptr;
+    m_motionTileMax = nullptr;
+    m_motionNeighbourMax = nullptr;
+    m_motionOutput = nullptr;
+    m_motionVelocitySet = nullptr;
+    m_motionTilesSet = nullptr;
+    m_motionReduceSet = nullptr;
+    m_motionNeighbourSet = nullptr;
+    m_motionGatherSets = {};
+    m_bloomFirstSets[kMotionBlur] = nullptr;
+    m_tonemapSets[kMotionBlur] = nullptr;
     m_coc = nullptr;
     m_dofHalf = nullptr;
     m_dofTiles = nullptr;
@@ -375,6 +445,7 @@ void PostProcessor::beginFrame(nvrhi::ICommandList* commands, const Frame& frame
     const f32 blend = m_exposureValid ? 1.0f - std::exp(-seconds * speed) : 1.0f;
     constants.adapt = Vec4(blend, static_cast<f32>(frame.frameIndex % 1024u), 0.0f, 0.0f);
     prepareDepthOfField(constants, frame, settings);
+    prepareMotionBlur(constants, frame, settings);
     commands->writeBuffer(m_constants, &constants, sizeof(constants));
     if (temporal)
     {
@@ -435,6 +506,42 @@ void PostProcessor::prepareDepthOfField(Constants& constants, const Frame& frame
     constants.dofMeter =
         Vec4(std::clamp(finiteOr(use.focusPoint.x, 0.5f), 0.0f, 1.0f),
              std::clamp(finiteOr(use.focusPoint.y, 0.5f), 0.0f, 1.0f), kFocusWindow * height, focusBlend);
+}
+
+void PostProcessor::prepareMotionBlur(Constants& constants, const Frame& frame,
+                                      const PostProcessSettings& settings)
+{
+    m_motionBlur = false;
+    // Without the previous camera (the first frame, after a cut) every pixel would blur by the clamp.
+    const MotionBlur* blur =
+        settings.motionBlur && !frame.diagnostic && frame.cameraHistoryValid && !frame.cameraCut
+            ? frame.motionBlur
+            : nullptr;
+    if (blur == nullptr)
+    {
+        return;
+    }
+    const f32 scale =
+        0.5f * shutterFraction(frame.shutterAngle) * std::clamp(finiteOr(blur->intensity, 1.0f), 0.0f, 16.0f);
+    if (scale <= 0.0f)
+    {
+        return;
+    }
+    const f32 maxBlur = std::clamp(finiteOr(blur->maxBlur, 0.04f), 0.005f, 0.1f);
+    const u32 tile = motionBlurTileSize(maxBlur, m_height);
+    // No blur reaches past the neighbouring tiles.
+    const f32 limit = std::min(maxBlur * static_cast<f32>(m_height), static_cast<f32>(tile));
+    const u32 taps = std::clamp(settings.quality.motionBlurSamples, 4u, 32u) & ~1u;
+    m_motionTileCount = UVec2((m_width + tile - 1) / tile, (m_height + tile - 1) / tile);
+    const Mat4 inverse = glm::inverse(frame.viewProjection);
+    constants.motionCurrent = frame.unjitteredViewProjection * inverse;
+    constants.motionPrevious = frame.cameraPreviousViewProjection * inverse;
+    constants.motionBlur =
+        Vec4(scale, std::clamp(finiteOr(blur->cameraBlur, 1.0f), 0.0f, 1.0f), limit, static_cast<f32>(taps));
+    constants.motionTiles =
+        Vec4(static_cast<f32>(tile), static_cast<f32>(tile / kMotionBlock),
+             static_cast<f32>(m_motionTileCount.x), static_cast<f32>(m_motionTileCount.y));
+    m_motionBlur = true;
 }
 
 void PostProcessor::dispatch(nvrhi::ICommandList* commands, nvrhi::IComputePipeline* pipeline,
@@ -518,6 +625,32 @@ void PostProcessor::resolveDepthOfField(nvrhi::ICommandList* commands)
     commands->endMarker();
     m_cinematicPasses += passes;
     m_source = kDepthOfField;
+}
+
+void PostProcessor::resolveMotionBlur(nvrhi::ICommandList* commands)
+{
+    if (!m_motionBlur || !ensureMotionBlur())
+    {
+        return;
+    }
+    ILL_PROFILE_SCOPE();
+    nvrhi::BindingSetHandle& gather = m_motionGatherSets[m_source];
+    if (!gather)
+    {
+        gather = computeSet(sourceTexture(m_source), nvrhi::AllSubresources, m_motionVelocities,
+                            m_motionNeighbourMax, m_motionOutput, mip(0));
+    }
+    commands->beginMarker("Motion blur");
+    dispatch(commands, m_motionVelocity, m_motionVelocitySet, Push{}, m_width, m_height);
+    dispatch(commands, m_motionTiles, m_motionTilesSet, Push{}, (m_width + kMotionBlock - 1) / kMotionBlock,
+             (m_height + kMotionBlock - 1) / kMotionBlock);
+    dispatch(commands, m_motionReduce, m_motionReduceSet, Push{}, m_motionTileCount.x, m_motionTileCount.y);
+    dispatch(commands, m_motionNeighbour, m_motionNeighbourSet, Push{}, m_motionTileCount.x,
+             m_motionTileCount.y);
+    dispatch(commands, m_motionGather, gather, Push{}, m_width, m_height);
+    commands->endMarker();
+    m_cinematicPasses += 5;
+    m_source = kMotionBlur;
 }
 
 void PostProcessor::resolveOutput(nvrhi::ICommandList* commands, nvrhi::IFramebuffer* output,

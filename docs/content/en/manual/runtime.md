@@ -131,7 +131,7 @@ on a file that cannot be read or holds invalid values.
 | `settings:/physics.json` | `PhysicsSettings` | `gravity`, `stepSeconds`, `maxStepsPerUpdate`, `layerNames`, `collisionMatrix` |
 | `settings:/audio.json` | `AudioSettings` | `masterVolume`, `busVolumes` (Sfx, Music, Ambience, Dialogue, Ui), `maxVoices`, `speedOfSound` |
 | `settings:/input.json` | `InputSettings` | `actions` (an [input actions asset](actions.md#input-actions-assets)), `gamepadsInBackground` |
-| `settings:/render.json` | `RenderSettings` | `vsync`, `maxFramesPerSecond`, `renderScale`, `quality` (`Low`, `Medium`, `High` or `Ultra`: the samples of the cinematic effects), `depthOfField` (draw the scene's [depth of field](rendering.md#depth-of-field), on by default) |
+| `settings:/render.json` | `RenderSettings` | `vsync`, `maxFramesPerSecond`, `renderScale`, `quality` (`Low`, `Medium`, `High` or `Ultra`: the samples of the cinematic effects), `depthOfField` (draw the scene's [depth of field](rendering.md#depth-of-field), on by default), `motionBlur` (draw the scene's [motion blur](rendering.md#motion-blur), on by default) |
 | `settings:/window.json` | `WindowSettings` | `width`, `height` (pixels), `mode` (`Windowed`, `Borderless` or `Fullscreen`), `resizable` |
 | `settings:/save.json` | `SaveSettings` | `cloud` (mirror slot files to the store's cloud, on by default; see [Saved games in the cloud](#saved-games-in-the-cloud)) |
 | `settings:/decals.json` | `DecalSettings` | `capacity` (live spawned decals, 1024), `materialCapacity` (decal materials, 64); see [Decals](decals.md#decals-spawned-by-game-code) |

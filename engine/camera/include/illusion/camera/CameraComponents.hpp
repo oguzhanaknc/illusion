@@ -197,6 +197,9 @@ struct CameraBrainState
     f32 weight = 1.0f;     ///< Weight of the live camera in the last pose.
     CameraPose pose;       ///< The pose written to the Camera, shake included.
     bool hasPose = false;  ///< pose is set.
+    /// Times the live camera changed without a blend (a Cut or zero-length blend, or no pose to blend from);
+    /// hosts set RenderView::cameraCut when it changed since their last frame.
+    u64 cuts = 0;
 };
 
 /// What CameraWorld keeps for a CameraImpulse (runtime only, never saved).

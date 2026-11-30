@@ -148,8 +148,11 @@ A `CameraBrain` on the Entity of the real `Camera` writes the Camera's world `Tr
 camera. When another camera becomes live, it blends over the blend of the pair: the first entry of
 `blends` whose `from` and `to` match (an empty one matches any camera), else the new camera's `blendIn`,
 else `defaultBlend`. A blend is a style (`Cut`, `Linear`, `EaseInOut` or a cubic Bezier `Curve`) and a
-duration. A blend that is broken off by a third camera blends on from where the Camera is. Game code that
-moved the Camera itself must stop when it has a brain.
+duration. A blend that is broken off by a third camera blends on from where the Camera is. A change without a
+blend (a `Cut`, a zero duration, or the first live camera) counts in the brain's `CameraBrainState::cuts`: the
+player and the Game view then drop the renderer's temporal history for that frame, so TAA does not ghost and
+[motion blur](rendering.md#motion-blur) does not smear across the cut. Game code that moved the Camera itself
+must stop when it has a brain.
 
 ## From a module
 

@@ -1,7 +1,7 @@
 #pragma once
 
-// Internal: post-processing passes of the SceneRenderer (GTAO, TAA, exposure, depth of field, bloom,
-// tonemapping) and their size-dependent textures and cached binding sets.
+// Internal: post-processing passes of the SceneRenderer (GTAO, TAA, exposure, depth of field, motion blur,
+// bloom, tonemapping) and their size-dependent textures and cached binding sets.
 
 #include <illusion/render/PostProcess.hpp>
 #include <illusion/render/SceneComponents.hpp>
@@ -23,6 +23,10 @@ public:
         Mat4 projection;             // jittered
         Mat4 viewProjection;         // jittered
         Mat4 previousViewProjection; // unjittered
+        Mat4 unjitteredViewProjection;
+        // The camera of the previous frame (unjittered), when cameraHistoryValid; for the motion blur.
+        Mat4 cameraPreviousViewProjection;
+        bool cameraHistoryValid = false;
         f32 exposure = 1.0f;
         bool historyValid = false;
         bool diagnostic = false;
@@ -30,7 +34,9 @@ public:
         f32 deltaSeconds = 1.0f / 60.0f;
         const PostEffects* effects = nullptr;       // the scene's, or none: manual exposure, ACES, no grading
         const DepthOfField* depthOfField = nullptr; // the scene's, or none: nothing blurs
+        const MotionBlur* motionBlur = nullptr;     // the scene's, or none: nothing blurs
         ThinLens lens;
+        f32 shutterAngle = 3.1415927f;
         bool cameraCut = false;             // the ScreenPoint focus snaps
         bool circleOfConfusionView = false; // the depth of field shows its circle of confusion
     };
@@ -56,6 +62,9 @@ public:
 
     // The depth of field of the DepthOfField given to beginFrame(), when it is drawn this frame.
     void resolveDepthOfField(nvrhi::ICommandList* commands);
+
+    // The motion blur of the MotionBlur given to beginFrame(), when it is drawn this frame.
+    void resolveMotionBlur(nvrhi::ICommandList* commands);
 
     // Bloom and tonemapping of the image so far into `output`.
     void resolveOutput(nvrhi::ICommandList* commands, nvrhi::IFramebuffer* output,
@@ -87,6 +96,10 @@ private:
         Vec4 dofBlur;  // x: near scale, y: far scale, z: largest radius in pixels, w: gather rings
         Vec4 dofBokeh; // x: blades, y: blade rotation, z: aspect, w: 1 for the circle of confusion view
         Vec4 dofMeter; // xy: focus point (uv), z: metering window in pixels, w: blend (1 snaps)
+        Mat4 motionCurrent;  // jittered clip -> unjittered clip of this frame
+        Mat4 motionPrevious; // jittered clip -> clip of the previous frame
+        Vec4 motionBlur;  // x: radius per pixel of motion, y: camera share, z: largest radius (px), w: taps
+        Vec4 motionTiles; // x: tile size in pixels, y: 8x8 blocks per tile side, zw: tiles
     };
     struct Push
     {
@@ -101,7 +114,8 @@ private:
         kHistory0 = 1,
         kHistory1 = 2,
         kDepthOfField = 3, // the depth of field's output, from one of the sources before it
-        kSourceCount = 4,
+        kMotionBlur = 4,   // the motion blur's output, from one of the sources before it
+        kSourceCount = 5,
     };
     // What the depth of field does this frame.
     enum class DofMode : u8
@@ -122,6 +136,12 @@ private:
     void prepareDepthOfField(Constants& constants, const Frame& frame, const PostProcessSettings& settings);
     // Creates the depth of field's textures and binding sets on the first frame that draws it.
     [[nodiscard]] bool ensureDepthOfField();
+    // The motion blur's constants and switch for this frame.
+    void prepareMotionBlur(Constants& constants, const Frame& frame, const PostProcessSettings& settings);
+    // Creates the motion blur's textures and binding sets on the first frame that draws it.
+    [[nodiscard]] bool ensureMotionBlur();
+    // The image of @p source; null for the depth of field's before it exists.
+    [[nodiscard]] nvrhi::ITexture* sourceTexture(Source source) const noexcept;
 
     nvrhi::IDevice* m_device = nullptr;
     bool m_encodeSrgb = false;
@@ -147,11 +167,18 @@ private:
     nvrhi::ComputePipelineHandle m_dofGather;
     nvrhi::ComputePipelineHandle m_dofMedianFilter;
     nvrhi::ComputePipelineHandle m_dofComposite;
+    nvrhi::ComputePipelineHandle m_motionVelocity;
+    nvrhi::ComputePipelineHandle m_motionTiles;
+    nvrhi::ComputePipelineHandle m_motionReduce;
+    nvrhi::ComputePipelineHandle m_motionNeighbour;
+    nvrhi::ComputePipelineHandle m_motionGather;
     nvrhi::TextureHandle m_focusValue; // 1x1 R32F: the ScreenPoint focus in dioptres, kept between frames
     bool m_focusValid = false;         // m_focusValue holds last frame's focus (it adapts from it)
     DofMode m_dofMode = DofMode::Off;
     bool m_dofScreenPoint = false; // this frame meters the focus
     bool m_dofMedian = false;
+    bool m_motionBlur = false; // this frame blurs motion
+    UVec2 m_motionTileCount{0};
     u32 m_cinematicPasses = 0;
     Source m_source = kHdr; // the image the passes after the current one read
     nvrhi::ShaderHandle m_tonemapVertex;
@@ -168,6 +195,7 @@ private:
     u32 m_historyIndex = 0; // history written this frame
     nvrhi::TextureHandle m_hdr;
     nvrhi::TextureHandle m_depth;
+    nvrhi::TextureHandle m_motion;
     // Depth of field: created by ensureDepthOfField(), dropped by resize().
     nvrhi::TextureHandle m_coc;                      // full resolution R16F, signed radius in pixels
     nvrhi::TextureHandle m_dofHalf;                  // half resolution: colour and circle of confusion
@@ -176,6 +204,13 @@ private:
     std::array<nvrhi::TextureHandle, 2> m_dofFar{};  // half resolution: gathered, then median-filtered
     std::array<nvrhi::TextureHandle, 2> m_dofNear{}; // half resolution, a = coverage: the same
     nvrhi::TextureHandle m_dofOutput;                // full resolution RGBA16F
+    // Motion blur: created by ensureMotionBlur(), dropped by resize(). The tile textures are sized for the
+    // smallest tiles (8 pixels); larger tiles use their top left corner.
+    nvrhi::TextureHandle m_motionVelocities;   // full resolution RGBA16F: radius (px), view depth (m)
+    nvrhi::TextureHandle m_motionBlocks;       // RG16F: the longest radius of every 8x8 pixels
+    nvrhi::TextureHandle m_motionTileMax;      // RG16F: the longest radius of every tile
+    nvrhi::TextureHandle m_motionNeighbourMax; // RG16F: the same over each tile's 3x3 neighbours
+    nvrhi::TextureHandle m_motionOutput;       // full resolution RGBA16F
 
     nvrhi::BindingSetHandle m_gtaoSet;
     nvrhi::BindingSetHandle m_gtaoBlurSet;
@@ -194,6 +229,11 @@ private:
     std::array<nvrhi::BindingSetHandle, 2> m_dofMedianSets{}; // far, near
     // Per source before the depth of field, without and with the median.
     std::array<std::array<nvrhi::BindingSetHandle, 2>, kDepthOfField> m_dofCompositeSets{};
+    nvrhi::BindingSetHandle m_motionVelocitySet;
+    nvrhi::BindingSetHandle m_motionTilesSet;
+    nvrhi::BindingSetHandle m_motionReduceSet;
+    nvrhi::BindingSetHandle m_motionNeighbourSet;
+    std::array<nvrhi::BindingSetHandle, kMotionBlur> m_motionGatherSets{}; // per source before it
 };
 
 } // namespace illusion

@@ -361,6 +361,7 @@ RenderView RenderView::fromCamera(const Transform& transform, const Camera& came
     view.position = transform.position;
     view.exposure = camera.exposure;
     view.lens = thinLensOf(camera);
+    view.shutterAngle = camera.shutterAngle;
     return view;
 }
 
@@ -544,8 +545,9 @@ struct SceneRenderer::Impl
     RenderStats stats;
     struct Timers
     {
-        // 6 and 7: the decal and decal emission passes; 8: depth of field; 9: post after it (4 is before it).
-        std::array<nvrhi::TimerQueryHandle, 10> passes;
+        // 6 and 7: the decal and decal emission passes; 8: depth of field; 9: post after it (4 is before it);
+        // 10: motion blur.
+        std::array<nvrhi::TimerQueryHandle, 11> passes;
         u64 sequence = 0;
     };
     std::array<Timers, 3> timerRing{};
@@ -693,6 +695,7 @@ void SceneRenderer::Impl::pollTimers()
                 (device->getTimerQueryTime(frame.passes[4]) + device->getTimerQueryTime(frame.passes[9])) *
                 1000.0f;
             timings.depthOfField = device->getTimerQueryTime(frame.passes[8]) * 1000.0f;
+            timings.motionBlur = device->getTimerQueryTime(frame.passes[10]) * 1000.0f;
             timings.skinning = device->getTimerQueryTime(frame.passes[5]) * 1000.0f;
             timings.decals =
                 (device->getTimerQueryTime(frame.passes[6]) + device->getTimerQueryTime(frame.passes[7])) *
@@ -2712,6 +2715,9 @@ void SceneRenderer::render(nvrhi::ICommandList* commandList, nvrhi::ITexture* co
     postFrame.viewProjection = constants.viewProjection;
     postFrame.previousViewProjection =
         impl.historyValid ? impl.previousViewProjection : view.projection * view.view;
+    postFrame.unjitteredViewProjection = constants.unjitteredViewProjection;
+    postFrame.cameraPreviousViewProjection = constants.previousViewProjection;
+    postFrame.cameraHistoryValid = impl.cameraHistoryValid;
     postFrame.exposure = impl.debugView == RenderDebugView::Lit ? view.exposure : 1.0f;
     postFrame.diagnostic = impl.debugView != RenderDebugView::Lit;
     postFrame.historyValid = impl.historyValid;
@@ -2729,7 +2735,14 @@ void SceneRenderer::render(nvrhi::ICommandList* commandList, nvrhi::ITexture* co
             postFrame.depthOfField = &dof;
         }
     });
+    world.query<const MotionBlur>().without<Inactive>().each([&postFrame](const MotionBlur& blur) {
+        if (postFrame.motionBlur == nullptr)
+        {
+            postFrame.motionBlur = &blur;
+        }
+    });
     postFrame.lens = view.lens;
+    postFrame.shutterAngle = view.shutterAngle;
     postFrame.cameraCut = view.cameraCut;
     postFrame.circleOfConfusionView = impl.debugView == RenderDebugView::CircleOfConfusion;
     impl.post.beginFrame(commandList, postFrame, post);
@@ -3092,6 +3105,9 @@ void SceneRenderer::render(nvrhi::ICommandList* commandList, nvrhi::ITexture* co
     beginPass(8);
     impl.post.resolveDepthOfField(commandList);
     endPass(8);
+    beginPass(10);
+    impl.post.resolveMotionBlur(commandList);
+    endPass(10);
     beginPass(9);
     impl.post.resolveOutput(commandList, outputFramebuffer, post);
     commandList->endMarker();
