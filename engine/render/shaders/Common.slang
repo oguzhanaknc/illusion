@@ -71,12 +71,14 @@ struct InstanceData
     float4x4 world;
     float4x4 normalMatrix;
     float4x4 previousWorld; // world matrix of the previous frame, for motion vectors
-    uint4 extra;            // x: material table index, yz: Entity, w: level of detail and its cross-fade
+    uint4 extra; // x: material table index, yz: Entity, w: level of detail, its cross-fade and decal layers
 };
 
 // InstanceData::extra.w (matches kLodFade* in SceneRenderer.cpp): the level of detail in bits 20-23 and,
 // while an instance cross-fades between two levels, bit 17 with the fade threshold in bits 0-15; bit 16 marks
-// the outgoing level.
+// the outgoing level. Bits 24-31 hold the decal layers it receives on, which the depth prepass writes into the
+// receiver mask (ADR 0066).
+static const uint kDecalLayerShift = 24u;
 static const uint kLodFadeActive = 1u << 17;
 static const uint kLodFadeOutgoing = 1u << 16;
 static const uint kLodFadeLevelShift = 20u;
@@ -103,7 +105,8 @@ struct ViewConstants
     float4 effects;        // x: 1 if screen-space ambient occlusion is applied
     uint directionalCount;
     uint pointCount;
-    uint2 padding;
+    uint decals; // 1 in frames with a decal pass: the forward passes blend the decal buffer
+    uint padding;
     DirectionalLightData directional[kMaxDirectionalLights];
     PointLightData points[kMaxPointLights];
     float4x4 inverseViewProjection;

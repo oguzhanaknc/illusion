@@ -36,13 +36,15 @@ struct DecalRecord
 struct DecalPush
 {
     uint firstDecal; // record of the draw's first instance
-    uint3 padding;
+    uint padding0;
+    uint padding1;
+    uint padding2;
 };
 
 ConstantBuffer<ViewConstants> g_view : register(b0, space0);
 StructuredBuffer<DecalRecord> g_decals : register(t0, space0);
 Texture2D<float> g_depth : register(t1, space0);
-Texture2D<uint> g_receiverMask : register(t2, space0);
+[[vk::image_format("r8ui")]] Texture2D<uint> g_receiverMask : register(t2, space0);
 [[vk::push_constant]] ConstantBuffer<DecalPush> g_push;
 
 #if defined(ILLUSION_MATERIAL_PARAMETERS)

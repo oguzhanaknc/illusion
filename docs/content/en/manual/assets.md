@@ -212,6 +212,8 @@ A `.material` file describes a Material without a model, so several Meshes can s
 
 - `material` holds the fields of `MaterialData` by name; missing fields keep their defaults. Its
   `...Texture` members only set wrap modes.
+- `receiveDecals` (default `true`) says whether [decals](decals.md) land on meshes that use the material; the
+  file writes it only when it is `false`.
 - `textures` names the images: `baseColor` and `emissive` load as sRGB, `metallicRoughness`, `normal` and
   `occlusion` as linear data.
 - `shader` names a [material shader](material-shaders.md) and `parameters` gives the values of its parameters by
@@ -341,7 +343,8 @@ SurfaceOutput surface(SurfaceInput input)
   writes `BaseColor`, `Normal` or `ORM`, and `decalEmission` when it writes `Emission`. Both are keyed as
   `blend`.
 - The standard decal, `builtin:/shader/decal`, is described in the
-  [rendering manual](rendering.md#decal-shader).
+  [rendering manual](rendering.md#decal-shader). Name it as the `shader` of a `.material` file and the
+  cooker compiles it with the material. [Decals](decals.md) explains how they are placed and drawn.
 
 #### Errors
 

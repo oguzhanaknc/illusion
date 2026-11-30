@@ -217,6 +217,8 @@ ve bir `MeshRenderer` bir modelin Material'ini değiştirebilir:
 
 - `material`, `MaterialData` alanlarını adlarıyla tutar; eksik alanlar varsayılanlarını korur.
   `...Texture` üyeleri yalnızca sarma (wrap) modlarını belirler.
+- `receiveDecals` (varsayılan `true`), Material'i kullanan Mesh'lere [decal'lerin](decals.md) inip inmeyeceğini
+  söyler; dosya onu yalnızca `false` ise yazar.
 - `textures` görüntüleri adlandırır: `baseColor` ve `emissive` sRGB olarak, `metallicRoughness`, `normal`
   ve `occlusion` doğrusal veri olarak yüklenir.
 - `shader` bir [material shader'ı](material-shaders.md) adlandırır ve `parameters` parametrelerinin değerlerini
@@ -350,6 +352,8 @@ SurfaceOutput surface(SurfaceInput input)
   `Normal` veya `ORM` yazıyorsa `decal`, `Emission` yazıyorsa `decalEmission`. İkisi de `blend` anahtarıyla
   tutulur.
 - Standart decal olan `builtin:/shader/decal`, [rendering kılavuzunda](rendering.md#decal-shader) anlatılır.
+  Onu bir `.material` dosyasının `shader`'ı olarak yazın; cooker onu Material ile birlikte derler.
+  [Decal'ler](decals.md) nasıl yerleştirildiklerini ve çizildiklerini anlatır.
 
 #### Hatalar
 

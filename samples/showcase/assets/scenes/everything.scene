@@ -22,6 +22,7 @@
     "illusion.CameraSpringArm": 1,
     "illusion.CharacterController": 1,
     "illusion.Collider": 1,
+    "illusion.Decal": 1,
     "illusion.DirectionalLight": 1,
     "illusion.Disabled": 1,
     "illusion.FootPlacement": 1,
@@ -82,7 +83,8 @@
           "layers": 1,
           "castShadows": true,
           "visible": true,
-          "lodBias": 1.0
+          "lodBias": 1.0,
+          "decalLayers": 1
         },
         "illusion.Name": {
           "value": "Table"
@@ -113,7 +115,8 @@
           "layers": 1,
           "castShadows": true,
           "visible": true,
-          "lodBias": 1.0
+          "lodBias": 1.0,
+          "decalLayers": 1
         },
         "illusion.Name": {
           "value": "Leg 1"
@@ -139,7 +142,8 @@
           "layers": 1,
           "castShadows": true,
           "visible": true,
-          "lodBias": 1.0
+          "lodBias": 1.0,
+          "decalLayers": 1
         },
         "illusion.Name": {
           "value": "Leg 2"
@@ -205,7 +209,8 @@
           "layers": 1,
           "castShadows": true,
           "visible": true,
-          "lodBias": 1.0
+          "lodBias": 1.0,
+          "decalLayers": 1
         },
         "illusion.Name": {
           "value": "Pill Mesh"
@@ -271,7 +276,8 @@
           "layers": 1,
           "castShadows": true,
           "visible": true,
-          "lodBias": 1.0
+          "lodBias": 1.0,
+          "decalLayers": 1
         },
         "illusion.Name": {
           "value": "Drum Mesh"
@@ -337,7 +343,8 @@
           "layers": 1,
           "castShadows": true,
           "visible": true,
-          "lodBias": 1.0
+          "lodBias": 1.0,
+          "decalLayers": 1
         },
         "illusion.Name": {
           "value": "Platform Mesh"
@@ -403,7 +410,8 @@
           "layers": 1,
           "castShadows": true,
           "visible": true,
-          "lodBias": 1.0
+          "lodBias": 1.0,
+          "decalLayers": 1
         },
         "illusion.Name": {
           "value": "Trigger Mesh"
@@ -457,7 +465,8 @@
           "layers": 1,
           "castShadows": true,
           "visible": true,
-          "lodBias": 1.0
+          "lodBias": 1.0,
+          "decalLayers": 1
         },
         "illusion.Name": {
           "value": "Player Mesh"
@@ -523,7 +532,8 @@
           "layers": 1,
           "castShadows": true,
           "visible": true,
-          "lodBias": 1.0
+          "lodBias": 1.0,
+          "decalLayers": 1
         },
         "illusion.Name": {
           "value": "Door Frame Mesh"
@@ -602,7 +612,8 @@
           "layers": 1,
           "castShadows": true,
           "visible": true,
-          "lodBias": 1.0
+          "lodBias": 1.0,
+          "decalLayers": 1
         },
         "illusion.Name": {
           "value": "Door Mesh"
@@ -681,7 +692,8 @@
           "layers": 1,
           "castShadows": true,
           "visible": true,
-          "lodBias": 1.0
+          "lodBias": 1.0,
+          "decalLayers": 1
         },
         "illusion.Name": {
           "value": "Pendulum Mesh"
@@ -760,7 +772,8 @@
           "layers": 1,
           "castShadows": true,
           "visible": true,
-          "lodBias": 1.0
+          "lodBias": 1.0,
+          "decalLayers": 1
         },
         "illusion.Name": {
           "value": "Drawer Mesh"
@@ -839,7 +852,8 @@
           "layers": 1,
           "castShadows": true,
           "visible": true,
-          "lodBias": 1.0
+          "lodBias": 1.0,
+          "decalLayers": 1
         },
         "illusion.Name": {
           "value": "Rope Mesh"
@@ -904,7 +918,8 @@
           "layers": 1,
           "castShadows": true,
           "visible": true,
-          "lodBias": 1.0
+          "lodBias": 1.0,
+          "decalLayers": 1
         },
         "illusion.Name": {
           "value": "Radio Mesh"
@@ -2813,7 +2828,8 @@
           "layers": 1,
           "castShadows": true,
           "visible": true,
-          "lodBias": 1.0
+          "lodBias": 1.0,
+          "decalLayers": 1
         },
         "illusion.Name": {
           "value": "Column"
@@ -2879,7 +2895,8 @@
           "layers": 1,
           "castShadows": true,
           "visible": true,
-          "lodBias": 1.0
+          "lodBias": 1.0,
+          "decalLayers": 1
         },
         "illusion.Name": {
           "value": "Column Lamp"
@@ -2927,7 +2944,8 @@
           "layers": 1,
           "castShadows": true,
           "visible": true,
-          "lodBias": 1.0
+          "lodBias": 1.0,
+          "decalLayers": 1
         },
         "illusion.Name": {
           "value": "Strider"
@@ -3031,7 +3049,8 @@
           "layers": 1,
           "castShadows": true,
           "visible": true,
-          "lodBias": 1.0
+          "lodBias": 1.0,
+          "decalLayers": 1
         },
         "illusion.Name": {
           "value": "Small Strider"
@@ -3068,7 +3087,8 @@
           "layers": 1,
           "castShadows": true,
           "visible": true,
-          "lodBias": 1.0
+          "lodBias": 1.0,
+          "decalLayers": 1
         },
         "illusion.Name": {
           "value": "Small Strider Hat"
@@ -3121,7 +3141,8 @@
           "layers": 1,
           "castShadows": true,
           "visible": true,
-          "lodBias": 1.0
+          "lodBias": 1.0,
+          "decalLayers": 1
         },
         "illusion.Name": {
           "value": "Fallen Strider"
@@ -3179,7 +3200,8 @@
           "layers": 1,
           "castShadows": true,
           "visible": true,
-          "lodBias": 1.0
+          "lodBias": 1.0,
+          "decalLayers": 1
         },
         "illusion.Name": {
           "value": "Rock"
@@ -3307,7 +3329,8 @@
           "layers": 1,
           "castShadows": true,
           "visible": true,
-          "lodBias": 1.0
+          "lodBias": 1.0,
+          "decalLayers": 1
         },
         "illusion.Name": {
           "value": "Crate"
@@ -3584,7 +3607,8 @@
           "layers": 1,
           "castShadows": true,
           "visible": true,
-          "lodBias": 1.0
+          "lodBias": 1.0,
+          "decalLayers": 1
         },
         "illusion.Name": {
           "value": "Weld"
@@ -3629,7 +3653,8 @@
           "layers": 1,
           "castShadows": false,
           "visible": true,
-          "lodBias": 1.5
+          "lodBias": 1.5,
+          "decalLayers": 1
         },
         "illusion.Name": {
           "value": "Blocks"
@@ -3732,7 +3757,8 @@
           "layers": 1,
           "castShadows": true,
           "visible": true,
-          "lodBias": 1.0
+          "lodBias": 1.0,
+          "decalLayers": 1
         },
         "illusion.Name": {
           "value": "Shader Cube"
@@ -3786,6 +3812,29 @@
           "noiseAmount": 0.7,
           "noiseSize": 8.0,
           "windFactor": 0.5
+        }
+      }
+    },
+    {
+      "id": "9005becd29b95dbb",
+      "components": {
+        "illusion.MeshRenderer": {
+          "mesh": "builtin:/mesh/cube",
+          "submesh": 0,
+          "material": "assets:/materials/glass.material",
+          "layers": 1,
+          "castShadows": true,
+          "visible": true,
+          "lodBias": 1.0,
+          "decalLayers": 1
+        },
+        "illusion.Name": {
+          "value": "Glass Block"
+        },
+        "illusion.Transform": {
+          "position": [-1.0, 0.5, 4.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
         }
       }
     },
@@ -3903,7 +3952,8 @@
           "layers": 1,
           "castShadows": true,
           "visible": false,
-          "lodBias": 1.0
+          "lodBias": 1.0,
+          "decalLayers": 1
         },
         "illusion.Name": {
           "value": "Ghost"
@@ -4043,7 +4093,8 @@
           "layers": 1,
           "castShadows": true,
           "visible": true,
-          "lodBias": 1.0
+          "lodBias": 1.0,
+          "decalLayers": 1
         },
         "illusion.Name": {
           "value": "Ball"
@@ -4123,6 +4174,33 @@
       }
     },
     {
+      "id": "b19892fd50ff4222",
+      "components": {
+        "illusion.Decal": {
+          "material": "assets:/materials/scorch.material",
+          "size": [2.5, 2.0, 1.2],
+          "color": [1.0, 0.8, 0.6, 1.0],
+          "opacity": 0.9,
+          "sortOrder": 2,
+          "receiverLayers": 5,
+          "angleFadeStart": 0.8,
+          "angleFadeEnd": 1.2,
+          "depthFade": 0.25,
+          "drawDistance": 60.0,
+          "variant": 3,
+          "visible": true
+        },
+        "illusion.Name": {
+          "value": "Scorch"
+        },
+        "illusion.Transform": {
+          "position": [-1.0, 0.0, 4.0],
+          "rotation": [-0.7071068, 0.0, 0.0, 0.7071068],
+          "scale": [1.0, 1.0, 1.0]
+        }
+      }
+    },
+    {
       "id": "b54b3c40881e2907",
       "components": {
         "illusion.AudioSource": {
@@ -4194,6 +4272,33 @@
       }
     },
     {
+      "id": "bd7de8f23cff78de",
+      "components": {
+        "illusion.Decal": {
+          "material": "assets:/materials/scorch.material",
+          "size": [1.0, 1.0, 0.5],
+          "color": [1.0, 1.0, 1.0, 1.0],
+          "opacity": 1.0,
+          "sortOrder": 0,
+          "receiverLayers": 255,
+          "angleFadeStart": 1.0471976,
+          "angleFadeEnd": 1.3962634,
+          "depthFade": 0.1,
+          "drawDistance": 0.0,
+          "variant": 0,
+          "visible": false
+        },
+        "illusion.Name": {
+          "value": "Hidden Decal"
+        },
+        "illusion.Transform": {
+          "position": [3.0, 0.0, 4.0],
+          "rotation": [-0.7071068, 0.0, 0.0, 0.7071068],
+          "scale": [1.0, 1.0, 1.0]
+        }
+      }
+    },
+    {
       "id": "beeb8da1658eec67",
       "components": {
         "illusion.DirectionalLight": {
@@ -4245,7 +4350,8 @@
           "layers": 3,
           "castShadows": true,
           "visible": true,
-          "lodBias": 1.0
+          "lodBias": 1.0,
+          "decalLayers": 5
         },
         "illusion.Name": {
           "value": "Ground"

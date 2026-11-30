@@ -14,6 +14,12 @@ version changes are in the contributor guide ("Versions and releases"). The vers
   `BaseColor`, `Normal`, `ORM` and `Emission`; `ShaderCompiler` compiles it into the passes `decal` and
   `decalEmission`, `Decal.slang` provides the decal helpers and `builtin:/shader/decal` is the standard decal.
   The cooked shader format is now version 2, so shader caches are cooked again.
+- Decal renderer (DECAL-2): the saved `Decal` Component projects a decal material onto opaque and
+  alpha-masked surfaces inside a box, through a decal buffer that every forward shader reads before lighting
+  and an emission pass for glowing decals. `MeshRenderer::decalLayers` and the `.material` key `receiveDecals`
+  choose the receivers (skinned models start with none), `SceneRendererDesc::decals` turns the passes off, and
+  `RenderStats::decals`, `decalDrawCalls`, `decalsDropped` and `RenderGpuTimings::decals` report them. The SDK
+  installs the built-in `.shader` files in `share/illusion/shaders`. See the new Decals page of the manual.
 - Foundation (M0): CMake presets, pinned dependencies, CI on Windows, Linux and macOS, the core library,
   memory allocators, the Job System, the archetype ECS, Tracy profiling, benchmarks with budgets and the
   English/Turkish documentation site.

@@ -120,6 +120,7 @@ struct MaterialDesc
     ShaderHandle shader{};           ///< The material shader (empty: the standard or foliage shader).
     std::vector<ShaderParameterValue> shaderParameters{}; ///< Values of the shader's parameters by name.
     std::vector<ShaderTextureValue> shaderTextures{}; ///< Textures of the shader's texture fields by name.
+    bool receiveDecals = true; ///< Decals land on its opaque and alpha-masked surfaces (ADR 0066).
 };
 
 /// Handles created by uploading a ModelData, indexed like its meshes, images and materials.
@@ -220,6 +221,10 @@ public:
     /// draw with.
     [[nodiscard]] ShaderHandle foliageShader() const noexcept { return ShaderHandle{3}; }
 
+    /// The standard decal shader (builtin:/shader/decal, ADR 0066): base colour, normal, occlusion,
+    /// roughness, metallic and emission from textures and factors, with an atlas frame per Decal::variant.
+    [[nodiscard]] ShaderHandle decalShader() const noexcept { return ShaderHandle{4}; }
+
     /// The parameter layout and shading model of @p shader (without SPIR-V), or nullptr for an invalid or
     /// released handle.
     [[nodiscard]] const ShaderAsset* shaderLayout(ShaderHandle shader) const noexcept;
@@ -319,7 +324,7 @@ public:
 
     /// Number of meshes, textures, materials, environments and shaders currently stored (released ones are
     /// not counted; the textures include the three default textures, the materials the default material, the
-    /// shaders the two built-in shaders).
+    /// shaders the four built-in shaders).
     [[nodiscard]] u32 meshCount() const noexcept;
     /// @copydoc meshCount
     [[nodiscard]] u32 textureCount() const noexcept;

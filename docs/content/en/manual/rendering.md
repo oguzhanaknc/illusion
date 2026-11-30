@@ -157,7 +157,8 @@ resolver.update(world, &jobs);
 ```
 
 - `MeshRenderer` holds `mesh`, `submesh`, `material` (empty: the model's material for that submesh),
-  `layers`, `castShadows`, `visible` and `lodBias` (see [levels of detail](#levels-of-detail)). Every `update()` compares each one with the key its `RenderMesh`
+  `layers`, `decalLayers` (the [decal layers](decals.md#decal-layers) it receives decals on), `castShadows`,
+  `visible` and `lodBias` (see [levels of detail](#levels-of-detail)). Every `update()` compares each one with the key its `RenderMesh`
   was resolved from (in parallel, without allocating) and resolves only those that changed.
 - Assets load in the background: a renderer keeps drawing what it drew before until its new assets are
   on the GPU (new renderers draw nothing until then). Streamed models are uploaded within
@@ -299,8 +300,7 @@ The decal's `variant` picks the atlas frame, numbered row by row from the top le
 holes is `atlasColumns` 2, `atlasRows` 2 and the variants 0 to 3). `metallicFactor` defaults to 0, so a decal
 does not make a surface metallic unless the Material says so.
 
-The decal passes (`decal` and `decalEmission`) belong to the decal renderer of DECAL-2; until then no pass
-draws a decal shader.
+The decal passes (`decal` and `decalEmission`) draw decal shaders; see [Decals](decals.md).
 
 ### Shading models
 
@@ -814,13 +814,16 @@ off) fades out over a few frames; call `SceneRenderer::resetTemporalHistory()` o
 
 The renderer shades into an internal HDR image and finishes each frame with post-processing:
 
-1. A depth prepass for opaque and alpha-masked Meshes, which also removes overdraw from shading.
+1. A depth prepass for opaque and alpha-masked Meshes, which also removes overdraw from shading and writes
+   the receiver mask of [decals](decals.md).
 2. **Ambient occlusion** (GTAO) from the depth buffer darkens indirect light in creases and contacts.
-3. Shading, the sky, blended Meshes, then [particles](particles.md#drawing).
-4. **Temporal anti-aliasing** (optional) smooths edges and the noise of soft shadows by jittering the
+3. The **decal pass** projects each visible `Decal` into the decal buffer; the shading below reads it.
+4. Volumetric fog, opaque shading, the sky, the **decal emission pass** (glowing decals, added to the HDR
+   colour before the fog covers it), blended Meshes, then [particles](particles.md#drawing).
+5. **Temporal anti-aliasing** (optional) smooths edges and the noise of soft shadows by jittering the
    camera by a fraction of a pixel every frame and accumulating frames.
-5. **Bloom** spreads light from bright pixels.
-6. Exposure (`Camera::exposure`), ACES tonemapping and, for UNORM targets, sRGB encoding into the
+6. **Bloom** spreads light from bright pixels.
+7. Exposure (`Camera::exposure`), ACES tonemapping and, for UNORM targets, sRGB encoding into the
    target passed to `render()`.
 
 ```cpp
@@ -842,6 +845,10 @@ renderer->resetTemporalHistory();
   its own previous transforms, checked against Entity generation. Rendering does not modify the World.
   Use one renderer per view and call `resetTemporalHistory()` after teleporting objects or replacing
   a World. TAA is off by default.
+- With `SceneRendererDesc::decals` (default true) the renderer draws [decals](decals.md). `stats().decals`
+  counts the decals drawn, `stats().decalDrawCalls` the instanced draws of the two decal passes (one per run
+  of decals with one material and sort order) and `stats().decalsDropped` the visible decals beyond
+  `SceneRenderer::kMaxVisibleDecals` (4096). `RenderGpuTimings::decals` measures both passes together.
 - `motionVectors()` returns the motion-vector texture for debug views.
 - `stats().drawCalls` counts every draw: with occlusion culling, an opaque batch has one indirect draw
   per culling phase in both the depth prepass and shading.

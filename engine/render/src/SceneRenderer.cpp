@@ -69,7 +69,8 @@ struct GpuViewConstants
     Vec4 effects;        // x: AO enabled, y: debug view, z: orthographic projection
     u32 directionalCount;
     u32 pointCount;
-    u32 padding[2];
+    u32 decals; // 1 in frames with a decal pass
+    u32 padding;
     GpuDirectionalLight directional[SceneRenderer::kMaxDirectionalLights];
     GpuPointLight points[SceneRenderer::kMaxPointLights];
     Mat4 inverseViewProjection;
@@ -135,6 +136,46 @@ u32 lodFadeCode(u32 lod, f32 fade, bool fading, bool outgoing) noexcept
     }
     return code;
 }
+
+// GpuInstance::extra[3] bits 24-31: the decal layers the instance receives on (kDecalLayerShift in
+// Common.slang).
+constexpr u32 kDecalLayerShift = 24;
+
+// One decal of the frame (docs/adr/0066-decals.md); must match DecalRecord in illusion/DecalPass.slang.
+struct GpuDecalRecord
+{
+    std::array<Vec4, 3> decalToWorld; // rows of the 3x4 matrix from the unit box to world space
+    std::array<Vec4, 3> worldToDecal; // rows of its inverse
+    Vec4 color;
+    Vec4 fades;              // x: cos(angleFadeStart), y: cos(angleFadeEnd), z: depthFade, w: drawDistance
+    Vec4 state;              // x: age, y: life fraction, z: fade weight, w: opacity
+    std::array<u32, 4> info; // x: receiver layers, y: material, z: variant
+};
+static_assert(sizeof(GpuDecalRecord) == 160);
+
+// Must match DecalPush in illusion/DecalPass.slang.
+struct DecalPush
+{
+    u32 firstDecal;
+    std::array<u32, 3> padding;
+};
+
+// The unit box of a decal draw (illusion/DecalPass.slang): 12 triangles from SV_VertexID.
+constexpr u32 kDecalBoxVertices = 36;
+
+// Decals in a frame above which they are culled on the Job System.
+constexpr u32 kParallelDecals = 256;
+
+// A visible decal of the frame.
+struct DecalItem
+{
+    GpuDecalRecord record;
+    const RenderResources::GpuMaterial* material;
+    DecalChannels channels;
+    i32 sortOrder;
+    u32 entity; // Entity index: the draw order among equals
+    f32 distanceSquared;
+};
 
 // Bit 0: visible to the camera; bit 1 + v: casts a shadow into shadow view v.
 constexpr u32 kCameraPass = 1;
@@ -245,8 +286,10 @@ enum class MaterialPipeline : u8
     EntityIds,         // Entity ids of blended surfaces
     Wireframe,         // the wireframe overlay
     WireframeBindless, // the wireframe overlay of multi-draws
+    Decal,             // decal boxes into the decal buffer (decal shaders only)
+    DecalEmission,     // decal boxes adding their emission to the HDR colour (decal shaders only)
 };
-constexpr u32 kMaterialPipelineKinds = 9;
+constexpr u32 kMaterialPipelineKinds = 11;
 
 // The fragment stage of a material pipeline: the engine's (the prepass without alpha test, the wireframe, or
 // none for shadow casters) or the material shader's variant for an alpha mode.
@@ -270,6 +313,11 @@ constexpr u32 kMaterialPipelines = kMaterialPipelineKinds * kMaterialFragments *
 constexpr nvrhi::Format kDepthFormat = nvrhi::Format::D32;
 constexpr nvrhi::Format kHdrFormat = nvrhi::Format::RGBA16_FLOAT;
 constexpr nvrhi::Format kMotionFormat = nvrhi::Format::RG16_FLOAT;
+constexpr nvrhi::Format kReceiverMaskFormat = nvrhi::Format::R8_UINT;
+// The decal buffer: premultiplied base colour, world normal and occlusion-roughness-metallic, each with the
+// weight the surface keeps in alpha.
+constexpr std::array<nvrhi::Format, 3> kDecalBufferFormats{
+    nvrhi::Format::SRGBA8_UNORM, nvrhi::Format::RGBA8_UNORM, nvrhi::Format::RGBA8_UNORM};
 
 nvrhi::ShaderHandle createShader(nvrhi::IDevice* device, nvrhi::ShaderType type,
                                  std::span<const std::byte> code, const char* name)
@@ -341,6 +389,8 @@ struct SceneRenderer::Impl
     nvrhi::FramebufferInfo prepassInfo;
     nvrhi::FramebufferInfo idInfo;
     nvrhi::FramebufferInfo shadowInfo;
+    nvrhi::FramebufferInfo decalInfo; // the decal buffer
+    nvrhi::FramebufferInfo hdrInfo;   // HDR colour without depth (decal emission)
     // The pipeline of material shader slot @p shader (the standard shader's for a released slot), built on
     // first use; nullptr when it cannot be built (the draw is skipped).
     nvrhi::IGraphicsPipeline* materialPipeline(u32 shader, MaterialPipeline kind, MaterialFragment fragment,
@@ -348,6 +398,9 @@ struct SceneRenderer::Impl
     nvrhi::GraphicsPipelineHandle buildMaterialPipeline(const RenderResources::GpuShader& shader,
                                                         MaterialPipeline kind, MaterialFragment fragment,
                                                         bool doubleSided) const;
+    // The pipeline of the decal shader @p shader for ShaderPass::Decal or ShaderPass::DecalEmission.
+    nvrhi::GraphicsPipelineHandle buildDecalPipeline(const RenderResources::GpuShader& shader,
+                                                     ShaderPass pass) const;
     u32 resourceGeneration = ~0u;
     nvrhi::GraphicsPipelineHandle skyboxPipeline;
     nvrhi::SamplerHandle clampSampler;
@@ -401,13 +454,34 @@ struct SceneRenderer::Impl
     nvrhi::TextureHandle motion; // screen-space motion vectors written by the prepass
     nvrhi::FramebufferHandle sceneFramebuffer;
     nvrhi::FramebufferHandle prepassFramebuffer;
+    // Decals (ADR 0066): the receiver mask the prepass writes (with SceneRendererDesc::decals), the decal
+    // buffer made on the first frame with a decal that writes it, and what their passes bind.
+    nvrhi::TextureHandle receiverMask;
+    std::array<nvrhi::TextureHandle, 3> decalBuffer{};
+    nvrhi::FramebufferHandle decalFramebuffer;
+    nvrhi::FramebufferHandle hdrFramebuffer;
+    nvrhi::TextureHandle decalPlaceholder; // bound in place of the decal buffer before it exists
+    bool decalPlaceholderCleared = false;
+    nvrhi::BindingLayoutHandle decalLayout;
+    nvrhi::BindingSetHandle decalSet; // made again when the targets change
+    nvrhi::BufferHandle decalRecords; // kMaxVisibleDecals records
+    // Per-frame scratch: every Decal's item, the visible ones in draw order and their records.
+    std::vector<DecalItem> decalItems;
+    std::vector<u32> decalOrder;
+    std::vector<GpuDecalRecord> decalRecordData;
+    u32 decalCount = 0;
+    bool decalBufferPass = false; // a visible decal writes the decal buffer this frame
+    bool decalEmissionPass = false;
+    void gatherDecals(World& world, const RenderView& view, JobSystem* jobs);
+    void ensureDecalBuffer();
+    nvrhi::IBindingSet* decalSetFor();
     // Output framebuffers by target texture (tonemapping writes the caller's target).
     std::unordered_map<nvrhi::ITexture*, nvrhi::FramebufferHandle> framebuffers;
     // Render-size targets replaced by a resize, kept until the GPU has finished the frames that used them:
     // clears do not keep their textures alive in NVRHI's command lists.
     struct RetiredTargets
     {
-        std::array<nvrhi::TextureHandle, 5> textures;
+        std::array<nvrhi::TextureHandle, 9> textures;
         nvrhi::EventQueryHandle done;
     };
     std::vector<RetiredTargets> retired;
@@ -451,7 +525,7 @@ struct SceneRenderer::Impl
     RenderStats stats;
     struct Timers
     {
-        std::array<nvrhi::TimerQueryHandle, 6> passes;
+        std::array<nvrhi::TimerQueryHandle, 8> passes; // 6 and 7: the decal and decal emission passes
         u64 sequence = 0;
     };
     std::array<Timers, 3> timerRing{};
@@ -597,6 +671,9 @@ void SceneRenderer::Impl::pollTimers()
             timings.shading = device->getTimerQueryTime(frame.passes[3]) * 1000.0f;
             timings.post = device->getTimerQueryTime(frame.passes[4]) * 1000.0f;
             timings.skinning = device->getTimerQueryTime(frame.passes[5]) * 1000.0f;
+            timings.decals =
+                (device->getTimerQueryTime(frame.passes[6]) + device->getTimerQueryTime(frame.passes[7])) *
+                1000.0f;
             resolvedTimer = frame.sequence;
         }
         for (auto& query : frame.passes)
@@ -615,9 +692,10 @@ bool SceneRenderer::Impl::initialize()
         createShader(device, nvrhi::ShaderType::Vertex, shaders::skyboxVertex(), "Skybox VS");
     skyboxFragmentShader =
         createShader(device, nvrhi::ShaderType::Pixel, shaders::skyboxFragment(), "Skybox FS");
-    prepassShader = createShader(
-        device, nvrhi::ShaderType::Pixel,
-        (desc.entityIds ? shaders::prepassIdsFragment() : shaders::prepassFragment()), "Prepass FS");
+    const std::span<const std::byte> prepass =
+        desc.decals ? (desc.entityIds ? shaders::prepassIdsMaskFragment() : shaders::prepassMaskFragment())
+                    : (desc.entityIds ? shaders::prepassIdsFragment() : shaders::prepassFragment());
+    prepassShader = createShader(device, nvrhi::ShaderType::Pixel, prepass, "Prepass FS");
     if (!skyboxVertexShader || !skyboxFragmentShader || !prepassShader)
     {
         return false;
@@ -677,6 +755,9 @@ bool SceneRenderer::Impl::initialize()
         nvrhi::BindingLayoutItem::Texture_SRV(9),           // point light shadow maps
         nvrhi::BindingLayoutItem::StructuredBuffer_SRV(10), // previous positions of skinned vertices
         nvrhi::BindingLayoutItem::StructuredBuffer_SRV(11), // material table (illusion/MaterialPass.slang)
+        nvrhi::BindingLayoutItem::Texture_SRV(12),          // decal buffer: base colour
+        nvrhi::BindingLayoutItem::Texture_SRV(13),          // decal buffer: normal
+        nvrhi::BindingLayoutItem::Texture_SRV(14),          // decal buffer: occlusion, roughness, metallic
         nvrhi::BindingLayoutItem::Sampler(2).setSize(9),    // material samplers
         nvrhi::BindingLayoutItem::Sampler(0),
         nvrhi::BindingLayoutItem::Sampler(1), // shadow comparison
@@ -707,8 +788,55 @@ bool SceneRenderer::Impl::initialize()
     {
         prepassInfo.addColorFormat(nvrhi::Format::RG32_UINT);
     }
+    if (desc.decals)
+    {
+        prepassInfo.addColorFormat(kReceiverMaskFormat);
+    }
     idInfo = nvrhi::FramebufferInfo().addColorFormat(nvrhi::Format::RG32_UINT).setDepthFormat(kDepthFormat);
     shadowInfo = nvrhi::FramebufferInfo().setDepthFormat(kDepthFormat);
+    for (const nvrhi::Format format : kDecalBufferFormats)
+    {
+        decalInfo.addColorFormat(format);
+    }
+    hdrInfo = nvrhi::FramebufferInfo().addColorFormat(kHdrFormat);
+
+    nvrhi::TextureDesc placeholderDesc;
+    placeholderDesc.format = nvrhi::Format::RGBA8_UNORM;
+    placeholderDesc.isRenderTarget = true;
+    placeholderDesc.debugName = "Decal buffer placeholder";
+    placeholderDesc.enableAutomaticStateTracking(nvrhi::ResourceStates::ShaderResource);
+    decalPlaceholder = device->createTexture(placeholderDesc);
+    if (!decalPlaceholder)
+    {
+        return false;
+    }
+    if (desc.decals)
+    {
+        nvrhi::BindingLayoutDesc decalLayoutDesc;
+        decalLayoutDesc.visibility = nvrhi::ShaderType::All;
+        decalLayoutDesc.registerSpace = 0;
+        decalLayoutDesc.registerSpaceIsDescriptorSet = true;
+        decalLayoutDesc.bindings = {
+            nvrhi::BindingLayoutItem::VolatileConstantBuffer(0),
+            nvrhi::BindingLayoutItem::StructuredBuffer_SRV(0), // decal records
+            nvrhi::BindingLayoutItem::Texture_SRV(1),          // scene depth
+            nvrhi::BindingLayoutItem::Texture_SRV(2),          // receiver mask
+            nvrhi::BindingLayoutItem::PushConstants(1, sizeof(DecalPush)),
+        };
+        decalLayout = device->createBindingLayout(decalLayoutDesc);
+        nvrhi::BufferDesc recordsDesc;
+        recordsDesc.byteSize = static_cast<u64>(SceneRenderer::kMaxVisibleDecals) * sizeof(GpuDecalRecord);
+        recordsDesc.structStride = sizeof(GpuDecalRecord);
+        recordsDesc.debugName = "Decal records";
+        recordsDesc.enableAutomaticStateTracking(nvrhi::ResourceStates::ShaderResource);
+        decalRecords = device->createBuffer(recordsDesc);
+        decalRecordData.resize(SceneRenderer::kMaxVisibleDecals);
+        decalOrder.reserve(SceneRenderer::kMaxVisibleDecals);
+        if (!decalLayout || !decalRecords)
+        {
+            return false;
+        }
+    }
 
     nvrhi::GraphicsPipelineDesc skybox;
     skybox.primType = nvrhi::PrimitiveType::TriangleList;
@@ -761,6 +889,13 @@ nvrhi::IGraphicsPipeline* SceneRenderer::Impl::materialPipeline(u32 shader, Mate
     if (gpu == nullptr)
     {
         shader = resources->standardShader().index;
+        gpu = resources->shader(shader);
+    }
+    const bool decalKind = kind == MaterialPipeline::Decal || kind == MaterialPipeline::DecalEmission;
+    if (!decalKind && gpu->layout.decalChannels != DecalChannels::None)
+    {
+        // A decal shader on a surface draws as the error material (ADR 0066).
+        shader = resources->errorShader().index;
         gpu = resources->shader(shader);
     }
     if (shaderPipelines.size() <= shader)
@@ -822,13 +957,23 @@ SceneRenderer::Impl::buildMaterialPipeline(const RenderResources::GpuShader& sha
     case MaterialPipeline::Wireframe:
         pass = ShaderPass::MotionVectors;
         break;
+    case MaterialPipeline::Decal:
+        pass = ShaderPass::Decal;
+        break;
+    case MaterialPipeline::DecalEmission:
+        pass = ShaderPass::DecalEmission;
+        break;
     }
     const AlphaMode mode = fragment == MaterialFragment::Mask    ? AlphaMode::Mask
                            : fragment == MaterialFragment::Blend ? AlphaMode::Blend
                                                                  : AlphaMode::Opaque;
-    if (!shaderVariantExists(pass, mode))
+    if (!shaderVariantExists(pass, mode, shader.layout.decalChannels))
     {
         return {};
+    }
+    if (kind == MaterialPipeline::Decal || kind == MaterialPipeline::DecalEmission)
+    {
+        return buildDecalPipeline(shader, pass);
     }
     const bool bindlessKind = pass == ShaderPass::ForwardBindless;
     const bool shadow = pass == ShaderPass::ShadowCaster;
@@ -899,9 +1044,64 @@ SceneRenderer::Impl::buildMaterialPipeline(const RenderResources::GpuShader& sha
         pipeline.PS = wireframeShader;
         pipeline.renderState.rasterState.setFillWireframe();
         break;
+    case MaterialPipeline::Decal:
+    case MaterialPipeline::DecalEmission:
+        break; // built by buildDecalPipeline()
     }
     // Only shadow casters may go without a fragment shader.
     if (!pipeline.VS || (!pipeline.PS && !(shadow && fragment == MaterialFragment::Engine)))
+    {
+        return {};
+    }
+    return device->createGraphicsPipeline(pipeline, *framebuffer);
+}
+
+nvrhi::GraphicsPipelineHandle
+SceneRenderer::Impl::buildDecalPipeline(const RenderResources::GpuShader& shader, ShaderPass pass) const
+{
+    if (!decalLayout)
+    {
+        return {};
+    }
+    nvrhi::GraphicsPipelineDesc pipeline;
+    pipeline.primType = nvrhi::PrimitiveType::TriangleList;
+    pipeline.VS = shader.vertexShader(pass, AlphaMode::Blend);
+    pipeline.PS = shader.fragmentShader(pass, AlphaMode::Blend);
+    pipeline.bindingLayouts = {decalLayout.Get(), resources->materialBindingLayout()};
+    // The box's back faces only, without depth: a camera inside the box still sees the decal.
+    pipeline.renderState.rasterState.setFrontCounterClockwise(true).setCullFront();
+    pipeline.renderState.depthStencilState.setDepthTestEnable(false).setDepthWriteEnable(false);
+    const nvrhi::FramebufferInfo* framebuffer = &hdrInfo;
+    if (pass == ShaderPass::Decal)
+    {
+        // Colour: src x srcAlpha + dst x (1 - srcAlpha); alpha keeps the weight left to the surface. Channels
+        // the shader does not write keep the decals below.
+        const std::array<DecalChannels, 3> channels{DecalChannels::BaseColor, DecalChannels::Normal,
+                                                    DecalChannels::ORM};
+        for (usize target = 0; target < channels.size(); ++target)
+        {
+            pipeline.renderState.blendState.targets[target]
+                .setBlendEnable(true)
+                .setSrcBlend(nvrhi::BlendFactor::SrcAlpha)
+                .setDestBlend(nvrhi::BlendFactor::InvSrcAlpha)
+                .setSrcBlendAlpha(nvrhi::BlendFactor::Zero)
+                .setDestBlendAlpha(nvrhi::BlendFactor::InvSrcAlpha)
+                .setColorWriteMask(hasDecalChannel(shader.layout.decalChannels, channels[target])
+                                       ? nvrhi::ColorMask::All
+                                       : nvrhi::ColorMask(0));
+        }
+        framebuffer = &decalInfo;
+    }
+    else
+    {
+        pipeline.renderState.blendState.targets[0]
+            .setBlendEnable(true)
+            .setSrcBlend(nvrhi::BlendFactor::One)
+            .setDestBlend(nvrhi::BlendFactor::One)
+            .setSrcBlendAlpha(nvrhi::BlendFactor::Zero)
+            .setDestBlendAlpha(nvrhi::BlendFactor::One);
+    }
+    if (!pipeline.VS || !pipeline.PS)
     {
         return {};
     }
@@ -1196,6 +1396,9 @@ nvrhi::IBindingSet* SceneRenderer::Impl::viewSetFor(EnvironmentHandle environmen
                 10, previousPositions, nvrhi::Format::UNKNOWN,
                 previousWindows.range(previousWindow, sizeof(Vec4), previousPositions->getDesc().byteSize)),
             nvrhi::BindingSetItem::StructuredBuffer_SRV(11, resources->materialTable()),
+            nvrhi::BindingSetItem::Texture_SRV(12, decalBuffer[0] ? decalBuffer[0] : decalPlaceholder),
+            nvrhi::BindingSetItem::Texture_SRV(13, decalBuffer[1] ? decalBuffer[1] : decalPlaceholder),
+            nvrhi::BindingSetItem::Texture_SRV(14, decalBuffer[2] ? decalBuffer[2] : decalPlaceholder),
             nvrhi::BindingSetItem::Sampler(0, clampSampler),
             nvrhi::BindingSetItem::Sampler(1, shadowSampler),
             nvrhi::BindingSetItem::PushConstants(1, sizeof(ForwardPush)),
@@ -1218,7 +1421,9 @@ nvrhi::IFramebuffer* SceneRenderer::Impl::outputFramebufferFor(nvrhi::ITexture* 
         if (depth)
         {
             // Everything submitted so far may still use the old targets.
-            RetiredTargets old{{depth, hdr, motion, ids, idDepth}, device->createEventQuery()};
+            RetiredTargets old{{depth, hdr, motion, ids, idDepth, receiverMask, decalBuffer[0],
+                                decalBuffer[1], decalBuffer[2]},
+                               device->createEventQuery()};
             device->setEventQuery(old.done, nvrhi::CommandQueue::Graphics);
             retired.push_back(std::move(old));
         }
@@ -1257,6 +1462,21 @@ nvrhi::IFramebuffer* SceneRenderer::Impl::outputFramebufferFor(nvrhi::ITexture* 
             idFramebuffer = device->createFramebuffer(
                 nvrhi::FramebufferDesc().addColorAttachment(ids).setDepthAttachment(idDepth));
             prepassDesc.addColorAttachment(ids);
+        }
+        decalBuffer = {};
+        decalFramebuffer = nullptr;
+        decalSet = nullptr;
+        hdrFramebuffer = nullptr;
+        receiverMask = nullptr;
+        if (desc.decals)
+        {
+            auto maskDesc = hdrDesc;
+            maskDesc.format = kReceiverMaskFormat;
+            maskDesc.debugName = "Decal receiver mask";
+            maskDesc.isUAV = false;
+            receiverMask = device->createTexture(maskDesc);
+            prepassDesc.addColorAttachment(receiverMask);
+            hdrFramebuffer = device->createFramebuffer(nvrhi::FramebufferDesc().addColorAttachment(hdr));
         }
         prepassFramebuffer = device->createFramebuffer(prepassDesc);
         framebuffers.clear();
@@ -1410,11 +1630,16 @@ void SceneRenderer::Impl::cull(World& world, const RenderView& view, f32 viewpor
         // (SurfaceInput::customData), zero for now.
         Mat4 normalMatrix = glm::transpose(glm::inverse(matrix));
         normalMatrix[3] = Vec4(0.0f);
+        // Blended surfaces never receive decals (ADR 0066).
+        const u32 decalLayers =
+            desc.decals && material->receiveDecals && material->alphaMode != AlphaMode::Blend
+                ? (renderer.decalLayers & kAllDecalLayers) << kDecalLayerShift
+                : 0u;
         const GpuInstance instance{matrix,
                                    normalMatrix,
                                    previous,
                                    {material->index, entity.index, entity.generation,
-                                    lodFadeCode(state.lod, state.fade, fading, false)}};
+                                    lodFadeCode(state.lod, state.fade, fading, false) | decalLayers}};
         const f32 distanceSquared = glm::dot(offset, offset);
         const u32 slot = count.fetch_add(fading ? 2u : 1u, std::memory_order_relaxed);
         items[slot] = DrawItem{instance,        mesh,   material, renderer.submesh, state.lod, passes,
@@ -1424,7 +1649,7 @@ void SceneRenderer::Impl::cull(World& world, const RenderView& view, f32 viewpor
             DrawItem& outgoing = items[slot + 1];
             outgoing = items[slot];
             outgoing.lod = state.previousLod;
-            outgoing.instance.extra[3] = lodFadeCode(state.previousLod, state.fade, true, true);
+            outgoing.instance.extra[3] = lodFadeCode(state.previousLod, state.fade, true, true) | decalLayers;
         }
         return slot;
     };
@@ -1534,6 +1759,187 @@ void SceneRenderer::Impl::cull(World& world, const RenderView& view, f32 viewpor
         ++stats.lodInstances[item.lod];
         stats.lodFades += item.fading() && (item.instance.extra[3] & kLodFadeOutgoing) == 0 ? 1u : 0u;
     }
+}
+
+void SceneRenderer::Impl::gatherDecals(World& world, const RenderView& view, JobSystem* jobs)
+{
+    ILL_PROFILE_SCOPE_N("SceneRenderer::gatherDecals");
+    decalCount = 0;
+    decalBufferPass = false;
+    decalEmissionPass = false;
+    if (!desc.decals)
+    {
+        return;
+    }
+    auto query = world.query<const Transform, const Decal, const RenderDecal>().without<Inactive>();
+    const u32 candidates = query.count();
+    if (decalItems.size() < candidates)
+    {
+        decalItems.resize(candidates);
+    }
+    const Frustum frustum = Frustum::fromViewProjection(view.projection * view.view);
+    std::atomic<u32> count{0};
+    const auto test = [&](Entity entity, const Transform& transform, const Decal& decal,
+                          const RenderDecal& target) {
+        if (!decal.visible || target.material.index == 0 || !resources->isValid(target.material) ||
+            (entity.index / 64u < view.hiddenEntities.size() &&
+             (view.hiddenEntities[entity.index / 64u] & (u64{1} << (entity.index % 64u))) != 0))
+        {
+            return;
+        }
+        const RenderResources::GpuMaterial* material = resources->material(target.material);
+        const RenderResources::GpuShader* shader = resources->shader(material->shader);
+        if (shader == nullptr || shader->layout.decalChannels == DecalChannels::None)
+        {
+            return;
+        }
+        const Vec3 size = decal.size;
+        if (!(size.x > 0.0f && size.y > 0.0f && size.z > 0.0f) || !std::isfinite(size.x + size.y + size.z))
+        {
+            return;
+        }
+        const Mat4 box = transform.matrix() * glm::scale(Mat4(1.0f), size);
+        const Vec3 centre(box[3]);
+        // Half the box's diagonal bounds it in any rotation.
+        const f32 radius =
+            0.5f * std::sqrt(glm::dot(Vec3(box[0]), Vec3(box[0])) + glm::dot(Vec3(box[1]), Vec3(box[1])) +
+                             glm::dot(Vec3(box[2]), Vec3(box[2])));
+        const f32 drawDistance =
+            std::isfinite(decal.drawDistance) ? std::max(decal.drawDistance, 0.0f) : 0.0f;
+        const Vec3 offset = centre - view.position;
+        const f32 distanceSquared = glm::dot(offset, offset);
+        if ((drawDistance > 0.0f && distanceSquared >= drawDistance * drawDistance) ||
+            !frustum.intersects(Sphere{centre, radius}))
+        {
+            return;
+        }
+        const Mat4 inverse = glm::inverse(box);
+        if (!std::isfinite(inverse[0][0] + inverse[1][1] + inverse[2][2] + inverse[3][0] + inverse[3][1] +
+                           inverse[3][2]) ||
+            !std::isfinite(radius))
+        {
+            return;
+        }
+        const auto finite = [](f32 value, f32 fallback) {
+            return std::isfinite(value) ? value : fallback;
+        };
+        constexpr f32 kPi = 3.14159265f;
+        const f32 fadeStart = std::clamp(finite(decal.angleFadeStart, 0.0f), 0.0f, kPi);
+        const f32 fadeEnd = std::clamp(finite(decal.angleFadeEnd, kPi), fadeStart, kPi);
+        DecalItem item{};
+        for (glm::length_t row = 0; row < 3; ++row)
+        {
+            const auto at = static_cast<usize>(row);
+            item.record.decalToWorld.at(at) = Vec4(box[0][row], box[1][row], box[2][row], box[3][row]);
+            item.record.worldToDecal.at(at) =
+                Vec4(inverse[0][row], inverse[1][row], inverse[2][row], inverse[3][row]);
+        }
+        item.record.color = decal.color;
+        item.record.fades = Vec4(std::cos(fadeStart), std::cos(fadeEnd),
+                                 std::clamp(finite(decal.depthFade, 0.0f), 0.0f, 1.0f), drawDistance);
+        item.record.state = Vec4(0.0f, 0.0f, 1.0f, std::clamp(finite(decal.opacity, 0.0f), 0.0f, 1.0f));
+        item.record.info = {decal.receiverLayers & kAllDecalLayers, material->index, decal.variant, 0u};
+        item.material = material;
+        item.channels = shader->layout.decalChannels;
+        item.sortOrder = decal.sortOrder;
+        item.entity = entity.index;
+        item.distanceSquared = distanceSquared;
+        decalItems[count.fetch_add(1, std::memory_order_relaxed)] = item;
+    };
+    if (jobs != nullptr && candidates > kParallelDecals)
+    {
+        query.parallelEach(*jobs, test);
+    }
+    else
+    {
+        query.each(test);
+    }
+    const u32 visible = count.load();
+    decalOrder.resize(visible);
+    std::iota(decalOrder.begin(), decalOrder.end(), 0u);
+    // Draw order: sort order, then material, then Entity, so the order and the image do not depend on the
+    // jobs.
+    const auto drawsBefore = [this](u32 a, u32 b) {
+        const DecalItem& x = decalItems[a];
+        const DecalItem& y = decalItems[b];
+        if (x.sortOrder != y.sortOrder)
+        {
+            return x.sortOrder < y.sortOrder;
+        }
+        if (x.material->index != y.material->index)
+        {
+            return x.material->index < y.material->index;
+        }
+        return x.entity < y.entity;
+    };
+    decalCount = std::min(visible, SceneRenderer::kMaxVisibleDecals);
+    stats.decalsDropped = visible - decalCount;
+    if (visible > decalCount)
+    {
+        // Keep the nearest; ties in the draw order.
+        std::nth_element(decalOrder.begin(), decalOrder.begin() + static_cast<std::ptrdiff_t>(decalCount),
+                         decalOrder.end(), [&](u32 a, u32 b) {
+                             const f32 x = decalItems[a].distanceSquared;
+                             const f32 y = decalItems[b].distanceSquared;
+                             return x != y ? x < y : drawsBefore(a, b);
+                         });
+        decalOrder.resize(decalCount);
+    }
+    std::sort(decalOrder.begin(), decalOrder.end(), drawsBefore);
+    for (u32 i = 0; i < decalCount; ++i)
+    {
+        const DecalItem& item = decalItems[decalOrder[i]];
+        decalRecordData[i] = item.record;
+        decalBufferPass =
+            decalBufferPass || hasDecalChannel(item.channels, DecalChannels::BaseColor |
+                                                                  DecalChannels::Normal | DecalChannels::ORM);
+        decalEmissionPass = decalEmissionPass || hasDecalChannel(item.channels, DecalChannels::Emission);
+    }
+    stats.decals = decalCount;
+}
+
+void SceneRenderer::Impl::ensureDecalBuffer()
+{
+    if (decalBuffer[0])
+    {
+        return;
+    }
+    const nvrhi::TextureDesc& size = hdr->getDesc();
+    auto framebufferDesc = nvrhi::FramebufferDesc();
+    constexpr std::array<const char*, 3> kNames{"Decal buffer: base colour", "Decal buffer: normal",
+                                                "Decal buffer: occlusion, roughness, metallic"};
+    for (usize i = 0; i < decalBuffer.size(); ++i)
+    {
+        nvrhi::TextureDesc textureDesc;
+        textureDesc.width = size.width;
+        textureDesc.height = size.height;
+        textureDesc.format = kDecalBufferFormats.at(i);
+        textureDesc.isRenderTarget = true;
+        textureDesc.debugName = kNames.at(i);
+        textureDesc.setClearValue(nvrhi::Color(0.0f, 0.0f, 0.0f, 1.0f));
+        textureDesc.enableAutomaticStateTracking(nvrhi::ResourceStates::RenderTarget);
+        decalBuffer.at(i) = device->createTexture(textureDesc);
+        framebufferDesc.addColorAttachment(decalBuffer.at(i));
+    }
+    decalFramebuffer = device->createFramebuffer(framebufferDesc);
+    viewSets.clear();
+}
+
+nvrhi::IBindingSet* SceneRenderer::Impl::decalSetFor()
+{
+    if (!decalSet)
+    {
+        nvrhi::BindingSetDesc setDesc;
+        setDesc.bindings = {
+            nvrhi::BindingSetItem::ConstantBuffer(0, viewConstants),
+            nvrhi::BindingSetItem::StructuredBuffer_SRV(0, decalRecords),
+            nvrhi::BindingSetItem::Texture_SRV(1, depth),
+            nvrhi::BindingSetItem::Texture_SRV(2, receiverMask),
+            nvrhi::BindingSetItem::PushConstants(1, sizeof(DecalPush)),
+        };
+        decalSet = device->createBindingSet(setDesc, decalLayout);
+    }
+    return decalSet;
 }
 
 namespace
@@ -1967,6 +2373,12 @@ void SceneRenderer::render(nvrhi::ICommandList* commandList, nvrhi::ITexture* co
                                      constants.unjitteredViewProjection};
     impl.cull(world, view, size.y, jobs);
     const u32 visibleCount = impl.stats.visible;
+    impl.gatherDecals(world, view, jobs);
+    if (impl.decalBufferPass)
+    {
+        impl.ensureDecalBuffer();
+    }
+    constants.decals = impl.decalBufferPass ? 1u : 0u;
 
     // Bindless rendering draws the batches of each pipeline with one multi-draw; materials vary per instance.
     // The prepass of alpha-tested and cross-fading surfaces evaluates their material and binds it, so their
@@ -2190,6 +2602,12 @@ void SceneRenderer::render(nvrhi::ICommandList* commandList, nvrhi::ITexture* co
         }
     };
     commandList->beginMarker("SceneRenderer");
+    // The placeholder is cleared once, in a frame that binds it (clears alone do not keep it alive).
+    if (!impl.decalPlaceholderCleared && !impl.decalBuffer[0])
+    {
+        commandList->clearTextureFloat(impl.decalPlaceholder, nvrhi::AllSubresources, nvrhi::Color(0.0f));
+        impl.decalPlaceholderCleared = true;
+    }
     beginPass(5);
     impl.skin(commandList);
     endPass(5);
@@ -2198,6 +2616,11 @@ void SceneRenderer::render(nvrhi::ICommandList* commandList, nvrhi::ITexture* co
     {
         commandList->writeBuffer(impl.instanceBuffer, impl.instances.data(),
                                  static_cast<usize>(instanceCount) * sizeof(GpuInstance));
+    }
+    if (impl.decalCount > 0)
+    {
+        commandList->writeBuffer(impl.decalRecords, impl.decalRecordData.data(),
+                                 static_cast<usize>(impl.decalCount) * sizeof(GpuDecalRecord));
     }
     PostProcessor::Frame postFrame;
     postFrame.projection = projection;
@@ -2386,6 +2809,10 @@ void SceneRenderer::render(nvrhi::ICommandList* commandList, nvrhi::ITexture* co
     {
         commandList->clearTextureUInt(impl.ids, nvrhi::AllSubresources, ~0u);
     }
+    if (impl.receiverMask)
+    {
+        commandList->clearTextureUInt(impl.receiverMask, nvrhi::AllSubresources, 0u);
+    }
     impl.culling.cull(commandList, 1);
     forEachGroup(samePrepass, [&](u32 first, u32 count, const DrawItem& item) {
         drawPrepassGroup(first, count, item, 1);
@@ -2414,6 +2841,63 @@ void SceneRenderer::render(nvrhi::ICommandList* commandList, nvrhi::ITexture* co
     }
 
     endPass(2);
+
+    // Decals (ADR 0066): runs of one material within one sort order are one instanced draw of boxes, in the
+    // pass their shader writes.
+    const auto drawDecals = [&](bool emission, nvrhi::IFramebuffer* target) {
+        for (u32 begin = 0; begin < impl.decalCount;)
+        {
+            const DecalItem& first = impl.decalItems[impl.decalOrder[begin]];
+            u32 end = begin + 1;
+            while (end < impl.decalCount)
+            {
+                const DecalItem& next = impl.decalItems[impl.decalOrder[end]];
+                if (next.material != first.material || next.sortOrder != first.sortOrder)
+                {
+                    break;
+                }
+                ++end;
+            }
+            const DecalChannels written =
+                emission ? DecalChannels::Emission
+                         : DecalChannels::BaseColor | DecalChannels::Normal | DecalChannels::ORM;
+            nvrhi::IGraphicsPipeline* pipeline =
+                hasDecalChannel(first.channels, written)
+                    ? impl.materialPipeline(first.material->shader,
+                                            emission ? MaterialPipeline::DecalEmission
+                                                     : MaterialPipeline::Decal,
+                                            MaterialFragment::Blend, false)
+                    : nullptr;
+            if (pipeline != nullptr)
+            {
+                nvrhi::GraphicsState state;
+                state.pipeline = pipeline;
+                state.framebuffer = target;
+                state.bindings = {impl.decalSetFor(), first.material->bindingSet};
+                state.viewport.addViewportAndScissorRect(viewport);
+                commandList->setGraphicsState(state);
+                const DecalPush push{begin, {}};
+                commandList->setPushConstants(&push, sizeof(push));
+                commandList->draw(
+                    nvrhi::DrawArguments().setVertexCount(kDecalBoxVertices).setInstanceCount(end - begin));
+                ++impl.stats.decalDrawCalls;
+            }
+            begin = end;
+        }
+    };
+    beginPass(6);
+    if (impl.decalBufferPass)
+    {
+        commandList->beginMarker("Decals");
+        for (const nvrhi::TextureHandle& target : impl.decalBuffer)
+        {
+            commandList->clearTextureFloat(target, nvrhi::AllSubresources,
+                                           nvrhi::Color(0.0f, 0.0f, 0.0f, 1.0f));
+        }
+        drawDecals(false, impl.decalFramebuffer);
+        commandList->endMarker();
+    }
+    endPass(6);
     beginPass(3);
     impl.fog.compute(commandList, impl.viewConstants, impl.shadowMap, impl.pointShadowMap);
     commandList->beginMarker("Shading");
@@ -2453,6 +2937,15 @@ void SceneRenderer::render(nvrhi::ICommandList* commandList, nvrhi::ITexture* co
         commandList->draw(nvrhi::DrawArguments().setVertexCount(3));
         ++impl.stats.drawCalls;
     }
+    // Decal emission after the sky and before the fog, which covers it; timed inside the shading.
+    beginPass(7);
+    if (impl.decalEmissionPass)
+    {
+        commandList->beginMarker("Decal emission");
+        drawDecals(true, impl.hdrFramebuffer);
+        commandList->endMarker();
+    }
+    endPass(7);
     // Fog over the opaque surfaces and the sky; blended surfaces and particles apply it themselves.
     impl.fog.apply(commandList);
     // Blended items one by one, back to front.

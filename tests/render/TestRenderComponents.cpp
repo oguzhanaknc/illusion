@@ -124,6 +124,12 @@ TEST_CASE("the source key of a MeshRenderer changes with every field")
     changed = renderer;
     changed.visible = false;
     keys.push_back(renderSourceKey(changed));
+    changed = renderer;
+    changed.lodBias = 2.0f;
+    keys.push_back(renderSourceKey(changed));
+    changed = renderer;
+    changed.decalLayers = 0;
+    keys.push_back(renderSourceKey(changed));
     std::sort(keys.begin(), keys.end());
     CHECK(std::unique(keys.begin(), keys.end()) == keys.end());
 }
@@ -185,4 +191,116 @@ TEST_CASE("spawnModel with GPU handles writes RenderMesh Components")
     CHECK(world.get<RenderMesh>(entities[1]).mesh == MeshHandle{1});
     CHECK(world.get<RenderMesh>(entities[1]).material == MaterialHandle{2});
     CHECK(world.get<RenderMesh>(entities[1]).sourceKey == 0);
+}
+
+TEST_CASE("Decals are saved in scenes with every field and their RenderDecal is not")
+{
+    reflectCoreComponents();
+    reflectRenderComponents();
+    const ComponentRegistry& registry = ComponentRegistry::instance();
+    CHECK(registry.findByStableName("illusion.Decal") == componentId<Decal>());
+    CHECK(registry.reflection(componentId<RenderDecal>())->meta.transient);
+    const TypeReflection* reflection = registry.reflection(componentId<Decal>());
+    REQUIRE(reflection != nullptr);
+    CHECK(reflection->field("material")->meta.assetKind == AssetKind::Material);
+    CHECK(reflection->field("size")->meta.unit == Unit::Meters);
+    CHECK(reflection->field("angleFadeStart")->meta.unit == Unit::Radians);
+    CHECK(reflection->field("angleFadeEnd")->meta.unit == Unit::Radians);
+    CHECK(reflection->field("color")->meta.hint == FieldHint::HdrColor);
+    CHECK_FALSE(reflection->meta.icon.empty());
+    CHECK(registry.reflection(componentId<MeshRenderer>())->field("decalLayers") != nullptr);
+
+    Decal decal;
+    decal.material = AssetRef("game:/decals/scorch.material");
+    decal.size = Vec3(2.0f, 1.5f, 0.25f);
+    decal.color = Vec4(0.5f, 0.25f, 1.0f, 0.75f);
+    decal.opacity = 0.5f;
+    decal.sortOrder = -3;
+    decal.receiverLayers = 0x5u;
+    decal.angleFadeStart = 0.5f;
+    decal.angleFadeEnd = 1.25f;
+    decal.depthFade = 0.3f;
+    decal.drawDistance = 40.0f;
+    decal.variant = 3;
+    decal.visible = false;
+    MeshRenderer renderer;
+    renderer.decalLayers = 0x6u;
+    World world;
+    world.create(Transform{}, decal, RenderDecal{MaterialHandle{2}, 7});
+    world.create(Transform{}, renderer);
+    assignMissingGuids(world);
+    const SceneSaveResult saved = saveScene(world, {.order = SceneOrder::AsGiven});
+    REQUIRE(saved.ok());
+    CHECK(saved.skippedComponents == 1); // RenderDecal
+
+    World loaded;
+    SceneLoadOptions options;
+    options.assetExists = [](std::string_view) {
+        return true;
+    };
+    const SceneLoadResult result = loadScene(loaded, saved.json, options);
+    REQUIRE(result.ok());
+    REQUIRE(result.entities.size() == 2);
+    const Decal& copy = loaded.get<Decal>(result.entities[0]);
+    CHECK(copy.material == decal.material);
+    CHECK(copy.size == decal.size);
+    CHECK(copy.color == decal.color);
+    CHECK(copy.opacity == decal.opacity);
+    CHECK(copy.sortOrder == decal.sortOrder);
+    CHECK(copy.receiverLayers == decal.receiverLayers);
+    CHECK(copy.angleFadeStart == decal.angleFadeStart);
+    CHECK(copy.angleFadeEnd == decal.angleFadeEnd);
+    CHECK(copy.depthFade == decal.depthFade);
+    CHECK(copy.drawDistance == decal.drawDistance);
+    CHECK(copy.variant == decal.variant);
+    CHECK_FALSE(copy.visible);
+    CHECK_FALSE(loaded.has<RenderDecal>(result.entities[0]));
+    CHECK(loaded.get<MeshRenderer>(result.entities[1]).decalLayers == 0x6u);
+}
+
+TEST_CASE("the source key of a Decal follows its material and is never 0")
+{
+    Decal decal;
+    CHECK(renderSourceKey(decal) != 0);
+    decal.material = AssetRef("game:/decals/a.material");
+    const u64 a = renderSourceKey(decal);
+    decal.opacity = 0.5f; // read by the renderer every frame, not resolved
+    CHECK(renderSourceKey(decal) == a);
+    decal.material = AssetRef("game:/decals/b.material");
+    CHECK(renderSourceKey(decal) != a);
+}
+
+TEST_CASE("spawnModel keeps skinned meshes off every decal layer and rigid ones on the default layer")
+{
+    VirtualFileSystem files;
+    REQUIRE(files.mount("test", utf8Path(ILLUSION_TEST_DATA_DIR)) == FileError::None);
+    std::string error;
+    const std::optional<ModelData> rigged = loadGltf(files, "test:/gltf/rigged.gltf", &error);
+    REQUIRE_MESSAGE(rigged.has_value(), error);
+    const std::optional<ModelData> rigid = loadGltf(files, "test:/gltf/scene/two_nodes.gltf", &error);
+    REQUIRE_MESSAGE(rigid.has_value(), error);
+
+    World world;
+    usize skinned = 0;
+    for (const Entity entity : spawnModel(world, *rigged, "test:/gltf/rigged.gltf"))
+    {
+        if (const MeshRenderer* renderer = world.tryGet<MeshRenderer>(entity))
+        {
+            CHECK(renderer->decalLayers == 0u);
+            ++skinned;
+        }
+    }
+    CHECK(skinned > 0);
+    const std::vector<Entity> entities = spawnModel(world, *rigid, "test:/gltf/scene/two_nodes.gltf");
+    CHECK(world.get<MeshRenderer>(entities[1]).decalLayers == kDefaultDecalLayers);
+
+    ModelHandles handles;
+    handles.meshes.assign(rigged->meshes.size(), MeshHandle{1});
+    for (const Entity entity : spawnModel(world, *rigged, handles))
+    {
+        if (const RenderMesh* renderer = world.tryGet<RenderMesh>(entity))
+        {
+            CHECK(renderer->decalLayers == 0u);
+        }
+    }
 }

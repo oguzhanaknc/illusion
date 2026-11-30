@@ -48,6 +48,8 @@ illusion_add_shaders(illusion_render
         debugTriangleFragment shaders/DebugTriangle.slang fragmentMain fragment
         prepassFragment shaders/MaterialPrepass.slang prepassMain fragment
         prepassIdsFragment shaders/MaterialPrepass.slang prepassIdsMain fragment
+        prepassMaskFragment shaders/MaterialPrepass.slang prepassMaskMain fragment
+        prepassIdsMaskFragment shaders/MaterialPrepass.slang prepassIdsMaskMain fragment
         wireframeFragment shaders/MaterialPrepass.slang wireframeMain fragment
         occlusionCull shaders/OcclusionCull.slang cullMain compute
         hizReduce shaders/HiZ.slang hizReduceMain compute

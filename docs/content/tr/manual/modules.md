@@ -389,7 +389,7 @@ bir generator ile `--config <Config>` kullanın. Prefix'in içeriği şöyledir:
 | `lib/<Config>/` | Statik kütüphaneler. |
 | `bin/<Config>/` | `illusion_pack`. |
 | `slang/` | Material shader'larını derleyen sabitlenmiş `slangc` (`slang/bin/slangc`). |
-| `share/illusion/shaders/` | Motorun shader kütüphanesi (`illusion/Surface.slang` ve içerdiği dosyalar). |
+| `share/illusion/shaders/` | Motorun shader kütüphanesi (`illusion/Surface.slang` ve içerdiği dosyalar) ile yerleşik `.shader` dosyaları; cooker bunları `builtin:/shader/...` adlı Material'ler için derler. |
 | `lib/cmake/illusion/` | Paket: `illusionConfig.cmake`, hedef dosyaları, CMake modülleri ve `<Config>/illusion-sdk.json`. |
 
 Kurulmuş paket kendi dosyalarına konumuna göre göreli yollarla başvurur; bu yüzden dizini taşıyabilirsiniz.

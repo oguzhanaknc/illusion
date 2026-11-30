@@ -3,8 +3,9 @@
 /// @file
 /// Forward PBR renderer for ECS scenes: frustum culling (parallel on the Job System), sorting into
 /// instanced batches, GPU skinning of animated meshes, cascaded soft shadows and cube shadow maps for point
-/// lights, a depth prepass, HDR shading (opaque, then back-to-front transparent, then particles), reversed-Z
-/// depth, then ambient occlusion, TAA, bloom and tonemapping.
+/// lights, a depth prepass, decals projected into a decal buffer (ADR 0066), HDR shading (opaque, then
+/// back-to-front transparent, then particles), reversed-Z depth, then ambient occlusion, TAA, bloom and
+/// tonemapping.
 
 #include <illusion/assets/Mesh.hpp>
 #include <illusion/core/Base.hpp>
@@ -118,6 +119,11 @@ struct RenderStats
     /// Pipelines of material shaders built this frame: on a shader's first draw in a state, after a hot
     /// reload (RenderResources::updateShader()) or new shadow settings; 0 in steady state (ADR 0063).
     u32 pipelinesBuilt = 0;
+    u32 decals = 0; ///< Decals drawn (visible, resolved, within SceneRenderer::kMaxVisibleDecals).
+    /// Instanced draw calls of the decal pass and the decal emission pass: one per run of decals with one
+    /// material and one sort order, in each pass the material's shader writes.
+    u32 decalDrawCalls = 0;
+    u32 decalsDropped = 0; ///< Visible decals beyond SceneRenderer::kMaxVisibleDecals (the farthest).
 };
 
 /// Completed GPU pass measurements in milliseconds, obtained without blocking the graphics queue.
@@ -128,9 +134,11 @@ struct RenderGpuTimings
     f32 shadows = 0.0f;          ///< Shadow maps.
     f32 depth = 0.0f;            ///< Depth/ID prepass and occlusion culling.
     f32 ambientOcclusion = 0.0f; ///< Screen-space ambient occlusion.
-    f32 shading = 0.0f;          ///< Volumetric fog, lighting, transparency, wireframe and transparent IDs.
-    f32 post = 0.0f;             ///< Temporal resolve, bloom and tonemapping.
-    f32 skinning = 0.0f;         ///< Skinning of animated meshes.
+    /// Volumetric fog, lighting, decal emission, transparency, wireframe and transparent IDs.
+    f32 shading = 0.0f;
+    f32 post = 0.0f;     ///< Temporal resolve, bloom and tonemapping.
+    f32 skinning = 0.0f; ///< Skinning of animated meshes.
+    f32 decals = 0.0f;   ///< The decal pass and the decal emission pass together.
 };
 
 /// Where the skinning pass of a SceneRenderer wrote the vertices of one skinned instance.
@@ -158,12 +166,15 @@ struct SceneRendererDesc
     bool bindless = true;
     bool entityIds = false; ///< Allocate and write an RG32_UINT Entity ID attachment.
     bool gpuTimers = false; ///< Measure GPU passes when timestamp queries are available.
+    /// Draw Decal Components (ADR 0066). False creates neither the receiver mask the depth prepass writes nor
+    /// the decal buffer, for views that never show decals.
+    bool decals = true;
 };
 
 /// Renders World entities that have Transform + RenderMesh, lit by DirectionalLight, PointLight and
-/// SkyLight (+ RenderSky) entities, with the SkyLight's environment as background. A RenderAssetResolver
-/// turns the saved MeshRenderer and SkyLight Components into RenderMesh and RenderSky. Use on the render
-/// thread.
+/// SkyLight (+ RenderSky) entities, with the SkyLight's environment as background, and projects the Decals
+/// with a RenderDecal onto them. A RenderAssetResolver turns the saved MeshRenderer, SkyLight and Decal
+/// Components into RenderMesh, RenderSky and RenderDecal. Use on the render thread.
 class SceneRenderer : NonCopyable
 {
 public:
@@ -171,6 +182,8 @@ public:
     static constexpr u32 kMaxDirectionalLights = 4;
     /// @copydoc kMaxDirectionalLights
     static constexpr u32 kMaxPointLights = 16;
+    /// Decals drawn per view; beyond it the nearest are kept (RenderStats::decalsDropped).
+    static constexpr u32 kMaxVisibleDecals = 4096;
 
     /// Creates the renderer. Returns nullptr (and logs why) on failure.
     [[nodiscard]] static std::unique_ptr<SceneRenderer>

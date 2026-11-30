@@ -1725,7 +1725,7 @@ Correct indirect light indoors and in shadow until ray tracing (M10) is availabl
   an unknown or empty channel list and `worldOffset()` in a decal shader, cooked round trip of
   `decalChannels`, a malformed decal shader never crashes the cooker; surface shaders compile to the same
   variants as before (only the library hash changes); no GPU test yet.
-- DECAL-2 (`implementer`): The renderer. `Decal` (`DecalComponents.hpp`, reflected as "illusion.Decal"),
+- ✅ DECAL-2 (`implementer`): The renderer. `Decal` (`DecalComponents.hpp`, reflected as "illusion.Decal"),
   `RenderDecal` and its resolution in `RenderAssetResolver::update()`, `MeshRenderer::decalLayers` and
   `RenderMesh::decalLayers` into `InstanceData::extra.w` bits 24 to 31, `MaterialAsset::receiveDecals` and
   `MaterialDesc::receiveDecals`, the R8_UINT receiver mask in every prepass variant, the DBuffer and decal pass,
@@ -1742,6 +1742,8 @@ Correct indirect light indoors and in shadow until ray tracing (M10) is availabl
   gets a `Decal` with every field non-default (on a `builtin:/shader/decal` material), a `MeshRenderer` with
   non-default `decalLayers` and a material with `receiveDecals` false; a short manual page `manual/decals.md`
   (EN/TR; DECAL-4 completes it).
+  Open: with `SceneRendererDesc::decals = false` the motion-vector and entity-id variants of material shaders
+  still write the receiver mask, which gives a validation warning (not an error) for an unused output.
 - DECAL-3 (`implementer`): Pooled decals and the scripting API. `DecalPool.hpp` (slots, spawn-order list, The service joins the scripting API here (`@ingroup scripting_api`, so
   `tools/check_api_coverage.py` requires the showcase to call it).
   eviction of the oldest, generations, fades, attachments, `resolvedMaterial()`), `DecalService.hpp`,

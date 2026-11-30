@@ -647,6 +647,68 @@ TEST_CASE("particle emitters resolve their sprite texture and release it when it
     CHECK(device->validationErrorCount() == 0);
 }
 
+TEST_CASE(
+    "Decals resolve materials of decal shaders, and other materials count as failures that draw nothing")
+{
+    reflectAll();
+    auto device = RenderDevice::create(headless());
+    REQUIRE(device != nullptr);
+    {
+        test::AssetProject project;
+        const auto write = [&](std::string_view path, std::string_view text) {
+            REQUIRE(project.files.writeFile(std::string(path), bytesOf(text)) == FileError::None);
+        };
+        write("game:/scorch.material",
+              shaderMaterial("builtin:/shader/decal", R"({"baseColorFactor": [0.1, 0.1, 0.1, 1]})"));
+        write("game:/soot.material", shaderMaterial("builtin:/shader/decal", R"({"metallicFactor": 0.5})"));
+        write("game:/paint.material", kPaint);
+        write("game:/glass.material",
+              R"({"format": "illusion.material", "version": 2, "receiveDecals": false})");
+        JobSystem jobs(JobSystemDesc{2, 256});
+        AssetStreamer streamer(project.files, jobs);
+        RenderResources resources(*device);
+        RenderAssetCache cache(resources, streamer, smallBakes());
+        RenderAssetResolver resolver(cache);
+        World world;
+        Decal scorch;
+        scorch.material = AssetRef("game:/scorch.material");
+        const Entity decal = world.create(Transform{}, scorch);
+        Decal wrong;
+        wrong.material = AssetRef("game:/paint.material");
+        const Entity surface = world.create(Transform{}, wrong);
+        const Entity empty = world.create(Transform{}, Decal{});
+        MeshRenderer glass{.mesh = AssetRef("builtin:/mesh/cube"),
+                           .material = AssetRef("game:/glass.material")};
+        glass.decalLayers = 0x1FFu; // bits above the eight layers are ignored
+        const Entity cube = world.create(Transform{}, glass);
+        resolver.waitIdle(world, &jobs);
+        CHECK(cache.statistics().failed == 0);
+        CHECK(resolver.statistics().failures == 1); // the surface material on a decal
+
+        REQUIRE(world.has<RenderDecal>(decal));
+        const RenderDecal resolved = world.get<RenderDecal>(decal);
+        CHECK(resources.materialShader(resolved.material) == resources.decalShader());
+        CHECK(resolved.sourceKey == renderSourceKey(scorch));
+        CHECK(world.get<RenderDecal>(surface).material.index == 0);
+        CHECK(world.get<RenderDecal>(empty).material.index == 0);
+        CHECK(world.get<RenderMesh>(cube).decalLayers == 0xFFu);
+
+        // A new material resolves again; the old one is released once nothing uses it.
+        world.get<Decal>(decal).material = AssetRef("game:/soot.material");
+        resolver.waitIdle(world, &jobs);
+        CHECK(world.get<RenderDecal>(decal).material != resolved.material);
+        CHECK(resolver.releaseUnused(world) == 1); // scorch
+        CHECK(cache.references(AssetId::fromPath("game:/soot.material")) == 1);
+
+        // Without its Decal the RenderDecal goes.
+        world.remove<Decal>(decal);
+        resolver.update(world, &jobs);
+        CHECK_FALSE(world.has<RenderDecal>(decal));
+    }
+    device->waitIdle();
+    CHECK(device->validationErrorCount() == 0);
+}
+
 TEST_CASE("a resolved World is checked without allocating")
 {
     reflectAll();
@@ -667,6 +729,7 @@ TEST_CASE("a resolved World is checked without allocating")
         }
         world.create(Transform{}, SkyLight{.environment = AssetRef("builtin:/sky/procedural")},
                      ProceduralSky{.resolution = 16});
+        world.create(Transform{}, Decal{});
         resolver.waitIdle(world, &jobs);
         resolver.update(world, &jobs); // warm up the Job System's queues
         // Resources released while loading are freed when the GPU reaches them: wait for that before

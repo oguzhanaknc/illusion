@@ -4,6 +4,8 @@
 #include <illusion/assets/AssetDatabase.hpp>
 #include <illusion/assets/ImportSettings.hpp>
 #include <illusion/assets/MaterialAsset.hpp>
+#include <illusion/assets/ShaderCompiler.hpp>
+#include <illusion/core/AssetId.hpp>
 #include <illusion/core/Profiler.hpp>
 #include <illusion/platform/FileSystem.hpp>
 
@@ -11,6 +13,8 @@
 #include <array>
 #include <cctype>
 #include <format>
+#include <fstream>
+#include <sstream>
 
 namespace illusion
 {
@@ -30,6 +34,40 @@ bool isImage(std::string_view extension)
 {
     constexpr std::array<std::string_view, 6> kImages = {".png", ".jpg", ".jpeg", ".tga", ".bmp", ".hdr"};
     return std::find(kImages.begin(), kImages.end(), extension) != kImages.end();
+}
+
+// The built-in material shader @p path (`builtin:/shader/<name>`), which engines compile in, compiled from
+// its source in the shader library (`illusion/<Name>.shader`) for its parameter layout.
+std::optional<ShaderAsset> loadBuiltinShader(const ShaderCompiler& compiler, std::string_view path,
+                                             std::string& error)
+{
+    constexpr std::string_view kPrefix = "builtin:/shader/";
+    std::string name(path.starts_with(kPrefix) ? path.substr(kPrefix.size()) : std::string_view());
+    if (name.empty() || !std::all_of(name.begin(), name.end(), [](char c) { return c >= 'a' && c <= 'z'; }))
+    {
+        error = std::format("{}: not a built-in shader", path);
+        return std::nullopt;
+    }
+    name[0] = static_cast<char>(std::toupper(static_cast<unsigned char>(name[0])));
+    std::ifstream file(compiler.desc().library / "illusion" / (name + std::string(kShaderAssetExtension)),
+                       std::ios::binary);
+    if (!file)
+    {
+        error = std::format("{}: not a built-in shader", path);
+        return std::nullopt;
+    }
+    std::ostringstream source;
+    source << file.rdbuf();
+    ShaderCompileResult compiled = compiler.compile(path, source.str());
+    if (!compiled.succeeded())
+    {
+        error =
+            std::format("{}: {}", path,
+                        compiled.diagnostics.empty() ? std::string("it does not compile")
+                                                     : formatShaderDiagnostic(compiled.diagnostics.front()));
+        return std::nullopt;
+    }
+    return std::move(compiled.shader);
 }
 
 // Checks a material file and cooks its textures with the settings the renderer loads them with.
@@ -66,7 +104,10 @@ void cookMaterial(VirtualFileSystem& files, AssetDatabase& database, const Shade
     // The textures of its shader's parameters are imported as the shader's usages say.
     std::string error;
     const std::optional<ShaderAsset> shader =
-        database.loadShader(material->shader.path(), compiler, nullptr, &error);
+        isOnBuiltinMount(material->shader.path())
+            ? (compiler != nullptr ? loadBuiltinShader(*compiler, material->shader.path(), error)
+                                   : std::nullopt)
+            : database.loadShader(material->shader.path(), compiler, nullptr, &error);
     if (!shader)
     {
         if (compiler != nullptr) // without one, cookShader() has said that shaders cannot be cooked

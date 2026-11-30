@@ -779,13 +779,18 @@ struct RenderAssetCache::Impl
             {
                 entry.handle = resources->errorShader();
             }
+            else if (path == "builtin:/shader/decal")
+            {
+                entry.handle = resources->decalShader();
+            }
             if (entry.handle.index != 0)
             {
                 entry.status = Status::Ready;
             }
             else
             {
-                fail(entry.status, id, "not a built-in shader (builtin:/shader/standard, foliage or error)");
+                fail(entry.status, id,
+                     "not a built-in shader (builtin:/shader/standard, foliage, error or decal)");
             }
         }
         else if (!endsWithIgnoreCase(path, kShaderAssetExtension))
@@ -966,6 +971,7 @@ struct RenderAssetCache::Impl
         }
         MaterialDesc material;
         material.parameters = asset.material;
+        material.receiveDecals = asset.receiveDecals;
         for (usize t = 0; t < handles.size(); ++t)
         {
             materialTexture(material, t) = handles[t];
@@ -1829,6 +1835,13 @@ u64 renderSourceKey(const MeshRenderer& renderer) noexcept
     key = hashCombine(key, (u64{renderer.submesh} << 32) | renderer.layers);
     key = hashCombine(key, (renderer.castShadows ? 1u : 0u) | (renderer.visible ? 2u : 0u));
     key = hashCombine(key, std::bit_cast<u32>(renderer.lodBias));
+    key = hashCombine(key, renderer.decalLayers);
+    return key == 0 ? 1 : key;
+}
+
+u64 renderSourceKey(const Decal& decal) noexcept
+{
+    const u64 key = hashCombine(decal.material.id.value, 0x6465'6361'6cull);
     return key == 0 ? 1 : key;
 }
 
@@ -1915,6 +1928,7 @@ struct RenderAssetResolver::Impl
                        (renderer.castShadows ? RenderMesh::kCastShadows : 0u);
         target.sourceKey = key;
         target.lodBias = std::isfinite(renderer.lodBias) ? std::max(renderer.lodBias, 0.0f) : 1.0f;
+        target.decalLayers = renderer.decalLayers & kAllDecalLayers;
         ++statistics.resolved;
         statistics.failures += failed ? 1u : 0u;
     }
@@ -2081,6 +2095,77 @@ struct RenderAssetResolver::Impl
         }
     }
 
+    // Brings @p target up to date with @p decal, as resolve() does for renderers: a material that failed or
+    // whose shader is not a decal shader leaves the decal without a material, which draws nothing.
+    void resolve(const Decal& decal, RenderDecal& target)
+    {
+        const u64 key = renderSourceKey(decal);
+        MaterialHandle material;
+        bool failed = false;
+        if (decal.material)
+        {
+            MaterialEntry& entry = cache->requestMaterial(decal.material.id);
+            hold(heldMaterials, decal.material.id.value, entry.references);
+            if (entry.status == Status::Loading)
+            {
+                ++statistics.pending;
+                return;
+            }
+            failed = entry.status == Status::Failed;
+            if (!failed)
+            {
+                const ShaderAsset* layout =
+                    cache->resources->shaderLayout(cache->resources->materialShader(entry.handle));
+                failed = layout == nullptr || layout->decalChannels == DecalChannels::None;
+                if (failed)
+                {
+                    ILL_LOG_WARN("Render",
+                                 "decal material '{}' does not use a decal shader; the decal draws nothing",
+                                 decal.material.path());
+                }
+                else
+                {
+                    material = entry.handle;
+                }
+            }
+        }
+        target.material = material;
+        target.sourceKey = key;
+        ++statistics.resolved;
+        statistics.failures += failed ? 1u : 0u;
+    }
+
+    // Keeps the RenderDecal of every Decal in step with it, as updateSkies() does.
+    void updateDecals(World& world, bool everything)
+    {
+        scratch.clear();
+        world.query<const Decal>().without<RenderDecal, Inactive>().each(
+            [this](Entity entity, const Decal&) { scratch.push_back(entity); });
+        for (const Entity entity : scratch)
+        {
+            world.emplace<RenderDecal>(entity, RenderDecal{});
+        }
+        scratch.clear();
+        world.query<const RenderDecal>().without<Decal>().each(
+            [this](Entity entity, const RenderDecal& decal) {
+                if (decal.sourceKey != 0)
+                {
+                    scratch.push_back(entity);
+                }
+            });
+        for (const Entity entity : scratch)
+        {
+            world.remove<RenderDecal>(entity);
+        }
+        world.query<const Decal, RenderDecal>().without<Inactive>().each(
+            [this, everything](const Decal& decal, RenderDecal& target) {
+                if (everything || renderSourceKey(decal) != target.sourceKey)
+                {
+                    resolve(decal, target);
+                }
+            });
+    }
+
     // Raises the cache's demand of the material of every visible renderer to its projected size.
     void reportDemand(World& world, JobSystem* jobs, std::span<const TextureStreamingView> views)
     {
@@ -2131,6 +2216,8 @@ struct RenderAssetResolver::Impl
             meshesInUse.insert(renderer.mesh.id.value);
             materialsInUse.insert(renderer.material.id.value);
         });
+        world.query<const Decal>().each(
+            [&](Entity, const Decal& decal) { materialsInUse.insert(decal.material.id.value); });
         world.query<const SkyLight>().each([&](Entity entity, const SkyLight& sky) {
             if (sky.environment)
             {
@@ -2199,6 +2286,7 @@ void RenderAssetResolver::update(World& world, JobSystem* jobs, std::span<const 
     impl.updateMeshes(world, jobs, everything);
     impl.updateSkies(world, everything);
     impl.updateParticles(world, everything);
+    impl.updateDecals(world, everything);
     impl.reportDemand(world, jobs, views);
 }
 

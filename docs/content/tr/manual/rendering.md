@@ -162,7 +162,8 @@ resolver.update(world, &jobs);
 ```
 
 - `MeshRenderer`; `mesh`, `submesh`, `material` (boşsa modelin o submesh için verdiği Material),
-  `layers`, `castShadows`, `visible` ve `lodBias` (bkz. [levels of detail](#levels-of-detail)) alanlarını
+  `layers`, `decalLayers` (decal alacağı [decal katmanları](decals.md#decal-katmanlari)), `castShadows`,
+  `visible` ve `lodBias` (bkz. [levels of detail](#levels-of-detail)) alanlarını
   tutar. Her `update()` her birini, `RenderMesh`'inin
   çözüldüğü anahtarla karşılaştırır (paralel ve bellek ayırmadan) ve yalnızca değişenleri yeniden çözer.
 - Asset'ler arka planda yüklenir: bir renderer, yeni Asset'leri GPU'ya ulaşana kadar önceden çizdiğini
@@ -311,8 +312,7 @@ Decal'in `variant` değeri atlas karesini seçer; kareler sol üstten başlayara
 izlerinin 2 x 2 atlası `atlasColumns` 2, `atlasRows` 2 ve 0 ile 3 arası variant'lardır). `metallicFactor`
 varsayılanı 0'dır; Material istemedikçe decal bir yüzeyi metalik yapmaz.
 
-Decal Render Pass'leri (`decal` ve `decalEmission`) DECAL-2'nin decal renderer'ına aittir; o zamana kadar hiçbir
-Render Pass bir decal shader'ını çizmez.
+Decal Render Pass'leri (`decal` ve `decalEmission`) decal shader'larını çizer; bkz. [Decal'ler](decals.md).
 
 ### Shading model'leri {#shading-models}
 
@@ -845,14 +845,16 @@ gölge düşürür; tanılama görünümleri sahneyi sissiz gösterir. Bkz.
 Renderer, sahneyi dahili bir HDR görüntüye çizer ve her kareyi post-processing ile bitirir:
 
 1. Opak ve alpha-mask'li Mesh'ler için bir depth prepass; bu, gölgelendirmedeki overdraw'ı da ortadan
-   kaldırır.
+   kaldırır ve [decal'lerin](decals.md) receiver mask'ini yazar.
 2. **Ambient occlusion** (GTAO), depth buffer'dan hesaplanır ve kıvrımlarda ve temas noktalarında
    dolaylı ışığı karartır.
-3. Gölgelendirme, gökyüzü, blend Mesh'ler, ardından [parçacıklar](particles.md#cizim).
-4. **Temporal anti-aliasing** (isteğe bağlı), kamerayı her karede bir pikselin küçük bir kesri kadar
+3. **Decal pass'i**, görünen her `Decal`'i decal buffer'a yansıtır; aşağıdaki gölgelendirme onu okur.
+4. Volumetric fog, opak gölgelendirme, gökyüzü, **decal emission pass'i** (parlayan decal'ler; fog onları
+   kaplamadan önce HDR renge eklenir), blend Mesh'ler, ardından [parçacıklar](particles.md#cizim).
+5. **Temporal anti-aliasing** (isteğe bağlı), kamerayı her karede bir pikselin küçük bir kesri kadar
    kaydırıp kareleri biriktirerek kenarları ve yumuşak gölgelerin gürültüsünü yumuşatır.
-5. **Bloom**, parlak piksellerden ışığı çevreye yayar.
-6. Pozlama (`Camera::exposure`), ACES tonemapping ve UNORM hedefler için sRGB kodlaması;
+6. **Bloom**, parlak piksellerden ışığı çevreye yayar.
+7. Pozlama (`Camera::exposure`), ACES tonemapping ve UNORM hedefler için sRGB kodlaması;
    sonuç `render()`'a verilen hedefe yazılır.
 
 ```cpp
@@ -874,6 +876,11 @@ renderer->resetTemporalHistory();
   Entity generation değerini kontrol ederek kendi önceki Transform'larını saklar. Render işlemi World'ü
   değiştirmez. Her görünüm için ayrı renderer kullanın; nesneleri ışınladıktan veya World'ü değiştirdikten
   sonra `resetTemporalHistory()` çağırın. TAA varsayılan olarak kapalıdır.
+- `SceneRendererDesc::decals` ile (varsayılan true) renderer [decal'leri](decals.md) çizer. `stats().decals`
+  çizilen decal sayısını, `stats().decalDrawCalls` iki decal pass'inin instanced çizimlerini (aynı Material
+  ve sort order'a sahip her decal dizisi için bir tane) ve `stats().decalsDropped`
+  `SceneRenderer::kMaxVisibleDecals` (4096) sınırını aşan görünür decal'leri sayar.
+  `RenderGpuTimings::decals` iki pass'i birlikte ölçer.
 - `motionVectors()`, hata ayıklama görünümleri için hareket vektörü Texture'ını döndürür.
 - `stats().drawCalls` her draw'ı sayar: occlusion culling ile opak bir batch, hem depth prepass'te hem de
   gölgelendirmede culling aşaması başına bir indirect draw'a sahiptir.

@@ -26,13 +26,22 @@ struct RenderMesh
     static constexpr u32 kVisible = 1u << 0;     ///< flags: drawn at all.
     static constexpr u32 kCastShadows = 1u << 1; ///< flags: drawn into shadow maps.
 
-    MeshHandle mesh{};                   ///< Mesh to draw (none: nothing is drawn).
-    u32 submesh = 0;                     ///< Submesh index.
-    MaterialHandle material{};           ///< Material (0 = default material).
-    u32 layers = 1;                      ///< Render layer bits (see MeshRenderer::layers).
-    u32 flags = kVisible | kCastShadows; ///< kVisible, kCastShadows.
-    u64 sourceKey = 0;                   ///< Key of the MeshRenderer it was resolved from; 0 for code.
-    f32 lodBias = 1.0f;                  ///< Level-of-detail error multiplier (see MeshRenderer::lodBias).
+    MeshHandle mesh{};                     ///< Mesh to draw (none: nothing is drawn).
+    u32 submesh = 0;                       ///< Submesh index.
+    MaterialHandle material{};             ///< Material (0 = default material).
+    u32 layers = 1;                        ///< Render layer bits (see MeshRenderer::layers).
+    u32 flags = kVisible | kCastShadows;   ///< kVisible, kCastShadows.
+    u64 sourceKey = 0;                     ///< Key of the MeshRenderer it was resolved from; 0 for code.
+    f32 lodBias = 1.0f;                    ///< Level-of-detail error multiplier (see MeshRenderer::lodBias).
+    u32 decalLayers = kDefaultDecalLayers; ///< Decal layers it receives on (see MeshRenderer::decalLayers).
+};
+
+/// The material of a Decal on the GPU (runtime state, reflected as "illusion.RenderDecal",
+/// TypeMeta::transient). A RenderAssetResolver writes it for every Decal; an empty material draws nothing.
+struct RenderDecal
+{
+    MaterialHandle material{}; ///< A material of a decal shader (none: not drawn).
+    u64 sourceKey = 0;         ///< Key of the Decal it was resolved from (renderSourceKey()).
 };
 
 /// The lighting environment of a SkyLight on the GPU (runtime state, reflected as "illusion.RenderSky",
@@ -54,10 +63,11 @@ struct RenderParticles
 };
 
 /// Reflects the render Components of SceneComponents.hpp (MeshRenderer, Camera, DirectionalLight,
-/// PointLight, SkyLight and ProceduralSky as "illusion.<Name>") with editor metadata, and RenderMesh,
-/// RenderSky and RenderParticles as runtime state (TypeMeta::transient). Also reflects the structs
-/// ShadowSettings, PostProcessSettings (with AmbientOcclusionSettings, BloomSettings and
-/// TemporalAntiAliasingSettings) and EnvironmentDesc as "illusion.<Name>" in registry.structs().
+/// PointLight, SkyLight and ProceduralSky as "illusion.<Name>") and Decal (DecalComponents.hpp) with editor
+/// metadata, and RenderMesh, RenderSky, RenderParticles and RenderDecal as runtime state
+/// (TypeMeta::transient). Also reflects the structs ShadowSettings, PostProcessSettings (with
+/// AmbientOcclusionSettings, BloomSettings and TemporalAntiAliasingSettings) and EnvironmentDesc as
+/// "illusion.<Name>" in registry.structs().
 void reflectRenderComponents(ComponentRegistry& registry = ComponentRegistry::instance());
 
 /// Creates the node hierarchy of @p model: one Entity per node with its Name, Hierarchy, LocalTransform and

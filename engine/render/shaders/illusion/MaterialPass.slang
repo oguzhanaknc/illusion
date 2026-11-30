@@ -11,7 +11,10 @@
 // those of ForwardBindings.slang or, for shadow casters, the shadow pass's. Material bindings: bound passes take
 // the parameter block at b0 and the textures at t0..t7 of space 1 with one sampler at s0; bindless passes read
 // the material's record from t11 of space 0 by the instance's material index and the textures from the
-// descriptor array of space 1. SceneRenderer.cpp and RenderResources.cpp must match.
+// descriptor array of space 1. SceneRenderer.cpp and RenderResources.cpp must match. The opaque and masked
+// variants of the prepasses write the receiver mask of decals (the instance's decal layers, ADR 0066) into the
+// target after their others, which SceneRenderer leaves out when it draws no decals; their forward variants
+// blend the decal buffer into the surface before it is lit.
 
 #include "Surface.slang"
 #include "MaterialVaryings.slang"
@@ -235,9 +238,38 @@ bool discarded(VertexOutput input, SurfaceOutput surface)
 
 #if defined(ILLUSION_PASS_FORWARD) || defined(ILLUSION_PASS_FORWARD_BINDLESS)
 
-// Lit colour of @p output: image-based light, the frame's lights and shadows, then emission, a debug view
-// (ViewConstants::effects.y) and, for blended surfaces, the fog.
-float3 shadeSurface(VertexOutput input, SurfaceInput surfaceIn, SurfaceOutput output)
+// The world-space normal of @p output in the tangent frame of @p surfaceIn.
+float3 shadingNormal(SurfaceInput surfaceIn, SurfaceOutput output)
+{
+    return normalize(surfaceIn.tangent * output.normal.x + surfaceIn.bitangent * output.normal.y +
+                     surfaceIn.normal * output.normal.z);
+}
+
+#if !defined(ILLUSION_ALPHA_BLEND)
+// Blends the decals of pixel @p position into @p output and the world normal @p normal (ADR 0066). The depth
+// test, equal to the prepass, makes the decal buffer's pixel this surface's.
+void applyDecals(float2 position, inout SurfaceOutput output, inout float3 normal)
+{
+    const int3 pixel = int3(int2(position), 0);
+    const float4 baseColor = g_decalBaseColor.Load(pixel);
+    const float4 decalNormal = g_decalNormal.Load(pixel);
+    const float4 orm = g_decalOrm.Load(pixel);
+    output.baseColor = output.baseColor * baseColor.a + baseColor.rgb;
+    const float cover = 1.0 - decalNormal.a;
+    if (cover > 0.5 / 255.0)
+    {
+        const float3 decoded = (decalNormal.rgb / cover) * 2.0 - 1.0;
+        normal = normalize(lerp(normal, decoded, cover));
+    }
+    output.occlusion = output.occlusion * orm.a + orm.r;
+    output.roughness = output.roughness * orm.a + orm.g;
+    output.metallic = output.metallic * orm.a + orm.b;
+}
+#endif
+
+// Lit colour of @p output with the world normal @p normal: image-based light, the frame's lights and shadows,
+// then emission, a debug view (ViewConstants::effects.y) and, for blended surfaces, the fog.
+float3 shadeSurface(VertexOutput input, SurfaceInput surfaceIn, SurfaceOutput output, float3 normal)
 {
     const float metallic = saturate(output.metallic);
     const float roughness = clamp(output.roughness, 0.045, 1.0);
@@ -247,8 +279,7 @@ float3 shadeSurface(VertexOutput input, SurfaceInput surfaceIn, SurfaceOutput ou
     surface.albedo = baseColor * (1.0 - metallic);
     surface.f0 = lerp(float3(0.04, 0.04, 0.04), baseColor, metallic);
     surface.alpha = roughness * roughness;
-    surface.normal = normalize(surfaceIn.tangent * output.normal.x + surfaceIn.bitangent * output.normal.y +
-                               surfaceIn.normal * output.normal.z);
+    surface.normal = normal;
     surface.view = surfaceIn.viewDirection;
     // The thinner the surface, the more light passes to its other side (TwoSidedFoliage) or wraps around it
     // (Subsurface), tinted by the subsurface colour.
@@ -354,12 +385,19 @@ float3 shadeSurface(VertexOutput input, SurfaceInput surfaceIn, SurfaceOutput ou
 float4 fragmentMain(VertexOutput input, bool frontFace: SV_IsFrontFace) : SV_Target
 {
     const SurfaceInput surfaceIn = surfaceInput(input, frontFace);
-    const SurfaceOutput output = surface(surfaceIn);
+    SurfaceOutput output = surface(surfaceIn);
     if (discarded(input, output))
     {
         discard;
     }
-    const float3 color = shadeSurface(input, surfaceIn, output);
+    float3 normal = shadingNormal(surfaceIn, output);
+#if !defined(ILLUSION_ALPHA_BLEND)
+    if (g_view.decals != 0u)
+    {
+        applyDecals(input.position.xy, output, normal);
+    }
+#endif
+    const float3 color = shadeSurface(input, surfaceIn, output, normal);
 #if defined(ILLUSION_ALPHA_BLEND)
     return float4(color, saturate(output.opacity));
 #else
@@ -387,8 +425,14 @@ void fragmentMain(VertexOutput input, bool frontFace: SV_IsFrontFace)
 
 #elif defined(ILLUSION_PASS_MOTION_VECTORS)
 
+struct PrepassMotion
+{
+    float2 motion : SV_Target0;
+    uint mask : SV_Target1; // receiver mask of decals
+};
+
 [shader("fragment")]
-float2 fragmentMain(VertexOutput input, bool frontFace: SV_IsFrontFace) : SV_Target
+PrepassMotion fragmentMain(VertexOutput input, bool frontFace: SV_IsFrontFace)
 {
 #if defined(ILLUSION_ALPHA_MASK)
     if (discarded(input, surface(surfaceInput(input, frontFace))))
@@ -401,7 +445,10 @@ float2 fragmentMain(VertexOutput input, bool frontFace: SV_IsFrontFace) : SV_Tar
         discard;
     }
 #endif
-    return motionVector(input);
+    PrepassMotion output;
+    output.motion = motionVector(input);
+    output.mask = input.lod >> kDecalLayerShift;
+    return output;
 }
 
 #elif defined(ILLUSION_PASS_ENTITY_IDS) && defined(ILLUSION_ALPHA_BLEND)
@@ -423,6 +470,7 @@ struct PrepassIds
 {
     float2 motion : SV_Target0;
     uint2 entity : SV_Target1;
+    uint mask : SV_Target2; // receiver mask of decals
 };
 
 [shader("fragment")]
@@ -442,6 +490,7 @@ PrepassIds fragmentMain(VertexOutput input, bool frontFace: SV_IsFrontFace)
     PrepassIds output;
     output.motion = motionVector(input);
     output.entity = input.entity;
+    output.mask = input.lod >> kDecalLayerShift;
     return output;
 }
 

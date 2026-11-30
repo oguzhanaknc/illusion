@@ -229,15 +229,16 @@ MaterialDesc shaded(ShaderHandle shader, std::vector<ShaderParameterValue> param
 
 } // namespace
 
-TEST_CASE(
-    "the standard, error and foliage shaders are built in and the default material uses the standard one")
+TEST_CASE("the standard, error, foliage and decal shaders are built in and the default material uses the "
+          "standard one")
 {
     Fixture fixture;
     RenderResources& resources = *fixture.resources;
-    CHECK(resources.shaderCount() == 3);
+    CHECK(resources.shaderCount() == 4);
     CHECK(resources.isValid(resources.standardShader()));
     CHECK(resources.isValid(resources.errorShader()));
     CHECK(resources.isValid(resources.foliageShader()));
+    CHECK(resources.isValid(resources.decalShader()));
     CHECK(resources.materialShader(resources.defaultMaterial()) == resources.standardShader());
 
     const ShaderAsset* standard = resources.shaderLayout(resources.standardShader());
@@ -280,12 +281,19 @@ TEST_CASE(
     }
     CHECK(foliage->textures.size() == standard->textures.size());
 
+    const ShaderAsset* decal = resources.shaderLayout(resources.decalShader());
+    REQUIRE(decal != nullptr);
+    CHECK(decal->source == "builtin:/shader/decal");
+    CHECK(decal->decalChannels ==
+          (DecalChannels::BaseColor | DecalChannels::Normal | DecalChannels::ORM | DecalChannels::Emission));
+
 #if ILL_ASSERTS_ENABLED
     test::ScopedAssertCatcher catcher;
     CHECK_THROWS_AS(resources.releaseShader(resources.standardShader()), test::AssertionFailure);
     CHECK_THROWS_AS(resources.releaseShader(resources.errorShader()), test::AssertionFailure);
     CHECK_THROWS_AS(resources.releaseShader(resources.foliageShader()), test::AssertionFailure);
-    CHECK(resources.shaderCount() == 3);
+    CHECK_THROWS_AS(resources.releaseShader(resources.decalShader()), test::AssertionFailure);
+    CHECK(resources.shaderCount() == 4);
 #endif
 }
 
@@ -295,7 +303,7 @@ TEST_CASE("a custom emissive shader renders its golden image in the bound and th
     RenderResources& resources = *fixture.resources;
     const ShaderHandle glow = resources.createShader(loadShader(test_shaders::glowShader()), "Glow");
     REQUIRE(resources.isValid(glow));
-    CHECK(resources.shaderCount() == 4);
+    CHECK(resources.shaderCount() == 5);
     const ShaderAsset* layout = resources.shaderLayout(glow);
     REQUIRE(layout != nullptr);
     CHECK(layout->source == "game:/shaders/glow.shader");
