@@ -3723,6 +3723,28 @@
       }
     },
     {
+      "id": "795179bbe709a102",
+      "components": {
+        "illusion.MeshRenderer": {
+          "mesh": "builtin:/mesh/cube",
+          "submesh": 0,
+          "material": "assets:/materials/pulse.material",
+          "layers": 1,
+          "castShadows": true,
+          "visible": true,
+          "lodBias": 1.0
+        },
+        "illusion.Name": {
+          "value": "Shader Cube"
+        },
+        "illusion.Transform": {
+          "position": [40.0, 1.0, -2.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        }
+      }
+    },
+    {
       "id": "7bc42e82782acb92",
       "components": {
         "illusion.Name": {
