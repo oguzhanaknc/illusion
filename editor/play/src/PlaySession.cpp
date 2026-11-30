@@ -31,13 +31,14 @@ struct RuntimeSettingsFile
     std::string_view file;
 };
 
-constexpr std::array<RuntimeSettingsFile, 6> kRuntimeSettings{{
+constexpr std::array<RuntimeSettingsFile, 7> kRuntimeSettings{{
     {"illusion.PhysicsSettings", kPhysicsSettingsFile},
     {"illusion.AudioSettings", kAudioSettingsFile},
     {"illusion.InputSettings", kInputSettingsFile},
     {"illusion.RenderSettings", kRenderSettingsFile},
     {"illusion.WindowSettings", kWindowSettingsFile},
     {"illusion.SaveSettings", kSaveSettingsFile},
+    {"illusion.DecalSettings", kDecalSettingsFile},
 }};
 
 // Components whose changes need the physics body rebuilt.

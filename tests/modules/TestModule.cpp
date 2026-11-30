@@ -7,7 +7,8 @@
 // 6: widens the unreflected OpaqueComponent (TEST_MODULE_WIDE_OPAQUE), which a hot reload must reject.
 // Variants 1 to 4 and 6 start a session with two LayoutComponents and an OpaqueComponent.
 // Every variant is built with USES physics audio animation nav ai camera input render runtime ui save: the
-// API targets give it the headers of those libraries and their service interfaces without their code.
+// API targets give it the headers of those libraries and their service interfaces (DecalService through
+// render) without their code.
 // update() can call every service function (ModuleControl::callServices) and start() can build a mesh body
 // (ModuleControl::createMesh).
 
@@ -32,6 +33,7 @@
 #include <illusion/nav/NavService.hpp>
 #include <illusion/physics/PhysicsComponents.hpp>
 #include <illusion/physics/PhysicsService.hpp>
+#include <illusion/render/DecalService.hpp>
 #include <illusion/render/SceneComponents.hpp>
 #include <illusion/runtime/SceneService.hpp>
 #include <illusion/save/SaveService.hpp>
@@ -263,6 +265,19 @@ void callServices(ModuleContext& context)
         static_cast<void>(cameras->playImpulse(e));
         static_cast<void>(cameras->liveCamera(e));
         static_cast<void>(cameras->blendProgress(e));
+    }
+    if (DecalService* decals = context.service<DecalService>())
+    {
+        DecalSpawn spawn;
+        spawn.material = decals->material(AssetRef("game:/decals/test.material")).valueOr(DecalMaterial{});
+        spawn.position = v;
+        const DecalHandle decal = decals->spawn(spawn).valueOr(DecalHandle{});
+        static_cast<void>(decals->fadeOut(decal, 0.5f));
+        static_cast<void>(decals->isAlive(decal));
+        static_cast<void>(decals->aliveCount());
+        static_cast<void>(decals->capacity());
+        static_cast<void>(decals->remove(decal));
+        decals->clear();
     }
 }
 

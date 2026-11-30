@@ -5,6 +5,7 @@
 #include <illusion/core/Log.hpp>
 #include <illusion/core/Module.hpp>
 #include <illusion/nav/NavService.hpp>
+#include <illusion/render/DecalService.hpp>
 #include <illusion/runtime/SceneService.hpp>
 
 namespace
@@ -42,6 +43,11 @@ void update(illusion::ModuleContext& context, illusion::f64)
         {
             ILL_LOG_INFO("SdkGame", "CameraService: {}",
                          illusion::cameraErrorName(cameras->liveCamera(illusion::Entity{}).error()));
+        }
+        if (illusion::DecalService* decals = context.service<illusion::DecalService>())
+        {
+            ILL_LOG_INFO("SdkGame", "DecalService: {}",
+                         illusion::decalErrorName(decals->remove(illusion::DecalHandle{}).error()));
         }
         if (illusion::SceneService* scenes = context.service<illusion::SceneService>())
         {

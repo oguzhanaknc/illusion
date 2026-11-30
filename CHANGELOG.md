@@ -20,6 +20,10 @@ version changes are in the contributor guide ("Versions and releases"). The vers
   choose the receivers (skinned models start with none), `SceneRendererDesc::decals` turns the passes off, and
   `RenderStats::decals`, `decalDrawCalls`, `decalsDropped` and `RenderGpuTimings::decals` report them. The SDK
   installs the built-in `.shader` files in `share/illusion/shaders`. See the new Decals page of the manual.
+- Pooled decals (DECAL-3): `DecalService` (`USES render`) spawns decals from game modules into the session's
+  fixed-capacity `DecalPool`, which replaces the oldest when full, fades them in and out, moves decals attached
+  to an Entity and retires them with it; the project setting `settings:/decals.json` (`DecalSettings`) sizes
+  the pool, `GameSession::decals()` gives it to the host and `RenderView::decals` draws it.
 - Foundation (M0): CMake presets, pinned dependencies, CI on Windows, Linux and macOS, the core library,
   memory allocators, the Job System, the archetype ECS, Tracy profiling, benchmarks with budgets and the
   English/Turkish documentation site.
@@ -170,8 +174,8 @@ version changes are in the contributor guide ("Versions and releases"). The vers
 
 - The cooked model format is 7 (a rig map per skin and the source skin of each clip) and the import settings
   sidecar is version 3 (`model.skins`): every model imports again once (ANIM-5a).
-- The module API version is 14 (`AnimationService::setAimTarget()`, `setAimWeight()` and `aimAngles()` were
-  added; version 13 added `CameraService`, version 12 added `AiService`, version 11 added `NavService`, version 10 added `AnimationService::setRagdoll()`,
+- The module API version is 15 (`DecalService` was added; version 14 added `AnimationService::setAimTarget()`,
+  `setAimWeight()` and `aimAngles()`, version 13 added `CameraService`, version 12 added `AiService`, version 11 added `NavService`, version 10 added `AnimationService::setRagdoll()`,
   version 9 `setLookAtTarget()`, `setIkTarget()` and `setIkWeight()`, version 8 `jointTransform()`, version 7
   `AnimationService`, version 6 `UiService`, `SceneService::requestExit()` and `SaveService`, and `UiService`
   gained `playTransition()` and `transitionProgress()`): game modules built for an earlier version must be

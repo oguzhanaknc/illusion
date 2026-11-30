@@ -608,6 +608,13 @@ struct ViewportService::Impl
         return session != nullptr ? session->animation() : nullptr;
     }
 
+    // The spawned decals of the shown World: the play session's; the edit World has none.
+    [[nodiscard]] const DecalPool* shownDecals() noexcept
+    {
+        GameSession* session = editor.playWorld() != nullptr ? game() : nullptr;
+        return session != nullptr ? &session->decals() : nullptr;
+    }
+
     [[nodiscard]] EntityIndex& shownEntities()
     {
         EntityIndex* play = editor.playEntities();
@@ -1212,6 +1219,7 @@ struct ViewportService::Impl
         RenderView view = RenderView::fromCamera(world.get<Transform>(previewCamera),
                                                  world.get<Camera>(previewCamera), aspect);
         view.animation = shownAnimation();
+        view.decals = shownDecals();
         commands->open();
         previewRenderer->render(commands, previewColor, world, view, &jobs);
         commands->close();
@@ -1426,6 +1434,7 @@ struct ViewportService::Impl
         }
         RenderView& view = *found;
         view.animation = shownAnimation();
+        view.decals = shownDecals();
         // The user's hidden entities are a Scene view setting; the game view shows what the game shows.
         if (viewport.kind == ViewportKind::Scene)
         {

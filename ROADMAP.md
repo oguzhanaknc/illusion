@@ -1744,20 +1744,28 @@ Correct indirect light indoors and in shadow until ray tracing (M10) is availabl
   (EN/TR; DECAL-4 completes it).
   Open: with `SceneRendererDesc::decals = false` the motion-vector and entity-id variants of material shaders
   still write the receiver mask, which gives a validation warning (not an error) for an unused output.
-- DECAL-3 (`implementer`): Pooled decals and the scripting API. `DecalPool.hpp` (slots, spawn-order list, The service joins the scripting API here (`@ingroup scripting_api`, so
-  `tools/check_api_coverage.py` requires the showcase to call it).
+- ✅ DECAL-3 (`implementer`): Pooled decals and the scripting API. `DecalPool.hpp` (slots, spawn-order list,
   eviction of the oldest, generations, fades, attachments, `resolvedMaterial()`), `DecalService.hpp`,
   `DecalPoolService.hpp`, `RenderAssetResolver::resolveDecals()`, `RenderView::decals` drawn with the scene
   decals in the ADR's order, the `decals` section of `ProjectSettings`, the Decals step of `GameSession` after
-  Cameras with `GameSession::decals()`, the service provided to modules (module API version: the next free at
-  landing), the player and Play mode passing the pool to the renderer. Done: `tests/render/TestDecalPool.cpp`
-  (every function and error, eviction order with holes and full pools, stale handles after reuse, fade
-  weights at fixed steps against hand-computed values, attachments that move, turn Inactive and are destroyed,
-  bit-identical repeated runs, no allocation per spawn and update with `test::ScopedAllocationCounter`),
-  `tests/modules` (a shared module calls every function once through the real service), GPU golden
-  `decal-pool` on lavapipe (spawned decals fading in and out at fixed steps, zero validation errors);
-  benchmarks `render/decal-pool-update-4096` and `render/decal-spawn` (ADR targets 40 us and 100 ns, budgets from
-  the measurement); the showcase module calls every `DecalService` function (`check_api_coverage.py`).
+  Cameras with `GameSession::decals()`, the service provided to modules, the player and Play mode passing the
+  pool to the renderer. The service joins the scripting API here (`@ingroup scripting_api`, so
+  `tools/check_api_coverage.py` requires the showcase to call it).
+  Done: `DecalPool` (capacities clamped to 65536 and 1024, `DecalPoolStatistics`), `DecalPoolService`,
+  `DecalSettings` in `settings:/decals.json` (in the editor's settings catalogue), module API version 15;
+  `tests/render/TestDecalPool.cpp` (every function and error, eviction order with holes and full pools, stale
+  handles after reuse, fade weights at fixed steps against hand-computed values, attachments that move, turn
+  Inactive and are destroyed, bit-identical repeated runs, no allocation per spawn and update, the service's
+  forwarding), `tests/modules` (a shared module calls every function once through the real service),
+  `tests/runtime` (the session's pool sized by its settings, aged only while started, attached decals moved),
+  `tests/gpu/TestRenderAssets.cpp` (pool materials resolve like Decals, a non-decal shader and a missing file
+  resolve to none, held after `releaseUnused()`, no allocation once resolved), GPU golden `decal-pool`
+  (spawned decals fading in at fixed steps over a scene decal of the same sort order, one following a moving
+  cube, zero validation errors; it uses the shared blend state of every decal pipeline, no per-target write
+  masks); benchmarks `render/decal-pool-update-4096` 31 us (budget 160 us) and `render/decal-spawn` 45 ns
+  (budget 250 ns) on MSVC Release; the showcase module calls every `DecalService` function; EN/TR scripting API
+  reference, runtime step order and settings, and a pooled-decals section in `manual/decals.md`.
+  Open: the `decal-pool` golden was recorded on the desktop GPU and is checked on lavapipe only by CI.
 - DECAL-4 (`mechanic`): Editor and documentation. The Scene view box and projection arrow of `Decal`
   (`VisualiserColors::decal`), the commands `decal.list`, `decal.place` (undoable, through `WorldEditor`) and
   `decal.pool` (Play), every param validated with fuzz cases, the command reference and `catalog.json`, agent

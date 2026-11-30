@@ -5,7 +5,8 @@ sign on a crate (ADR 0066). A decal changes the base colour, normal, occlusion, 
 surface it lands on, and may glow. It draws after the depth prepass, so it needs no change to the receiving
 mesh, and the forward pass lights the result once.
 
-Headers: `<illusion/render/DecalComponents.hpp>`, `<illusion/render/SceneComponents.hpp>`
+Headers: `<illusion/render/DecalComponents.hpp>`, `<illusion/render/SceneComponents.hpp>`,
+`<illusion/render/DecalService.hpp>`
 
 ## The Decal Component
 
@@ -83,6 +84,26 @@ not deform with the skin, so a mark would slide while the mesh bends. Set `decal
 - `SceneRendererDesc::decals = false` creates neither the receiver mask nor the decal buffer, for games
   without decals. `Decal` Components are then not drawn.
 
+## Decals spawned by game code
+
+Game code spawns decals at run time (bullet holes, blood, footprints) through
+[`DecalService`](../reference/scripting-api.md#decalservice). They live in the `GameSession`'s `DecalPool`
+(`<illusion/render/DecalPool.hpp>`), outside the ECS: a fixed number of slots reserved when the session is
+created, so spawning never allocates. When every slot is taken, a spawn replaces the oldest live decal
+(`DecalPoolStatistics::evicted` counts them). The pool's size is a project setting, `settings:/decals.json`:
+
+| Field | Default | Meaning |
+| --- | --- | --- |
+| `capacity` | 1024 | Live spawned decals before the oldest is replaced, 1 to 65536 |
+| `materialCapacity` | 64 | Distinct decal materials game code may use, 1 to 1024 |
+
+Each update the Decals step of the session (after Cameras) ages the decals, applies their fade-in and
+fade-out, retires those that finished, and moves attached decals with this update's Transforms; the render
+resolver then loads their materials. A material whose shader is not a decal shader draws nothing and logs a
+warning once. Pooled decals draw after the `Decal` Components of the same `sortOrder`, then in spawn order
+within a material, and are not saved in saved games. The player and Play mode pass the pool to the renderer as
+`RenderView::decals`.
+
 ## What decals do not affect
 
 Decals change how a surface is lit and shaded, nothing else:
@@ -104,4 +125,3 @@ decals of four materials in two sort orders at 1920x1080):
 - the receiver mask the depth prepass writes costs under 2 % of `render/10k-instances`.
 
 The decal buffer is 12 bytes per pixel of the render resolution and exists only while a decal writes it.
-Decals spawned by game code, with their own pool and scripting API, come with DECAL-3.

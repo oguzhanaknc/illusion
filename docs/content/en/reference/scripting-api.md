@@ -2,7 +2,7 @@
 
 Game code is C++ in a [game module](../manual/modules.md). A shared module (the editor's hot-reloadable
 build) carries its own copy of `illusion::core` but no other engine library: it reaches physics, audio,
-particles, animation, navigation, AI, input, scenes, the store, the game UI and saved games through eleven **host service interfaces**. Each is an abstract class without data members;
+particles, animation, navigation, AI, input, scenes, the store, the game UI, saved games, cameras and decals through thirteen **host service interfaces**. Each is an abstract class without data members;
 the host implements it with an adapter over its engine object and hands it to the module, which finds it
 with `context.service<T>()`. The design is in ADR 0041; the Doxygen group "Scripting API" of the
 [API reference](api.md) documents every function.
@@ -21,6 +21,7 @@ with `context.service<T>()`. The design is in ADR 0041; the Doxygen group "Scrip
 | `NavService` | `nav` | `illusion/nav/NavService.hpp` | `NavWorldService` over `NavWorld` (`illusion::nav`; ADR 0062) |
 | `AiService` | `ai` | `illusion/ai/AiService.hpp` | `AiWorldService` over `AiWorld` (`illusion::ai`; ADR 0062) |
 | `CameraService` | `camera` | `illusion/camera/CameraService.hpp` | `CameraWorldService` over `CameraWorld` (`illusion::camera`; ADR 0064) |
+| `DecalService` | `render` | `illusion/render/DecalService.hpp` | `DecalPoolService` over `DecalPool` (`illusion::render`; ADR 0066) |
 
 ```cmake
 illusion_add_module(tetris SOURCES game/Tetris.cpp USES physics audio input runtime)
@@ -62,11 +63,11 @@ void update(illusion::ModuleContext& context, illusion::f64)
   work there too.
 - **Cost.** A call is one indirect call; the `services/virtual-call` Benchmark keeps it under 10 ns.
 - **Compatibility.** The interfaces are part of the module ABI: adding or changing a function changes
-  `kModuleApiVersion` (14 since `AnimationService::setAimTarget()`; 13 added `CameraService`), and modules must be rebuilt.
+  `kModuleApiVersion` (15 since `DecalService`; 14 added `AnimationService::setAimTarget()`), and modules must be rebuilt.
 
 ## Coverage
 
-The Doxygen group "Scripting API" holds `ModuleContext` and the ten interfaces. The
+The Doxygen group "Scripting API" holds `ModuleContext` and the thirteen interfaces. The
 [showcase module](../manual/editor/showcase.md#the-showcase-module) calls every public function of the group,
 and `python tools/check_api_coverage.py` fails in CI when one is not called there, or when a counting proxy
 of the module tests (`tests/modules/CountingServices.hpp`) has the wrong number of counters. A new function
@@ -432,3 +433,53 @@ if (illusion::CameraService* cameras = context.service<illusion::CameraService>(
 ```
 
 The manual page [Cameras](../manual/cameras.md#from-a-module) describes the shots, the stages and the brain.
+
+## DecalService
+
+Decals spawned at run time (ADR 0066): bullet holes, blood, scorch marks, footprints. They live in the
+session's `DecalPool`, outside the ECS, which holds at most its capacity and replaces the oldest live decal
+when full; `GameSession` sizes it from the project's `settings:/decals.json`. Spawned decals are drawn from the
+next frame, drawn after the `Decal` Components of the same `sortOrder`, and are not saved in saved games. The
+types (`DecalSpawn`, `DecalMaterial`, `DecalHandle`, `DecalError`, `decalRotation()`) are in
+`illusion/render/DecalComponents.hpp`.
+
+| Function | Purpose |
+| --- | --- |
+| `material` | The pool's handle of a decal `.material`, interned on first use: call it once (in `start`) and keep the handle |
+| `spawn` | Spawns a `DecalSpawn` (material, position, rotation, size, colour, opacity, lifetime, fades, sort order, receiver layers, angle and depth fades, variant, an Entity to follow); when the pool is full the oldest decal is replaced |
+| `fadeOut` | Starts fading a decal out over some seconds from its current weight (0: it retires at the next update) |
+| `remove` | Retires a decal at once |
+| `clear` | Retires every spawned decal; the materials stay interned |
+| `isAlive` | Whether a handle's decal is still live (a handle goes stale when its decal retires or its slot is reused) |
+| `aliveCount`, `capacity` | Live decals, and the decals the pool holds before it replaces the oldest |
+
+A decal with a `lifetime` fades out over `fadeOutSeconds` once its age reaches it; 0 keeps it until it is
+evicted, faded out or removed. An attached decal (`attachTo`) keeps its placement relative to the Entity's
+`Transform`, is hidden while the Entity is `Inactive` and retires with it. The calls that can fail return an
+`Expected<..., DecalError>`; `decalErrorName()` gives the name:
+
+| Error | When |
+| --- | --- |
+| `InvalidMaterial` | The material reference is empty |
+| `TooManyMaterials` | The pool's material table (`materialCapacity`) is full |
+| `UnknownMaterial` | The `DecalMaterial` was not made by this pool |
+| `InvalidSpawn` | A value is not finite or out of range: a size at most 0, an opacity or depth fade outside [0, 1], angles outside [0, pi] or out of order, a negative time |
+| `InvalidAttachment` | `attachTo` is not a live Entity with a `Transform` |
+| `NotFound` | The handle's decal has retired or its slot was reused |
+
+```cpp
+if (illusion::DecalService* decals = context.service<illusion::DecalService>())
+{
+    if (hit)
+    {
+        static_cast<void>(decals->spawn({.material = holeMaterial,
+                                         .position = hit->point,
+                                         .rotation = illusion::decalRotation(hit->normal, spin),
+                                         .lifetime = 30.0f,
+                                         .variant = shots % 4,
+                                         .attachTo = hit->entity}));
+    }
+}
+```
+
+The manual page [Decals](../manual/decals.md#decals-spawned-by-game-code) describes the pool and its settings.

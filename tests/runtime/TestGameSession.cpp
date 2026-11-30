@@ -27,6 +27,8 @@
 #include <illusion/physics/PhysicsWorld.hpp>
 #include <illusion/platform/FileSystem.hpp>
 #include <illusion/platform/Input.hpp>
+#include <illusion/render/DecalPool.hpp>
+#include <illusion/render/DecalService.hpp>
 #include <illusion/runtime/GameLocalization.hpp>
 #include <illusion/runtime/GameSession.hpp>
 #include <illusion/runtime/SceneService.hpp>
@@ -525,6 +527,75 @@ TEST_CASE("a game session applies the project's physics and audio settings")
     CHECK(session->audio().busVolume(AudioBus::Music) == doctest::Approx(0.25f));
     CHECK(session->audio().busVolume(AudioBus::Sfx) == doctest::Approx(1.0f));
     CHECK(session->settings().physics.gravity.y == doctest::Approx(-2.0f));
+}
+
+// A static module that spawns one decal on g_decals.target through DecalService in its first update.
+struct DecalLog
+{
+    Entity target;
+    DecalHandle decal;
+    u32 capacity = 0;
+    bool spawned = false;
+};
+
+DecalLog g_decals;
+
+void updateDecalModule(ModuleContext& context, f64)
+{
+    DecalService* decals = context.service<DecalService>();
+    if (decals == nullptr || g_decals.spawned)
+    {
+        return;
+    }
+    g_decals.spawned = true;
+    g_decals.capacity = decals->capacity();
+    DecalSpawn spawn;
+    spawn.material = decals->material(AssetRef("assets:/scorch.material")).valueOr(DecalMaterial{});
+    spawn.position = Vec3(0.0f, 1.0f, 0.0f);
+    spawn.lifetime = 0.5f;
+    spawn.fadeOutSeconds = 0.0f;
+    spawn.attachTo = g_decals.target;
+    g_decals.decal = decals->spawn(spawn).valueOr(DecalHandle{});
+}
+
+constexpr ModuleApi kDecalModule =
+    makeModuleApi("session_decals", "1.0.0", {.load = &loadLogged, .update = &updateDecalModule});
+
+TEST_CASE("a game session provides DecalService over a pool sized by its settings and ages it while started")
+{
+    Fixture f;
+    g_decals = {};
+    ModuleHost modules(f.jobs);
+    REQUIRE_FALSE(modules.add(kDecalModule));
+    f.desc.modules = &modules;
+    f.desc.settings.decals.capacity = 16;
+    f.desc.settings.decals.materialCapacity = 2;
+    auto session = f.create();
+    DecalPool& pool = session->decals();
+    CHECK(pool.capacity() == 16);
+    g_decals.target = session->world().create(Transform{});
+
+    session->start();
+    session->update(kStep); // spawned in the Modules step, aged and placed in the Decals step
+    CHECK(g_decals.capacity == 16);
+    REQUIRE(pool.isAlive(g_decals.decal));
+    const PooledDecal& decal = pool.slots()[g_decals.decal.slot - 1];
+    CHECK(decal.age == static_cast<f32>(kStep));
+    session->world().get<Transform>(g_decals.target).position = Vec3(2.0f, 0.0f, 0.0f);
+    session->update(kStep);
+    CHECK(Vec3(decal.world[3]) == Vec3(2.0f, 1.0f, 0.0f));
+
+    // Stopped, the pool keeps its decals as they are.
+    session->stop();
+    session->update(kStep);
+    CHECK(decal.age == static_cast<f32>(kStep) * 2.0f);
+    session->start();
+    for (u32 i = 0; i < 40; ++i)
+    {
+        session->update(kStep);
+    }
+    CHECK_FALSE(pool.isAlive(g_decals.decal)); // its lifetime ended
+    CHECK(pool.statistics().retired == 1);
 }
 
 TEST_CASE("a game session fails to start when its input actions asset cannot be loaded")

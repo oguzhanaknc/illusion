@@ -5,6 +5,8 @@ add_library(illusion_render STATIC
     src/SkyAtmosphere.cpp
     src/DebugDraw.cpp
     src/DebugTriangle.cpp
+    src/DecalPool.cpp
+    src/DecalPoolService.cpp
     src/EnvironmentBaker.cpp
     src/FrameCapture.cpp
     src/GpuCulling.cpp
@@ -94,9 +96,9 @@ illusion_add_material_shaders(illusion_render
 
 illusion_configure_target(illusion_render)
 
-# illusion::render_api — headers of the saved, GPU-free render Components (SceneComponents.hpp), for
-# game modules: no code, so a shared module gets no copy of the
-# library (illusion_add_module(... USES render), ADR 0041).
+# illusion::render_api — headers of the saved, GPU-free render Components (SceneComponents.hpp) and of
+# DecalService, for game modules: no code, so a shared module gets no copy of the library
+# (illusion_add_module(... USES render), ADR 0041).
 add_library(illusion_render_api INTERFACE)
 add_library(illusion::render_api ALIAS illusion_render_api)
 target_include_directories(illusion_render_api INTERFACE

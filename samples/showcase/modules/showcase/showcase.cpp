@@ -1,8 +1,9 @@
 // The game module of the showcase project. It plays the everything scene through the whole scripting API:
-// every function of ModuleContext and of the twelve host services (PhysicsService, AudioService,
+// every function of ModuleContext and of the thirteen host services (PhysicsService, AudioService,
 // InputService, ParticleService, SceneService, StoreService, UiService, SaveService, AnimationService,
-// NavService, AiService and CameraService) is called from here, which tools/check_api_coverage.py checks and
-// the engine tests count at run time (tests/showcase/TestShowcaseModule.cpp).
+// NavService, AiService, CameraService and DecalService) is called from here, which
+// tools/check_api_coverage.py checks and the engine tests count at run time
+// (tests/showcase/TestShowcaseModule.cpp).
 //
 // What it does, decided only by the frame number and the input so that fixed-step runs repeat exactly:
 // - start: a floor and a gem from mesh geometry, the Jump and Move actions, a chime made from numbers, the
@@ -23,7 +24,8 @@
 //   leaning it with a parameter, bowing it with a trigger and calming it again, and counts its "peak"
 //   events and reads where its "top" joint (the lamp's socket) is; queries the navmesh of the yard, sends
 //   the Nav Walker to a point, reads its status and remaining distance and counts its Arrived events, then
-//   warps it back and stops it;
+//   warps it back and stops it; spawns a scorch mark that fades in and out by itself and one that follows
+//   the Ball and fades out on request, removes a third at once and clears the pool, all gone by frame 150;
 // - stop: unloads the clips.
 // Everything that hot reloads must keep lives in the Components showcase.Stats (saved) and showcase.Runtime.
 
@@ -47,6 +49,7 @@
 #include <illusion/particles/ParticleService.hpp>
 #include <illusion/physics/PhysicsComponents.hpp>
 #include <illusion/physics/PhysicsService.hpp>
+#include <illusion/render/DecalService.hpp>
 #include <illusion/render/SceneComponents.hpp>
 #include <illusion/runtime/SceneService.hpp>
 #include <illusion/save/SaveService.hpp>
@@ -143,6 +146,12 @@ struct Runtime
     Entity cameraLive{};      ///< The virtual camera the brain showed at the last update.
     f32 cameraBlend = 1.0f;   ///< The brain's blend progress at the last update.
     f32 cameraSide = 0.0f;    ///< The Shoulder Camera's side after the swap at frame 35.
+    DecalMaterial scorch{};   ///< The scorch decal material, interned at frame 40.
+    DecalHandle scorchMark{}; ///< Spawned at frame 40 with a lifetime of one second.
+    DecalHandle ballMark{};   ///< Spawned on the Ball at frame 40, faded out at frame 45.
+    bool scorchAlive = false; ///< scorchMark was live at the last update.
+    u32 decalsAlive = 0;      ///< Live spawned decals at the last update.
+    u32 decalCapacity = 0;    ///< The decal pool's capacity.
     u32 navArrivals = 0;      ///< Arrived events of the Nav Walker so far.
     f32 navPathLength = 0.0f; ///< Length of the path found at frame 5, in m.
     f32 navRemaining = 0.0f;  ///< Distance the Nav Walker had left at the last update.
@@ -231,6 +240,10 @@ constexpr u32 kCameraSwapFrame = 35;  // its shoulder swaps
 constexpr u32 kCameraOrbitFrame = 50; // the Orbit Camera gets a target, angles and priority
 constexpr u32 kCameraShakeFrame = 60; // a shake and an impulse
 constexpr u32 kCameraLowerFrame = 70; // the Shoulder Camera gives its priority back
+constexpr u32 kDecalSpawnFrame = 40;  // a scorch mark on the pad and one on the Ball
+constexpr u32 kDecalFadeFrame = 45;   // the Ball's mark fades out
+constexpr u32 kDecalRemoveFrame = 60; // a third mark is spawned and removed at once
+constexpr u32 kDecalClearFrame = 150; // the pool is cleared (empty by then)
 constexpr u32 kStandFrame = 90;       // the Fallen Strider blends back from its ragdoll to its animation
 constexpr u32 kFallFrame = 200;       // and falls again
 
@@ -1051,6 +1064,51 @@ void updateCameras(CameraService& cameras, Runtime& runtime, u32 frame)
     runtime.cameraBlend = cameras.blendProgress(runtime.cameraBrain).valueOr(1.0f);
 }
 
+// Spawned decals: a scorch mark that fades in and out within its lifetime, one that follows the Ball until
+// it is faded out, one removed at once, then the pool is cleared; every function of DecalService is called.
+void updateDecals(DecalService& decals, Runtime& runtime, u32 frame)
+{
+    if (frame == kDecalSpawnFrame)
+    {
+        runtime.scorch =
+            decals.material(AssetRef("assets:/materials/scorch.material")).valueOr(DecalMaterial{});
+        DecalSpawn scorch;
+        scorch.material = runtime.scorch;
+        scorch.position = Vec3(27.0f, 0.0f, -3.0f);
+        scorch.rotation = decalRotation(Vec3(0.0f, 1.0f, 0.0f), 0.4f);
+        scorch.size = Vec3(1.2f, 1.2f, 0.6f);
+        scorch.lifetime = 1.0f;
+        scorch.fadeInSeconds = 0.2f;
+        scorch.fadeOutSeconds = 0.5f;
+        scorch.variant = 1;
+        runtime.scorchMark = decals.spawn(scorch).valueOr(DecalHandle{});
+        DecalSpawn mark = scorch;
+        mark.lifetime = 0.0f;
+        mark.size = Vec3(0.5f, 0.5f, 0.4f);
+        mark.sortOrder = 1;
+        mark.attachTo = runtime.ball;
+        runtime.ballMark = decals.spawn(mark).valueOr(DecalHandle{});
+        runtime.decalCapacity = decals.capacity();
+    }
+    if (frame == kDecalFadeFrame)
+    {
+        static_cast<void>(decals.fadeOut(runtime.ballMark, 0.25f));
+    }
+    if (frame == kDecalRemoveFrame)
+    {
+        DecalSpawn spare;
+        spare.material = runtime.scorch;
+        spare.position = Vec3(27.0f, 0.0f, -3.0f);
+        static_cast<void>(decals.remove(decals.spawn(spare).valueOr(DecalHandle{})));
+    }
+    if (frame == kDecalClearFrame)
+    {
+        decals.clear();
+    }
+    runtime.scorchAlive = decals.isAlive(runtime.scorchMark);
+    runtime.decalsAlive = decals.aliveCount();
+}
+
 // The HUD: the frame counter, the palette, the focus, the values and the events of the last UI update.
 void updateUi(UiService& ui, SceneService* scenes, Runtime& runtime, u32 frame)
 {
@@ -1140,6 +1198,7 @@ void updateModule(ModuleContext& context, f64 deltaSeconds)
     NavService* nav = context.service<NavService>();
     AiService* ai = context.service<AiService>();
     CameraService* cameras = context.service<CameraService>();
+    DecalService* decals = context.service<DecalService>();
     Entity self{};
     world.query<const Stats>().each([&self](Entity entity, const Stats&) { self = entity; });
     if (!world.isAlive(self))
@@ -1199,6 +1258,10 @@ void updateModule(ModuleContext& context, f64 deltaSeconds)
     if (cameras != nullptr)
     {
         updateCameras(*cameras, runtime, stats.frames);
+    }
+    if (decals != nullptr)
+    {
+        updateDecals(*decals, runtime, stats.frames);
     }
     ++stats.frames;
 }

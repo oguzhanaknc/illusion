@@ -96,6 +96,13 @@ void reflectRuntimeStructs(ComponentRegistry& registry)
         .meta({.displayName = "Saved games", .docsAnchor = "manual/runtime.md#project-settings"})
         .field("cloud", &SaveSettings::cloud,
                {.description = "Mirror slot files to the store's cloud (Steam Cloud) when it has one."});
+    reflectStruct<DecalSettings>("illusion.DecalSettings", 1, structs)
+        .meta({.displayName = "Decals", .docsAnchor = "manual/runtime.md#project-settings"})
+        .field(
+            "capacity", &DecalSettings::capacity,
+            {.description = "Live spawned decals before the oldest is replaced.", .min = 1.0, .max = 65536.0})
+        .field("materialCapacity", &DecalSettings::materialCapacity,
+               {.description = "Distinct decal materials game code may use.", .min = 1.0, .max = 1024.0});
 }
 
 void reflectRuntimeStructs()
@@ -126,7 +133,11 @@ Expected<void, std::string> loadProjectSettings(const VirtualFileSystem& files, 
     {
         return read;
     }
-    return loadFile(files, kSaveSettingsFile, settings.save, text);
+    if (auto read = loadFile(files, kSaveSettingsFile, settings.save, text); !read)
+    {
+        return read;
+    }
+    return loadFile(files, kDecalSettingsFile, settings.decals, text);
 }
 
 } // namespace illusion

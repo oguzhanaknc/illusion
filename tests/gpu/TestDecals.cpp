@@ -1,7 +1,8 @@
 // Decals in the renderer (docs/adr/0066-decals.md): the receiver mask, the decal buffer and its blend into
-// every forward variant, the emission pass, sorting, layers, fades, the visible limit and the counters. The
-// decal shaders of tests/data/shaders are compiled at build time (illusion_add_material_shaders in
-// tests/CMakeLists.txt); every test checks that the validation layers report nothing.
+// every forward variant, the emission pass, sorting, layers, fades, the visible limit, the counters and the
+// decals of a DecalPool. The decal shaders of tests/data/shaders are compiled at build time
+// (illusion_add_material_shaders in tests/CMakeLists.txt); every test checks that the validation layers
+// report nothing.
 
 #include "TestSupport.hpp"
 
@@ -12,6 +13,7 @@
 #include <illusion/platform/FileSystem.hpp>
 #include <illusion/render/Components.hpp>
 #include <illusion/render/DecalComponents.hpp>
+#include <illusion/render/DecalPool.hpp>
 #include <illusion/render/ReadbackRing.hpp>
 #include <illusion/render/RenderDevice.hpp>
 #include <illusion/render/RenderResources.hpp>
@@ -593,4 +595,100 @@ TEST_CASE("beyond the visible limit the nearest decals are drawn and the farthes
     CHECK(renderer->stats().decals == SceneRenderer::kMaxVisibleDecals);
     CHECK(renderer->stats().decalsDropped == 4);
     CHECK(renderer->stats().decalDrawCalls == 1); // the near material only: the far decals were dropped
+}
+
+TEST_CASE("pooled decals fade in and out at fixed steps, follow their Entity and draw over scene decals")
+{
+    Fixture fixture;
+    RenderResources& resources = *fixture.resources;
+    const MeshHandle plane = resources.createMesh(makePlane(6.0f), "Ground");
+    const MeshHandle cube = resources.createMesh(makeCube(1.0f), "Cube");
+    // Red is made first: in material order alone it would lie under the blue scene decal.
+    const MaterialHandle red = fixture.material(fixture.paint);
+    const MaterialHandle blue = fixture.material(fixture.paint, {{"paint", {0.1f, 0.2f, 0.9f, 0}}});
+    const MaterialHandle green = fixture.material(fixture.paint, {{"paint", {0.1f, 0.8f, 0.2f, 0}}});
+    auto renderer = SceneRenderer::create(*fixture.device, resources, description(false));
+    REQUIRE(renderer != nullptr);
+    World world;
+    addMesh(world, Vec3(0.0f), plane);
+    const Entity box = addMesh(world, Vec3(1.5f, 0.5f, -1.0f), cube);
+    addLight(world);
+    addDecal(world, at(Vec3(0.0f, 0.0f, 1.5f)), Vec3(1.6f, 1.6f, 0.6f), blue);
+
+    DecalPool pool(world, {.capacity = 8, .materialCapacity = 4});
+    const DecalMaterial poolRed = pool.material(AssetRef("game:/decals/red.material")).value();
+    const DecalMaterial poolGreen = pool.material(AssetRef("game:/decals/green.material")).value();
+    const DecalMaterial unresolved = pool.material(AssetRef("game:/decals/loading.material")).value();
+    pool.setResolvedMaterial(poolRed, red);
+    pool.setResolvedMaterial(poolGreen, green);
+    fixture.view.decals = &pool;
+
+    // Over the blue scene decal at the same sort order; in over 0.5 s, out over 0.5 s after 1 s.
+    DecalSpawn overlap;
+    overlap.material = poolRed;
+    overlap.position = Vec3(0.3f, 0.0f, 1.5f);
+    overlap.rotation = decalRotation(Vec3(0.0f, 1.0f, 0.0f));
+    overlap.size = Vec3(1.0f, 1.0f, 0.6f);
+    overlap.lifetime = 1.0f;
+    overlap.fadeInSeconds = 0.5f;
+    overlap.fadeOutSeconds = 0.5f;
+    REQUIRE(pool.spawn(overlap).hasValue());
+    // On top of the cube, following it.
+    DecalSpawn mark;
+    mark.material = poolGreen;
+    mark.position = Vec3(1.5f, 1.0f, -1.0f);
+    mark.rotation = decalRotation(Vec3(0.0f, 1.0f, 0.0f));
+    mark.size = Vec3(0.8f, 0.8f, 0.4f);
+    mark.attachTo = box;
+    const DecalHandle follower = pool.spawn(mark).value();
+    // A material that never resolved draws nothing.
+    DecalSpawn pending = mark;
+    pending.material = unresolved;
+    pending.attachTo = Entity{};
+    pending.position = Vec3(-1.5f, 0.0f, -1.0f);
+    REQUIRE(pool.spawn(pending).hasValue());
+
+    const UVec2 middle = fixture.project(Vec3(0.3f, 0.0f, 1.5f));
+    fixture.render(*renderer, world);
+    CHECK(renderer->stats().decals == 2); // the scene decal and the mark; the fading-in one has weight 0
+    const Vec3 before = pixel(fixture.image(), kSize, middle.x, middle.y);
+    CHECK(before.b > before.r + 40.0f);
+
+    pool.update(0.25f); // half in
+    fixture.render(*renderer, world);
+    CHECK(renderer->stats().decals == 3);
+    CHECK(renderer->stats().decalDrawCalls == 3); // blue scene, then the pool's red and green
+    const Vec3 half = pixel(fixture.image(), kSize, middle.x, middle.y);
+    CHECK(half.r > before.r + 20.0f);
+
+    pool.update(0.25f); // fully in, drawn over the blue scene decal
+    world.get<Transform>(box).position.x = 0.5f;
+    pool.update(0.0f);
+    fixture.render(*renderer, world);
+    const std::vector<std::byte> full = fixture.image();
+    golden("decal-pool", full);
+    const Vec3 top = pixel(full, kSize, middle.x, middle.y);
+    CHECK(top.r > top.b + 40.0f);
+    const UVec2 cubeTop = fixture.project(Vec3(0.5f, 1.0f, -1.0f));
+    const Vec3 marked = pixel(full, kSize, cubeTop.x, cubeTop.y);
+    CHECK(marked.g > marked.r + 30.0f);
+
+    // Out after its lifetime; the mark stays until it is faded out.
+    for (u32 step = 0; step < 4; ++step)
+    {
+        pool.update(0.25f);
+    }
+    CHECK(pool.aliveCount() == 2);
+    REQUIRE(pool.fadeOut(follower, 0.0f).hasValue());
+    pool.update(0.25f);
+    CHECK(pool.aliveCount() == 1);
+    fixture.render(*renderer, world);
+    CHECK(renderer->stats().decals == 1);
+    const Vec3 after = pixel(fixture.image(), kSize, middle.x, middle.y);
+    CHECK(std::abs(after.b - before.b) < 6.0f);
+
+    // Without the pool in the view only the scene decal draws.
+    fixture.view.decals = nullptr;
+    fixture.render(*renderer, world);
+    CHECK(renderer->stats().decals == 1);
 }
