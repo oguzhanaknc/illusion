@@ -2,8 +2,9 @@
 
 // Missions from assets:/data/missions.json: plain data and pure rules. A mission belongs to one scene and is
 // a list of objectives done in order: talk to an NPC, reach a trigger, clear the enemies with a tag. An
-// objective may name an Entity its marker points at, and may be a checkpoint, saved when it is done. Texts
-// are string table keys (assets/locales/*.json). MissionRun.cpp applies them to the World.
+// objective may name an Entity its marker points at, and may be a checkpoint, saved when it is done. A
+// mission may name the mission that follows it, whose scene loads a while after it is complete. Texts are
+// string table keys (assets/locales/*.json). MissionRun.cpp applies them to the World.
 
 #include "Weapons.hpp"
 
@@ -58,12 +59,15 @@ struct MissionSpec
     MissionName title{};       ///< String table key of its title.
     f32 respawnSeconds = 3.0f; ///< From the player's death to the checkpoint's load.
     f32 noticeSeconds = 3.0f;  ///< How long a notice ("checkpoint", "mission complete") shows.
+    MissionName next{};        ///< The mission whose scene follows this one; empty for the last.
+    f32 nextSeconds = 4.0f;    ///< From the mission's end to loading the scene of the next.
     u32 count = 0;             ///< Objectives.
     std::array<ObjectiveSpec, kMaxObjectives> objectives{};
 
     [[nodiscard]] std::string_view label() const noexcept { return name.data(); }
     [[nodiscard]] std::string_view scenePath() const noexcept { return scene.data(); }
     [[nodiscard]] std::string_view titleKey() const noexcept { return title.data(); }
+    [[nodiscard]] std::string_view nextName() const noexcept { return next.data(); }
 };
 
 /// The data of missions.json (runtime, "shooter.MissionBook").
@@ -78,6 +82,9 @@ struct MissionBook
 
 /// The index of the mission played in @p scene, or kMaxMissions when none is.
 [[nodiscard]] u32 findMission(const MissionBook& book, std::string_view scene) noexcept;
+
+/// The index of the mission named @p name, or kMaxMissions when none is.
+[[nodiscard]] u32 findMissionNamed(const MissionBook& book, std::string_view name) noexcept;
 
 /// Where an objective stands.
 enum class ObjectiveState : illusion::u8

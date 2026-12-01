@@ -2,8 +2,9 @@
 
 `samples/shooter`, yalnızca motorun özelliklerinden ve oyun modülünün kodundan yapılmış üçüncü şahıs bir
 nişancı oyunudur ([ADR 0069](https://github.com/oguzhanaknc/illusion/blob/main/docs/adr/0069-shooter-demo.md)).
-Adım adım yapılıyor; şimdilik oyuncu, üç tür düşman ve görevi veren dost bir NPC ile gri kutulardan bir atış
-alanı. Bütün Asset'ler sayılardan üretilmiş yer tutuculardır; proje hiçbir indirme olmadan çalışır.
+Adım adım yapılıyor; şimdilik oyuncu, üç tür düşman ve dost bir NPC ile gri kutulardan bir atış alanı ve art
+arda oynanan iki görev: gün batımında karakol ve gece karanlığında tesis. Bütün Asset'ler sayılardan üretilmiş
+yer tutuculardır; proje hiçbir indirme olmadan çalışır.
 
 ## Çalıştırma
 
@@ -11,8 +12,9 @@ alanı. Bütün Asset'ler sayılardan üretilmiş yer tutuculardır; proje hiçb
 illusion_editor --project samples/shooter
 ```
 
-Modülü **Modules → Build Modules** ile derleyin ve **Play**'e basın. Fareyi yakalamak için Game görünümüne
-tıklayın (Shift+F1 bırakır).
+Modülü **Modules → Build Modules** ile derleyin ve **Play**'e basın: oyun ilk görevle,
+`assets/scenes/outpost.scene` ile başlar (atış alanı için `assets/scenes/range.scene`'i açın). Fareyi yakalamak
+için Game görünümüne tıklayın (Shift+F1 bırakır).
 
 | Eylem | Klavye ve fare | Gamepad |
 | --- | --- | --- |
@@ -58,6 +60,29 @@ Atışlar karakterlerin [hit volume](../physics.md#hit-volumes)'larına isabet e
 parça) hasar çarpanını seçer; yani kafa vuruşu, kafaya isabet eden atıştır. Düşmanların kapsülleri `Hitboxes`,
 oyuncununkiler `Player hitboxes` katmanındadır; atışlar hareket kapsüllerinin `Characters` katmanını atlar.
 
+## Görevler
+
+`assets/data/missions.json` görevleri listeler; her sahne için bir görev, her biri sırayla yapılan hedeflerden
+oluşur: bir NPC ile *konuşmak* (talk), bir sensöre *ulaşmak* (reach), bir etiketi taşıyan düşmanları
+*temizlemek* (clear). HUD etkin hedefi ve hedefi (ya da kalan en yakın düşmanı) gösteren, ekran kenarında tutulan
+bir [dünya uzayı çapası](../ui.md#world-space-anchors) üzerindeki işareti gösterir. Bir görevin başlangıcı ve
+`checkpoint` olarak işaretlenen hedefler, [kayıtlı oyunlar](../saved-games.md) üzerinden `checkpoint` yuvasını kaydeder;
+oyuncu ölünce bu yuva üç saniye sonra yüklenir ve kayıttan önce düşen düşmanlar ölü kalır.
+
+- **Gün batımında karakol**: görevi Rehber verir; kapıya ulaş, avludaki üç askeri temizle ve telsiz kulesine
+  ulaş.
+- **Gece karanlığında tesis**: gece çöktükçe parlayan projektörlerin aydınlattığı, çitle çevrili bir tesis
+  (biri arızalı, hangarın üstünde kırmızı bir işaret ışığı yanıp söner;
+  [animasyonlu ışıklar](../rendering.md#animated-lights)). İçeri gir, iki muhafızı etkisiz hâle getir, avluyu
+  koruyan mech'i yok et (doruk noktası: yaylımlarından çekil ve algılayıcı kafasına nişan al) ve tahliye
+  pistine ulaş.
+
+Sonraki görevi adlandıran (`next`) bir görev, tamamlandıktan `nextSeconds` saniye sonra onun sahnesini
+`SceneService::loadScene()` ile yükler. `Player`, kameraları ve modülün kendi durumu `Persistent`'tır
+([sahne değişimleri](../runtime.md#sahne-degisiklikleri)); böylece aynı oyuncu silahları, cephanesi ve canıyla
+gelir: tesisin kendi oyuncusu yoktur, yalnızca modülün gelen oyuncuyu yerleştirdiği bir `Player Start` vardır.
+Tesisin kayıtlı oyunları oyuncuyu da düşmanlar gibi tutar.
+
 ## Veri dosyaları
 
 Tasarımcılar oyunu `assets/data` altındaki JSON dosyalarıyla ayarlar; modül bunları oyun başlarken okur. Bozuk
@@ -72,6 +97,9 @@ bir dosya, sorunun JSON yoluyla günlüğe yazılır ve oyunun o kısmı dışar
   (`range`, `recoverSeconds`, `staggerDamage`, `staggerSeconds`, `deathSeconds`); yaratık için `melee`
   (`damage`, `reach`, `lungeRange`, `lungeSpeed`, `windupSeconds`, `lungeSeconds`, `recoverSeconds`,
   `flankRadius`, `flankAngle`).
+- `missions.json`: her görev için `name`, `scene`, `title` (bir string table anahtarı), `respawnSeconds`,
+  `noticeSeconds`, isteğe bağlı `next` görevi ve `nextSeconds` süresi ve `objectives` (`id`, `kind`, `text`,
+  `target`, isteğe bağlı `marker` ve `checkpoint`).
 - `dialogue.json`: konuşmak için oyuncunun ne kadar yakın olması gerektiği (`talkRadius`), ne kadar uzakta
   konuşmanın bittiği (`leaveRadius`), bir NPC'nin oyuncuya ne kadar yakından baktığı (`lookRadius`) ve her NPC
   için (Entity adıyla) satırları. Bir satır metni değil, string table anahtarlarını adlandırır:
@@ -88,11 +116,14 @@ dosyalarındadır; ipucu ve altyazılar oyuncunun seçtiği dilde görünür.
 - `tools/make_assets.py` yer tutucuları yazar: oyuncunun, askerin, insan klip'lerini taşıyan mankenin ve kendi
   klip'leriyle mech'in ve yaratığın rig'li figürlerini, animasyon graflarını, ragdoll profillerini ve davranış
   ağaçlarını.
-- `tools/make_scene.py`, `assets/scenes/range.scene` sahnesini kuran ve iki navmesh'ini pişiren editör
-  komutlarını, `build.jsonl`'ı yazar.
+- `tools/make_scene.py`, `assets/scenes/range.scene`, `outpost.scene` ve `facility.scene` sahnelerini kuran
+  ve navmesh'lerini pişiren (mech kendine ait birinde yürür) editör komutlarını, `build.jsonl`'ı yazar.
+- Sahneler yavaş bir `DayNightCycle` ile `SkyAtmosphere` tarafından aydınlatılır; tesisin projektörleri gündüze
+  ve geceye uyan bir `LightAnimator`'lı `PointLight`'lardır.
 - `modules/shooter` oyun modülüdür: `Player.cpp`, `Weapons.cpp`, `Damage.cpp` ve `Combat.cpp` (oyuncu,
   silahlar ve hasar), `Enemies.cpp` (düşmanların ayarı ve saf kuralları), `Soldiers.cpp`, `Mechs.cpp` ve
-  `Creatures.cpp` (düşmanlar), `Dialogue.cpp` ve `Npc.cpp` (konuşmalar).
+  `Creatures.cpp` (düşmanlar), `Dialogue.cpp` ve `Npc.cpp` (konuşmalar), `Missions.cpp` ve `MissionRun.cpp`
+  (görevler, kontrol noktaları ve sonraki göreve sahne değişimi).
 
 ```bash
 python samples/shooter/tools/make_assets.py
@@ -104,6 +135,8 @@ illusion_ctl --launch illusion_editor --editor-arg --headless --editor-arg --no-
 
 `editor/tests/play/TestShooter.cpp`, modülü sabit adımlı Play modunda atış alanında `assets/data/autoplay`
 altındaki betikli girdi izleriyle çalıştırır; sonucun aynı olduğunu göstermek için her birini iki kez:
-hedeflere silahlar; asker, mech ve yaratıkla dövüşler, her biri kazanılmış ve kaybedilmiş olarak; ve satırları
-sırayla görünmesi gereken Rehber'le konuşma. `tools/test_tools.py` betikleri ve verileri test eder; CI onu
+hedeflere silahlar; asker, mech ve yaratıkla dövüşler, her biri kazanılmış ve kaybedilmiş olarak; satırları
+sırayla görünmesi gereken Rehber'le konuşma; sonuna kadar ve bir ölüme kadar karakol; ve art arda iki görev:
+`outpost.json`, sahne değişimi, ardından tahliyeye kadar `facility.json`; oyuncunun silahları ve canı taşınır,
+tesisin bir kontrol noktası kaydedilip yüklenir. `tools/test_tools.py` betikleri ve verileri test eder; CI onu
 çalıştırır.

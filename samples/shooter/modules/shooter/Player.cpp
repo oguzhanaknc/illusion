@@ -294,6 +294,39 @@ void restorePlayer(ModuleContext& context, Player& player, const Arsenal& arsena
     }
 }
 
+void placePlayer(ModuleContext& context, Player& player, Entity start)
+{
+    World& world = context.world();
+    const Transform* at = world.isAlive(start) ? world.tryGet<Transform>(start) : nullptr;
+    Transform* body = world.isAlive(player.body) ? world.tryGet<Transform>(player.body) : nullptr;
+    if (at == nullptr || body == nullptr)
+    {
+        return;
+    }
+    // Physics teleports a character whose Transform game code moved.
+    body->position = at->position;
+    body->rotation = at->rotation;
+    world.markChanged<Transform>();
+    if (PhysicsService* physics = context.service<PhysicsService>())
+    {
+        physics->setCharacterVelocity(player.body, Vec3(0.0f));
+    }
+    if (CharacterMovementInput* request = world.tryGet<CharacterMovementInput>(player.body))
+    {
+        *request = CharacterMovementInput{};
+    }
+    if (player.aiming)
+    {
+        if (CameraService* cameras = context.service<CameraService>())
+        {
+            static_cast<void>(cameras->deactivate(player.aimCamera));
+        }
+    }
+    player.aiming = false;
+    player.rollLeft = 0.0f;
+    player.recoil = 0.0f;
+}
+
 void updatePlayer(ModuleContext& context, Player& player, const Arsenal* arsenal, f32 seconds)
 {
     World& world = context.world();

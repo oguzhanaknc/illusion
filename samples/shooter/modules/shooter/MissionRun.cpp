@@ -250,6 +250,30 @@ void updateHud(ModuleContext& context, const SceneService& scenes, const Mission
     mission.shownDistance = distance;
 }
 
+// Asks for the scene of the mission after @p spec; the Persistent player and the module's state come along.
+void loadNextMission(ModuleContext& context, const MissionBook& book, const MissionSpec& spec,
+                     Mission& mission)
+{
+    SceneService* scenes = context.service<SceneService>();
+    const u32 next = findMissionNamed(book, spec.nextName());
+    if (scenes == nullptr || next == kNoMission)
+    {
+        return;
+    }
+    const std::string_view scene = book.missions.at(next).scenePath();
+    mission.changing =
+        scenes->loadScene(scene, LoadSceneOptions{.keepPersistent = true, .holdCurrent = true});
+    if (!mission.changing)
+    {
+        ++mission.failures;
+        ILL_LOG_ERROR("Shooter", "mission '{}': the scene {} of the next mission cannot be loaded: {}",
+                      spec.label(), scene, scenes->lastError());
+        return;
+    }
+    ILL_LOG_INFO("Shooter", "mission '{}' leads into '{}' ({})", spec.label(), book.missions.at(next).label(),
+                 scene);
+}
+
 } // namespace
 
 Mission startMission(ModuleContext& context, const MissionBook& book)
@@ -263,9 +287,20 @@ Mission startMission(ModuleContext& context, const MissionBook& book)
     }
     const MissionSpec& spec = book.missions.at(index);
     mission.index = index;
-    MissionProgress progress;
-    progress.mission = index;
-    mission.progress = context.world().create(Name{std::string(kProgressName)}, Saved{}, progress);
+    World& world = context.world();
+    // A saved game of this scene applied in the update it swapped in brought its own.
+    const Entity saved = scenes->find(kProgressName);
+    const MissionProgress* restored = world.isAlive(saved) ? world.tryGet<MissionProgress>(saved) : nullptr;
+    if (restored != nullptr && restored->mission == index)
+    {
+        mission.progress = saved;
+    }
+    else
+    {
+        MissionProgress progress;
+        progress.mission = index;
+        mission.progress = world.create(Name{std::string(kProgressName)}, Saved{}, progress);
+    }
     findElements(*scenes, spec, mission);
     if (UiService* ui = context.service<UiService>())
     {
@@ -320,6 +355,32 @@ bool pollMissionSaves(ModuleContext& context, const MissionBook& book, Mission& 
     return loaded;
 }
 
+bool pollSceneChanges(ModuleContext& context, Mission& mission)
+{
+    SceneService* scenes = context.service<SceneService>();
+    if (scenes == nullptr)
+    {
+        return false;
+    }
+    std::array<SceneEvent, 8> events{};
+    const u32 count = std::min<u32>(scenes->pollEvents(events), static_cast<u32>(events.size()));
+    bool swapped = false;
+    for (const SceneEvent& event : std::span(events).first(count))
+    {
+        if (event.type == SceneEventType::Swapped)
+        {
+            swapped = true;
+        }
+        else if (event.type == SceneEventType::Failed)
+        {
+            mission.changing = false;
+            ++mission.failures;
+            ILL_LOG_ERROR("Shooter", "the scene {} could not be loaded: {}", event.scene, event.error);
+        }
+    }
+    return swapped;
+}
+
 void restoreMission(ModuleContext& context, const MissionBook& book, Mission& mission)
 {
     const SceneService* scenes = context.service<SceneService>();
@@ -335,6 +396,8 @@ void restoreMission(ModuleContext& context, const MissionBook& book, Mission& mi
     mission.restoring = false;
     mission.respawnLeft = 0.0f;
     mission.noticeLeft = 0.0f;
+    mission.nextLeft = 0.0f;
+    mission.changing = false;
     mission.shownObjective = kMaxObjectives + 1;
     mission.shownDistance = -1;
     if (UiService* ui = context.service<UiService>())
@@ -357,8 +420,13 @@ void restoreMission(ModuleContext& context, const MissionBook& book, Mission& mi
     }
     if (const MissionProgress* progress = missionProgress(context, mission))
     {
-        ILL_LOG_INFO("Shooter", "mission '{}' restored at objective {} with {} fallen",
-                     book.missions.at(mission.index).label(), progress->objective, count);
+        const MissionSpec& spec = book.missions.at(mission.index);
+        if (missionComplete(spec, *progress) && !spec.nextName().empty())
+        {
+            mission.nextLeft = spec.nextSeconds;
+        }
+        ILL_LOG_INFO("Shooter", "mission '{}' restored at objective {} with {} fallen", spec.label(),
+                     progress->objective, count);
     }
 }
 
@@ -415,6 +483,7 @@ void updateMission(ModuleContext& context, const MissionBook& book, Mission& mis
         if (missionComplete(spec, progress))
         {
             mission.completedAt = progress.seconds;
+            mission.nextLeft = spec.nextName().empty() ? 0.0f : spec.nextSeconds;
             showNotice(ui, mission, kCompleteNotice, spec.noticeSeconds);
         }
     }
@@ -444,6 +513,16 @@ void updateMission(ModuleContext& context, const MissionBook& book, Mission& mis
                 ++mission.failures;
                 ILL_LOG_ERROR("Shooter", "mission '{}': the checkpoint cannot be loaded", spec.label());
             }
+        }
+    }
+
+    if (mission.nextLeft > 0.0f && !mission.changing)
+    {
+        mission.nextLeft -= seconds;
+        if (mission.nextLeft <= 0.0f)
+        {
+            mission.nextLeft = 0.0f;
+            loadNextMission(context, book, spec, mission);
         }
     }
 

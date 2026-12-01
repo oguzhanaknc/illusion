@@ -25,6 +25,7 @@
     "illusion.Name": 1,
     "illusion.NavAgent": 1,
     "illusion.NavMeshSurface": 1,
+    "illusion.Persistent": 1,
     "illusion.Ragdoll": 1,
     "illusion.RigidBody": 1,
     "illusion.Saved": 1,
@@ -565,6 +566,7 @@
         "illusion.Name": {
           "value": "Player"
         },
+        "illusion.Persistent": {},
         "illusion.Saved": {},
         "illusion.Transform": {
           "position": [0.0, 0.0, 22.0],
@@ -1589,6 +1591,7 @@
         "illusion.Name": {
           "value": "Shoulder Camera"
         },
+        "illusion.Persistent": {},
         "illusion.Transform": {
           "position": [0.45, 1.8, 24.6],
           "rotation": [0.0, 0.0, 0.0, 1.0],
@@ -1771,6 +1774,7 @@
         "illusion.Name": {
           "value": "Aim Camera"
         },
+        "illusion.Persistent": {},
         "illusion.Transform": {
           "position": [0.55, 1.7, 23.1],
           "rotation": [0.0, 0.0, 0.0, 1.0],
@@ -2262,6 +2266,7 @@
         "illusion.Name": {
           "value": "Camera"
         },
+        "illusion.Persistent": {},
         "illusion.Transform": {
           "position": [0.45, 1.8, 24.6],
           "rotation": [0.0, 0.0, 0.0, 1.0],

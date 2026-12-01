@@ -1,10 +1,12 @@
 // The shooter demo (samples/shooter, ADR 0069): the weapon, damage, enemy, dialogue and mission rules of its
-// module, and the module itself on the test range and the outpost in fixed-step Play mode, driven by the
-// scripted input tracks of assets/data/autoplay (range.json: the weapons and the movement; fight_won.json and
-// fight_lost.json: the fight with the soldier; mech_*.json and creature_*.json: the fights with the mech and
-// the creature; talk.json: the conversation with the friendly NPC; outpost.json and outpost_death.json: the
-// first mission, to its end and to a death). The project holds only the generated placeholder assets; the
-// module reads its tuning from assets:/data/weapons.json, enemies.json, dialogue.json and missions.json.
+// module, and the module itself on the test range, the outpost and the facility in fixed-step Play mode,
+// driven by the scripted input tracks of assets/data/autoplay (range.json: the weapons and the movement;
+// fight_won.json and fight_lost.json: the fight with the soldier; mech_*.json and creature_*.json: the fights
+// with the mech and the creature; talk.json: the conversation with the friendly NPC; outpost.json and
+// outpost_death.json: the first mission, to its end and to a death; facility.json: the second mission, played
+// after outpost.json once the outpost led into the facility). The project holds only the generated
+// placeholder assets; the module reads its tuning from assets:/data/weapons.json, enemies.json, dialogue.json
+// and missions.json.
 
 #include "core/EditorCoreTestSupport.hpp"
 #include "shooter/Creatures.hpp"
@@ -23,6 +25,7 @@
 #include <illusion/core/JobSystem.hpp>
 #include <illusion/ecs/Hierarchy.hpp>
 #include <illusion/ecs/Name.hpp>
+#include <illusion/ecs/Persistent.hpp>
 #include <illusion/ecs/Transform.hpp>
 #include <illusion/editor/play/PlaySession.hpp>
 #include <illusion/input/InputActions.hpp>
@@ -1685,43 +1688,70 @@ std::string missionsError(std::string_view json)
 
 } // namespace
 
-TEST_CASE("the shooter's missions.json sends the player through the outpost's four objectives in order, with "
-          "texts in both string tables")
+TEST_CASE("the shooter's missions.json sends the player through the outpost's four objectives, then into the "
+          "facility's four, with texts in both string tables")
 {
     const shooter::MissionBook book = shippedMissions();
-    REQUIRE(book.count == 1);
+    REQUIRE(book.count == 2);
     const shooter::MissionSpec& outpost = book.missions[0];
+    const shooter::MissionSpec& facility = book.missions[1];
     CHECK(outpost.label() == "outpost");
     CHECK(outpost.scenePath() == "assets:/scenes/outpost.scene");
     CHECK(outpost.respawnSeconds == doctest::Approx(3.0));
+    CHECK(outpost.nextName() == "facility");
+    CHECK(outpost.nextSeconds == doctest::Approx(5.0));
+    CHECK(facility.label() == "facility");
+    CHECK(facility.scenePath() == "assets:/scenes/facility.scene");
+    CHECK(facility.nextName().empty());
     CHECK(shooter::findMission(book, "assets:/scenes/outpost.scene") == 0);
+    CHECK(shooter::findMission(book, "assets:/scenes/facility.scene") == 1);
     CHECK(shooter::findMission(book, "assets:/scenes/range.scene") == shooter::kNoMission);
     CHECK(shooter::findMission(book, "") == shooter::kNoMission);
-    REQUIRE(outpost.count == 4);
+    CHECK(shooter::findMissionNamed(book, "facility") == 1);
+    CHECK(shooter::findMissionNamed(book, "") == shooter::kNoMission);
     using enum shooter::ObjectiveKind;
-    const std::array kinds{Talk, Reach, Clear, Reach};
-    const std::array<std::string_view, 4> targets{"Guide", "Gate Trigger", "outpost", "Tower Trigger"};
-    const std::array<std::string_view, 4> markers{"Guide", "Outpost Gate", "", "Radio Tower"};
-    const std::array checkpoints{false, true, true, false};
+    struct Wanted
+    {
+        shooter::ObjectiveKind kind;
+        std::string_view target;
+        std::string_view marker;
+        bool checkpoint;
+    };
+    const std::array<std::array<Wanted, 4>, 2> expected{{
+        {{{Talk, "Guide", "Guide", false},
+          {Reach, "Gate Trigger", "Outpost Gate", true},
+          {Clear, "outpost", "", true},
+          {Reach, "Tower Trigger", "Radio Tower", false}}},
+        {{{Reach, "Entry Trigger", "Facility Gate", true},
+          {Clear, "facility", "", true},
+          {Clear, "guardian", "", true},
+          {Reach, "Extraction Trigger", "Extraction Pad", false}}},
+    }};
     const JsonDocument english =
         JsonDocument::parse(readText(shooterAssets() / "locales" / "en.json")).value();
     const JsonDocument turkish =
         JsonDocument::parse(readText(shooterAssets() / "locales" / "tr.json")).value();
-    for (const std::string_view key : {outpost.titleKey(), std::string_view("shooter.objective.done")})
+    for (u32 m = 0; m < book.count; ++m)
     {
-        CHECK(english.root().find("strings").find(key).isString());
-        CHECK(turkish.root().find("strings").find(key).isString());
-    }
-    for (u32 i = 0; i < outpost.count; ++i)
-    {
-        CAPTURE(i);
-        const shooter::ObjectiveSpec& objective = outpost.objectives[i];
-        CHECK(objective.kind == kinds[i]);
-        CHECK(objective.targetName() == targets[i]);
-        CHECK(objective.markerName() == markers[i]);
-        CHECK(objective.checkpoint == checkpoints[i]);
-        CHECK(english.root().find("strings").find(objective.textKey()).isString());
-        CHECK(turkish.root().find("strings").find(objective.textKey()).isString());
+        const shooter::MissionSpec& mission = book.missions[m];
+        CAPTURE(mission.label());
+        REQUIRE(mission.count == 4);
+        for (const std::string_view key : {mission.titleKey(), std::string_view("shooter.objective.done")})
+        {
+            CHECK(english.root().find("strings").find(key).isString());
+            CHECK(turkish.root().find("strings").find(key).isString());
+        }
+        for (u32 i = 0; i < mission.count; ++i)
+        {
+            CAPTURE(i);
+            const shooter::ObjectiveSpec& objective = mission.objectives[i];
+            CHECK(objective.kind == expected[m][i].kind);
+            CHECK(objective.targetName() == expected[m][i].target);
+            CHECK(objective.markerName() == expected[m][i].marker);
+            CHECK(objective.checkpoint == expected[m][i].checkpoint);
+            CHECK(english.root().find("strings").find(objective.textKey()).isString());
+            CHECK(turkish.root().find("strings").find(objective.textKey()).isString());
+        }
     }
 }
 
@@ -1777,6 +1807,19 @@ TEST_CASE("missions.json problems are reported with the JSON path of the value")
           "/missions/0/respawnSeconds: expected a number from 0.5 to 60");
     CHECK(missionsError(missionsWith(R"("target": "Guide")", R"("target": "")")) ==
           "/missions/0/objectives/0/target: expected a name of 1 to 47 bytes");
+    CHECK(missionsError(missionsWith(R"("next": "facility")", R"("next": "bunker")")) ==
+          "/missions/0/next: 'bunker' is not another mission of this file");
+    CHECK(missionsError(missionsWith(R"("next": "facility")", R"("next": "outpost")")) ==
+          "/missions/0/next: 'outpost' is not another mission of this file");
+    CHECK(missionsError(missionsWith(R"("nextSeconds": 5.0)", R"("nextSeconds": 0)")) ==
+          "/missions/0/nextSeconds: expected a number from 0.5 to 60");
+    CHECK(missionsError(missionsWith(R"("scene": "assets:/scenes/facility.scene")",
+                                     R"("scene": "assets:/scenes/outpost.scene")")) ==
+          "/missions/1/scene: 'assets:/scenes/outpost.scene' already has a mission");
+    const Expected<shooter::MissionBook, std::string> last =
+        shooter::parseMissions(missionsWith(R"("next": "facility",)", ""));
+    REQUIRE(last.hasValue());
+    CHECK(last->missions[0].nextName().empty());
 }
 
 namespace
@@ -1817,7 +1860,7 @@ std::string nameOf(RangeFixture& f, Entity entity)
 // What the objective marker points at: the name of its target, or empty while it is hidden.
 std::string markerTarget(RangeFixture& f)
 {
-    const Entity marker = f.named("Objective Marker");
+    const Entity marker = current(f, "Objective Marker");
     return isEnabledInHierarchy(f.world(), marker) ? nameOf(f, f.world().get<UiAnchor>(marker).target)
                                                    : std::string();
 }
@@ -2275,4 +2318,410 @@ TEST_CASE(
     CHECK(missionOf(broken).index == shooter::kNoMission);
     broken.step(3);
     CHECK(broken.play->saves()->slot(shooter::kCheckpointSlot) == std::nullopt);
+}
+
+namespace
+{
+
+constexpr std::string_view kFacilityScene = "assets:/scenes/facility.scene";
+constexpr std::array<std::string_view, 2> kFacilityGuards{"Guard West", "Guard East"};
+
+// What the player carried out of the outpost or into the facility.
+struct Carried
+{
+    Entity body{};
+    Entity model{};
+    f32 health = 0.0f;
+    u32 weapon = 0;
+    std::array<u32, 2> ammo{};
+    std::array<u32, 2> reserve{};
+    Vec3 position{0.0f};
+};
+
+Carried carried(RangeFixture& f)
+{
+    const shooter::Player& player = f.player();
+    Carried out{.body = player.body,
+                .model = player.model,
+                .health = f.world().get<shooter::Health>(player.body).current,
+                .weapon = player.weapon,
+                .ammo = {player.weapons[0].ammo, player.weapons[1].ammo},
+                .reserve = {player.weapons[0].reserve, player.weapons[1].reserve},
+                .position = f.world().get<Transform>(player.body).position};
+    return out;
+}
+
+// Plays outpost.json, then steps until the facility it leads into has swapped in and is ready; returns the
+// updates that took, and what the player carried at the end of the outpost.
+u32 playOutpostIntoFacility(RangeFixture& f, Carried& atOutpostEnd)
+{
+    playTrack(f, "outpost.json", [](u32) {});
+    atOutpostEnd = carried(f);
+    const SceneService& scenes = f.play->game()->scenes();
+    u32 updates = 0;
+    while (!(scenes.currentScene() == kFacilityScene && scenes.isReady()) && updates < 900)
+    {
+        f.step();
+        ++updates;
+    }
+    REQUIRE(scenes.currentScene() == kFacilityScene);
+    return updates;
+}
+
+// What one run of outpost.json, the scene change and facility.json saw.
+struct CampaignRun
+{
+    u32 changeUpdates = 0; // from the end of outpost.json to the facility being ready
+    Carried atOutpostEnd{};
+    Carried inFacility{};        // just after the swap
+    Vec3 playerStart{0.0f};      // the facility's "Player Start"
+    bool outpostGone = false;    // the Guide, the outpost's soldiers and its Mission Progress
+    bool keptPersistent = false; // the Player, its Body, its cameras and the module's state
+    bool camerasFollow = false;
+    u32 sceneChanges = 0;
+    std::string titleAfterChange;
+    std::string slotMissionAfterChange; // the checkpoint saved when the facility was ready
+    bool night = false;
+    f32 timeOfDay = 0.0f;
+    f32 floodlight = 0.0f; // intensity of a floodlight that follows the night
+    std::vector<i32> objectiveFrames;
+    std::vector<std::string> markerTargets;
+    TextLog objectiveTexts;
+    TextLog notices;
+    shooter::MissionProgress progress{};
+    u32 checkpointsSaved = 0;
+    u32 deaths = 0;
+    u32 kills = 0;
+    u32 enemyHits = 0;
+    u32 mechTelegraphs = 0;
+    u32 mechShots = 0;
+    u32 mechHits = 0;
+    bool mechWrecked = false;
+    f32 completedAt = 0.0f;
+    Vec3 end{0.0f};
+};
+
+CampaignRun runCampaign()
+{
+    RangeFixture f(outpost());
+    CampaignRun run;
+    const Entity shooterState = f.self;
+    const std::array cameras{f.named("Shoulder Camera"), f.named("Aim Camera"), f.named("Camera")};
+    run.changeUpdates = playOutpostIntoFacility(f, run.atOutpostEnd);
+    World& world = f.world();
+    run.inFacility = carried(f);
+    run.playerStart = world.get<Transform>(current(f, "Player Start")).position;
+    run.outpostGone = current(f, "Guide").isNull() && current(f, "Soldier Gate").isNull() &&
+                      world.get<shooter::MissionProgress>(current(f, "Mission Progress")).mission == 1;
+    run.keptPersistent = world.isAlive(shooterState) && world.has<Persistent>(run.inFacility.body) &&
+                         run.inFacility.body == run.atOutpostEnd.body &&
+                         run.inFacility.model == run.atOutpostEnd.model;
+    for (const Entity camera : cameras)
+    {
+        run.keptPersistent = run.keptPersistent && world.isAlive(camera) && world.has<Persistent>(camera);
+    }
+    run.camerasFollow = world.get<VirtualCamera>(cameras[0]).follow == run.inFacility.body &&
+                        world.get<VirtualCamera>(cameras[1]).follow == run.inFacility.body;
+    run.sceneChanges = missionOf(f).sceneChanges;
+    run.titleAfterChange = world.get<UiText>(current(f, "Mission Title")).key;
+    const Entity sky = current(f, "Sky");
+    run.night = world.get<DayNightState>(sky).night;
+    run.timeOfDay = world.get<SkyAtmosphere>(sky).timeOfDay;
+    run.floodlight = world.get<PointLight>(current(f, "Floodlight Yard")).intensity;
+
+    const Entity mech = current(f, "Facility Mech");
+    u32 objective = 0;
+    playTrack(f, "facility.json", [&](u32 frame) {
+        const shooter::MissionProgress progress = progressOf(f);
+        if (frame == 0)
+        {
+            run.markerTargets.push_back(markerTarget(f));
+        }
+        if (frame == 1)
+        {
+            // The checkpoint saved when the facility was ready, in the update it swapped in.
+            const std::optional<SaveSlotInfo> slot = f.play->saves()->slot(shooter::kCheckpointSlot);
+            run.slotMissionAfterChange = slot ? std::string(slot->metadata.custom) : std::string();
+        }
+        if (progress.objective != objective)
+        {
+            objective = progress.objective;
+            run.objectiveFrames.push_back(static_cast<i32>(frame));
+            run.markerTargets.push_back(markerTarget(f));
+        }
+        run.objectiveTexts.observe(f, current(f, "Objective Text"));
+        run.notices.observe(f, current(f, "Mission Notice"));
+    });
+    const shooter::Mission& mission = missionOf(f);
+    run.progress = progressOf(f);
+    run.checkpointsSaved = mission.checkpointsSaved;
+    run.deaths = mission.deaths;
+    run.completedAt = mission.completedAt;
+    run.kills = world.get<shooter::Combat>(f.self).kills;
+    run.enemyHits = f.player().enemyHits;
+    const shooter::Mech& state = world.get<shooter::Mech>(mech);
+    run.mechTelegraphs = state.telegraphs;
+    run.mechShots = state.shots;
+    run.mechHits = state.hits;
+    run.mechWrecked = state.wrecked;
+    run.end = world.get<Transform>(f.player().body).position;
+    return run;
+}
+
+} // namespace
+
+TEST_CASE("the shooter's outpost leads into the facility at night with the same player, its weapons, "
+          "ammunition and health; the guards and the mech fall and the extraction ends it, the same twice")
+{
+    const CampaignRun first = runCampaign();
+    // Five seconds after the outpost's end, the scene changes and is ready in the same update.
+    CHECK(first.changeUpdates > 150);
+    CHECK(first.changeUpdates < 400);
+    CHECK(first.outpostGone);
+    CHECK(first.keptPersistent);
+    CHECK(first.camerasFollow);
+    CHECK(first.sceneChanges == 1);
+    CHECK(first.inFacility.health == first.atOutpostEnd.health);
+    CHECK(first.inFacility.weapon == first.atOutpostEnd.weapon);
+    CHECK(first.inFacility.ammo == first.atOutpostEnd.ammo);
+    CHECK(first.inFacility.reserve == first.atOutpostEnd.reserve);
+    CHECK(first.atOutpostEnd.reserve[0] < 120);
+    CHECK(glm::length(first.inFacility.position - first.playerStart) < 0.05f);
+    CHECK(first.titleAfterChange == "shooter.mission.facility");
+    CHECK(first.slotMissionAfterChange == "facility");
+    CHECK(first.night);
+    CHECK(first.timeOfDay > 22.5f);
+    CHECK(first.floodlight > 30.0f);
+
+    CAPTURE(first.objectiveFrames.size());
+    REQUIRE(first.objectiveFrames.size() == 4);
+    for (usize i = 1; i < first.objectiveFrames.size(); ++i)
+    {
+        CHECK(first.objectiveFrames[i] > first.objectiveFrames[i - 1]);
+    }
+    CHECK(first.markerTargets.at(0) == "Facility Gate");
+    CHECK(std::find(kFacilityGuards.begin(), kFacilityGuards.end(), first.markerTargets.at(1)) !=
+          kFacilityGuards.end());
+    CHECK(first.markerTargets.at(2) == "Facility Mech");
+    CHECK(first.markerTargets.at(3) == "Extraction Pad");
+    CHECK(first.markerTargets.at(4).empty());
+    CHECK(first.objectiveTexts.keys ==
+          std::vector<std::string>{"shooter.objective.entry", "shooter.objective.guards",
+                                   "shooter.objective.mech", "shooter.objective.extract",
+                                   "shooter.objective.done"});
+    // The guards fall while the gate's checkpoint still shows, so one notice shows both.
+    CHECK(first.notices.keys == std::vector<std::string>{"shooter.mission.checkpoint",
+                                                         "shooter.mission.checkpoint",
+                                                         "shooter.mission.complete"});
+    // The checkpoints: the start, the gate, the guards and the mech.
+    CHECK(first.checkpointsSaved == 4);
+    CHECK(first.progress.checkpoints == 4);
+    CHECK(first.progress.objective == 4);
+    CHECK(first.progress.mission == 1);
+    CHECK(first.deaths == 0);
+    CHECK(first.kills == 3);
+    // The mech braced for its volleys and fired, and the player stepped out of them.
+    CHECK(first.mechTelegraphs >= 1);
+    CHECK(first.mechShots > 0);
+    CHECK(first.mechHits == 0);
+    CHECK(first.mechWrecked);
+    CHECK(first.completedAt == doctest::Approx(first.progress.seconds));
+    CHECK(first.end.z < -45.0f);
+
+    const CampaignRun second = runCampaign();
+    CHECK(second.changeUpdates == first.changeUpdates);
+    CHECK(second.inFacility.ammo == first.inFacility.ammo);
+    CHECK(second.objectiveFrames == first.objectiveFrames);
+    CHECK(second.markerTargets == first.markerTargets);
+    CHECK(second.enemyHits == first.enemyHits);
+    CHECK(second.completedAt == first.completedAt);
+    CHECK(second.end == first.end);
+}
+
+namespace
+{
+
+// What the facility's checkpoint at the gate saved and what loading it later put back.
+struct FacilityCheckpointRun
+{
+    i32 checkpoint = -1; // the gate was reached and the checkpoint saved
+    Vec3 atCheckpoint{0.0f};
+    u32 rifleAtCheckpoint = 0;
+    std::array<Vec3, 2> guardsAtCheckpoint{};
+    i32 loadedAt = -1; // a guard had fallen; the checkpoint was loaded
+    bool newBody = false;
+    bool stillPersistent = false;
+    bool camerasFollow = false;
+    std::string scene;
+    shooter::MissionProgress afterLoad{};
+    Vec3 playerAfterLoad{0.0f};
+    f32 healthAfterLoad = 0.0f;
+    u32 rifleAfterLoad = 0;
+    std::array<f32, 2> guardHealth{};
+    std::array<Vec3, 2> guardsAfterLoad{};
+    std::string objectiveText;
+    std::string markerAfterLoad;
+    u32 loads = 0;
+};
+
+FacilityCheckpointRun runFacilityCheckpoint()
+{
+    RangeFixture f(outpost());
+    Carried atOutpostEnd{};
+    static_cast<void>(playOutpostIntoFacility(f, atOutpostEnd));
+    FacilityCheckpointRun run;
+    World& world = f.world();
+    const JsonDocument track =
+        JsonDocument::parse(readText(shooterAssets() / "data" / "autoplay" / "facility.json")).value();
+    const JsonValue events = track.root().find("events");
+    u32 next = 0;
+    const Entity oldBody = f.player().body;
+    const auto deadGuards = [&] {
+        u32 dead = 0;
+        for (const std::string_view name : kFacilityGuards)
+        {
+            const shooter::Health* health = world.tryGet<shooter::Health>(current(f, name));
+            dead += health != nullptr && health->dead ? 1u : 0u;
+        }
+        return dead;
+    };
+    for (u32 frame = 0; frame < 1200 && run.loadedAt < 0; ++frame)
+    {
+        while (next < events.size() && events[next].find("frame").asU64() == std::optional<u64>(frame))
+        {
+            std::string params;
+            REQUIRE(events[next].find("inject").write(params).hasValue());
+            ok(f.editor(), "input.inject", params);
+            ++next;
+        }
+        f.step();
+        if (run.checkpoint < 0 && progressOf(f).objective == 1)
+        {
+            // The checkpoint captured the World in this update.
+            run.checkpoint = static_cast<i32>(frame);
+            run.atCheckpoint = world.get<Transform>(f.player().body).position;
+            run.rifleAtCheckpoint = f.player().weapons[0].ammo;
+            for (usize i = 0; i < kFacilityGuards.size(); ++i)
+            {
+                run.guardsAtCheckpoint.at(i) =
+                    world.get<Transform>(current(f, kFacilityGuards.at(i))).position;
+            }
+        }
+        if (run.checkpoint >= 0 && deadGuards() == 1)
+        {
+            run.loadedAt = static_cast<i32>(frame);
+            REQUIRE(f.play->saves()->load(shooter::kCheckpointSlot).hasValue());
+        }
+    }
+    REQUIRE(run.loadedAt > 0);
+    ok(f.editor(), "input.inject",
+       R"({"mouseButtons": [{"button": "Left", "down": false}, {"button": "Right", "down": false}]})");
+    for (u32 i = 0; i < 10 && missionOf(f).loads == 0; ++i)
+    {
+        f.step();
+    }
+    f.step(2);
+    const shooter::Player& player = f.player();
+    run.loads = missionOf(f).loads;
+    run.newBody = player.body != oldBody && player.body == current(f, "Player");
+    run.stillPersistent = world.has<Persistent>(player.body);
+    run.camerasFollow = world.get<VirtualCamera>(current(f, "Shoulder Camera")).follow == player.body &&
+                        world.get<VirtualCamera>(current(f, "Aim Camera")).follow == player.body;
+    run.scene = std::string(f.play->game()->scenes().currentScene());
+    run.afterLoad = progressOf(f);
+    run.playerAfterLoad = world.get<Transform>(player.body).position;
+    run.healthAfterLoad = world.get<shooter::Health>(player.body).current;
+    run.rifleAfterLoad = player.weapons[0].ammo;
+    for (usize i = 0; i < kFacilityGuards.size(); ++i)
+    {
+        const Entity guard = current(f, kFacilityGuards.at(i));
+        run.guardHealth.at(i) = world.get<shooter::Health>(guard).current;
+        run.guardsAfterLoad.at(i) = world.get<Transform>(guard).position;
+    }
+    run.objectiveText = world.get<UiText>(current(f, "Objective Text")).key;
+    run.markerAfterLoad = markerTarget(f);
+    return run;
+}
+
+} // namespace
+
+TEST_CASE("the facility's checkpoint at the gate, loaded after a guard fell, puts back the Persistent player "
+          "with its weapons and both guards, the same twice")
+{
+    const FacilityCheckpointRun first = runFacilityCheckpoint();
+    CAPTURE(first.checkpoint);
+    CAPTURE(first.loadedAt);
+    REQUIRE(first.checkpoint > 0);
+    REQUIRE(first.loadedAt > first.checkpoint);
+    CHECK(first.loads == 1);
+    CHECK(first.scene == kFacilityScene);
+    CHECK(first.afterLoad.mission == 1);
+    CHECK(first.afterLoad.objective == 1);
+    CHECK(first.afterLoad.checkpoints == 2);
+    CHECK(first.newBody);
+    CHECK(first.stillPersistent);
+    CHECK(first.camerasFollow);
+    CHECK(glm::length(first.playerAfterLoad - first.atCheckpoint) < 0.25f);
+    CHECK(first.healthAfterLoad == doctest::Approx(100.0));
+    CHECK(first.rifleAfterLoad == first.rifleAtCheckpoint);
+    for (usize i = 0; i < kFacilityGuards.size(); ++i)
+    {
+        CAPTURE(i);
+        CHECK(first.guardHealth.at(i) == doctest::Approx(100.0));
+        CHECK(glm::length(first.guardsAfterLoad.at(i) - first.guardsAtCheckpoint.at(i)) < 0.25f);
+    }
+    CHECK(first.objectiveText == "shooter.objective.guards");
+    CHECK(std::find(kFacilityGuards.begin(), kFacilityGuards.end(), first.markerAfterLoad) !=
+          kFacilityGuards.end());
+
+    const FacilityCheckpointRun second = runFacilityCheckpoint();
+    CHECK(second.checkpoint == first.checkpoint);
+    CHECK(second.loadedAt == first.loadedAt);
+    CHECK(second.playerAfterLoad == first.playerAfterLoad);
+}
+
+TEST_CASE("the facility is a saved mission level at night without a player of its own: lights follow the "
+          "night, its sensors are left out of both navmeshes, and the guards and the mech are saved")
+{
+    RangeFixture f({.scene = std::string(kFacilityScene)});
+    World& world = f.world();
+    CHECK(current(f, "Player").isNull());
+    CHECK_FALSE(world.isAlive(f.player().body));
+    CHECK(world.has<Persistent>(f.self));
+    const Entity sky = f.named("Sky");
+    CHECK(world.get<SkyAtmosphere>(sky).timeOfDay == doctest::Approx(22.5).epsilon(0.001));
+    CHECK(world.get<DayNightCycle>(sky).dayLength == doctest::Approx(7200.0));
+    for (const std::string_view name : {"Facility Navigation", "Facility Mech Navigation"})
+    {
+        const NavMeshSurface& surface = world.get<NavMeshSurface>(f.named(name));
+        for (const std::string_view trigger : {"Entry Trigger", "Extraction Trigger"})
+        {
+            CAPTURE(name);
+            CAPTURE(trigger);
+            const RigidBody& body = world.get<RigidBody>(f.named(trigger));
+            CHECK(body.sensor);
+            CHECK((surface.layerMask >> body.layer & 1u) == 0);
+        }
+    }
+    CHECK(world.get<NavMeshSurface>(f.named("Facility Mech Navigation")).agentType ==
+          world.get<NavAgent>(f.named("Facility Mech")).agentType);
+    for (const std::string_view name : {"Guard West", "Guard East", "Facility Mech"})
+    {
+        CAPTURE(name);
+        CHECK(world.has<Saved>(f.named(name)));
+        CHECK(world.has<shooter::Health>(f.named(name)));
+    }
+    CHECK(world.has<shooter::Mech>(f.named("Facility Mech")));
+    CHECK(world.get<LightAnimator>(f.named("Floodlight Gate West")).followDayNight);
+    CHECK(world.get<LightAnimator>(f.named("Floodlight Laboratory")).pattern == LightPattern::Noise);
+    CHECK(world.get<LightAnimator>(f.named("Hangar Beacon")).pattern == LightPattern::Pulse);
+    const shooter::Mission& mission = missionOf(f);
+    CHECK(mission.index == 1);
+    CHECK(mission.targets[0] == f.named("Entry Trigger"));
+    CHECK(mission.markers[3] == f.named("Extraction Pad"));
+    // Without a player the mission waits: no checkpoint, no objective done.
+    f.step(5);
+    CHECK(world.get<UiText>(f.named("Mission Title")).key == "shooter.mission.facility");
+    CHECK(progressOf(f).objective == 0);
+    CHECK(missionOf(f).checkpointsSaved == 0);
 }
