@@ -180,7 +180,8 @@ The agent acceptance test replays a transcript of editor calls and checks the re
 `capture` saves values from a reply by JSON Pointer and `${name}` uses them later. `expect` matches the reply:
 objects match when they have at least the given members, and `$approx`, `$regex`, `$length`, `$exists`,
 `$oneOf`, `$contains`, `$min` and `$max` relax the match. A step marked `"requires": "gpu"` must match
-`otherwise` (error 1400 by default) on an editor without a GPU.
+`otherwise` (error 1400 by default) on an editor without a GPU. A step waits 300 seconds for its reply;
+`"timeout": 1500` gives a long call, such as an `export.build` that makes a macOS disk image, more seconds.
 
 A step with `image` compares the screenshot in its reply with a golden PNG next to the transcript. A pixel
 differs when a channel is off by more than `channelTolerance`; the step fails when more than `maxDifferent` of
