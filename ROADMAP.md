@@ -2271,3 +2271,12 @@ built only from engine features and game-module code, and exported with `export.
 - Ray-traced global illumination, denoised (DLSS Ray Reconstruction where the module is present)
 - Verify ray query support of Mesa lavapipe for CI GPU tests; ADRs for the acceleration structure and
   denoising design
+
+## Test debt
+
+- The macOS CI job (`macOS AppleClang`, `macos-15`, preset `ci-macos-clang`) is paused (owner's decision,
+  2026-12-01: "macos testlerini borç yaz ve ben söyleyene kadar es geç"): its runners were often unavailable
+  (jobs cancelled with no steps) or slow (the package export timing out), and the waits cost hours per PR.
+  Nothing is tested on macOS until it comes back. To restore it: add the matrix line back to the `build` job
+  of `.github/workflows/ci.yml`, run CI on main, and fix what broke on macOS meanwhile (owner: architect, when
+  the owner says so).
