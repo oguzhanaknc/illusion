@@ -1,0 +1,11 @@
+{
+  "format": "shooter.autoplay",
+  "version": 1,
+  "comment": "The fight on the range at 60 fixed steps a second, lost: level the view and fire one rifle round, which the soldier hears; then stand in the open without fighting back until its bursts kill the player.",
+  "steps": 900,
+  "events": [
+    {"frame": 20, "inject": {"mousePosition": [0, -32]}},
+    {"frame": 30, "inject": {"mouseButtons": [{"button": "Left", "down": true}]}},
+    {"frame": 32, "inject": {"mouseButtons": [{"button": "Left", "down": false}]}}
+  ]
+}

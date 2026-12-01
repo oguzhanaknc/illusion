@@ -1,0 +1,32 @@
+{
+  "format": "shooter.autoplay",
+  "version": 1,
+  "comment": "The fight on the range at 60 fixed steps a second, won: level the view, fire one rifle round, which the soldier at the far end hears; it runs closer, sees the player and takes cover behind the crate at Cover Point 0, from where it shoots bursts. The player aims at that cover point (the cursor moves left and up) and taps single rounds at the soldier's head until it falls.",
+  "steps": 900,
+  "events": [
+    {"frame": 20, "inject": {"mousePosition": [0, -32]}},
+    {"frame": 30, "inject": {"mouseButtons": [{"button": "Left", "down": true}]}},
+    {"frame": 32, "inject": {"mouseButtons": [{"button": "Left", "down": false}]}},
+    {"frame": 200, "inject": {"mouseButtons": [{"button": "Right", "down": true}]}},
+    {"frame": 210, "inject": {"mousePosition": [-124, -120]}},
+    {"frame": 270, "inject": {"mouseButtons": [{"button": "Left", "down": true}]}},
+    {"frame": 272, "inject": {"mouseButtons": [{"button": "Left", "down": false}]}},
+    {"frame": 300, "inject": {"mouseButtons": [{"button": "Left", "down": true}]}},
+    {"frame": 302, "inject": {"mouseButtons": [{"button": "Left", "down": false}]}},
+    {"frame": 330, "inject": {"mouseButtons": [{"button": "Left", "down": true}]}},
+    {"frame": 332, "inject": {"mouseButtons": [{"button": "Left", "down": false}]}},
+    {"frame": 360, "inject": {"mouseButtons": [{"button": "Left", "down": true}]}},
+    {"frame": 362, "inject": {"mouseButtons": [{"button": "Left", "down": false}]}},
+    {"frame": 390, "inject": {"mouseButtons": [{"button": "Left", "down": true}]}},
+    {"frame": 392, "inject": {"mouseButtons": [{"button": "Left", "down": false}]}},
+    {"frame": 420, "inject": {"mouseButtons": [{"button": "Left", "down": true}]}},
+    {"frame": 422, "inject": {"mouseButtons": [{"button": "Left", "down": false}]}},
+    {"frame": 450, "inject": {"mouseButtons": [{"button": "Left", "down": true}]}},
+    {"frame": 452, "inject": {"mouseButtons": [{"button": "Left", "down": false}]}},
+    {"frame": 480, "inject": {"mouseButtons": [{"button": "Left", "down": true}]}},
+    {"frame": 482, "inject": {"mouseButtons": [{"button": "Left", "down": false}]}},
+    {"frame": 510, "inject": {"mouseButtons": [{"button": "Left", "down": true}]}},
+    {"frame": 512, "inject": {"mouseButtons": [{"button": "Left", "down": false}]}},
+    {"frame": 560, "inject": {"mouseButtons": [{"button": "Right", "down": false}]}}
+  ]
+}

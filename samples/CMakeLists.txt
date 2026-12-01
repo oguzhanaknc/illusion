@@ -36,8 +36,10 @@ if(ILLUSION_BUILD_TOOLS)
     # The shooter demo (samples/shooter, ADR 0069); its data goes beside the showcase's in the same output folder.
     illusion_add_module(shooter_game_module STATIC ID shooter
         SOURCES shooter/modules/shooter/shooter.cpp shooter/modules/shooter/Player.cpp
-                shooter/modules/shooter/Weapons.cpp
-        USES physics animation camera input runtime)
+                shooter/modules/shooter/Weapons.cpp shooter/modules/shooter/Damage.cpp
+                shooter/modules/shooter/Enemies.cpp shooter/modules/shooter/Combat.cpp
+                shooter/modules/shooter/Soldiers.cpp
+        USES physics animation camera input runtime ai nav)
     illusion_add_game(shooter_game
         MODULES shooter_game_module
         NAME "Shooter"

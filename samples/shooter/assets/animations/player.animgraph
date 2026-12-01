@@ -17,6 +17,10 @@
     {
       "name": "aim",
       "type": "Bool"
+    },
+    {
+      "name": "hit",
+      "type": "Trigger"
     }
   ],
   "layers": [
@@ -155,6 +159,47 @@
               "value": false
             }
           ]
+        }
+      ]
+    },
+    {
+      "name": "reaction",
+      "blend": "Additive",
+      "mask": [
+        {
+          "joint": "spine",
+          "weight": 1
+        }
+      ],
+      "entry": "steady",
+      "states": [
+        {
+          "name": "steady",
+          "clip": "assets:/animations/mannequin.gltf#animation/hold",
+          "loop": false
+        },
+        {
+          "name": "flinch",
+          "clip": "assets:/animations/mannequin.gltf#animation/hit",
+          "loop": false
+        }
+      ],
+      "transitions": [
+        {
+          "from": "*",
+          "to": "flinch",
+          "duration": 0.03,
+          "conditions": [
+            {
+              "parameter": "hit"
+            }
+          ]
+        },
+        {
+          "from": "flinch",
+          "to": "steady",
+          "duration": 0.05,
+          "exitTime": 0.95
         }
       ]
     }

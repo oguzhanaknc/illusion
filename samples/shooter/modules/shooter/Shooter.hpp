@@ -55,7 +55,8 @@ struct Player
     illusion::Random random{0x5400'7E12u};
     illusion::Vec3 aimPoint{0.0f}; ///< Where the crosshair points, in world space.
     u32 shots = 0;
-    u32 hits = 0; ///< Shots that hit a Target.
+    u32 hits = 0;      ///< Shots that hit a Target.
+    u32 enemyHits = 0; ///< Shots that hurt an enemy.
     u32 rolls = 0;
 };
 

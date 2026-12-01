@@ -1,0 +1,150 @@
+{
+  "format": "illusion.behavior",
+  "version": 1,
+  "blackboard": [
+    {
+      "name": "target",
+      "type": "Entity"
+    },
+    {
+      "name": "lastKnown",
+      "type": "Vector3"
+    },
+    {
+      "name": "engaged",
+      "type": "Bool"
+    },
+    {
+      "name": "cover",
+      "type": "Vector3"
+    },
+    {
+      "name": "patrolA",
+      "type": "Vector3"
+    },
+    {
+      "name": "patrolB",
+      "type": "Vector3"
+    }
+  ],
+  "root": {
+    "name": "soldier",
+    "selector": [
+      {
+        "name": "fight",
+        "guard": {
+          "key": "engaged",
+          "compare": "Equal",
+          "value": true,
+          "abort": "LowerPriority",
+          "child": {
+            "sequence": [
+              {
+                "name": "take cover",
+                "selector": [
+                  {
+                    "sequence": [
+                      {
+                        "action": "findCover"
+                      },
+                      {
+                        "moveTo": {
+                          "key": "cover",
+                          "acceptance": 0.5
+                        },
+                        "name": "run to cover"
+                      }
+                    ]
+                  },
+                  {
+                    "name": "hold position",
+                    "stop": {}
+                  }
+                ]
+              },
+              {
+                "name": "suppress",
+                "repeat": {
+                  "count": 0,
+                  "child": {
+                    "sequence": [
+                      {
+                        "action": "shoot"
+                      },
+                      {
+                        "name": "duck",
+                        "wait": {
+                          "seconds": 0.8,
+                          "deviation": 0.2
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "name": "investigate",
+        "guard": {
+          "key": "lastKnown",
+          "compare": "IsSet",
+          "abort": "LowerPriority",
+          "child": {
+            "sequence": [
+              {
+                "moveTo": {
+                  "key": "lastKnown",
+                  "acceptance": 1.5
+                },
+                "name": "chase"
+              },
+              {
+                "name": "look around",
+                "wait": {
+                  "seconds": 2.0,
+                  "deviation": 0.5
+                }
+              },
+              {
+                "setValue": {
+                  "key": "lastKnown",
+                  "value": null
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "name": "patrol",
+        "sequence": [
+          {
+            "moveTo": {
+              "key": "patrolA",
+              "acceptance": 0.5
+            }
+          },
+          {
+            "wait": {
+              "seconds": 1.5
+            }
+          },
+          {
+            "moveTo": {
+              "key": "patrolB",
+              "acceptance": 0.5
+            }
+          },
+          {
+            "wait": {
+              "seconds": 1.5
+            }
+          }
+        ]
+      }
+    ]
+  }
+}
