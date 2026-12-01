@@ -259,3 +259,33 @@ TEST_CASE("a {\"$file\": path} value in a transcript becomes the text of that fi
     }
     CHECK(runner.stop() == 0);
 }
+
+TEST_CASE("a step's timeout in seconds bounds the wait for its reply, and must be a positive number")
+{
+    test::TempDirectory workspace;
+    RunnerOptions options;
+    options.launch = editorLaunch(workspace);
+    TranscriptRunner runner(std::move(options));
+    const RunReport generous = runner.run(R"({"call": "selection.get", "timeout": 600})"
+                                          "\n",
+                                          "generous.jsonl");
+    CHECK(generous.passed());
+
+    for (const std::string_view bad : {"0", "-5", "\"60\"", "true", "86401"})
+    {
+        INFO(bad);
+        const RunReport failed =
+            runner.run(R"({"call": "selection.get", "timeout": )" + std::string(bad) + "}\n", "bad.jsonl");
+        REQUIRE(failed.failures.size() == 1);
+        CHECK(failed.failures[0].reason == "\"timeout\" must be a positive number of seconds");
+    }
+
+    // A wait of the most frames cannot answer within a millisecond.
+    const RunReport late =
+        runner.run(R"({"call": "editor.wait", "params": {"frames": 100000}, "timeout": 0.001})"
+                   "\n",
+                   "late.jsonl");
+    REQUIRE(late.failures.size() == 1);
+    CHECK(late.failures[0].reason == "no reply to editor.wait in time");
+    CHECK(runner.stop() == 0);
+}

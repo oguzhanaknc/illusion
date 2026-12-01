@@ -17,9 +17,10 @@
 /// exactly `${name}` becomes the captured JSON value; elsewhere the text is substituted). Expectations are
 /// matchers (see matchJson()). A step with `"requires": "gpu"` expects `otherwise` (by default error 1400)
 /// when the editor runs without a GPU; the call is still made, only its captures and image are skipped.
-/// `{"frames": n}` steps call `play.step`. An object that is exactly `{"$file": "files/a.cpp"}` becomes the
-/// text of that file, relative to RunnerOptions::goldenDirectory (recorded transcripts keep the sources an
-/// agent wrote in files next to them).
+/// `{"frames": n}` steps call `play.step`. `"timeout": seconds` waits that long for the reply of a step
+/// instead of kDefaultCallTimeout (a positive number of at most a day). An object that is exactly `{"$file":
+/// "files/a.cpp"}` becomes the text of that file, relative to RunnerOptions::goldenDirectory (recorded
+/// transcripts keep the sources an agent wrote in files next to them).
 ///
 /// A step with `"image"` compares the base64 PNG of its result with a golden image:
 ///

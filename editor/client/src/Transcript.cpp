@@ -430,6 +430,23 @@ std::optional<i32> TranscriptRunner::stop()
 namespace
 {
 
+// How long a step waits for its reply: `timeout` in seconds, or kDefaultCallTimeout when absent. Nothing for
+// a value that is not a positive number of at most a day.
+std::optional<std::chrono::milliseconds> stepTimeout(JsonValue value)
+{
+    if (value.isAbsent())
+    {
+        return kDefaultCallTimeout;
+    }
+    constexpr f64 kMaxSeconds = 24.0 * 60.0 * 60.0;
+    const std::optional<f64> seconds = value.asF64();
+    if (!seconds || !(*seconds > 0.0) || *seconds > kMaxSeconds)
+    {
+        return std::nullopt;
+    }
+    return std::chrono::milliseconds(std::max<i64>(1, static_cast<i64>(std::llround(*seconds * 1000.0))));
+}
+
 // Checks the image an `image` step option names in @p reply (see the file documentation).
 std::optional<std::string> checkImage(JsonValue option, JsonValue reply, const RunnerOptions& options)
 {
@@ -666,9 +683,19 @@ RunReport TranscriptRunner::run(std::string_view jsonl, std::string_view name)
             }
             continue;
         }
+        const std::optional<std::chrono::milliseconds> timeout = stepTimeout(step.find("timeout"));
+        if (!timeout)
+        {
+            fail(method, "\"timeout\" must be a positive number of seconds");
+            if (check.empty())
+            {
+                break;
+            }
+            continue;
+        }
         std::string paramsText;
         (void)params->root().write(paramsText, JsonWriteOptions{.pretty = false});
-        const Expected<std::string, RpcError> reply = m_client->call(method, paramsText, kDefaultCallTimeout);
+        const Expected<std::string, RpcError> reply = m_client->call(method, paramsText, *timeout);
         if (!reply && reply.error().json.empty())
         {
             fail(method, reply.error().message);

@@ -180,7 +180,8 @@ Ajan kabul testi, editör çağrılarından oluşan bir transcript'i yeniden oyn
 `capture` bir yanıttaki değerleri JSON Pointer ile kaydeder; `${name}` onları sonra kullanır. `expect` yanıtı
 eşleştirir: nesneler en azından verilen üyelere sahipse eşleşir; `$approx`, `$regex`, `$length`, `$exists`,
 `$oneOf`, `$contains`, `$min` ve `$max` eşleşmeyi gevşetir. `"requires": "gpu"` ile işaretli bir adım,
-GPU'suz bir editörde `otherwise` ile eşleşmelidir (varsayılan: hata 1400).
+GPU'suz bir editörde `otherwise` ile eşleşmelidir (varsayılan: hata 1400). Bir adım yanıtını 300 saniye
+bekler; `"timeout": 1500`, macOS disk imajı yapan bir `export.build` gibi uzun bir çağrıya daha çok saniye verir.
 
 `image` içeren bir adım, yanıtındaki ekran görüntüsünü transcript'in yanındaki golden bir PNG ile karşılaştırır.
 Bir kanalı `channelTolerance` değerinden fazla sapan piksel farklı sayılır; piksellerin `maxDifferent`

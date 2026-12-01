@@ -308,7 +308,8 @@ if(NOT ILLUSION_PROFILING)
     # Packages and signing (ADR 0055) on the showcase's build tree: Windows signs with a recording sign command
     # (tests/sdk/RecordSign.cmake through ILLUSION_SIGN_COMMAND) and packages a ZIP, and an NSIS installer when
     # makensis is installed (otherwise the export must fail naming it); macOS signs ad hoc and makes a DMG;
-    # Linux makes a .tar.gz.
+    # Linux makes a .tar.gz. The transcript gives export.build 1500 s instead of the default 300 s reply timeout:
+    # signing and hdiutil's DMG take 32-60 s on most macOS runs but passed 300 s on a busy runner.
     set(package_output ${export_work}/showcase-package)
     set(package_transcript ${PROJECT_SOURCE_DIR}/tests/sdk/export-package.jsonl)
     set(package_vars --var "configuration=\"$<CONFIG>\"")
