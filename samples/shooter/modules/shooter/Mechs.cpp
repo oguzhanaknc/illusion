@@ -269,6 +269,11 @@ void startMechs(ModuleContext& context, const Roster& roster, Combat& combat)
         const u32 count = std::min(scenes->findTagged(spec.label(), found), kMaxMechs);
         for (const Entity entity : std::span(found).first(count))
         {
+            if (world.has<Health>(entity))
+            {
+                ++combat.enemies; // started before a load made the saved enemies anew
+                continue;
+            }
             Mech mech;
             mech.kind = kind;
             mech.random.seed(0x3EC4'0011u + combat.enemies);

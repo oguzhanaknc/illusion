@@ -2312,8 +2312,29 @@ an engine gap found on the way becomes an engine package first:
   leave out the character capsules, the Guide's `LookAt` aims at the head joint of the player's `Body`; the
   soldier's damage is 10 and the creature fight aims a little higher, since thin capsules are hit less often than
   movement capsules.
-- SHOOTER-4 (`implementer`): Mission 1, the outpost at sunset: objectives, markers, triggers, checkpoints
+- ✅ SHOOTER-4 (`implementer`): Mission 1, the outpost at sunset: objectives, markers, triggers, checkpoints
   through saved games, `missions.json`. Done: autoplay completes the mission.
+  Built: `assets/data/missions.json` (a mission per scene, its objectives in order: `talk` to an NPC, `reach` a
+  sensor, `clear` the enemies with a tag; a marker Entity and a checkpoint flag each; texts by string table key),
+  `Missions.cpp` (`parseMissions()` with JSON-path errors, objective states, `completeObjective()`) and
+  `MissionRun.cpp` (the mission of the running scene; sensors through contact events; the "Objective Marker" on a
+  `UiAnchor` held at the screen edge, at the nearest living enemy of a `clear`; the slot `checkpoint` saved at the
+  start and after checkpoint objectives; the player's death loads it after `respawnSeconds`; dead enemies are
+  tagged `shooter.Fallen` and stay dead after a load), the saved `shooter.MissionProgress` (objective,
+  checkpoints, time, weapons) on the "Mission Progress" Entity; after every load the module finds the player,
+  its health, cameras, weapons, the enemies and the Guide's `LookAt` again. `outpost.scene` (built by
+  `build.jsonl`): a walled compound at sunset (`SkyAtmosphere` at 17.6 h with a slow `DayNightCycle`), the Guide
+  giving the mission, the gate and tower sensors on the physics layer `Triggers` that its navmesh
+  (`outpost.navmesh`, `nav.bake`) leaves out, three soldiers tagged `outpost` without cover points, the Player and
+  the soldiers `Saved`, the "Mission HUD" canvas; it is the startup scene of the project and of `shooter_game`.
+  EN/TR strings; the tracks `outpost.json` (the whole mission) and `outpost_death.json`; `TestShooter.cpp`
+  (missions.json rules and errors; the mission to its end with markers, texts, notices and checkpoints; a death
+  and the checkpoint's restore; a save in the middle loaded after the end; the scene; each the same twice; the
+  fixture now registers `Footsteps`, so footsteps are heard in every shooter test), `test_tools.py`.
+  Open: the engine's navmesh bake reads sensor colliders as geometry (worked around with the `Triggers` layer
+  excluded by the surface's `layerMask`); the two autoplay tracks were recorded from a scripted policy, so they
+  aim frame by frame; music, mixer snapshots and the sunset's fog and light shafts are SHOOTER-7; the HUD beyond
+  the objective and marker, and a manual save or load, are SHOOTER-6; the docs are SHOOTER-8.
 - SHOOTER-5 (`implementer`): Mission 2, the facility at night: the mech fight and the extraction; scene
   change between missions with a persistent player. Done: autoplay completes both missions in sequence.
 - SHOOTER-6 (`mechanic`): UI flow: main menu, settings (graphics, audio, rebinding with glyphs), HUD (health,

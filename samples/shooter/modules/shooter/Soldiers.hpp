@@ -44,7 +44,8 @@ struct Soldier
     u32 hits = 0; ///< Shots that hit the player.
 };
 
-/// Makes a Soldier and a Health for every Entity tagged with the name of a soldier of @p roster.
+/// Makes a Soldier and a Health for every Entity tagged with the name of a soldier of @p roster that has no
+/// Health yet; counts them all.
 void startSoldiers(illusion::ModuleContext& context, const Roster& roster, Combat& combat);
 
 /// One update of every soldier by @p seconds of game time, fighting @p player; @p actions are those the AI

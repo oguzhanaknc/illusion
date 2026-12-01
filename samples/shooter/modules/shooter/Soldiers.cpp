@@ -255,6 +255,11 @@ void startSoldiers(ModuleContext& context, const Roster& roster, Combat& combat)
                                    kMaxSoldiers - std::min(combat.enemies, kMaxSoldiers));
         for (const Entity entity : std::span(found).first(count))
         {
+            if (world.has<Health>(entity))
+            {
+                ++combat.enemies; // started before a load made the saved enemies anew
+                continue;
+            }
             Soldier soldier;
             soldier.kind = kind;
             soldier.random.seed(0x5017'D1E5u + combat.enemies);

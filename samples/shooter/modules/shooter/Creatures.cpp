@@ -284,6 +284,11 @@ void startCreatures(ModuleContext& context, const Roster& roster, Combat& combat
         const u32 count = std::min(scenes->findTagged(spec.label(), found), kMaxCreatures);
         for (const Entity entity : std::span(found).first(count))
         {
+            if (world.has<Health>(entity))
+            {
+                ++combat.enemies; // started before a load made the saved enemies anew
+                continue;
+            }
             Creature creature;
             creature.kind = kind;
             if (NavAgent* agent = world.tryGet<NavAgent>(entity))
