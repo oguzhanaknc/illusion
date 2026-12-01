@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// Skeletal hit volumes (docs/content/en/manual/physics.md#hit-volumes): capsules on the joints of an
+/// Skeletal hit volumes (manual: Physics, section "Hit volumes"): capsules on the joints of an
 /// animated character that queries see but nothing collides with. They follow the pose every update while the
 /// character's ragdoll is off; while it is on, its parts answer queries with the same body parts. A query
 /// that hits one reports the Entity and the volume's body part (RaycastHit::bodyPart).
