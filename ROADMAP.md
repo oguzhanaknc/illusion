@@ -2159,6 +2159,33 @@ settings menu needs and the engine does not offer yet.
 
 ## SHOOTER — Third-person shooter demo
 
+SHOOTER is designed in ADR 0069 (game code in its module, placeholder assets generated in the repository,
+real CC0 packs fetched on the owner's machine, verified by scripted play). Eight work packages, in order;
+an engine gap found on the way becomes an engine package first:
+- SHOOTER-1 (`implementer`): Project and player. `samples/shooter` (project, module, `tools/make_assets.py`
+  placeholders, `tools/make_scene.py` greybox test range, `assets/manifest.json` empty until the owner approves
+  packs), the player on `CharacterMovement` with an over-the-shoulder virtual camera, aim layer and shoulder
+  swap, sprint/crouch/roll, two weapons with hitscan, recoil, spread, reload, ammo; data in
+  `assets/data/weapons.json`; `TestShooter.cpp` with a scripted input track. Done: autoplay hits targets on
+  the range, same result twice.
+- SHOOTER-2 (`implementer`): Damage and soldiers. Health, damage, hit reactions, death into ragdoll; the
+  soldier tree (patrol, hear, chase, take cover at cover points from the level data, shoot); `enemies.json`.
+  Done: an autoplay fight on the range is won and lost deterministically.
+- SHOOTER-3 (`implementer`): The mech and the melee creature; the friendly NPC with subtitled dialogue
+  (`dialogue.json`, localised).
+- SHOOTER-4 (`implementer`): Mission 1, the outpost at sunset: objectives, markers, triggers, checkpoints
+  through saved games, `missions.json`. Done: autoplay completes the mission.
+- SHOOTER-5 (`implementer`): Mission 2, the facility at night: the mech fight and the extraction; scene
+  change between missions with a persistent player. Done: autoplay completes both missions in sequence.
+- SHOOTER-6 (`mechanic`): UI flow: main menu, settings (graphics, audio, rebinding with glyphs), HUD (health,
+  ammo, crosshair, objective, damage direction, compass), pause, save slots with images, loading screen,
+  mission complete; EN/TR strings.
+- SHOOTER-7 (`implementer`): Presentation: sky, fog, light shafts, muzzle flashes, tracers, sparks, smoke,
+  explosions, decals, weapon and footstep sounds, ambience, music; GPU goldens of key moments on lavapipe;
+  export smoke test.
+- SHOOTER-8 (`mechanic`): Documentation (a "How the shooter is built" walkthrough, EN/TR), the README,
+  `CHANGELOG.md`; with the owner, the CC0 packs pinned in the manifest and the mapping to the placeholders.
+
 A playable game in `samples/shooter` (beside the forest tech demo) that shows the engine at its best; it is
 built only from engine features and game-module code, and exported with `export.build`.
 

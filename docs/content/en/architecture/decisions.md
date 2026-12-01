@@ -75,6 +75,7 @@ records rather than user documentation.
 | [0066](https://github.com/oguzhanaknc/illusion/blob/main/docs/adr/0066-decals.md) | Decals: box-projected decal shaders on the material system write a decal buffer after the depth prepass that the forward pass blends before lighting; receivers chosen by decal layers; a fixed-capacity pool behind DecalService for decals spawned by game code |
 | [0067](https://github.com/oguzhanaknc/illusion/blob/main/docs/adr/0067-cinematic-post-effects.md) | Cinematic post effects: a half-resolution gather depth of field from a thin lens on the camera, tile-based per-object motion blur with a shutter angle, screen-space flares and lens dirt after TAA and before bloom; saved singletons, the lens per shot on virtual cameras, quality levels in the render settings |
 | [0068](https://github.com/oguzhanaknc/illusion/blob/main/docs/adr/0068-gameplay-foundations.md) | Gameplay foundations: GameSession owns the game clock (pause, time scale), the readiness gate and scene changes with persistent entities; runtime settings and gameplay helpers as saved Components |
+| [0069](https://github.com/oguzhanaknc/illusion/blob/main/docs/adr/0069-shooter-demo.md) | The shooter demo: gameplay in its module with data in JSON, placeholder assets generated in the repository, real CC0 packs fetched on the owner's machine, verified by scripted autoplay with fixed steps |
 
 To propose a new decision, copy `docs/adr/0000-template.md` and follow the
 [contributing guide](../contributing.md#architecture-decision-records).
