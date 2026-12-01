@@ -21,12 +21,14 @@
     "illusion.CameraOrbit": 1,
     "illusion.CameraSpringArm": 1,
     "illusion.CharacterController": 1,
+    "illusion.CharacterMovement": 1,
     "illusion.Collider": 1,
     "illusion.Decal": 1,
     "illusion.DepthOfField": 1,
     "illusion.DirectionalLight": 1,
     "illusion.Disabled": 1,
     "illusion.FootPlacement": 1,
+    "illusion.Footsteps": 1,
     "illusion.Hierarchy": 1,
     "illusion.Joint": 1,
     "illusion.LocalTransform": 1,
@@ -165,7 +167,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.7071068, 0.7071068],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -232,7 +235,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -302,7 +306,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -369,7 +374,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -492,7 +498,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -559,7 +566,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -639,7 +647,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -719,7 +728,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -799,7 +809,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -3131,6 +3142,89 @@
       }
     },
     {
+      "id": "32647003725b6ed3",
+      "components": {
+        "illusion.CharacterController": {
+          "radius": 0.3,
+          "height": 1.6,
+          "maxSlope": 0.87266463,
+          "stepHeight": 0.35,
+          "mass": 70.0,
+          "maxPushForce": 100.0,
+          "gravityFactor": 1.0,
+          "layer": 0
+        },
+        "illusion.CharacterMovement": {
+          "walkSpeed": 2.5,
+          "runSpeed": 5.5,
+          "crouchSpeed": 1.2,
+          "acceleration": 30.0,
+          "airControl": 0.5,
+          "jumpSpeed": 4.5,
+          "turnRate": 2.0,
+          "head": "1805127cc0db4d9d",
+          "headHeight": 1.5,
+          "crouchHeadHeight": 0.9,
+          "bobAmplitude": 0.04,
+          "bobStride": 1.2,
+          "moveAction": "walker.move",
+          "lookAction": "walker.look",
+          "turnAction": "walker.turn",
+          "jumpAction": "walker.jump",
+          "sprintAction": "walker.sprint",
+          "crouchAction": "walker.crouch"
+        },
+        "illusion.Footsteps": {
+          "source": "AnimationEvents",
+          "stride": 0.6,
+          "event": "step",
+          "sounds": [
+            {
+              "surface": "metal",
+              "clip": "assets:/audio/click.wav"
+            },
+            {
+              "surface": "",
+              "clip": "assets:/audio/hum.wav"
+            }
+          ],
+          "volume": 0.8,
+          "walkNoise": 5.0,
+          "runNoise": 12.0,
+          "runSpeed": 4.0
+        },
+        "illusion.Hierarchy": {
+          "parent": null,
+          "order": 18
+        },
+        "illusion.Name": {
+          "value": "Walker"
+        },
+        "illusion.Transform": {
+          "position": [40.0, 0.05, 20.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        }
+      }
+    },
+    {
+      "id": "1805127cc0db4d9d",
+      "components": {
+        "illusion.Hierarchy": {
+          "parent": "32647003725b6ed3",
+          "order": 0
+        },
+        "illusion.LocalTransform": {
+          "position": [0.0, 1.5, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Walker Head"
+        }
+      }
+    },
+    {
       "id": "00077ba99ea524f2",
       "components": {
         "illusion.Animator": {
@@ -3199,7 +3293,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "builtin:/mesh/cube",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "builtin:/mesh/cube",
@@ -3337,7 +3432,8 @@
           "offset": [0.0, 0.01, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "builtin:/mesh/cube",
@@ -3427,6 +3523,43 @@
           "focusTarget": null,
           "focusOffset": 0.0,
           "focusDamping": 0.2
+        }
+      }
+    },
+    {
+      "id": "3782f608dcd26b70",
+      "components": {
+        "illusion.Collider": {
+          "shape": "Box",
+          "halfExtents": [3.0, 0.25, 3.0],
+          "radius": 0.5,
+          "halfHeight": 0.5,
+          "offset": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "mesh": "",
+          "meshIndex": 0,
+          "surface": "metal"
+        },
+        "illusion.Name": {
+          "value": "Walker Floor"
+        },
+        "illusion.RigidBody": {
+          "motionType": "Static",
+          "mass": 0.0,
+          "friction": 0.5,
+          "restitution": 0.0,
+          "linearDamping": 0.05,
+          "angularDamping": 0.05,
+          "gravityFactor": 1.0,
+          "layer": 0,
+          "sensor": false,
+          "allowSleeping": true,
+          "continuousCollision": false
+        },
+        "illusion.Transform": {
+          "position": [40.0, -0.25, 20.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
         }
       }
     },
@@ -3539,7 +3672,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Name": {
           "value": "Nav Floor"
@@ -3615,7 +3749,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Joint": {
           "type": "Fixed",
@@ -3674,7 +3809,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/models/blocks.gltf",
-          "meshIndex": 1
+          "meshIndex": 1,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/models/blocks.gltf#mesh/0",
@@ -4144,7 +4280,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "builtin:/mesh/sphere",
@@ -4306,7 +4443,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Name": {
           "value": "Nav Step"
@@ -4434,7 +4572,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Name": {
           "value": "Ragdoll Floor"

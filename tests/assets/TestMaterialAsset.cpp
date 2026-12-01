@@ -319,3 +319,23 @@ TEST_CASE("receiveDecals is read and written only when a material opts out of de
         parseMaterialAsset(R"({"format": "illusion.material", "version": 2, "receiveDecals": 1})").error() ==
         "/receiveDecals: must be true or false");
 }
+
+TEST_CASE("the surface type of a material is read and written only when it names one")
+{
+    reflectAssetStructs();
+    MaterialAsset asset;
+    const std::string plain = writeMaterialAsset(asset).value();
+    CHECK(plain.find("surface") == std::string::npos);
+    CHECK(parseMaterialAsset(plain).value().surface.empty());
+
+    asset.surface = "metal";
+    const std::string metal = writeMaterialAsset(asset).value();
+    CHECK(metal.find("\"surface\": \"metal\"") != std::string::npos);
+    const Expected<MaterialAsset, std::string> read = parseMaterialAsset(metal);
+    REQUIRE(read.hasValue());
+    CHECK(read->surface == "metal");
+    CHECK(writeMaterialAsset(*read).value() == metal);
+
+    CHECK(parseMaterialAsset(R"({"format": "illusion.material", "version": 2, "surface": 3})").error() ==
+          "/surface: must be the name of a surface type (\"\" for none)");
+}

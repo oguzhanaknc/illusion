@@ -17,6 +17,7 @@
 #include <illusion/nav/NavComponents.hpp>
 #include <illusion/physics/PhysicsComponents.hpp>
 #include <illusion/render/Components.hpp>
+#include <illusion/runtime/Footsteps.hpp>
 #include <illusion/runtime/GameSession.hpp>
 #include <illusion/save/SaveComponents.hpp>
 #include <illusion/ui/UiComponents.hpp>
@@ -47,6 +48,7 @@ struct TechDemoFixture
             std::filesystem::copy(source / folder, assets / folder, std::filesystem::copy_options::recursive);
         }
         registerSaveComponents();
+        registerFootstepsComponents();
         // Stands for what the forest scene marks as saved (the player, the sky, the props).
         ok(editor(), "entity.create",
            R"({"name":"Marker","components":{"illusion.Transform":{"position":[1,0,0]},"illusion.Saved":{}}})");
@@ -292,6 +294,7 @@ struct ForestFixture
         reflectAudioComponents();
         registerAnimationComponents(ComponentRegistry::instance());
         registerSaveComponents();
+        registerFootstepsComponents();
         const std::filesystem::path source = utf8Path(ILLUSION_SAMPLES_DIR) / "techdemo" / "assets";
         const std::filesystem::path assets = base.directory.path / "project" / "assets";
         for (const std::filesystem::directory_entry& entry : std::filesystem::directory_iterator(source))

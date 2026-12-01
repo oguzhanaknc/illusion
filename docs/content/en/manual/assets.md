@@ -214,6 +214,9 @@ A `.material` file describes a Material without a model, so several Meshes can s
   `...Texture` members only set wrap modes.
 - `receiveDecals` (default `true`) says whether [decals](decals.md) land on meshes that use the material; the
   file writes it only when it is `false`.
+- `surface` names the [surface type](characters.md#surface-types) that physics reports for the colliders of
+  Entities drawn with the material, unless their `Collider` names its own; the file writes it only when it is
+  set.
 - `textures` names the images: `baseColor` and `emissive` load as sRGB, `metallicRoughness`, `normal` and
   `occlusion` as linear data.
 - `shader` names a [material shader](material-shaders.md) and `parameters` gives the values of its parameters by

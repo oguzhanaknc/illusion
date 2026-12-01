@@ -76,6 +76,10 @@ while (running)
 ve kapsüller tek biçimli (uniform) ölçek kullanır. Geçersiz bir collider (örneğin negatif yarıçap) bir
 uyarı yazar ve cismi olmayan bir `PhysicsBody` alır; düzeltip `rebuild()` çağırın.
 
+`surface`, collider'ın yüzey türünü (beton, çim, metal) adlandırır; raycast'ler, shape cast'ler, temaslar ve
+karakterlerin zemini bunu bildirir; boş bırakılırsa Material'ının yüzeyini alır. Bkz.
+[Karakterler](characters.md#yuzey-turleri).
+
 ### Mesh ve convex hull collider'ları
 
 Üçgen Mesh'ler seviye geometrisi oluşturur; convex hull'lar her biçimdeki nesneye uyar ve dinamik
@@ -211,6 +215,8 @@ physics.setCharacterVelocity(player, velocity);
   `grounded` olup olmadığını, zemin normalini ve `ground` Entity'sini tutar.
 - Karakterler birbirleriyle çarpışır ve bir iç cisimleri vardır; böylece raycast'ler, sensörler ve temas
   olayları onları görür. `Transform`'u ayarlamak karakteri ışınlar.
+- `CharacterMovement` bir karakteri input action'larıyla yürütür, `Footsteps` ona sesli ve gürültülü adımlar
+  verir: bkz. [Karakterler](characters.md).
 
 ## Joint'ler
 

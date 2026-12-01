@@ -30,8 +30,8 @@ struct RagdollProfile;
 struct PhysicsAssetStatistics
 {
     u32 geometries = 0; ///< Shapes cooked (one per mesh asset, mesh index and shape kind).
-    u32 pending = 0;    ///< Colliders waiting for their model after the last update().
-    u32 failures = 0;   ///< Mesh assets that could not be cooked (or cooked again), since construction.
+    u32 pending = 0;    ///< Colliders waiting for their model or material after the last update().
+    u32 failures = 0;   ///< Mesh assets and materials that could not be read, since construction.
     u32 reloads = 0;    ///< Reloads of changed models finished, since construction.
     /// Triangles of the cooked Mesh shapes (their latest geometry). Only full-detail triangles collide: the
     /// levels of detail of a model (Submesh::lods) are not part of its collision mesh.
@@ -49,7 +49,8 @@ struct PhysicsAssetStatistics
 /// reload fails. See docs/adr/0045-asset-catalog-and-file-watching.md.
 ///
 /// It also loads the `.ragdoll` profiles of Ragdoll Components (ragdollProfile()), again when their file
-/// changes.
+/// changes, and gives each Collider without a Collider::surface the surface type of its Entity's MeshRenderer
+/// material (Collider::materialSurface, read from the `.material` file; ADR 0068).
 class PhysicsAssetResolver : NonCopyable
 {
 public:
@@ -63,7 +64,7 @@ public:
     /// PhysicsWorld::update().
     void update();
 
-    /// Calls update() and waits for the streamer until no Collider waits for its model.
+    /// Calls update() and waits for the streamer until no Collider waits for its model or material.
     void waitIdle();
 
     /// Counters.

@@ -1,3 +1,4 @@
+#include <illusion/physics/CharacterMovement.hpp>
 #include <illusion/physics/PhysicsComponents.hpp>
 #include <illusion/physics/Ragdoll.hpp>
 
@@ -53,7 +54,9 @@ void reflectPhysicsComponents(ComponentRegistry& registry)
                {.description = "ConvexHull, Mesh: the mesh asset the shape is built from.",
                 .assetKind = AssetKind::Mesh})
         .field("meshIndex", &Collider::meshIndex,
-               {.description = "Mesh of the model when the asset is a model file.", .advanced = true});
+               {.description = "Mesh of the model when the asset is a model file.", .advanced = true})
+        .field("surface", &Collider::surface,
+               {.description = "Surface type (footsteps, impacts); empty takes the material's."});
     reflect<CharacterController>("illusion.CharacterController", 1, registry)
         .meta({.displayName = "Character controller",
                .category = "Physics",
@@ -115,6 +118,8 @@ void reflectPhysicsComponents(ComponentRegistry& registry)
         .field("mass", &Ragdoll::mass,
                {.description = "Total mass, shared by the parts.", .unit = Unit::Kilograms, .min = 0.0})
         .field("layer", &Ragdoll::layer, {.min = 0.0, .max = kMaxLayer, .hint = FieldHint::Layer});
+
+    reflectCharacterMovement(registry);
 
     reflectRuntime<PhysicsBody>("illusion.PhysicsBody", {.displayName = "Physics body"}, registry);
     reflectRuntime<CharacterBody>("illusion.CharacterBody", {.displayName = "Character body"}, registry);

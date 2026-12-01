@@ -37,6 +37,11 @@ tıklayın (Shift+F1 serbest bırakır).
 
 Tam bir gün altı dakika sürer.
 
+Oyuncu, modülün tanımladığı action'ları okuyan (yürüme 3,2 m/s, koşma 6,5 m/s, zıplama 5 m/s; hemen ve havada tam
+denetimle) bir [`CharacterMovement`](../characters.md#character-movement)'ı olan bir `CharacterController`'dır ve
+birinci şahıs kameranın izlediği alt Entity'si `Eye Point`'i sallar; modül yalnızca `Eye Point`'i yukarı aşağı
+eğer. [`Footsteps`](../characters.md#footsteps)'i her 0,8 m'de bir adım atar.
+
 Escape (ya da East) duraklatma menüsünü açar: Resume, Save game, Load game, ana ses düzeyi, dil ve Quit. Menü
 görünürken oyun duraklatılır ([oyun saati](../runtime.md#oyun-saati)): gökyüzünün saati, yürüyen oyuncu, yaratık,
 fizik, parçacıklar ve ses efektleri durur, menü çalışmaya devam eder. Oyuncu, gökyüzünün saati, küreler ve fenerler [`Saved` tag'ini](../saved-games.md) taşır;
@@ -88,8 +93,8 @@ yapılmıştır:
 - **Hareket**: `Character` drive'lı bir `NavAgent`, `CharacterController`'ını yönlendirir. Modül ona dolaşırken
   1,4 m/s, kovalarken 4,2 m/s verir.
 - **Duyular**: bir `AiPerception` önündeki 9 m'yi 120 derecelik bir koni içinde görür, ağaçlar ve kayalar görüşü
-  keser; sesleri de duyar. Oyuncunun bir `AiStimulus`'u vardır; modül her ayak sesini `AiService` üzerinden bir
-  ses olarak bildirir: yürürken 7 m, koşarken 15 m içinde duyulur.
+  keser; sesleri de duyar. Oyuncunun bir `AiStimulus`'u vardır; `Footsteps`'i her adımı bir ses olarak bildirir: yürürken
+  7 m, koşarken 15 m içinde duyulur.
 - **Davranış**: bir `BehaviorAgent`, öncelik sırasıyla üç dallı `assets/ai/creature.behavior`'ı çalıştırır:
   *chase* (oyuncuya koş ve hırla; bu, modülün yanıtladığı bir action'dır), *return* (sizi en son sezdiği yeri
   ara, kokla, sonra eve dön) ve *wander* (ininin 4 m yakınında rastgele bir nokta, sonra bir mola). `home`

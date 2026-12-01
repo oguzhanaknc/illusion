@@ -94,7 +94,9 @@ void reflectAssetStructs(ComponentRegistry& registry)
         .field("parameters", &MaterialAsset::parameters,
                {.description = "Values of the shader's parameters by name (an object)."})
         .field("receiveDecals", &MaterialAsset::receiveDecals,
-               {.description = "Decals land on its surfaces (opaque and alpha-masked ones only)."});
+               {.description = "Decals land on its surfaces (opaque and alpha-masked ones only)."})
+        .field("surface", &MaterialAsset::surface,
+               {.description = "Surface type of colliders that use the material (footsteps, impacts)."});
 }
 
 } // namespace illusion

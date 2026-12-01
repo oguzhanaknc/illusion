@@ -76,6 +76,10 @@ while (running)
 shape; spheres and capsules use a uniform scale. An invalid collider (for example a negative radius)
 logs a warning and gets a `PhysicsBody` without a body; fix it and call `rebuild()`.
 
+`surface` names the collider's surface type (concrete, grass, metal), which raycasts, shape casts, contacts and
+the ground of characters report; empty takes the surface of its material. See
+[Characters](characters.md#surface-types).
+
 ### Mesh and convex hull colliders
 
 Triangle meshes make level geometry; convex hulls fit props of any shape and can be dynamic. Both are
@@ -208,6 +212,8 @@ physics.setCharacterVelocity(player, velocity);
   ground normal and the `ground` Entity after the last update.
 - Characters collide with each other and have an inner body, so raycasts, sensors and contact events see
   them. Setting the `Transform` teleports the character.
+- `CharacterMovement` walks a character from input actions and `Footsteps` gives it steps with sounds and
+  noises: see [Characters](characters.md).
 
 ## Joints
 

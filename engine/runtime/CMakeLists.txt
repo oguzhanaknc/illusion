@@ -4,6 +4,7 @@
 # (UserSettingsService). Saved games come from illusion::save.
 
 add_library(illusion_runtime STATIC
+    src/Footsteps.cpp
     src/GameLocalization.cpp
     src/GameSession.cpp
     src/PhysicsCameraCollision.cpp

@@ -259,6 +259,10 @@ public:
     u32 overlap(const Collider& shape, const Vec3& position, const Quat& rotation, std::vector<Entity>& out,
                 u32 layerMask = 0xFFFFFFFFu, Entity ignore = kNullEntity) const;
 
+    /// The surface type of @p entity's body: its Collider::surface, else the surface of its MeshRenderer's
+    /// material (Collider::materialSurface); none for Entities without a Collider.
+    [[nodiscard]] SurfaceType surfaceOf(Entity entity) const;
+
     /// Contact events of the last update(), sorted by type and entities.
     [[nodiscard]] std::span<const ContactEvent> contactEvents() const noexcept;
 

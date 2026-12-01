@@ -107,12 +107,14 @@ add_executable(illusion_tests
     nav/TestNavMeshData.cpp
     nav/TestNavService.cpp
     nav/TestNavWorld.cpp
+    physics/TestCharacterMovement.cpp
     physics/TestPhysicsAssets.cpp
     particles/TestParticles.cpp
     physics/TestPhysicsExtensions.cpp
     physics/TestPhysicsHierarchy.cpp
     physics/TestPhysicsWorld.cpp
     physics/TestRagdoll.cpp
+    physics/TestSurfaceTypes.cpp
     player/TestPlayerSetup.cpp
     render/TestBuiltinDecalShader.cpp
     render/TestCinematicEffects.cpp
@@ -125,6 +127,7 @@ add_executable(illusion_tests
     render/TestTextureStreamingPolicy.cpp
     render/TestRendererExtensions.cpp
     runtime/TestCameraRuntime.cpp
+    runtime/TestFootsteps.cpp
     runtime/TestGameClock.cpp
     runtime/TestGameSession.cpp
     runtime/TestProjectSettings.cpp

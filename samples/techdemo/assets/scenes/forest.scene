@@ -12,7 +12,9 @@
     "illusion.CameraBrain": 1,
     "illusion.CameraFollow": 1,
     "illusion.CharacterController": 1,
+    "illusion.CharacterMovement": 1,
     "illusion.Collider": 1,
+    "illusion.Footsteps": 1,
     "illusion.Hierarchy": 1,
     "illusion.LocalTransform": 1,
     "illusion.MeshRenderer": 1,
@@ -44,7 +46,8 @@
           "offset": [0.0, 0.24, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -148,7 +151,8 @@
           "offset": [0.0, 0.24, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -252,7 +256,8 @@
           "offset": [0.0, 0.2, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -410,7 +415,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -558,7 +564,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -706,7 +713,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -854,7 +862,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -1002,7 +1011,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -1150,7 +1160,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -1298,7 +1309,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -1446,7 +1458,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -1594,7 +1607,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -1742,7 +1756,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -1890,7 +1905,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -2038,7 +2054,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -2186,7 +2203,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -2334,7 +2352,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -2482,7 +2501,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -2630,7 +2650,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -2778,7 +2799,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -2926,7 +2948,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -3074,7 +3097,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -3222,7 +3246,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -3370,7 +3395,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -3518,7 +3544,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -3666,7 +3693,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -3814,7 +3842,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -3962,7 +3991,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -4110,7 +4140,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -4258,7 +4289,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -4406,7 +4438,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -4554,7 +4587,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -4702,7 +4736,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -4850,7 +4885,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -4998,7 +5034,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -5146,7 +5183,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -5294,7 +5332,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -5442,7 +5481,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -5590,7 +5630,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -5738,7 +5779,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -5886,7 +5928,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -6034,7 +6077,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -6182,7 +6226,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -6330,7 +6375,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -6478,7 +6524,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -6626,7 +6673,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -6774,7 +6822,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -6922,7 +6971,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -7070,7 +7120,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -7218,7 +7269,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -7366,7 +7418,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -7514,7 +7567,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -7662,7 +7716,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -7810,7 +7865,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -7958,7 +8014,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -8106,7 +8163,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -8254,7 +8312,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -8402,7 +8461,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -8550,7 +8610,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -8698,7 +8759,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -8846,7 +8908,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -8994,7 +9057,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -9142,7 +9206,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -9290,7 +9355,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -9438,7 +9504,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -9586,7 +9653,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -9734,7 +9802,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -9882,7 +9951,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -10030,7 +10100,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -10178,7 +10249,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -10326,7 +10398,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -10474,7 +10547,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -10622,7 +10696,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -10770,7 +10845,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -10918,7 +10994,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -11066,7 +11143,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -11214,7 +11292,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -11362,7 +11441,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -11510,7 +11590,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -11658,7 +11739,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -11806,7 +11888,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -11954,7 +12037,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -12102,7 +12186,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -12250,7 +12335,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -12398,7 +12484,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -12546,7 +12633,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -12694,7 +12782,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -12842,7 +12931,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -12990,7 +13080,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -13138,7 +13229,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -13286,7 +13378,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -13434,7 +13527,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -13582,7 +13676,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -13730,7 +13825,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -13878,7 +13974,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -14026,7 +14123,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -14174,7 +14272,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -14322,7 +14421,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -14470,7 +14570,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -14618,7 +14719,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -14766,7 +14868,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -14914,7 +15017,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -15062,7 +15166,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -15210,7 +15315,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -15358,7 +15464,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -15506,7 +15613,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -15654,7 +15762,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -15802,7 +15911,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -15950,7 +16060,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -16098,7 +16209,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -16246,7 +16358,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -16394,7 +16507,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -16542,7 +16656,8 @@
           "offset": [0.0, 4.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -16690,7 +16805,8 @@
           "offset": [0.0, 2.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -16811,7 +16927,8 @@
           "offset": [0.0, 2.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -16932,7 +17049,8 @@
           "offset": [0.0, 2.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -17053,7 +17171,8 @@
           "offset": [0.0, 2.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -17174,7 +17293,8 @@
           "offset": [0.0, 2.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -17295,7 +17415,8 @@
           "offset": [0.0, 2.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -17416,7 +17537,8 @@
           "offset": [0.0, 2.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -17537,7 +17659,8 @@
           "offset": [0.0, 2.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -17658,7 +17781,8 @@
           "offset": [0.0, 2.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -17779,7 +17903,8 @@
           "offset": [0.0, 2.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -17900,7 +18025,8 @@
           "offset": [0.0, 2.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -18021,7 +18147,8 @@
           "offset": [0.0, 2.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -18142,7 +18269,8 @@
           "offset": [0.0, 2.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -18263,7 +18391,8 @@
           "offset": [0.0, 2.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -18384,7 +18513,8 @@
           "offset": [0.0, 2.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -18505,7 +18635,8 @@
           "offset": [0.0, 2.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -18626,7 +18757,8 @@
           "offset": [0.0, 2.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -18747,7 +18879,8 @@
           "offset": [0.0, 2.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -18868,7 +19001,8 @@
           "offset": [0.0, 2.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -18989,7 +19123,8 @@
           "offset": [0.0, 2.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -19110,7 +19245,8 @@
           "offset": [0.0, 2.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -19231,7 +19367,8 @@
           "offset": [0.0, 2.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -19352,7 +19489,8 @@
           "offset": [0.0, 2.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -19473,7 +19611,8 @@
           "offset": [0.0, 2.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -19594,7 +19733,8 @@
           "offset": [0.0, 2.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -19715,7 +19855,8 @@
           "offset": [0.0, 2.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -19836,7 +19977,8 @@
           "offset": [0.0, 2.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -19957,7 +20099,8 @@
           "offset": [0.0, 2.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -20078,7 +20221,8 @@
           "offset": [0.0, 2.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -20199,7 +20343,8 @@
           "offset": [0.0, 2.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -20320,7 +20465,8 @@
           "offset": [0.0, 2.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -20441,7 +20587,8 @@
           "offset": [0.0, 2.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -20562,7 +20709,8 @@
           "offset": [0.0, 2.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -20683,7 +20831,8 @@
           "offset": [0.0, 2.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -20804,7 +20953,8 @@
           "offset": [0.0, 2.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -20925,7 +21075,8 @@
           "offset": [0.0, 2.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -21046,7 +21197,8 @@
           "offset": [0.0, 2.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -21167,7 +21319,8 @@
           "offset": [0.0, 2.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -21288,7 +21441,8 @@
           "offset": [0.0, 2.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -21409,7 +21563,8 @@
           "offset": [0.0, 2.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -21530,7 +21685,8 @@
           "offset": [0.0, 2.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -21651,7 +21807,8 @@
           "offset": [0.0, 2.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -21772,7 +21929,8 @@
           "offset": [0.0, 2.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -21893,7 +22051,8 @@
           "offset": [0.0, 2.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -22014,7 +22173,8 @@
           "offset": [0.0, 2.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -22135,7 +22295,8 @@
           "offset": [0.0, 2.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -22256,7 +22417,8 @@
           "offset": [0.0, 2.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -22377,7 +22539,8 @@
           "offset": [0.0, 2.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -22498,7 +22661,8 @@
           "offset": [0.0, 2.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -22619,7 +22783,8 @@
           "offset": [0.0, 2.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -22740,7 +22905,8 @@
           "offset": [0.0, 2.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -22861,7 +23027,8 @@
           "offset": [0.0, 2.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -22982,7 +23149,8 @@
           "offset": [0.0, 2.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -23103,7 +23271,8 @@
           "offset": [0.0, 2.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -23224,7 +23393,8 @@
           "offset": [0.0, 2.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -23345,7 +23515,8 @@
           "offset": [0.0, 2.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -23466,7 +23637,8 @@
           "offset": [0.0, 2.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -23587,7 +23759,8 @@
           "offset": [0.0, 2.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -23708,7 +23881,8 @@
           "offset": [0.0, 2.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -23829,7 +24003,8 @@
           "offset": [0.0, 2.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -23950,7 +24125,8 @@
           "offset": [0.0, 2.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -24071,7 +24247,8 @@
           "offset": [0.0, 2.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -24192,7 +24369,8 @@
           "offset": [0.0, 2.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -24313,7 +24491,8 @@
           "offset": [0.0, 2.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -24434,7 +24613,8 @@
           "offset": [0.0, 2.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -24555,7 +24735,8 @@
           "offset": [0.0, 2.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -24676,7 +24857,8 @@
           "offset": [0.0, 2.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -24797,7 +24979,8 @@
           "offset": [0.0, 2.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -24918,7 +25101,8 @@
           "offset": [0.0, 2.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -25039,7 +25223,8 @@
           "offset": [0.0, 2.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -25160,7 +25345,8 @@
           "offset": [0.0, 2.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -25281,7 +25467,8 @@
           "offset": [0.0, 2.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -25402,7 +25589,8 @@
           "offset": [0.0, 2.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -25523,7 +25711,8 @@
           "offset": [0.0, 2.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -25644,7 +25833,8 @@
           "offset": [0.0, 2.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -25765,7 +25955,8 @@
           "offset": [0.0, 2.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -25886,7 +26077,8 @@
           "offset": [0.0, 2.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -26007,7 +26199,8 @@
           "offset": [0.0, 2.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -26128,7 +26321,8 @@
           "offset": [0.0, 2.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -26249,7 +26443,8 @@
           "offset": [0.0, 2.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -26370,7 +26565,8 @@
           "offset": [0.0, 1.5, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -26491,7 +26687,8 @@
           "offset": [0.0, 1.5, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -26612,7 +26809,8 @@
           "offset": [0.0, 1.5, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -26733,7 +26931,8 @@
           "offset": [0.0, 1.5, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -26854,7 +27053,8 @@
           "offset": [0.0, 1.5, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -26975,7 +27175,8 @@
           "offset": [0.0, 1.5, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -27096,7 +27297,8 @@
           "offset": [0.0, 1.5, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -27217,7 +27419,8 @@
           "offset": [0.0, 1.5, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -27338,7 +27541,8 @@
           "offset": [0.0, 1.5, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -27459,7 +27663,8 @@
           "offset": [0.0, 1.5, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -27580,7 +27785,8 @@
           "offset": [0.0, 1.5, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -27701,7 +27907,8 @@
           "offset": [0.0, 1.5, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -27822,7 +28029,8 @@
           "offset": [0.0, 1.5, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -27943,7 +28151,8 @@
           "offset": [0.0, 1.5, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -30606,6 +30815,86 @@
         },
         "illusion.Name": {
           "value": "Sapling 35 Needles"
+        }
+      }
+    },
+    {
+      "id": "71bb54d8d101b5b9",
+      "components": {
+        "illusion.AiStimulus": {
+          "team": 0,
+          "offset": [0.0, 1.2, 0.0],
+          "visible": true
+        },
+        "illusion.CharacterController": {
+          "radius": 0.35,
+          "height": 1.8,
+          "maxSlope": 0.87266463,
+          "stepHeight": 0.4,
+          "mass": 75.0,
+          "maxPushForce": 400.0,
+          "gravityFactor": 2.4,
+          "layer": 0
+        },
+        "illusion.CharacterMovement": {
+          "walkSpeed": 3.2,
+          "runSpeed": 6.5,
+          "crouchSpeed": 1.5,
+          "acceleration": 0.0,
+          "airControl": 1.0,
+          "jumpSpeed": 5.0,
+          "turnRate": 2.6,
+          "head": "bcff87d2a39d0b0a",
+          "headHeight": 1.65,
+          "crouchHeadHeight": 1.0,
+          "bobAmplitude": 0.035,
+          "bobStride": 1.428,
+          "moveAction": "Move",
+          "lookAction": "Look",
+          "turnAction": "Look Stick",
+          "jumpAction": "Jump",
+          "sprintAction": "Sprint",
+          "crouchAction": ""
+        },
+        "illusion.Footsteps": {
+          "source": "Stride",
+          "stride": 0.8,
+          "event": "footstep",
+          "sounds": [],
+          "volume": 1.0,
+          "walkNoise": 7.0,
+          "runNoise": 15.0,
+          "runSpeed": 4.85
+        },
+        "illusion.Hierarchy": {
+          "parent": null,
+          "order": 243
+        },
+        "illusion.Name": {
+          "value": "Player"
+        },
+        "illusion.Saved": {},
+        "illusion.Transform": {
+          "position": [0.0, 0.054, 7.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        }
+      }
+    },
+    {
+      "id": "bcff87d2a39d0b0a",
+      "components": {
+        "illusion.Hierarchy": {
+          "parent": "71bb54d8d101b5b9",
+          "order": 0
+        },
+        "illusion.LocalTransform": {
+          "position": [0.0, 1.65, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Eye Point"
         }
       }
     },
@@ -35496,7 +35785,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/rock_moss_set_02/rock_moss_set_02_1k.gltf#mesh/1",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/rock_moss_set_02/rock_moss_set_02_1k.gltf#mesh/1",
@@ -45588,7 +45878,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/dead_tree_trunk_02/dead_tree_trunk_02_1k.gltf#mesh/0",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/dead_tree_trunk_02/dead_tree_trunk_02_1k.gltf#mesh/0",
@@ -46761,7 +47052,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/boulder_01/boulder_01_1k.gltf#mesh/0",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/boulder_01/boulder_01_1k.gltf#mesh/0",
@@ -47773,7 +48065,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/rock_moss_set_02/rock_moss_set_02_1k.gltf#mesh/5",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/rock_moss_set_02/rock_moss_set_02_1k.gltf#mesh/5",
@@ -50142,7 +50435,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/tree_stump_01/tree_stump_01_1k.gltf#mesh/0",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/tree_stump_01/tree_stump_01_1k.gltf#mesh/0",
@@ -50648,7 +50942,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/boulder_01/boulder_01_1k.gltf#mesh/0",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/boulder_01/boulder_01_1k.gltf#mesh/0",
@@ -66724,7 +67019,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/dead_tree_trunk_02/dead_tree_trunk_02_1k.gltf#mesh/0",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/dead_tree_trunk_02/dead_tree_trunk_02_1k.gltf#mesh/0",
@@ -69438,7 +69734,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/rock_moss_set_02/rock_moss_set_02_1k.gltf#mesh/6",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/rock_moss_set_02/rock_moss_set_02_1k.gltf#mesh/6",
@@ -70910,7 +71207,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/rock_moss_set_02/rock_moss_set_02_1k.gltf#mesh/2",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/rock_moss_set_02/rock_moss_set_02_1k.gltf#mesh/2",
@@ -77166,7 +77464,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/boulder_01/boulder_01_1k.gltf#mesh/0",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/boulder_01/boulder_01_1k.gltf#mesh/0",
@@ -80570,7 +80869,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/tree_stump_02/tree_stump_02_1k.gltf#mesh/0",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/tree_stump_02/tree_stump_02_1k.gltf#mesh/0",
@@ -88183,7 +88483,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/rock_moss_set_02/rock_moss_set_02_1k.gltf#mesh/6",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/rock_moss_set_02/rock_moss_set_02_1k.gltf#mesh/6",
@@ -96279,7 +96580,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/boulder_01/boulder_01_1k.gltf#mesh/0",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/boulder_01/boulder_01_1k.gltf#mesh/0",
@@ -98648,7 +98950,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "builtin:/mesh/sphere",
@@ -100581,7 +100884,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/rock_moss_set_01/rock_moss_set_01_1k.gltf#mesh/4",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/rock_moss_set_01/rock_moss_set_01_1k.gltf#mesh/4",
@@ -104491,7 +104795,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/tree_stump_02/tree_stump_02_1k.gltf#mesh/0",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/tree_stump_02/tree_stump_02_1k.gltf#mesh/0",
@@ -106124,7 +106429,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/tree_stump_01/tree_stump_01_1k.gltf#mesh/0",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/tree_stump_01/tree_stump_01_1k.gltf#mesh/0",
@@ -111644,7 +111950,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/rock_moss_set_01/rock_moss_set_01_1k.gltf#mesh/4",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/rock_moss_set_01/rock_moss_set_01_1k.gltf#mesh/4",
@@ -115968,7 +116275,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/tree_stump_02/tree_stump_02_1k.gltf#mesh/0",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/tree_stump_02/tree_stump_02_1k.gltf#mesh/0",
@@ -117854,7 +118162,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/tree_stump_01/tree_stump_01_1k.gltf#mesh/0",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/tree_stump_01/tree_stump_01_1k.gltf#mesh/0",
@@ -121235,7 +121544,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/rock_face_01/rock_face_01_1k.gltf#mesh/0",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/rock_face_01/rock_face_01_1k.gltf#mesh/0",
@@ -126654,7 +126964,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/boulder_01/boulder_01_1k.gltf#mesh/0",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/boulder_01/boulder_01_1k.gltf#mesh/0",
@@ -136056,7 +136367,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/rock_moss_set_02/rock_moss_set_02_1k.gltf#mesh/3",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/rock_moss_set_02/rock_moss_set_02_1k.gltf#mesh/3",
@@ -140219,7 +140531,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/rock_face_01/rock_face_01_1k.gltf#mesh/0",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/rock_face_01/rock_face_01_1k.gltf#mesh/0",
@@ -140541,7 +140854,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/rock_moss_set_02/rock_moss_set_02_1k.gltf#mesh/6",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/rock_moss_set_02/rock_moss_set_02_1k.gltf#mesh/6",
@@ -143715,7 +144029,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/rock_moss_set_01/rock_moss_set_01_1k.gltf#mesh/2",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/rock_moss_set_01/rock_moss_set_01_1k.gltf#mesh/2",
@@ -145440,7 +145755,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/dead_tree_trunk_02/dead_tree_trunk_02_1k.gltf#mesh/0",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/dead_tree_trunk_02/dead_tree_trunk_02_1k.gltf#mesh/0",
@@ -145555,7 +145871,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/rock_moss_set_01/rock_moss_set_01_1k.gltf#mesh/3",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/rock_moss_set_01/rock_moss_set_01_1k.gltf#mesh/3",
@@ -146866,7 +147183,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/models/terrain.gltf#mesh/0",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/models/terrain.gltf#mesh/0",
@@ -148361,7 +148679,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/rock_moss_set_02/rock_moss_set_02_1k.gltf#mesh/0",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/rock_moss_set_02/rock_moss_set_02_1k.gltf#mesh/0",
@@ -157032,7 +157351,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/rock_moss_set_02/rock_moss_set_02_1k.gltf#mesh/4",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/rock_moss_set_02/rock_moss_set_02_1k.gltf#mesh/4",
@@ -157814,7 +158134,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/rock_moss_set_01/rock_moss_set_01_1k.gltf#mesh/0",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/rock_moss_set_01/rock_moss_set_01_1k.gltf#mesh/0",
@@ -158918,7 +159239,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/rock_moss_set_01/rock_moss_set_01_1k.gltf#mesh/2",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/rock_moss_set_01/rock_moss_set_01_1k.gltf#mesh/2",
@@ -159746,7 +160068,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/rock_face_01/rock_face_01_1k.gltf#mesh/0",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/rock_face_01/rock_face_01_1k.gltf#mesh/0",
@@ -161747,7 +162070,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/boulder_01/boulder_01_1k.gltf#mesh/0",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/boulder_01/boulder_01_1k.gltf#mesh/0",
@@ -163909,7 +164233,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/tree_stump_02/tree_stump_02_1k.gltf#mesh/0",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/tree_stump_02/tree_stump_02_1k.gltf#mesh/0",
@@ -165381,7 +165706,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/rock_moss_set_01/rock_moss_set_01_1k.gltf#mesh/2",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/rock_moss_set_01/rock_moss_set_01_1k.gltf#mesh/2",
@@ -165749,7 +166075,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/rock_moss_set_01/rock_moss_set_01_1k.gltf#mesh/0",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/rock_moss_set_01/rock_moss_set_01_1k.gltf#mesh/0",
@@ -166784,7 +167111,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/dead_tree_trunk/dead_tree_trunk_1k.gltf#mesh/0",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/dead_tree_trunk/dead_tree_trunk_1k.gltf#mesh/0",
@@ -168072,7 +168400,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/rock_moss_set_02/rock_moss_set_02_1k.gltf#mesh/3",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/rock_moss_set_02/rock_moss_set_02_1k.gltf#mesh/3",
@@ -172948,7 +173277,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/rock_moss_set_02/rock_moss_set_02_1k.gltf#mesh/0",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/rock_moss_set_02/rock_moss_set_02_1k.gltf#mesh/0",
@@ -173523,7 +173853,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/rock_face_01/rock_face_01_1k.gltf#mesh/0",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/rock_face_01/rock_face_01_1k.gltf#mesh/0",
@@ -174535,7 +174866,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/boulder_01/boulder_01_1k.gltf#mesh/0",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/boulder_01/boulder_01_1k.gltf#mesh/0",
@@ -175317,7 +175649,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/rock_moss_set_02/rock_moss_set_02_1k.gltf#mesh/0",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/rock_moss_set_02/rock_moss_set_02_1k.gltf#mesh/0",
@@ -176375,7 +176708,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/rock_moss_set_02/rock_moss_set_02_1k.gltf#mesh/6",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/rock_moss_set_02/rock_moss_set_02_1k.gltf#mesh/6",
@@ -177410,7 +177744,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/tree_stump_01/tree_stump_01_1k.gltf#mesh/0",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/tree_stump_01/tree_stump_01_1k.gltf#mesh/0",
@@ -180262,7 +180597,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/tree_stump_01/tree_stump_01_1k.gltf#mesh/0",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/tree_stump_01/tree_stump_01_1k.gltf#mesh/0",
@@ -182088,35 +182424,6 @@
           "position": [-9.73, 0.162, -16.063],
           "rotation": [-0.0129, 0.8994, -0.0345, 0.4355],
           "scale": [1.5694, 1.5694, 1.5694]
-        }
-      }
-    },
-    {
-      "id": "71bb54d8d101b5b9",
-      "components": {
-        "illusion.AiStimulus": {
-          "team": 0,
-          "offset": [0.0, 1.2, 0.0],
-          "visible": true
-        },
-        "illusion.CharacterController": {
-          "radius": 0.35,
-          "height": 1.8,
-          "maxSlope": 0.87266463,
-          "stepHeight": 0.4,
-          "mass": 75.0,
-          "maxPushForce": 400.0,
-          "gravityFactor": 1.4,
-          "layer": 0
-        },
-        "illusion.Name": {
-          "value": "Player"
-        },
-        "illusion.Saved": {},
-        "illusion.Transform": {
-          "position": [0.0, 0.054, 7.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [1.0, 1.0, 1.0]
         }
       }
     },
@@ -194681,7 +194988,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/rock_moss_set_02/rock_moss_set_02_1k.gltf#mesh/4",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/rock_moss_set_02/rock_moss_set_02_1k.gltf#mesh/4",
@@ -208218,7 +208526,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/rock_moss_set_01/rock_moss_set_01_1k.gltf#mesh/5",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/rock_moss_set_01/rock_moss_set_01_1k.gltf#mesh/5",
@@ -212680,7 +212989,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/rock_moss_set_01/rock_moss_set_01_1k.gltf#mesh/0",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/rock_moss_set_01/rock_moss_set_01_1k.gltf#mesh/0",
@@ -216612,7 +216922,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/rock_moss_set_01/rock_moss_set_01_1k.gltf#mesh/2",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/rock_moss_set_01/rock_moss_set_01_1k.gltf#mesh/2",
@@ -218613,7 +218924,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/rock_moss_set_01/rock_moss_set_01_1k.gltf#mesh/5",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/rock_moss_set_01/rock_moss_set_01_1k.gltf#mesh/5",
@@ -221787,7 +222099,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/rock_moss_set_01/rock_moss_set_01_1k.gltf#mesh/3",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/rock_moss_set_01/rock_moss_set_01_1k.gltf#mesh/3",
@@ -223995,7 +224308,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "builtin:/mesh/sphere",
@@ -227469,7 +227783,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/rock_moss_set_01/rock_moss_set_01_1k.gltf#mesh/0",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/rock_moss_set_01/rock_moss_set_01_1k.gltf#mesh/0",
@@ -230275,7 +230590,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/dead_tree_trunk/dead_tree_trunk_1k.gltf#mesh/0",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/dead_tree_trunk/dead_tree_trunk_1k.gltf#mesh/0",
@@ -230390,7 +230706,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/rock_moss_set_02/rock_moss_set_02_1k.gltf#mesh/3",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/rock_moss_set_02/rock_moss_set_02_1k.gltf#mesh/3",
@@ -233495,7 +233812,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/rock_face_01/rock_face_01_1k.gltf#mesh/0",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/rock_face_01/rock_face_01_1k.gltf#mesh/0",
@@ -242753,7 +243071,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/tree_stump_01/tree_stump_01_1k.gltf#mesh/0",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/tree_stump_01/tree_stump_01_1k.gltf#mesh/0",
@@ -246088,7 +246407,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/rock_moss_set_02/rock_moss_set_02_1k.gltf#mesh/6",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/rock_moss_set_02/rock_moss_set_02_1k.gltf#mesh/6",
@@ -253126,7 +253446,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/rock_moss_set_02/rock_moss_set_02_1k.gltf#mesh/6",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/rock_moss_set_02/rock_moss_set_02_1k.gltf#mesh/6",
@@ -256967,7 +257288,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/rock_moss_set_01/rock_moss_set_01_1k.gltf#mesh/2",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/rock_moss_set_01/rock_moss_set_01_1k.gltf#mesh/2",
@@ -257220,7 +257542,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/rock_moss_set_01/rock_moss_set_01_1k.gltf#mesh/4",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/rock_moss_set_01/rock_moss_set_01_1k.gltf#mesh/4",
@@ -257312,7 +257635,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/rock_moss_set_01/rock_moss_set_01_1k.gltf#mesh/2",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/rock_moss_set_01/rock_moss_set_01_1k.gltf#mesh/2",
@@ -258117,7 +258441,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/tree_stump_02/tree_stump_02_1k.gltf#mesh/0",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/tree_stump_02/tree_stump_02_1k.gltf#mesh/0",
@@ -265155,7 +265480,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/rock_moss_set_02/rock_moss_set_02_1k.gltf#mesh/1",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/rock_moss_set_02/rock_moss_set_02_1k.gltf#mesh/1",
@@ -266673,7 +266999,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/rock_moss_set_01/rock_moss_set_01_1k.gltf#mesh/2",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/rock_moss_set_01/rock_moss_set_01_1k.gltf#mesh/2",
@@ -269870,7 +270197,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "builtin:/mesh/sphere",
@@ -270515,7 +270843,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/dead_tree_trunk_02/dead_tree_trunk_02_1k.gltf#mesh/0",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/dead_tree_trunk_02/dead_tree_trunk_02_1k.gltf#mesh/0",
@@ -272746,7 +273075,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/rock_moss_set_02/rock_moss_set_02_1k.gltf#mesh/0",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/rock_moss_set_02/rock_moss_set_02_1k.gltf#mesh/0",
@@ -277088,7 +277418,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/rock_moss_set_02/rock_moss_set_02_1k.gltf#mesh/1",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/rock_moss_set_02/rock_moss_set_02_1k.gltf#mesh/1",
@@ -277433,7 +277764,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/rock_face_01/rock_face_01_1k.gltf#mesh/0",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/rock_face_01/rock_face_01_1k.gltf#mesh/0",
@@ -280965,19 +281297,6 @@
       }
     },
     {
-      "id": "bcff87d2a39d0b0a",
-      "components": {
-        "illusion.Name": {
-          "value": "Eye Point"
-        },
-        "illusion.Transform": {
-          "position": [0.0, 1.7, 7.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [1.0, 1.0, 1.0]
-        }
-      }
-    },
-    {
       "id": "bd01052ceb8cb03d",
       "components": {
         "illusion.MeshRenderer": {
@@ -282138,7 +282457,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/dead_tree_trunk_02/dead_tree_trunk_02_1k.gltf#mesh/0",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/dead_tree_trunk_02/dead_tree_trunk_02_1k.gltf#mesh/0",
@@ -284515,7 +284835,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/root_cluster_01/root_cluster_01_1k.gltf#mesh/0",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/root_cluster_01/root_cluster_01_1k.gltf#mesh/0",
@@ -287551,7 +287872,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/rock_moss_set_01/rock_moss_set_01_1k.gltf#mesh/1",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/rock_moss_set_01/rock_moss_set_01_1k.gltf#mesh/1",
@@ -294108,7 +294430,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/rock_moss_set_01/rock_moss_set_01_1k.gltf#mesh/5",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/rock_moss_set_01/rock_moss_set_01_1k.gltf#mesh/5",
@@ -295603,7 +295926,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "builtin:/mesh/sphere",
@@ -296432,7 +296756,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/dead_tree_trunk_02/dead_tree_trunk_02_1k.gltf#mesh/0",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/dead_tree_trunk_02/dead_tree_trunk_02_1k.gltf#mesh/0",
@@ -297812,7 +298137,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/boulder_01/boulder_01_1k.gltf#mesh/0",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/boulder_01/boulder_01_1k.gltf#mesh/0",
@@ -298732,7 +299058,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "builtin:/mesh/sphere",
@@ -299078,7 +299405,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/rock_moss_set_02/rock_moss_set_02_1k.gltf#mesh/0",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/rock_moss_set_02/rock_moss_set_02_1k.gltf#mesh/0",
@@ -300205,7 +300533,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/rock_moss_set_02/rock_moss_set_02_1k.gltf#mesh/6",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/rock_moss_set_02/rock_moss_set_02_1k.gltf#mesh/6",
@@ -306346,7 +306675,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/root_cluster_01/root_cluster_01_1k.gltf#mesh/0",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/root_cluster_01/root_cluster_01_1k.gltf#mesh/0",
@@ -309819,7 +310149,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/tree_stump_02/tree_stump_02_1k.gltf#mesh/0",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/tree_stump_02/tree_stump_02_1k.gltf#mesh/0",
@@ -310256,7 +310587,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/root_cluster_01/root_cluster_01_1k.gltf#mesh/0",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/root_cluster_01/root_cluster_01_1k.gltf#mesh/0",
@@ -314511,7 +314843,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/rock_moss_set_01/rock_moss_set_01_1k.gltf#mesh/0",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/rock_moss_set_01/rock_moss_set_01_1k.gltf#mesh/0",
@@ -318122,7 +318455,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/rock_moss_set_02/rock_moss_set_02_1k.gltf#mesh/4",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/rock_moss_set_02/rock_moss_set_02_1k.gltf#mesh/4",
@@ -318191,7 +318525,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/dead_tree_trunk_02/dead_tree_trunk_02_1k.gltf#mesh/0",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/dead_tree_trunk_02/dead_tree_trunk_02_1k.gltf#mesh/0",
@@ -319525,7 +319860,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/rock_moss_set_01/rock_moss_set_01_1k.gltf#mesh/2",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/rock_moss_set_01/rock_moss_set_01_1k.gltf#mesh/2",
@@ -328563,7 +328899,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/boulder_01/boulder_01_1k.gltf#mesh/0",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/boulder_01/boulder_01_1k.gltf#mesh/0",
@@ -330012,7 +330349,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/rock_moss_set_02/rock_moss_set_02_1k.gltf#mesh/2",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/rock_moss_set_02/rock_moss_set_02_1k.gltf#mesh/2",
@@ -338875,7 +339213,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/tree_stump_01/tree_stump_01_1k.gltf#mesh/0",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/tree_stump_01/tree_stump_01_1k.gltf#mesh/0",
@@ -341842,7 +342181,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/rock_moss_set_01/rock_moss_set_01_1k.gltf#mesh/5",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/rock_moss_set_01/rock_moss_set_01_1k.gltf#mesh/5",
@@ -342026,7 +342366,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/dead_tree_trunk_02/dead_tree_trunk_02_1k.gltf#mesh/0",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/dead_tree_trunk_02/dead_tree_trunk_02_1k.gltf#mesh/0",
@@ -347293,7 +347634,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/rock_moss_set_01/rock_moss_set_01_1k.gltf#mesh/4",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/rock_moss_set_01/rock_moss_set_01_1k.gltf#mesh/4",
@@ -360597,7 +360939,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/root_cluster_01/root_cluster_01_1k.gltf#mesh/0",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/root_cluster_01/root_cluster_01_1k.gltf#mesh/0",
@@ -362230,7 +362573,8 @@
           "offset": [0.0, 0.0, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "mesh": "assets:/external/tree_stump_01/tree_stump_01_1k.gltf#mesh/0",
-          "meshIndex": 0
+          "meshIndex": 0,
+          "surface": ""
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/external/tree_stump_01/tree_stump_01_1k.gltf#mesh/0",
