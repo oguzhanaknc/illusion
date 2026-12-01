@@ -1454,7 +1454,7 @@ TEST_CASE("dialogue.json problems are reported with the JSON path of the value")
 TEST_CASE(
     "a conversation shows each line for its time, a skip ends a line at once, and it ends after the last")
 {
-    const shooter::Conversation& mission = shippedDialogue().conversations[0];
+    const shooter::Conversation mission = shippedDialogue().conversations[0];
     shooter::LineCursor cursor;
     CHECK_FALSE(shooter::stepConversation(mission, cursor, 1.0f, true));
     shooter::startConversation(mission, cursor);
