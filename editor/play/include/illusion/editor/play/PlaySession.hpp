@@ -112,6 +112,12 @@ public:
     [[nodiscard]] AnimationWorld* animation() noexcept override;
     [[nodiscard]] PlayDecalPool decalPool() const override;
     u32 clearDecals() override;
+    [[nodiscard]] PlayClock gameClock() const override;
+    void setGameClock(std::optional<bool> paused, std::optional<f32> timeScale) override;
+    [[nodiscard]] Expected<void, CommandError> loadScene(std::string_view path, bool keepPersistent,
+                                                         bool holdCurrent) override;
+    [[nodiscard]] PlayScene scene() const override;
+    [[nodiscard]] SettingsService* settings() noexcept override;
     [[nodiscard]] u64 saveEventCount() const override;
     void saveEvents(u64 first, std::vector<PlaySaveEvent>& out) const override;
 

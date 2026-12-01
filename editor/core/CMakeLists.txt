@@ -41,6 +41,7 @@ illusion_add_editor_library(illusion_editor_core STATIC
     src/commands/ComponentCommands.cpp
     src/commands/CoreCommands.cpp
     src/commands/DecalCommands.cpp
+    src/commands/GameCommands.cpp
     src/commands/EditorCommands.cpp
     src/commands/EntityCommands.cpp
     src/commands/ExportCommands.cpp
@@ -74,7 +75,7 @@ add_library(illusion::editor_core ALIAS illusion_editor_core)
 target_include_directories(illusion_editor_core PUBLIC
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>)
 target_link_libraries(illusion_editor_core PUBLIC
-    illusion::core illusion::platform illusion::text illusion::particles illusion::nav illusion::ai illusion::animation illusion::camera illusion::render_api illusion::ui illusion::save_api
+    illusion::core illusion::platform illusion::text illusion::particles illusion::nav illusion::ai illusion::animation illusion::camera illusion::render_api illusion::runtime_api illusion::ui illusion::save_api
     illusion::editor_strings
     PRIVATE illusion::assets illusion::input illusion::physics)
 

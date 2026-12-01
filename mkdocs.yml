@@ -122,6 +122,7 @@ plugins:
             Animate a character: Bir Karakteri Canlandırın
             A dissolving surface: Çözünen Bir Yüzey
             A creature that wanders and chases: Dolaşan ve Kovalayan Bir Yaratık
+            A settings menu and a loading screen: Ayar Menüsü ve Yükleme Ekranı
             Contributing: Katkıda Bulunma
 
 markdown_extensions:
@@ -201,6 +202,7 @@ nav:
       - A dissolving surface: tutorials/dissolve-shader.md
       - A creature that wanders and chases: tutorials/creature-ai.md
       - A third-person camera: tutorials/third-person-camera.md
+      - A settings menu and a loading screen: tutorials/settings-menu-and-loading-screen.md
   - Architecture:
       - Overview: architecture/overview.md
       - Editor: architecture/editor.md

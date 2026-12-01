@@ -2506,6 +2506,14 @@ void Inspector::State::drawComponentCard(Impl& shell, ui::UiKit& kit, ComponentI
         animator.draw(shell, kit, inspected[0].entity, inspected[0].guid, cardId,
                       mergeKey(text, "illusion.Animator", "scrub"));
     }
+    else if (inspected.size() == 1 && settings.type == nullptr)
+    {
+        const std::string_view key = reflection.name == "illusion.DayNightCycle"
+                                         ? std::string_view(mergeKey(text, reflection.name, "gameplay"))
+                                         : std::string_view{};
+        (void)drawGameplaySection(shell, kit, reflection.name, inspected[0].entity, inspected[0].guid, cardId,
+                                  key);
+    }
 
     const void* primaryData = componentPtrs.empty() ? nullptr : componentPtrs[0];
     bool hasVisibleFields = false;

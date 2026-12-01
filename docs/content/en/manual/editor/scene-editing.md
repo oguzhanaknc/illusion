@@ -117,6 +117,20 @@ Several engine Components tailor their card to the active mode so irrelevant fie
   Animator. The section needs poses: without a Scene view (a headless editor) and without a play session it
   shows a hint and the saved fields only ([Animation](../animation.md#in-the-inspector)).
 
+- **DayNightCycle** (`illusion.DayNightCycle`) adds a **Day and night** section: a **Time of day** slider (0 to
+  24 hours) that sets `timeOfDay` of the Entity's `SkyAtmosphere` through `component.set_field` (one undo step
+  per drag, and the Scene view shows the sun at once), the length of the day and, in Play mode, whether it is day or
+  night with the sun's height and the days passed. Without a `SkyAtmosphere` it shows a hint.
+- **CharacterMovement** (`illusion.CharacterMovement`) adds a **Character** section with the walk, run and
+  crouch speeds, the capsule of the Entity's `CharacterController` and the head's heights. The Scene view's
+  character overlay marks the two head heights with a cross each, standing and crouching.
+- **MusicTrack** (`illusion.MusicTrack`) lists its **Sections** with their start and end in seconds and whether
+  they loop; a track without sections loops the whole clip.
+- **UiAnchor** (`illusion.UiAnchor`) shows the Entity it follows (or that its offset is a world point) and, in
+  Play mode, where it put its element: on screen, held at the edge, or hidden, with the distance of the target.
+- **LightAnimator** (`illusion.LightAnimator`) draws a box in the Scene view's light overlay that shows how far
+  the light sways (`wobble`) around the place it is saved at.
+
 When a Component has a configuration problem, a warning banner appears at the top of its card with a one-click fix-it button:
 
 - A Component whose `requiredComponents` dependency is missing offers **Add** to add the missing Component across the selection.

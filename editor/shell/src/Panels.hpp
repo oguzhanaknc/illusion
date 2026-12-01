@@ -141,6 +141,13 @@ private:
     std::unique_ptr<State> m_state;
 };
 
+/// Draws the live part of the Inspector card of the gameplay Component @p type below the card @p cardId (the
+/// time of day of a DayNightCycle, the speeds and capsule of a CharacterMovement, the sections of a
+/// MusicTrack, the target of a UiAnchor) for the Entity @p entity (the edit World's, with @p guid). Returns
+/// false for a type without a section. The undo steps of one slider drag merge under @p mergeKey.
+bool drawGameplaySection(Impl& shell, ui::UiKit& kit, std::string_view type, Entity entity, EntityGuid guid,
+                         std::string_view cardId, std::string_view mergeKey);
+
 /// The Inspector panel: entity header, lock toggle, Local/World Transform card with Euler continuity cache,
 /// metadata-driven and custom Component cards, multi-entity editing, inline validation and Add Component.
 class Inspector

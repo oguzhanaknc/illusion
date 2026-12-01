@@ -325,6 +325,13 @@ const float shown = audio->snapshotWeight(pauseMix); // as blended so far
 `blendSnapshot(entity, weight, blendSeconds)` snapshot'ın `weight` ve `blendSeconds` alanlarını yazar; oyun
 kodu bunları Component üzerinde de yazabilir. Çalışma zamanı `MixerSnapshotState` karışmış ağırlığı tutar.
 
+Editor'de bir `MusicTrack` Component'inin Inspector kartı bölümlerini başlangıç, bitiş ve döngüleriyle listeler. Bir
+track ve bir snapshot sıradan Component'lerdir: `entity.create` ya da **Add Component** ile ekleyin ve bir oturum
+çalışırken karışımı duymak için bir snapshot'ın `weight` değerini `component.set_field` ile değiştirin. Play
+oturumunun mikseri (`play.set_mix`, `play.diagnostics`) müziğin ve snapshot'ların üzerinde çalıştığı master ve bus
+ses seviyelerini bildirir ve değiştirir; `game.settings` oyuncunun ayar menüsünün ayarlayacağı ses seviyelerini
+ayarlar.
+
 ## Voice'lar ve çıkış
 
 `AudioWorldDesc::maxVoices` (varsayılan 128) aynı anda kaç sesin çalabileceğini sınırlar. Tüm voice'lar
