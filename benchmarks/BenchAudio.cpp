@@ -207,7 +207,7 @@ ILL_BENCHMARK("audio/music-snapshots", 700000.0)
         (void)audio.playMusic(music, (frame % 2) == 0 ? "a" : "b", 0.25f);
         for (u32 i = 0; i < snapshots.size(); ++i)
         {
-            (void)audio.blendSnapshot(snapshots[i], ((frame + i) % 3) * 0.5f, 4.0f);
+            (void)audio.blendSnapshot(snapshots[i], static_cast<f32>((frame + i) % 3) * 0.5f, 4.0f);
         }
         ++frame;
         audio.update(1.0 / 60.0);
