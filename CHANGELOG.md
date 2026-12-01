@@ -10,6 +10,15 @@ version changes are in the contributor guide ("Versions and releases"). The vers
 
 ### Added
 
+- Readiness and scene changes (PLAY-2, ADR 0068): after a scene loads, `GameSession` holds physics, AI and
+  navigation until its colliders, navmeshes, behaviour trees and animation graphs are loaded (the project setting
+  `holdUntilReady` in `settings:/loading.json`, on by default), so bodies no longer fall through a floor that is
+  still cooking; `SceneService::isReady()` and `loadingProgress()` drive a loading screen.
+  `SceneService::loadScene()` replaces the running scene, keeping the Entities with the new saved `Persistent` tag,
+  with `LoadSceneOptions`, `currentScene()` and the `Progress`, `Swapped`, `Ready` and `Failed` events of
+  `pollEvents()`; `GameSessionDesc::scene` names the host's scene. Slot files name their scene
+  (`SaveFileMetadata::scene`), and loading a slot of another scene loads it first. The tech demo's orbs and
+  lanterns are dynamic in the scene; its ground raycast and prop flipping are gone.
 - The game clock and finding Entities (PLAY-1, ADR 0068): `SceneService::setPaused()` and `setTimeScale()` (0 to 4)
   stop or scale physics, animation, AI, navigation, particles, cameras, decals and the pausable audio buses
   (`AudioSettings::pausableBuses`, Music and UI keep playing) while UI, input and modules run on real time;
@@ -193,9 +202,10 @@ version changes are in the contributor guide ("Versions and releases"). The vers
 
 - The cooked model format is 7 (a rig map per skin and the source skin of each clip) and the import settings
   sidecar is version 3 (`model.skins`): every model imports again once (ANIM-5a).
-- The module API version is 17 (`ModuleContext::realDeltaSeconds()` and `gameDeltaSeconds()`,
+- The module API version is 18 (`SceneService::isReady()`, `loadingProgress()`, `loadScene()`, `currentScene()`
+  and `pollEvents()` were added; version 17 added `ModuleContext::realDeltaSeconds()` and `gameDeltaSeconds()`,
   `SceneService::setPaused()`, `isPaused()`, `setTimeScale()`, `timeScale()`, `find()`, `findAll()` and
-  `findTagged()` were added; version 16 added `CameraService::setFocusDistance()`, `setFocusTarget()` and
+  `findTagged()`, version 16 added `CameraService::setFocusDistance()`, `setFocusTarget()` and
   `setAperture()`, version 15 added `DecalService`, version 14 added `AnimationService::setAimTarget()`,
   `setAimWeight()` and `aimAngles()`, version 13 added `CameraService`, version 12 added `AiService`, version 11 added `NavService`, version 10 added `AnimationService::setRagdoll()`,
   version 9 `setLookAtTarget()`, `setIkTarget()` and `setIkWeight()`, version 8 `jointTransform()`, version 7

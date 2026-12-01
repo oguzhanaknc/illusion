@@ -6,6 +6,7 @@
 #include <illusion/animation/AnimationWorld.hpp>
 #include <illusion/animation/AnimationWorldService.hpp>
 #include <illusion/assets/Animation.hpp>
+#include <illusion/assets/AssetStreamer.hpp>
 #include <illusion/audio/AudioWorldService.hpp>
 #include <illusion/camera/CameraWorld.hpp>
 #include <illusion/camera/CameraWorldService.hpp>
@@ -14,6 +15,8 @@
 #include <illusion/core/Profiler.hpp>
 #include <illusion/ecs/EntityGuid.hpp>
 #include <illusion/ecs/Hierarchy.hpp>
+#include <illusion/ecs/Persistent.hpp>
+#include <illusion/ecs/SceneSerializer.hpp>
 #include <illusion/ecs/Wind.hpp>
 #include <illusion/ecs/World.hpp>
 #include <illusion/input/Gamepad.hpp>
@@ -55,6 +58,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <format>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -73,6 +77,19 @@ constexpr std::string_view kUiActionPrefix = "ui.";
 // Repeat of the held editing keys of a text field, in seconds: first after the delay, then at the interval.
 constexpr f64 kKeyRepeatDelay = 0.4;
 constexpr f64 kKeyRepeatInterval = 0.05;
+
+// Decoder name of the scene files that SceneService::loadScene() streams.
+constexpr std::string_view kSceneTextDecoder = "illusion.scene-text";
+// Ancestors looked at for a Persistent tag; deeper chains are not kept.
+constexpr u32 kMaxPersistentDepth = 256;
+// loadingProgress() stays below 1 until the scene is ready.
+constexpr f32 kMaxLoadingProgress = 0.99f;
+
+// The bytes of a scene file as its text.
+std::optional<std::string> decodeSceneText(std::vector<std::byte>&& bytes, std::string&)
+{
+    return std::string(reinterpret_cast<const char*>(bytes.data()), bytes.size());
+}
 
 // Presses of a key with repeat while it is held.
 struct KeyRepeat
@@ -469,9 +486,12 @@ struct GameSession::Impl
         , inputService(actions)
         , sceneService(world, *sessionDesc.files, &guids())
         , uiService(world, ui, localization)
-        , saveService(sessionDesc.saves, saveCloud(sessionDesc))
+        , saveScenes(*this)
+        , saveService(sessionDesc.saves, saveCloud(sessionDesc), &saveScenes)
     {
         gamepads.reserve(kReservedGamepads);
+        sceneService.setCurrentScene(sessionDesc.scene);
+        sceneService.setLoading(false, 0.0f);
         ui.setAssets(sessionDesc.uiAssets);
         ui.setLocalization(&localization);
         ui.setGlyphs(&glyphs);
@@ -694,6 +714,315 @@ struct GameSession::Impl
             });
     }
 
+    // The scenes of the session as the saved games see them.
+    class SessionScenes final : public SaveScenes
+    {
+    public:
+        explicit SessionScenes(Impl& impl) noexcept
+            : m_impl(impl)
+        {
+        }
+
+        [[nodiscard]] std::string_view currentScene() const override
+        {
+            return m_impl.sceneService.currentScene();
+        }
+
+        bool changeScene(std::string_view virtualPath) override
+        {
+            if (!m_impl.sceneService.loadScene(virtualPath, LoadSceneOptions{}))
+            {
+                return false;
+            }
+            m_impl.takeSceneRequest();
+            return true;
+        }
+
+        [[nodiscard]] bool changingScene() const override { return m_impl.change.active; }
+
+    private:
+        Impl& m_impl;
+    };
+
+    // A scene change asked for with SceneService::loadScene(), until it swaps in or fails.
+    struct SceneChange
+    {
+        std::string path;
+        LoadSceneOptions options{};
+        AssetHandle<std::string> file; // streamed with GameSessionDesc::streamer
+        bool active = false;
+    };
+
+    // Starts the scene change asked for since the last call: its file streams from now on.
+    void takeSceneRequest()
+    {
+        std::optional<SceneRequest> request = sceneService.takeSceneRequest();
+        if (!request)
+        {
+            return;
+        }
+        if (change.active && desc.streamer != nullptr && change.path != request->path)
+        {
+            static_cast<void>(desc.streamer->invalidate(change.path));
+        }
+        change.path = std::move(request->path);
+        change.options = request->options;
+        change.file = {};
+        change.active = true;
+        if (desc.streamer != nullptr)
+        {
+            change.file =
+                desc.streamer->loadFile<std::string>(change.path, kSceneTextDecoder, &decodeSceneText);
+        }
+        ILL_LOG_INFO("Game", "loading the scene {}", change.path);
+        publishLoadingState();
+    }
+
+    // At the start of an update: a scene change whose file is there replaces the scene (fixed steps wait for
+    // the file).
+    void swapScene()
+    {
+        if (!change.active)
+        {
+            return;
+        }
+        std::string error;
+        std::string_view text;
+        if (desc.streamer != nullptr)
+        {
+            if (change.file.state() == AssetState::Loading)
+            {
+                if (!desc.fixedStep)
+                {
+                    return;
+                }
+                desc.streamer->waitIdle();
+            }
+            if (const std::string* loaded = change.file.get())
+            {
+                text = *loaded;
+            }
+            else
+            {
+                error = std::format("cannot read '{}': {}", change.path, change.file.error());
+            }
+        }
+        else if (const FileError read = desc.files->readText(change.path, sceneText); read != FileError::None)
+        {
+            error = std::format("cannot read '{}': {}", change.path, fileErrorName(read));
+        }
+        else
+        {
+            text = sceneText;
+        }
+        if (error.empty())
+        {
+            error = replaceScene(text);
+        }
+        change.file = {};
+        if (desc.streamer != nullptr)
+        {
+            static_cast<void>(desc.streamer->invalidate(change.path));
+        }
+        change.active = false;
+        if (!error.empty())
+        {
+            ILL_LOG_ERROR("Game", "{}", error);
+            sceneService.addEvent(SceneEventType::Failed, change.path, loadingProgress, error);
+            publishLoadingState();
+            return;
+        }
+        ILL_LOG_INFO("Game", "the scene {} replaced the running one", change.path);
+        sceneService.setCurrentScene(change.path);
+        sceneService.addEvent(SceneEventType::Swapped, change.path, 0.0f);
+        armed = true;
+        armSync = true;
+        peakLoads = 0;
+        loadingProgress = 0.0f;
+        publishLoadingState();
+    }
+
+    // True if @p entity or one of its ancestors is Persistent.
+    [[nodiscard]] bool persistent(Entity entity) const
+    {
+        for (u32 depth = 0; world.isAlive(entity) && depth < kMaxPersistentDepth; ++depth)
+        {
+            if (world.has<Persistent>(entity))
+            {
+                return true;
+            }
+            const Hierarchy* place = world.tryGet<Hierarchy>(entity);
+            entity = place != nullptr ? place->parent : Entity{};
+        }
+        return false;
+    }
+
+    // Replaces every Entity but the kept ones with the scene @p text; returns why it failed, or nothing.
+    [[nodiscard]] std::string replaceScene(std::string_view text)
+    {
+        ILL_PROFILE_SCOPE();
+        std::vector<Entity> all;
+        world.entities(all);
+        std::vector<Entity> replaced;
+        std::vector<Entity> kept;
+        for (const Entity entity : all)
+        {
+            if (change.options.keepPersistent && persistent(entity))
+            {
+                kept.push_back(entity);
+            }
+            else
+            {
+                replaced.push_back(entity);
+            }
+        }
+        SceneLoadOptions options;
+        options.replace = replaced;
+        options.prefabs = [this](std::string_view path) -> std::optional<std::string> {
+            std::string prefab;
+            return desc.files->readText(path, prefab) == FileError::None
+                       ? std::optional<std::string>(std::move(prefab))
+                       : std::nullopt;
+        };
+        const SceneLoadResult loaded = loadScene(world, text, options);
+        if (!loaded.ok())
+        {
+            return std::format("cannot load '{}': {}", change.path, loaded.error);
+        }
+        // Kept roots, and kept Entities whose parent went, follow the new scene's roots in their old order.
+        std::vector<std::pair<u32, Entity>> roots;
+        for (const Entity entity : kept)
+        {
+            const Hierarchy* place = world.tryGet<Hierarchy>(entity);
+            if (place != nullptr && !world.isAlive(place->parent))
+            {
+                roots.emplace_back(place->parent.isNull() ? place->order : ~u32{0}, entity);
+            }
+        }
+        std::stable_sort(roots.begin(), roots.end(),
+                         [](const auto& a, const auto& b) { return a.first < b.first; });
+        for (const auto& root : roots)
+        {
+            static_cast<void>(detach(world, root.second));
+        }
+        decals.clear();
+        refusedRagdolls.clear();
+        return {};
+    }
+
+    // The loads the running scene waits for, as the loaders left them.
+    [[nodiscard]] u32 outstandingLoads() const noexcept
+    {
+        u32 count = ai.statistics().pending;
+        if (physicsAssets)
+        {
+            count += physicsAssets->statistics().pending;
+        }
+        if (animation)
+        {
+            count += animation->statistics().pending;
+        }
+        if (!navigation.isIdle())
+        {
+            count += std::max(navigation.statistics().pendingTiles, 1u);
+        }
+        return count;
+    }
+
+    // At the start of an update after a load: the loaders see the scene first (its first update), or wait for
+    // it (fixed steps); then readiness is checked.
+    void prepareReadiness(bool running)
+    {
+        if (!armed)
+        {
+            return;
+        }
+        if (desc.fixedStep)
+        {
+            if (physicsAssets)
+            {
+                physicsAssets->waitIdle();
+            }
+            navigation.waitIdle(desc.jobs);
+            ai.waitIdle();
+            if (animation)
+            {
+                // A zero step that advances while running, so that running graphs are not restarted.
+                animation->update(0.0f, desc.jobs, running);
+                while (animation->isLoading())
+                {
+                    desc.streamer->waitIdle();
+                    animation->update(0.0f, desc.jobs, running);
+                }
+            }
+            armSync = false;
+        }
+        else
+        {
+            if (armSync)
+            {
+                armSync = false;
+                navigation.update(0.0f, desc.jobs, false);
+                ai.update(0.0f, desc.jobs, nullptr, false);
+                if (animation)
+                {
+                    animation->update(0.0f, desc.jobs, running);
+                }
+            }
+            if (physicsAssets)
+            {
+                physicsAssets->update();
+            }
+        }
+        refreshReadiness();
+    }
+
+    // Ends the loading once nothing is outstanding, else moves the progress on (it never goes back).
+    void refreshReadiness()
+    {
+        if (!armed)
+        {
+            return;
+        }
+        const u32 outstanding = outstandingLoads();
+        peakLoads = std::max(peakLoads, outstanding);
+        if (outstanding == 0)
+        {
+            armed = false;
+            loadingProgress = 1.0f;
+            if (!change.active)
+            {
+                sceneService.addEvent(SceneEventType::Ready, sceneService.currentScene(), 1.0f);
+            }
+        }
+        else
+        {
+            const f32 done = 1.0f - static_cast<f32>(outstanding) / static_cast<f32>(peakLoads);
+            loadingProgress = std::clamp(std::max(loadingProgress, done), 0.0f, kMaxLoadingProgress);
+        }
+        publishLoadingState();
+    }
+
+    // What SceneService::isReady() and loadingProgress() say; a change in flight is at 0.
+    void publishLoadingState() noexcept
+    {
+        if (change.active)
+        {
+            sceneService.setLoading(false, 0.0f);
+        }
+        else
+        {
+            sceneService.setLoading(!armed, armed ? loadingProgress : 1.0f);
+        }
+    }
+
+    // True while readiness holds physics, AI and navigation.
+    [[nodiscard]] bool holding() const noexcept
+    {
+        return (change.active && change.options.holdCurrent) ||
+               (armed && desc.settings.loading.holdUntilReady);
+    }
+
     GameSessionDesc desc;
     std::optional<GuidGenerator> seededGuids; // fixedStep: ids of Entities created while running
     GameStringTable strings;                  // viewed by localization
@@ -726,6 +1055,7 @@ struct GameSession::Impl
     InputActionsService inputService;
     SceneLoaderService sceneService;
     UiWorldService uiService;
+    SessionScenes saveScenes;
     SaveSystemService saveService;
     std::unique_ptr<AnimationWorld> animation;
     std::unique_ptr<AnimationWorldService> animationService;
@@ -736,6 +1066,12 @@ struct GameSession::Impl
     std::vector<Mat4> ragdollPose;
     std::vector<Mat4> ragdollPrevious;
     std::unordered_set<u64> refusedRagdolls; // could not start; tried again once Ragdoll::active turns off
+    SceneChange change;
+    std::string sceneText; // a scene file read without a streamer, kept for its capacity
+    f32 loadingProgress = 0.0f;
+    u32 peakLoads = 0;   // the most loads outstanding since the scene loaded
+    bool armed = true;   // a scene loaded and is not ready yet: the host's at first
+    bool armSync = true; // the loaders have not seen the loaded scene yet
     u64 updates = 0;
     f64 time = 0.0;
     f64 realTime = 0.0;
@@ -860,6 +1196,14 @@ void GameSession::update(f64 deltaSeconds)
     const bool frozen = impl.sceneService.isPaused() || !(impl.sceneService.timeScale() > 0.0f);
     const f64 step = frozen ? 0.0 : realStep * static_cast<f64>(impl.sceneService.timeScale());
     const bool running = impl.started && !frozen;
+    // Scene changes and readiness (ADR 0068): the swap comes first, then the loaders decide whether the scene
+    // may run.
+    impl.takeSceneRequest();
+    impl.swapScene();
+    impl.prepareReadiness(running);
+    impl.sceneService.publishEvents();
+    const bool held = impl.holding();
+    const bool simulating = running && !held;
     if (impl.desc.mode == GameSessionMode::Play)
     {
         impl.updateInput();
@@ -878,9 +1222,9 @@ void GameSession::update(f64 deltaSeconds)
         impl.navigation.waitIdle(impl.desc.jobs);
         impl.ai.waitIdle();
     }
-    impl.ai.update(static_cast<f32>(step), impl.desc.jobs, &impl.physics, running);
-    impl.navigation.update(static_cast<f32>(step), impl.desc.jobs, running);
-    if (running)
+    impl.ai.update(static_cast<f32>(step), impl.desc.jobs, &impl.physics, simulating);
+    impl.navigation.update(static_cast<f32>(step), impl.desc.jobs, simulating);
+    if (simulating)
     {
         applyNavigation(impl.world, impl.physics, impl.animationService.get());
     }
@@ -899,7 +1243,7 @@ void GameSession::update(f64 deltaSeconds)
         }
         impl.startRagdolls(step);
     }
-    impl.physics.update(step);
+    impl.physics.update(held ? 0.0 : step);
     if (impl.animation)
     {
         impl.handRagdollPoses();
@@ -935,6 +1279,15 @@ void GameSession::update(f64 deltaSeconds)
     {
         impl.renderAssets->update(impl.world, impl.desc.jobs);
         static_cast<void>(impl.renderAssets->resolveDecals(impl.decals));
+    }
+    impl.takeSceneRequest();
+    impl.refreshReadiness();
+    if (impl.change.active || impl.armed)
+    {
+        impl.sceneService.addEvent(SceneEventType::Progress,
+                                   impl.change.active ? std::string_view(impl.change.path)
+                                                      : impl.sceneService.currentScene(),
+                                   impl.sceneService.loadingProgress());
     }
     impl.input.beginFrame();
     ++impl.updates;

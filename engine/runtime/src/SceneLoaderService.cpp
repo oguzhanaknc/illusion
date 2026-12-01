@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <cmath>
 #include <format>
+#include <utility>
 #include <vector>
 
 namespace illusion
@@ -18,6 +19,8 @@ namespace illusion
 
 namespace
 {
+
+constexpr std::string_view kSceneExtension = ".scene";
 
 template <class Entry>
 void sortIndex(std::vector<Entry>& index)
@@ -98,7 +101,7 @@ std::optional<u32> SceneLoaderService::instantiate(std::string_view virtualPath,
         options.ids = IdPolicy::Regenerate;
         options.guids = &guids;
         options.prefabs = prefabs;
-        SceneLoadResult result = loadScene(m_world, m_text, options);
+        SceneLoadResult result = illusion::loadScene(m_world, m_text, options);
         if (!result.ok())
         {
             m_error = std::format("cannot load '{}': {}", virtualPath, result.error);
@@ -167,6 +170,86 @@ u32 SceneLoaderService::findTagged(std::string_view tag, std::span<Entity> found
         return 0;
     }
     return collect(tagRange(tag), found, [&](Entity entity) { return tagged(entity, tag); });
+}
+
+bool SceneLoaderService::isReady() const
+{
+    return m_ready;
+}
+
+f32 SceneLoaderService::loadingProgress() const
+{
+    return m_progress;
+}
+
+bool SceneLoaderService::loadScene(std::string_view virtualPath, const LoadSceneOptions& options)
+{
+    m_error.clear();
+    if (!virtualPath.ends_with(kSceneExtension))
+    {
+        m_error = std::format("cannot load '{}': not a {} file", virtualPath, kSceneExtension);
+        return false;
+    }
+    if (!m_files.exists(virtualPath))
+    {
+        m_error = std::format("cannot load '{}': there is no such file", virtualPath);
+        return false;
+    }
+    m_request = SceneRequest{std::string(virtualPath), options};
+    return true;
+}
+
+std::string_view SceneLoaderService::currentScene() const
+{
+    return m_currentScene;
+}
+
+u32 SceneLoaderService::pollEvents(std::span<SceneEvent> out)
+{
+    std::copy_n(m_events.begin(), std::min(out.size(), m_events.size()), out.begin());
+    return static_cast<u32>(m_events.size());
+}
+
+std::optional<SceneRequest> SceneLoaderService::takeSceneRequest()
+{
+    return std::exchange(m_request, std::nullopt);
+}
+
+void SceneLoaderService::setCurrentScene(std::string_view virtualPath)
+{
+    m_currentScene.assign(virtualPath);
+}
+
+void SceneLoaderService::setLoading(bool ready, f32 progress) noexcept
+{
+    m_ready = ready;
+    m_progress = std::isfinite(progress) ? std::clamp(progress, 0.0f, 1.0f) : 0.0f;
+}
+
+void SceneLoaderService::addEvent(SceneEventType type, std::string_view scene, f32 progress,
+                                  std::string_view error)
+{
+    if (m_addedCount == m_added.size())
+    {
+        m_added.emplace_back();
+    }
+    OwnedEvent& event = m_added[m_addedCount++];
+    event.type = type;
+    event.progress = progress;
+    event.scene.assign(scene);
+    event.error.assign(error);
+}
+
+void SceneLoaderService::publishEvents()
+{
+    std::swap(m_added, m_published);
+    m_events.clear();
+    for (usize i = 0; i < m_addedCount; ++i)
+    {
+        const OwnedEvent& event = m_published[i];
+        m_events.push_back(SceneEvent{event.type, event.scene, event.progress, event.error});
+    }
+    m_addedCount = 0;
 }
 
 std::span<const SceneLoaderService::IndexEntry> SceneLoaderService::nameRange(std::string_view name) const

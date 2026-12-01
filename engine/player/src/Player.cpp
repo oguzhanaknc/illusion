@@ -416,6 +416,7 @@ int runGame(const PlayerDesc& desc, const PlayerOptions& options, VirtualFileSys
     sessionDesc.saves = &saves;
     sessionDesc.uiAssets = &uiAssets;
     sessionDesc.fixedStep = options.fixedStep;
+    sessionDesc.scene = std::string(desc.startupScene);
     Expected<std::unique_ptr<GameSession>, std::string> created = GameSession::create(sessionDesc);
     if (!created)
     {

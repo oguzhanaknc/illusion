@@ -133,6 +133,25 @@ TEST_CASE("a slot file round-trips its metadata and World section")
     CHECK(only->custom == "level=2");
 }
 
+TEST_CASE("a slot file names the scene it was saved in; older files name none")
+{
+    std::vector<std::byte> file;
+    REQUIRE(encodeSaveFile(SaveMetadata{}, 0, kWorld, file, "assets:/scenes/level2.scene").hasValue());
+    const Expected<DecodedSave, SaveError> decoded = decodeSaveFile(file);
+    REQUIRE(decoded.hasValue());
+    CHECK(decoded->metadata.scene == "assets:/scenes/level2.scene");
+    CHECK(decodeSaveMetadata(file)->scene == "assets:/scenes/level2.scene");
+
+    const Expected<DecodedSave, SaveError> older = decodeSaveFile(smallFile());
+    REQUIRE(older.hasValue());
+    CHECK(older->metadata.scene.empty());
+
+    CHECK(encodeSaveFile(SaveMetadata{}, 0, kWorld, file, std::string(kMaxSaveSceneBytes + 1, 's')).error() ==
+          SaveError::InvalidValue);
+    CHECK(encodeSaveFile(SaveMetadata{}, 0, kWorld, file, "assets:/b\xC3\xB6l\xC3\xBCm.scene").hasValue());
+    CHECK(encodeSaveFile(SaveMetadata{}, 0, kWorld, file, "\xFF").error() == SaveError::InvalidValue);
+}
+
 TEST_CASE("decoding the metadata does not read the World section")
 {
     const std::vector<std::byte> file =
@@ -220,6 +239,8 @@ TEST_CASE("metadata sections with a valid checksum but wrong content are Corrupt
             R"(", "playSeconds": 0, "gameVersion": 1, "custom": "", "savedAt": 0, "engineVersion": ""})",
         "{\"title\": \"\xFF\", \"playSeconds\": 0, \"gameVersion\": 1, \"custom\": \"\", \"savedAt\": 0, "
         "\"engineVersion\": \"\"}",
+        R"({"title": "", "playSeconds": 0, "gameVersion": 1, "custom": "", "savedAt": 0, "engineVersion": "",
+            "scene": 5})",
     };
     for (const std::string& metadata : bad)
     {

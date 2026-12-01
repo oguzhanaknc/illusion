@@ -116,6 +116,10 @@ public:
     /// Calls update(0, @p jobs, false) until no surface waits for its data or tiles.
     void waitIdle(JobSystem* jobs);
 
+    /// True when no surface waits for its data, tiles or a bake (what waitIdle() waits for), as the last
+    /// update left it; a loading screen's test (SceneService::isReady()).
+    [[nodiscard]] bool isIdle() const noexcept;
+
     /// True when the navmesh of @p agentType has every tile (none waits for a load or bake).
     [[nodiscard]] bool isReady(u32 agentType) const noexcept;
 

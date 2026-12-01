@@ -19,8 +19,10 @@
 //   it sees or hears, keeps away from the campfire (a costly NavArea) and goes home when it loses the player.
 //   The module reports the player's footsteps as noises, walks the creature while it wanders and runs it
 //   while it chases (its animation graph blends by the speed), answers its "growl" action and shows the HUD's
-//   alert while it chases. Until the ground exists, and while the pause menu shows, its tree and navigation
-//   stop.
+//   alert while it chases. While the pause menu shows, its tree and navigation stop.
+// - Loading: the session holds physics, AI and navigation until the terrain's collider, the navmesh, the tree
+//   and the animation graph are loaded (SceneService::isReady()), so the orbs and lanterns, dynamic bodies,
+//   stay where the scene put them; the walker stands still until then.
 // Hot reload keeps the state in the techdemo.Player, techdemo.Hud and techdemo.Creature Components.
 
 #include <illusion/ai/AiComponents.hpp>
@@ -66,7 +68,6 @@ struct Player
     f32 hoursPerSecond = 24.0f / 360.0f; ///< A day in six minutes.
     f32 seconds = 0.0f;                  ///< Since the start, for flicker and pulse.
     bool night = false;                  ///< Fireflies, lanterns and crickets are on.
-    bool grounded = false;               ///< The terrain's collider is ready: props were set free.
     Entity body{};
     Entity eye{}; ///< The Eye Point the First Person camera follows.
     Entity sky{};
@@ -119,7 +120,7 @@ struct Creature
     f32 stride = 0.0f;    ///< Metres the player walked since the last footstep.
     u32 growls = 0;       ///< Times it caught up with the player.
     bool chasing = false; ///< Its tree's target is the player.
-    bool held = true;     ///< Its tree and navigation are stopped.
+    bool held = false;    ///< Its tree and navigation are stopped.
 };
 
 } // namespace techdemo
@@ -275,11 +276,6 @@ void startModule(ModuleContext& context)
     const Hud hud = startUi(context);
     Creature creature;
     creature.body = findNamed(scenes, "Creature");
-    // It waits for the ground like the player; updateCreature() lets it go.
-    if (BehaviorAgent* agent = component<BehaviorAgent>(world, creature.body))
-    {
-        agent->enabled = false;
-    }
     if (const UiService* ui = context.service<UiService>())
     {
         creature.alert = ui->find({}, "Creature Alert");
@@ -287,7 +283,7 @@ void startModule(ModuleContext& context)
     world.create(Name{"Tech Demo"}, player, hud, creature);
 }
 
-void updateWalk(PhysicsService& physics, const InputService& input, Player& player, f32 dt)
+void updateWalk(PhysicsService& physics, const InputService& input, Player& player, bool ready, f32 dt)
 {
     const Vec2 mouse = input.vector(player.look);
     const Vec2 stick = input.vector(player.lookStick);
@@ -302,8 +298,8 @@ void updateWalk(PhysicsService& physics, const InputService& input, Player& play
     Vec3 velocity = physics.characterVelocity(player.body);
     velocity.x = walk.x;
     velocity.z = walk.z;
-    // The terrain's collider is cooked in the background: hold still until there is ground below.
-    if (!player.grounded)
+    // The terrain's collider is cooked in the background: hold still until the scene is ready.
+    if (!ready)
     {
         physics.setCharacterVelocity(player.body, Vec3(0.0f));
         return;
@@ -318,26 +314,6 @@ void updateWalk(PhysicsService& physics, const InputService& input, Player& play
         velocity.y += physics.gravity().y * dt;
     }
     physics.setCharacterVelocity(player.body, velocity);
-}
-
-// Once the terrain's collider exists, the orbs and lanterns (kinematic in the scene, so that they wait for
-// the ground) become dynamic bodies that the player can push.
-void releaseProps(World& world, PhysicsService& physics, const Vec3& position, Player& player)
-{
-    if (player.grounded || !physics.raycast(position + Vec3(0.0f, 2.0f, 0.0f), Vec3(0.0f, -1.0f, 0.0f),
-                                            500.0f, 0xFFFFFFFFu, player.body))
-    {
-        return;
-    }
-    player.grounded = true;
-    world.query<const Name, RigidBody>().each([&](Entity entity, const Name& name, RigidBody& body) {
-        if (body.motionType == MotionType::Kinematic &&
-            (name.value.starts_with("Orb ") || name.value.starts_with("Lantern ")))
-        {
-            body.motionType = MotionType::Dynamic;
-            physics.rebuild(entity);
-        }
-    });
 }
 
 void updateEye(World& world, Player& player)
@@ -481,9 +457,8 @@ void updateSaves(const SceneService* scenes, UiService& ui, SaveService& saves, 
             break;
         case SaveEventType::Loaded:
         case SaveEventType::LoadedBackup:
-            // The saved entities are new ones; props that were still waiting for the ground wait again.
+            // The saved entities are new ones.
             findSaved(scenes, player);
-            player.grounded = false;
             key = event.type == SaveEventType::Loaded ? "techdemo.menu.loaded" : "techdemo.menu.loadedBackup";
             break;
         case SaveEventType::Failed:
@@ -609,8 +584,8 @@ void reportFootsteps(World& world, AiService& ai, const PhysicsService& physics,
     static_cast<void>(ai.reportNoise(noise));
 }
 
-// The creature hunts once the ground exists and while the game runs: while paused its tree is off and its
-// move dropped, so it decides afresh when the game resumes.
+// The creature hunts while the game runs: while paused its tree is off and its move dropped, so it decides
+// afresh when the game resumes. Until the scene is ready the session holds its tree and navigation.
 void updateCreature(ModuleContext& context, const Player& player, Creature& creature, bool paused, f32 dt)
 {
     World& world = context.world();
@@ -623,7 +598,7 @@ void updateCreature(ModuleContext& context, const Player& player, Creature& crea
     {
         return;
     }
-    const bool hold = paused || !player.grounded;
+    const bool hold = paused;
     if (hold != creature.held)
     {
         creature.held = hold;
@@ -632,10 +607,6 @@ void updateCreature(ModuleContext& context, const Player& player, Creature& crea
         {
             static_cast<void>(nav->stop(creature.body));
         }
-    }
-    if (!player.grounded)
-    {
-        physics->setCharacterVelocity(creature.body, Vec3(0.0f));
     }
     if (!paused)
     {
@@ -705,12 +676,9 @@ void updateModule(ModuleContext& context, f64 deltaSeconds)
     const Transform* body = component<Transform>(world, player.body);
     if (physics != nullptr && body != nullptr)
     {
-        // A copy: rebuilding bodies may change the World's structure.
-        const Vec3 position = body->position;
-        releaseProps(world, *physics, position, player);
         if (input != nullptr)
         {
-            updateWalk(*physics, *input, world.get<Player>(self), clock);
+            updateWalk(*physics, *input, player, scenes == nullptr || scenes->isReady(), clock);
         }
     }
     Player& current = world.get<Player>(self);

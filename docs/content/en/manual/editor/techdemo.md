@@ -65,8 +65,9 @@ after a load.
   sit on, a woodpile and an axe in a stump.
 - **Night**: 5,000 GPU fireflies, three lanterns that brighten at dusk and cast shadows, crickets.
 - **Neon**: a gate, three hoops and bars in cyan, magenta and violet, with HDR emission that blooms.
-- **Physics**: the orbs and lanterns are dynamic bodies the player pushes. They stay kinematic until the
-  terrain's collider is ready, so they do not fall through it while it is cooked.
+- **Physics**: the orbs and lanterns are dynamic bodies the player pushes. The session holds physics until the
+  terrain's collider is cooked ([Loading and scene changes](../runtime.md#loading-and-scene-changes)), so they
+  do not fall through it, and the walker stands still until the scene is ready.
 - **Creature**: a wolf-like animal with a den at the edge of the clearing, behind the campfire (below).
 
 ### The creature
@@ -92,8 +93,8 @@ It is made of the engine's [navigation](../navigation.md), [AI](../ai.md) and [a
   the den, a starting value of the agent.
 
 While it chases you, the HUD says so. The pause menu stops it, as it stops the clock: the module disables its
-`BehaviorAgent` and stops its `NavAgent`, and lets it go on when the menu closes. It also waits for the terrain's
-collider, like the player.
+`BehaviorAgent` and stops its `NavAgent`, and lets it go on when the menu closes. While the scene loads, the session
+holds its tree and navigation itself.
 
 ### Lighter trees
 

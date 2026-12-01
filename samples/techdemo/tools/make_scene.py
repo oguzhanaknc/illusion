@@ -367,7 +367,7 @@ def build():
         entity(name, {"illusion.Saved": {},
                       "illusion.Transform": {"position": [x, round(top, 3), z], "scale": [1.6, 1.6, 1.6]},
                       "illusion.MeshRenderer": {"mesh": f"{brass}#mesh/0", "material": m["brass"]},
-                      "illusion.RigidBody": {"motionType": "Kinematic", "mass": 2.0},
+                      "illusion.RigidBody": {"motionType": "Dynamic", "mass": 2.0},
                       "illusion.Collider": {"halfExtents": [0.1, 0.24, 0.08], "offset": [0.0, 0.24, 0.0]}})
         entity(f"{name} Glass", {"illusion.Transform": {}, "illusion.LocalTransform": {},
                                  "illusion.MeshRenderer": {"mesh": f"{brass}#mesh/1", "material": m["glass"],
@@ -384,7 +384,7 @@ def build():
                          "illusion.Transform": {"position": [-2.5, round(seat_top, 3), 2.2], "rotation": r3(yaw_quaternion(0.4)),
                                                 "scale": [1.3, 1.3, 1.3]},
                          "illusion.MeshRenderer": {"mesh": f"{wooden}#mesh/0", "material": m["wood_lantern"]},
-                         "illusion.RigidBody": {"motionType": "Kinematic", "mass": 2.0},
+                         "illusion.RigidBody": {"motionType": "Dynamic", "mass": 2.0},
                          "illusion.Collider": {"halfExtents": [0.11, 0.2, 0.11], "offset": [0.0, 0.2, 0.0]}})
     entity("Lantern 2 Glass", {"illusion.Transform": {}, "illusion.LocalTransform": {},
                                "illusion.MeshRenderer": {"mesh": f"{wooden}#mesh/0", "submesh": 1, "material": m["glass"],
@@ -637,7 +637,7 @@ def build():
                                 "illusion.Transform": {"position": ground(x, z, -size / 2 - 0.3), "scale": [size, size, size]},
                                 "illusion.MeshRenderer": {"mesh": "builtin:/mesh/sphere",
                                                           "material": m["orb_cyan"] if index % 2 else m["orb_magenta"]},
-                                "illusion.RigidBody": {"motionType": "Kinematic", "mass": 4.0, "friction": 0.6, "restitution": 0.4},
+                                "illusion.RigidBody": {"motionType": "Dynamic", "mass": 4.0, "friction": 0.6, "restitution": 0.4},
                                 "illusion.Collider": {"shape": "Sphere", "radius": size / 2}})
 
     # --- Sound ---------------------------------------------------------------------------------------------------

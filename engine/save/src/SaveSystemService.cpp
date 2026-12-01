@@ -42,6 +42,15 @@ struct OwnedEvent
     std::string slot;
 };
 
+// A load whose slot names another scene, applied once that scene has swapped in (ADR 0068).
+struct ParkedLoad
+{
+    SaveEventType type = SaveEventType::Loaded;
+    std::string slot;
+    std::string world;
+    std::string scene;
+};
+
 constexpr usize kReservedRequests = 16;
 constexpr std::string_view kCloudSuffix = ".save";
 
@@ -49,9 +58,10 @@ constexpr std::string_view kCloudSuffix = ".save";
 
 struct SaveSystemService::Impl
 {
-    Impl(SaveSystem* saveSystem, StoreService* store)
+    Impl(SaveSystem* saveSystem, StoreService* store, SaveScenes* hostScenes)
         : system(saveSystem)
         , cloud(saveSystem != nullptr ? store : nullptr)
+        , scenes(hostScenes)
         , acceptFrom(saveSystem != nullptr ? saveSystem->nextTicket() : 0)
     {
         pending.reserve(kReservedRequests);
@@ -97,7 +107,8 @@ struct SaveSystemService::Impl
             const SaveMetadata metadata{request.title, request.playSeconds, request.gameVersion,
                                         request.custom};
             sent = system->write(request.slot, metadata, system->now(), std::move(captured->world),
-                                 cloud != nullptr);
+                                 cloud != nullptr,
+                                 scenes != nullptr ? scenes->currentScene() : std::string_view());
             break;
         }
         case PendingType::Load:
@@ -214,15 +225,59 @@ struct SaveSystemService::Impl
         --inFlight;
         if (done.type == SaveEventType::Loaded || done.type == SaveEventType::LoadedBackup)
         {
-            Expected<SaveApplied, SaveFailure> applied = applySave(world, done.world);
-            if (!applied)
+            if (scenes != nullptr && !done.scene.empty() && done.scene != scenes->currentScene())
             {
-                ILL_LOG_ERROR("Save", "cannot apply slot '{}': {}", done.slot, applied.error().message);
-                addEvent(SaveEventType::Failed, applied.error().error, done.slot);
+                if (!scenes->changeScene(done.scene))
+                {
+                    ILL_LOG_ERROR("Save", "cannot load the scene '{}' of slot '{}'", done.scene, done.slot);
+                    addEvent(SaveEventType::Failed, SaveError::InvalidScene, done.slot);
+                    return;
+                }
+                parked.push_back(ParkedLoad{done.type, std::move(done.slot), std::move(done.world),
+                                            std::move(done.scene)});
                 return;
             }
+            apply(done.type, done.slot, done.world, world);
+            return;
         }
         addEvent(done.type, done.error, done.slot);
+    }
+
+    // Applies a loaded slot to @p world and makes its event.
+    void apply(SaveEventType type, std::string_view slot, std::string_view saved, World& world)
+    {
+        Expected<SaveApplied, SaveFailure> applied = applySave(world, saved);
+        if (!applied)
+        {
+            ILL_LOG_ERROR("Save", "cannot apply slot '{}': {}", slot, applied.error().message);
+            addEvent(SaveEventType::Failed, applied.error().error, slot);
+            return;
+        }
+        addEvent(type, SaveError::IoError, slot);
+    }
+
+    // The loads that waited for their scene, once no scene change runs: applied onto the new scene, or Failed
+    // when another scene runs (theirs could not be loaded).
+    void applyParked(World& world)
+    {
+        if (parked.empty() || scenes->changingScene())
+        {
+            return;
+        }
+        for (const ParkedLoad& load : parked)
+        {
+            if (load.scene == scenes->currentScene())
+            {
+                apply(load.type, load.slot, load.world, world);
+            }
+            else
+            {
+                ILL_LOG_ERROR("Save", "slot '{}' is not applied: its scene '{}' did not load", load.slot,
+                              load.scene);
+                addEvent(SaveEventType::Failed, SaveError::InvalidScene, load.slot);
+            }
+        }
+        parked.clear();
     }
 
     void refreshSlots()
@@ -242,11 +297,13 @@ struct SaveSystemService::Impl
 
     SaveSystem* system = nullptr;
     StoreService* cloud = nullptr;
+    SaveScenes* scenes = nullptr;
     bool cloudImported = false; // the first update queued the cloud's slot files
     u64 acceptFrom = 0;         // results of earlier tickets are ignored (cancel())
     u32 inFlight = 0;           // requests sent whose results were not taken yet
     u64 slotsVersion = std::numeric_limits<u64>::max();
     std::vector<Pending> pending;
+    std::vector<ParkedLoad> parked; // loads waiting for their scene
     std::vector<SaveCompletion> completed;
     std::vector<OwnedEvent> owned;       // viewed by events
     std::vector<SaveEvent> events;       // the events of the last update
@@ -254,8 +311,8 @@ struct SaveSystemService::Impl
     std::vector<SaveSlotInfo> infos;
 };
 
-SaveSystemService::SaveSystemService(SaveSystem* system, StoreService* cloud)
-    : m_impl(std::make_unique<Impl>(system, cloud))
+SaveSystemService::SaveSystemService(SaveSystem* system, StoreService* cloud, SaveScenes* scenes)
+    : m_impl(std::make_unique<Impl>(system, cloud, scenes))
 {
 }
 
@@ -308,7 +365,7 @@ Expected<void, SaveError> SaveSystemService::remove(std::string_view slot)
 
 bool SaveSystemService::busy() const
 {
-    return !m_impl->pending.empty() || m_impl->inFlight > 0;
+    return !m_impl->pending.empty() || m_impl->inFlight > 0 || !m_impl->parked.empty();
 }
 
 u32 SaveSystemService::slots(std::span<SaveSlotInfo> out)
@@ -349,6 +406,7 @@ void SaveSystemService::update(World& world, GuidGenerator* guids, bool wait)
     {
         impl.system->waitIdle();
     }
+    impl.applyParked(world);
     impl.completed.clear();
     impl.system->takeCompleted(impl.completed);
     for (SaveCompletion& done : impl.completed)
@@ -376,6 +434,7 @@ void SaveSystemService::cancel()
 {
     Impl& impl = *m_impl;
     impl.pending.clear();
+    impl.parked.clear();
     impl.events.clear();
     impl.owned.clear();
     impl.inFlight = 0;

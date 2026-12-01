@@ -412,7 +412,7 @@ public:
 };
 
 // Counts the calls of every SceneService function.
-class CountingScenes final : public CountingProxy<SceneService, 11>
+class CountingScenes final : public CountingProxy<SceneService, 16>
 {
 public:
     explicit CountingScenes(SceneService* inner = nullptr) noexcept
@@ -463,6 +463,26 @@ public:
     u32 findTagged(std::string_view tag, std::span<Entity> found) const override
     {
         return forward<u32>(10, [&](SceneService& s) { return s.findTagged(tag, found); });
+    }
+    [[nodiscard]] bool isReady() const override
+    {
+        return forward<bool>(11, [&](SceneService& s) { return s.isReady(); });
+    }
+    [[nodiscard]] f32 loadingProgress() const override
+    {
+        return forward<f32>(12, [&](SceneService& s) { return s.loadingProgress(); });
+    }
+    bool loadScene(std::string_view virtualPath, const LoadSceneOptions& options) override
+    {
+        return forward<bool>(13, [&](SceneService& s) { return s.loadScene(virtualPath, options); });
+    }
+    [[nodiscard]] std::string_view currentScene() const override
+    {
+        return forward<std::string_view>(14, [&](SceneService& s) { return s.currentScene(); });
+    }
+    u32 pollEvents(std::span<SceneEvent> out) override
+    {
+        return forward<u32>(15, [&](SceneService& s) { return s.pollEvents(out); });
     }
 };
 

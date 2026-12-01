@@ -66,8 +66,9 @@ bu yüzden **Save game** bulunduğunuz yeri, günün saatini ve eşyaları itti�
   devrik gövde ve bir kütük, bir odun yığını ve kütüğe saplanmış bir balta.
 - **Gece**: 5.000 GPU ateş böceği, alacakaranlıkta parlayan ve gölge düşüren üç fener, cırcır böcekleri.
 - **Neon**: camgöbeği, eflatun ve mor renklerde bir kapı, üç halka ve çubuklar; bloom oluşturan HDR ışımayla.
-- **Fizik**: küreler ve fenerler oyuncunun ittiği dinamik gövdelerdir. Arazinin collider'ı hazır olana kadar
-  kinematik kalırlar; böylece o pişirilirken içinden düşmezler.
+- **Fizik**: küreler ve fenerler oyuncunun ittiği dinamik gövdelerdir. Session, arazinin collider'ı pişene kadar
+  fiziği bekletir ([Yükleme ve sahne değişiklikleri](../runtime.md#yukleme-ve-sahne-degisiklikleri)); böylece
+  içinden düşmezler, yürüyen oyuncu da sahne hazır olana kadar durur.
 - **Yaratık**: açıklığın kenarında, kamp ateşinin arkasında ini olan kurda benzer bir hayvan (aşağıda).
 
 ### Yaratık
@@ -95,8 +96,8 @@ yapılmıştır:
   anahtarı, ajanın bir başlangıç değeri olan inidir.
 
 Sizi kovalarken HUD bunu söyler. Duraklatma menüsü saati durdurduğu gibi onu da durdurur: modül
-`BehaviorAgent`'ını kapatır ve `NavAgent`'ını durdurur, menü kapanınca devam etmesine izin verir. Oyuncu gibi o
-da arazinin collider'ını bekler.
+`BehaviorAgent`'ını kapatır ve `NavAgent`'ını durdurur, menü kapanınca devam etmesine izin verir. Sahne
+yüklenirken ağacını ve navigasyonunu session kendisi bekletir.
 
 ### Hafifletilmiş ağaçlar
 

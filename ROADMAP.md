@@ -1975,10 +1975,36 @@ helpers as saved Components). Seven work packages, in order:
   `hud-and-pause-menu`) still find Entities and pause by hand; the editor's own Play pause and time scale
   (`play.pause`) are separate from the game clock; the tech demo still turns its creature's tree off while
   paused, which its tests check.
-- PLAY-2 (`implementer`): Readiness and scene changes. The loading gate (`isReady`, `loadingProgress`,
+- ✅ PLAY-2 (`implementer`): Readiness and scene changes. The loading gate (`isReady`, `loadingProgress`,
   `holdUntilReady`), `loadScene()` with `Persistent` entities, `SceneEvent`s and saved games of another scene
   through the same path; the tech demo's ground raycast and prop flipping removed. Done: bodies never fall
   through a cooking floor, a two-scene test with a persistent player and a loading screen, determinism.
+  Done: `SceneService::isReady()`, `loadingProgress()`, `loadScene()` with `LoadSceneOptions` (`keepPersistent`,
+  `holdCurrent`), `currentScene()` and `pollEvents()` (`SceneEvent`: `Progress`, `Swapped`, `Ready`, `Failed`); the
+  host side in `SceneLoaderService` (`takeSceneRequest()`, `setCurrentScene()`, `setLoading()`, `addEvent()`,
+  `publishEvents()`) and `GameSessionDesc::scene` (the player's startup scene, Play mode's document); the saved
+  `illusion.Persistent` tag (core) on the showcase's Player; `LoadingSettings::holdUntilReady`
+  (`settings:/loading.json`); `GameSession` is loading after the host's scene and each swap until no Collider,
+  navmesh, behaviour tree or Animator waits (hooks `NavWorld::isIdle()` and `AnimationWorld::isLoading()`), syncs
+  the loaders in the first update after a load (with `fixedStep` it waits, so fixed-step runs are ready at once
+  and repeat) and holds AI, navigation and physics (a zero step) while loading; a scene change streams the file,
+  swaps at the start of an update (the next with `fixedStep`) in one `loadScene()` with `replace`, keeping the
+  Persistent subtrees, clearing the spawned decals; slot files name their scene (`SaveFileMetadata::scene`,
+  `SaveSystem::write()`), and `SaveSystemService` loads another scene through the `SaveScenes` hook before it
+  applies the slot; module API version 18. The tech demo's orbs and lanterns are dynamic in the scene (rebuilt by
+  replay, its navmesh baked again: dynamic bodies do not carve it), its ground raycast and prop flipping are gone,
+  and its walker waits for `isReady()`; its tests and goldens are unchanged. Tests:
+  `tests/runtime/TestSceneLoading.cpp` (a crate stays above a cooking mesh floor and lands on it, falls through it
+  without `holdUntilReady`, fixed-step repeat, two scenes with a persistent player and its hat and the loading
+  screen's values, fixed-step swaps, `holdCurrent`, `keepPersistent` off, failed loads, a saved game of another
+  scene), `SceneLoaderService` in `tests/modules/TestServices.cpp`, the scene of slot files in
+  `tests/save/TestSaveFile.cpp`. Manual: "Loading and scene changes" in `manual/runtime.md`, the scripting API
+  reference, saved games, modules and tech demo pages (EN/TR).
+  Open: the new scene's colliders, navmeshes, trees and graphs stream after the swap behind the loading gate,
+  not while the old scene still runs (only its file streams before); animation, particles and the game clock
+  run while loading; a scene file with an Entity whose id a kept Entity has fails (reloading the running scene
+  needs `keepPersistent` off); `loadingProgress()` counts outstanding loads, so one big load jumps from 0 to 1;
+  the editor has no command or panel for scene events and the tutorials do not show a loading screen.
 - PLAY-3 (`implementer`): `SettingsService` (window mode, resolution, vsync, frame limit, render scale,
   quality, volumes) applied by the player and Play mode, persisted in `user:/settings.json`. Done: a module
   changes and persists each setting; the player starts with the saved values.

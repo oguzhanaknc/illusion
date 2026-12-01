@@ -105,6 +105,10 @@ public:
     /// Calls update(0, nullptr, false) and waits for the streamer until no Animator waits for its model.
     void waitIdle();
 
+    /// True while an Animator waits for its model or graph, or a model or graph requested by update() loads:
+    /// what waitIdle() waits for, as the last update left it.
+    [[nodiscard]] bool isLoading() const noexcept;
+
     /// Number of the last update(); starts at 0.
     [[nodiscard]] u64 frame() const noexcept;
 

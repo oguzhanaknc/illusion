@@ -51,7 +51,14 @@ Kaydın içermedikleri:
 
 Yükleme kayıtlı kümeyi değiştirir: hem World'de hem slot'ta bulunan bir Entity kayıtlı değerleri alır, yalnızca
 World'de olan yok edilir (kayıtlı oyunda yok edilmişti), yalnızca slot'ta olan yaratılır (kayıtlı oyunda
-doğmuştu). Oyun önce doğru level'i yükler; hangi level olduğu metadata'nın `custom` metnine aittir.
+doğmuştu).
+
+Her slot, oyunun kaydederken çalıştırdığı sahneyi adlandırır (`SceneService::currentScene()`, host'un
+`GameSessionDesc::scene`'i ya da son [sahne değişikliği](runtime.md#sahne-degisiklikleri)). Başka bir sahnenin
+slot'unu yüklemek, `SceneService::loadScene()`'in yaptığı gibi önce o sahneyi yükler (`Persistent` Entity'ler de
+gelir) ve slot'u değişimden sonraki ilk update'te onun üzerine uygular; `Loaded` olayı ondan sonraki update'te
+gelir. Sahne yüklenemezse olay `InvalidScene` ile `Failed` olur ve çalışan sahne kalır. Sahneler adlandırılmadan
+önce yazılmış slot'lar ve sahne yolu olmayan bir session'ın slot'ları çalışan sahneye uygulanır.
 
 Kayıtlı Component'ler sahne dosyaları gibi sürümlenir ve taşınır ([Reflection](reflection.md#surumler-ve-migrationlar)):
 yeniden adlandırılmış bir alan yüklenir, oyunun artık sahip olmadığı bir türün Component'i log'da bir uyarıyla
@@ -132,8 +139,9 @@ for (const illusion::SaveEvent& event : std::span(events).first(count))
 ```
 
 `Failed` bir `SaveError` taşır: `NotFound` (bu adda slot yok), `Corrupt`, `NewerVersion`, `TooLarge` (64 MiB'ın
-üstünde bir payload), `IoError` ya da `InvalidScene`. Başarısız bir yükleme World'de hiçbir şeyi değiştirmez.
-`busy()` bir istek olayını henüz teslim etmediği sürece true'dur.
+üstünde bir payload), `IoError` ya da `InvalidScene` (slot'un sahnesi yüklenemediğinde de). Başarısız bir yükleme World'de hiçbir
+şeyi değiştirmez. `busy()` bir istek olayını henüz teslim etmediği sürece true'dur; bir yükleme sahnesini
+beklerken de.
 
 ## Entity handle'ları yüklemede değişir
 

@@ -124,8 +124,13 @@ Expected<std::string_view, SaveError> readMetadata(std::span<const std::byte> pa
     const std::optional<f64> playSeconds = root.find("playSeconds").asF64();
     const std::optional<u64> gameVersion = root.find("gameVersion").asU64();
     const std::optional<i64> savedAt = root.find("savedAt").asI64();
+    // Written since ADR 0068; older slots name no scene.
+    const JsonValue sceneValue = root.find("scene");
+    const std::optional<std::string_view> scene = sceneValue.isAbsent()
+                                                      ? std::optional<std::string_view>(std::string_view())
+                                                      : stringMember(root, "scene", kMaxSaveSceneBytes);
     if (!title || !custom || !engine || !playSeconds || !(*playSeconds >= 0.0) || !gameVersion ||
-        *gameVersion > std::numeric_limits<u32>::max() || !savedAt)
+        *gameVersion > std::numeric_limits<u32>::max() || !savedAt || !scene)
     {
         return unexpected(SaveError::Corrupt);
     }
@@ -135,16 +140,17 @@ Expected<std::string_view, SaveError> readMetadata(std::span<const std::byte> pa
     out.playSeconds = *playSeconds;
     out.gameVersion = static_cast<u32>(*gameVersion);
     out.savedAt = *savedAt;
+    out.scene = *scene;
     return textOf(payload.subspan(kSectionSizeBytes + size));
 }
 
 } // namespace
 
 Expected<void, SaveError> encodeSaveFile(const SaveMetadata& metadata, i64 savedAt, std::string_view world,
-                                         std::vector<std::byte>& out)
+                                         std::vector<std::byte>& out, std::string_view scene)
 {
     ILL_PROFILE_SCOPE();
-    if (!isValidSaveMetadata(metadata))
+    if (!isValidSaveMetadata(metadata) || scene.size() > kMaxSaveSceneBytes || !detail::isUtf8(scene))
     {
         return unexpected(SaveError::InvalidValue);
     }
@@ -157,6 +163,10 @@ Expected<void, SaveError> encodeSaveFile(const SaveMetadata& metadata, i64 saved
         .add("custom", doc.makeString(metadata.custom))
         .add("savedAt", doc.makeI64(savedAt))
         .add("engineVersion", doc.makeString(engineVersion().toString()));
+    if (!scene.empty())
+    {
+        root.add("scene", doc.makeString(scene));
+    }
     std::string section;
     if (!doc.write(section, JsonWriteOptions{.pretty = false}) || section.size() > kMaxMetadataBytes)
     {

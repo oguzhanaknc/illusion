@@ -111,6 +111,11 @@ void reflectRuntimeStructs(ComponentRegistry& registry)
             {.description = "Live spawned decals before the oldest is replaced.", .min = 1.0, .max = 65536.0})
         .field("materialCapacity", &DecalSettings::materialCapacity,
                {.description = "Distinct decal materials game code may use.", .min = 1.0, .max = 1024.0});
+    reflectStruct<LoadingSettings>("illusion.LoadingSettings", 1, structs)
+        .meta({.displayName = "Scene loading", .docsAnchor = "manual/runtime.md#loading-and-scene-changes"})
+        .field("holdUntilReady", &LoadingSettings::holdUntilReady,
+               {.description = "Physics, AI and navigation wait until the scene's colliders, navmeshes, "
+                               "behaviour trees and animation graphs are loaded."});
 }
 
 void reflectRuntimeStructs()
@@ -145,7 +150,11 @@ Expected<void, std::string> loadProjectSettings(const VirtualFileSystem& files, 
     {
         return read;
     }
-    return loadFile(files, kDecalSettingsFile, settings.decals, text);
+    if (auto read = loadFile(files, kDecalSettingsFile, settings.decals, text); !read)
+    {
+        return read;
+    }
+    return loadFile(files, kLoadingSettingsFile, settings.loading, text);
 }
 
 } // namespace illusion

@@ -25,6 +25,7 @@ desc.streamer = &streamer;         // background loads of clips and physics mesh
 desc.renderAssets = &renderAssets; // null when nothing renders (servers, tests)
 desc.gamepads = gamepads.get();
 desc.uiAssets = &uiAssets;         // fonts and images of the UI; null draws solid colours only
+desc.scene = "assets:/scenes/level1.scene"; // the file loaded below: currentScene(), named by saves
 auto session = illusion::GameSession::create(desc);
 if (!session)
 {
@@ -64,19 +65,21 @@ Every `update(deltaSeconds)` runs:
 
 | Step | What happens |
 | --- | --- |
+| 0. Scene | A [scene change](#scene-changes) whose file is there swaps in; after a scene loads, the loaders see it and [readiness](#loading-and-scene-changes) is checked; the scene events since the last Modules step become those of `SceneService::pollEvents()` |
 | 1. Input | The `InputActions` read `keyboardMouse()` and the gamepads; while the last update showed a modal canvas, only the `ui.*` actions get input |
 | 2. Modules | `ModuleHost::update()` on the World; then Entities created without an `EntityGuid` get one |
 | 3. Saves | With `GameSessionDesc::saves`: loads the save thread finished replace the saved Entities and finished requests become the next update's `SaveService` events; then the `save`, `load` and `remove` calls of step 2 are sent in call order, each `save` capturing the World now. With `fixedStep` it first waits for the save thread, so results always arrive in the next update |
-| 4. AI | `AiWorld::update()` (ADR 0062; with `fixedStep` it first waits for navmeshes and behaviour tree loads) perceives with line-of-sight raycasts through physics and ticks the `BehaviorAgent` trees while the session is started; their moves become the `NavAgent` destinations of the Navigation step. `ai()` gives the `AiWorld` to the host |
-| 5. Navigation | `NavWorld::update()` ([Navigation](navigation.md#in-a-game-session); with `fixedStep` it first waits for navmesh bakes and loads) moves the crowd while the session is started. Then, while started, a `NavAgent` whose `drive` is `Character` gives its `CharacterController` the horizontal part of `NavAgentState::velocity` (`setCharacterVelocity()`, its vertical velocity kept; none while it crosses a link), and an agent with a `speedParameter` sets that Float parameter of its animation graph to its speed. `navigation()` gives the `NavWorld` to the host |
+| 4. AI | `AiWorld::update()` (ADR 0062; with `fixedStep` it first waits for navmeshes and behaviour tree loads) perceives with line-of-sight raycasts through physics and ticks the `BehaviorAgent` trees while the session is started and the scene is not [loading](#loading-and-scene-changes); their moves become the `NavAgent` destinations of the Navigation step. `ai()` gives the `AiWorld` to the host |
+| 5. Navigation | `NavWorld::update()` ([Navigation](navigation.md#in-a-game-session); with `fixedStep` it first waits for navmesh bakes and loads) moves the crowd while the session is started and the scene is not loading. Then, while started, a `NavAgent` whose `drive` is `Character` gives its `CharacterController` the horizontal part of `NavAgentState::velocity` (`setCharacterVelocity()`, its vertical velocity kept; none while it crosses a link), and an agent with a `speedParameter` sets that Float parameter of its animation graph to its speed. `navigation()` gives the `NavWorld` to the host |
 | 6. Animation | With `GameSessionDesc::streamer`: while started, [foot placement](animation.md#foot-placement) first casts rays below the feet of each `FootPlacement` and writes where they meet the ground; a [ragdoll](animation.md#ragdolls) whose `active` turned false is released; then `AnimationWorld::update()` poses the Animators (spring bones, look-at, IK and the ragdoll blend are stages of each pose) (see [Animation](animation.md#the-animator)); their `time` and [graphs](animation.md#animation-graphs) advance while the session is started. Then, while started, **root motion**: an Entity whose `AnimationPose` has `rootTranslation` or `rootYaw` turns about +y by the yaw; with a `CharacterController` it gets the translation divided by the step as its horizontal velocity (`setCharacterVelocity()`, its vertical velocity kept, so gravity still works), otherwise the translation is added to its `Transform` (its `LocalTransform` follows when it has a parent); the translation of a `NavAgent` whose drive is `Character` or `Transform` is not applied; then Entities attached to joints ([sockets](animation.md#sockets)) take their `Transform` from their moved parents, so kinematic bodies on them follow in this step; last, a `Ragdoll` that turned `active` is started from the pose and motion of this update (the root motion and `CharacterController` of an active ragdoll are suspended). `animation()` gives the poses to the renderer and host tools |
-| 7. Physics | `PhysicsWorld::update()`: bodies sync with the World, step and write their Transforms; then the poses of the running ragdolls go to the `AnimationWorld`, which blends them in at the next Animation step |
+| 7. Physics | `PhysicsWorld::update()`: bodies sync with the World, step (a zero step while the scene is loading) and write their Transforms; then the poses of the running ragdolls go to the `AnimationWorld`, which blends them in at the next Animation step |
 | 8. Hierarchy | `updateTransformHierarchy()`: children follow their parents, `Disabled` becomes `Inactive` |
 | 9. Cameras | While started, `CameraWorld::update()` (ADR 0064) moves every `CameraBrain`'s Camera to its live virtual camera, blending and shaking; spring arms cast spheres through physics that pass through the follow target's own bodies, orbits and arms read their look actions (Play mode), and the composer frames for the aspect of `setUiFrame()`. `cameras()` gives the `CameraWorld` to the host, see [Cameras](cameras.md) |
 | 10. Decals | While started, `DecalPool::update()` (ADR 0066) ages the decals game code spawned through `DecalService`, fades and retires them and moves the attached ones with this update's Transforms. `decals()` gives the pool to the host, which passes it to the renderer as `RenderView::decals`; see [Decals](decals.md#decals-spawned-by-game-code) |
 | 11. UI | `UiWorld` lays out the UI Entities for the frame of `setUiFrame()`, handles the pointer and the actions `ui.navigate`, `ui.submit` and `ui.cancel` (Play mode), and records the draw list (`ui()`), see [Game UI](ui.md) |
 | 12. Particles and audio | `ParticleWorld::update()` and `AudioWorld::update()`: sources follow their Entities, the listener moves |
 | 13. Resolvers | Asset references become runtime Components (`Collider` meshes, `MeshRenderer` → `RenderMesh`); the materials of the spawned decals are resolved (`RenderAssetResolver::resolveDecals()`) |
+| 14. Loading | The scene changes asked for in this update start streaming, and readiness is checked again |
 
 The session's `localization()` holds the string tables of the project's `assets:/locales/*.json`, which
 `create()` reads: the keys of every file, with the English text of `en.json`. `UiText::key` is looked up
@@ -167,6 +170,79 @@ values; lookups between such changes do not allocate. Game code that renames an 
 `markChanged<Name>()` (editor commands do); without it the old name no longer finds the Entity, but the new one
 does only after the next change. `hasTag(tags, tag)` (`illusion/ecs/Tags.hpp`) tests one Entity.
 
+## Loading and scene changes
+
+Colliders are cooked from their models, and navmeshes, behaviour trees and animation graphs load in the
+background, so on its first frames a scene is not all there yet. After the host's scene and after every scene
+change the session is **loading** until no `Collider` waits for its cooked mesh, no `NavMeshSurface` for its
+data, tiles or bake, no `BehaviorAgent` for its tree and no `Animator` for its model or graph (a load that
+fails counts as done). While it loads and the project setting `holdUntilReady` (`settings:/loading.json`, on by
+default) is on, the AI, Navigation and Physics steps do not advance: dynamic bodies and characters stay where
+the scene put them, so nothing falls through a floor that is still cooking. Animation, particles, audio, UI
+and modules run, so a module can show a loading screen:
+
+```cpp
+illusion::SceneService* scenes = context.service<illusion::SceneService>();
+if (scenes != nullptr && !scenes->isReady())
+{
+    loadingBar.fill = scenes->loadingProgress(); // 0 to 1
+    return;                                      // the game waits too
+}
+```
+
+`isReady()` turns true in the first update in which nothing is outstanding; `loadingProgress()` grows from 0
+with the loads that finished and is 1 when ready. The first update after a load lets every loader see the
+scene before it decides, so a scene with nothing to load is ready at once. With `fixedStep` that update waits
+for the loads instead (as the host waits for the streamer), so a fixed-step session is ready in its first
+update and runs repeat. With `holdUntilReady` off nothing waits, but `isReady()` and `loadingProgress()` still
+tell.
+
+### Scene changes
+
+`SceneService::loadScene(path, options)` replaces the running scene with another scene file. It returns false,
+with the reason in `lastError()`, when there is no `.scene` file at the path; otherwise the file streams
+through the `AssetStreamer` while the old scene plays on, and at the start of the first update that has it
+(with `fixedStep`, the next update) the swap happens:
+
+1. Every Entity is replaced by the new scene's, except those with the saved `Persistent` tag
+   (`illusion/ecs/Persistent.hpp`) and their descendants, in one `loadScene()` call that changes nothing when
+   the file cannot be loaded. A kept Entity whose parent goes becomes a root; kept roots follow the new
+   scene's roots.
+2. The new scene's Entities keep the ids of the file, so saved games apply to them. A file with an Entity
+   whose id a kept Entity has fails.
+3. The decals game code spawned are cleared, `currentScene()` names the new file, and the scene is loading
+   as above.
+
+```cpp
+// The player, its camera rig and the module's own state Entity carry illusion::Persistent.
+illusion::LoadSceneOptions options;
+options.holdCurrent = true; // the old scene stands still behind the loading screen
+if (!scenes->loadScene("assets:/scenes/level2.scene", options))
+{
+    ILL_LOG_ERROR("Game", "{}", scenes->lastError());
+}
+```
+
+| Option | Default | Effect |
+| --- | --- | --- |
+| `keepPersistent` | true | The `Persistent` Entities move into the new scene; false replaces them too (back to the main menu) |
+| `holdCurrent` | false | The old scene stands still from the request on, as while loading |
+
+From the request until the new scene is ready, `isReady()` is false (`loadingProgress()` is 0 until the swap).
+`pollEvents(span)` gives the steps since the last update's modules ran, their strings valid until the next
+update:
+
+| Event | When |
+| --- | --- |
+| `Progress` | Once per loading update, with `SceneEvent::progress` |
+| `Swapped` | The new scene replaced the old one at the start of this update: handles of the replaced Entities are dead, find the new ones (kept Entities keep theirs) |
+| `Ready` | Everything the scene needs is loaded; also for the host's first scene |
+| `Failed` | The file could not be read or loaded (`SceneEvent::error` says why, in English); the old scene stays and is ready |
+
+A request replaces one that has not swapped in yet. Entities a module keeps its state in (as the tech demo's
+`Tech Demo` Entity) need `Persistent` too, or the change replaces them. A [saved game](saved-games.md) of
+another scene loads that scene the same way before it is applied.
+
 ## Input and focus
 
 The game sees the keyboard and mouse that the host writes into `keyboardMouse()`: the window's input in the
@@ -204,6 +280,7 @@ on a file that cannot be read or holds invalid values.
 | `settings:/window.json` | `WindowSettings` | `width`, `height` (pixels), `mode` (`Windowed`, `Borderless` or `Fullscreen`), `resizable` |
 | `settings:/save.json` | `SaveSettings` | `cloud` (mirror slot files to the store's cloud, on by default; see [Saved games in the cloud](#saved-games-in-the-cloud)) |
 | `settings:/decals.json` | `DecalSettings` | `capacity` (live spawned decals, 1024), `materialCapacity` (decal materials, 64); see [Decals](decals.md#decals-spawned-by-game-code) |
+| `settings:/loading.json` | `LoadingSettings` | `holdUntilReady` (physics, AI and navigation wait for the scene's loads, on by default; see [Loading and scene changes](#loading-and-scene-changes)) |
 
 ```json
 {

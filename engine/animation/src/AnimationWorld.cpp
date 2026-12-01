@@ -2165,11 +2165,16 @@ void AnimationWorld::update(f32 deltaSeconds, JobSystem* jobs, bool advance)
 void AnimationWorld::waitIdle()
 {
     update(0.0f, nullptr, false);
-    while (m_impl->statistics.pending > 0 || !m_impl->loading.empty() || !m_impl->graphLoads.empty())
+    while (isLoading())
     {
         m_impl->streamer->waitIdle();
         update(0.0f, nullptr, false);
     }
+}
+
+bool AnimationWorld::isLoading() const noexcept
+{
+    return m_impl->statistics.pending > 0 || !m_impl->loading.empty() || !m_impl->graphLoads.empty();
 }
 
 u64 AnimationWorld::frame() const noexcept
