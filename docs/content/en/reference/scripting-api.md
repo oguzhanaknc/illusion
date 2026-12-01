@@ -2,7 +2,7 @@
 
 Game code is C++ in a [game module](../manual/modules.md). A shared module (the editor's hot-reloadable
 build) carries its own copy of `illusion::core` but no other engine library: it reaches physics, audio,
-particles, animation, navigation, AI, input, scenes, the store, the game UI, saved games, cameras and decals through thirteen **host service interfaces**. Each is an abstract class without data members;
+particles, animation, navigation, AI, input, scenes, the store, the game UI, saved games, cameras, decals and the runtime settings through fourteen **host service interfaces**. Each is an abstract class without data members;
 the host implements it with an adapter over its engine object and hands it to the module, which finds it
 with `context.service<T>()`. The design is in ADR 0041; the Doxygen group "Scripting API" of the
 [API reference](api.md) documents every function.
@@ -22,6 +22,7 @@ with `context.service<T>()`. The design is in ADR 0041; the Doxygen group "Scrip
 | `AiService` | `ai` | `illusion/ai/AiService.hpp` | `AiWorldService` over `AiWorld` (`illusion::ai`; ADR 0062) |
 | `CameraService` | `camera` | `illusion/camera/CameraService.hpp` | `CameraWorldService` over `CameraWorld` (`illusion::camera`; ADR 0064) |
 | `DecalService` | `render` | `illusion/render/DecalService.hpp` | `DecalPoolService` over `DecalPool` (`illusion::render`; ADR 0066) |
+| `SettingsService` | `runtime` | `illusion/runtime/SettingsService.hpp` | `UserSettingsService` (`illusion::runtime`; ADR 0068) |
 
 ```cmake
 illusion_add_module(tetris SOURCES game/Tetris.cpp USES physics audio input runtime)
@@ -63,11 +64,11 @@ void update(illusion::ModuleContext& context, illusion::f64)
   work there too.
 - **Cost.** A call is one indirect call; the `services/virtual-call` Benchmark keeps it under 10 ns.
 - **Compatibility.** The interfaces are part of the module ABI: adding or changing a function changes
-  `kModuleApiVersion` (18 since `SceneService::loadScene()` and readiness; 17 added the game clock and `SceneService::find()`; 16 added `CameraService::setFocusDistance()`; 15 added `DecalService`; 14 added `AnimationService::setAimTarget()`), and modules must be rebuilt.
+  `kModuleApiVersion` (19 since `SettingsService`; 18 added `SceneService::loadScene()` and readiness; 17 added the game clock and `SceneService::find()`; 16 added `CameraService::setFocusDistance()`; 15 added `DecalService`; 14 added `AnimationService::setAimTarget()`), and modules must be rebuilt.
 
 ## Coverage
 
-The Doxygen group "Scripting API" holds `ModuleContext` and the thirteen interfaces. The
+The Doxygen group "Scripting API" holds `ModuleContext` and the fourteen interfaces. The
 [showcase module](../manual/editor/showcase.md#the-showcase-module) calls every public function of the group,
 and `python tools/check_api_coverage.py` fails in CI when one is not called there, or when a counting proxy
 of the module tests (`tests/modules/CountingServices.hpp`) has the wrong number of counters. A new function
@@ -500,3 +501,49 @@ if (illusion::DecalService* decals = context.service<illusion::DecalService>())
 ```
 
 The manual page [Decals](../manual/decals.md#decals-spawned-by-game-code) describes the pool and its settings. In the editor, `decal.pool` shows the pool of a running game (live, capacity, evicted, materials) and clears it, and `decal.list` adds its counts to the Decals of the play World.
+
+## SettingsService
+
+The options of a game's settings menu, changed while the game runs and applied at the start of the next
+frame (ADR 0068). The player applies them all and saves them to `user:/settings.json`, which overrides the
+project's settings at the next start; the editor's Play mode applies the render scale, quality, post effects
+and volumes, records the window settings without resizing the editor and saves nothing. See
+[Runtime settings](../manual/runtime.md#runtime-settings).
+
+| Function | Purpose |
+| --- | --- |
+| `windowMode`, `setWindowMode` | How the window covers the screen: `Windowed`, `Borderless` or `Fullscreen` (`WindowMode`, `illusion/core/WindowMode.hpp`) |
+| `resolution`, `setResolution` | The size of a `Windowed` window and the video mode of a `Fullscreen` one (`DisplayResolution`), 1 to 16384 pixels each way |
+| `resolutions` | The primary display's resolutions, the smallest width first, into a span; returns how many there are (common 16:9 sizes in Play mode) |
+| `vsync`, `setVsync` | Whether presenting waits for the display's refresh |
+| `frameLimit`, `setFrameLimit` | Frames per second at most: 0 for no limit, or 10 to 1000 |
+| `renderScale`, `setRenderScale` | Resolution of the 3D view relative to the window, 0.25 to 2 |
+| `quality`, `setQuality` | `RenderQuality` of the cinematic effects: `Low`, `Medium`, `High` or `Ultra` |
+| `depthOfField`, `setDepthOfField`, `motionBlur`, `setMotionBlur` | Draw the scene's depth of field and motion blur |
+| `masterVolume`, `setMasterVolume` | Linear gain of the whole mix, 0 to 2 |
+| `busVolume`, `setBusVolume` | Linear gain of an `AudioBus`, 0 to 2 |
+| `restoreDefaults` | Gives every setting the project's value back |
+
+A getter returns the value last set, applied or not; setting a value it already has changes nothing. The
+setters with a range return an `Expected<void, SettingsError>`; `settingsErrorName()` gives the name:
+
+| Error | When |
+| --- | --- |
+| `OutOfRange` | The value is outside its range, or not a value of its enum (or not an `AudioBus`) |
+| `NotFinite` | A number is NaN or infinite |
+
+```cpp
+if (illusion::SettingsService* settings = context.service<illusion::SettingsService>())
+{
+    settings->setVsync(menu.vsync);
+    if (auto changed = settings->setFrameLimit(menu.frameLimit); !changed)
+    {
+        ILL_LOG_WARN("menu", "frame limit {}: {}", menu.frameLimit, illusion::settingsErrorName(changed.error()));
+    }
+    static_cast<void>(settings->setBusVolume(illusion::AudioBus::Sfx, menu.effects));
+}
+```
+
+`AudioService::setBusVolume()` changes a bus for the moment (a fade, a pause screen) and is not saved;
+`SettingsService::setBusVolume()` is the player's choice, saved with the other settings, and replaces the bus's
+volume when it applies.

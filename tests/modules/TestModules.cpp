@@ -27,6 +27,7 @@
 #include <illusion/platform/FileSystem.hpp>
 #include <illusion/render/DecalPool.hpp>
 #include <illusion/render/DecalPoolService.hpp>
+#include <illusion/runtime/UserSettingsService.hpp>
 
 #include <doctest/doctest.h>
 
@@ -856,6 +857,8 @@ TEST_CASE("a shared module calls every function of the service interfaces throug
     DecalPool pool(f.secondWorld, {.capacity = 4, .materialCapacity = 2});
     DecalPoolService poolService(pool);
     test::CountingDecals decals(&poolService);
+    UserSettingsService settingsService(UserSettings{}, UserSettings{});
+    test::CountingSettings settings(&settingsService);
     ServiceSet services;
     services.provide<PhysicsService>(physics);
     services.provide<AudioService>(audio);
@@ -868,6 +871,7 @@ TEST_CASE("a shared module calls every function of the service interfaces throug
     services.provide<AiService>(ai);
     services.provide<CameraService>(cameras);
     services.provide<DecalService>(decals);
+    services.provide<SettingsService>(settings);
     f.host->attachWorld(f.secondWorld, WorldRole::Simulation, std::move(services));
     install(TEST_MODULE_V1, f.library);
     REQUIRE_FALSE(f.host->load(f.library));
@@ -886,6 +890,10 @@ TEST_CASE("a shared module calls every function of the service interfaces throug
     CHECK(ai.everyFunctionCalledOnce());
     CHECK(cameras.everyFunctionCalledOnce());
     CHECK(decals.everyFunctionCalledOnce());
+    CHECK(settings.everyFunctionCalledOnce());
+    // The module changed the settings and restored them: a change each, back to the defaults.
+    CHECK(settingsService.version() == 8);
+    CHECK(settingsService.settings() == UserSettings{});
     // The real pool saw the module's decal: spawned, faded, removed.
     CHECK(pool.statistics().materials == 1);
     CHECK(pool.statistics().spawned == 1);

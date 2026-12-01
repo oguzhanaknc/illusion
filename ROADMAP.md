@@ -2005,9 +2005,40 @@ helpers as saved Components). Seven work packages, in order:
   run while loading; a scene file with an Entity whose id a kept Entity has fails (reloading the running scene
   needs `keepPersistent` off); `loadingProgress()` counts outstanding loads, so one big load jumps from 0 to 1;
   the editor has no command or panel for scene events and the tutorials do not show a loading screen.
-- PLAY-3 (`implementer`): `SettingsService` (window mode, resolution, vsync, frame limit, render scale,
+- ✅ PLAY-3 (`implementer`): `SettingsService` (window mode, resolution, vsync, frame limit, render scale,
   quality, volumes) applied by the player and Play mode, persisted in `user:/settings.json`. Done: a module
   changes and persists each setting; the player starts with the saved values.
+  Done: `SettingsService` (`USES runtime`, `illusion/runtime/SettingsService.hpp`; `runtime_api` now brings the
+  audio and render API headers): `windowMode()`/`setWindowMode()`, `resolution()`/`setResolution()`,
+  `resolutions()`, `vsync()`/`setVsync()`, `frameLimit()`/`setFrameLimit()`, `renderScale()`/`setRenderScale()`,
+  `quality()`/`setQuality()`, `depthOfField()`/`setDepthOfField()`, `motionBlur()`/`setMotionBlur()`,
+  `masterVolume()`/`setMasterVolume()`, `busVolume()`/`setBusVolume()` and `restoreDefaults()`; the setters with
+  a range return `Expected<void, SettingsError>` (`OutOfRange`, `NotFinite`) and a value it already has changes
+  nothing; `DisplayResolution`, the range constants (`kMaxResolutionSetting`, `kMinFrameLimit`,
+  `kMaxFrameLimit`, `kMinRenderScale`, `kMaxRenderScale`, `kMaxVolumeSetting`). The adapter `UserSettingsService`
+  over a `UserSettings` value (`illusion/runtime/UserSettings.hpp`, reflected as `illusion.UserSettings`;
+  `userSettingsOf()`, `applyUserSettings()`, `validateUserSettings()`, `loadUserSettings()` (missing: silent;
+  unreadable, corrupt or invalid: a warning and the project's values), `saveUserSettings()`), with a change
+  `version()` and the display's list (`setResolutions()`, common 16:9 sizes until set). `GameSession` owns it
+  (`userSettings()`, `GameSessionDesc::settingsDefaults`), takes its changes into `settings()` and the volumes
+  into the `AudioWorld` at the start of each update. The player reads `user:/settings.json` over the project's
+  settings, gives the service `Platform::displayResolutions()`, and at the start of the frame after a change
+  switches the window (`Window::setMode()`, `Window::mode()`), vsync, the frame limit, the render scale and the
+  renderer's quality and post effects, then saves the file; command-line window options are for one run. Play
+  mode: the Game view renders at the game's render scale and draws its quality and post effects, the volumes
+  apply, window values are only recorded, nothing is saved. `WindowMode` moved to `illusion/core/WindowMode.hpp`.
+  Module API version 19. Tests: `tests/runtime/TestUserSettings.cpp` (a module changes every setting and the
+  next update takes them, the saved file read at the next start with `restoreDefaults()` returning to the
+  project's values, a partial file, a missing, corrupt, out-of-range or foreign file with its log line),
+  `UserSettingsService` in `tests/modules/TestServices.cpp`, the counting proxy and the module's calls, window
+  mode switches and display resolutions in `tests/platform/TestWindow.cpp`, the showcase's settings round trip
+  (no change, so its exported screenshot stays that of Play mode), and in `tests/gpu/TestShowcaseGame.cpp` the
+  exported showcase starting with a saved window size and render scale, and with the project's settings and its
+  log line when the file is corrupt. Manual: "Runtime settings" in
+  `manual/runtime.md`, the scripting API reference, the modules and Play mode pages (EN/TR).
+  Open: a window the player resizes by hand is not written back to the resolution setting; Play mode saves
+  nothing (each session starts from the project's values) and lists fixed 16:9 sizes; `Fullscreen` uses the
+  primary monitor only; the editor has no command for the settings, and no tutorial shows a settings menu.
 - PLAY-4 (`implementer`): Characters. `CharacterMovement`, surface types on Colliders and materials,
   `Footsteps`; the tech demo walker and footstep noises migrated with unchanged behaviour. Done: movement on
   slopes and steps, footstep sounds per surface, AI hears them.

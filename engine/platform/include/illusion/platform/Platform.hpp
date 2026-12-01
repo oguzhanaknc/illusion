@@ -85,6 +85,10 @@ public:
     /// The connected monitors, the primary one first. The headless backend reports one simulated monitor.
     [[nodiscard]] std::vector<MonitorInfo> monitors() const;
 
+    /// The distinct sizes of the primary monitor's video modes in pixels, the smallest width first (then the
+    /// smallest height); empty without a monitor.
+    [[nodiscard]] std::vector<UVec2> displayResolutions() const;
+
     /// Makes a waitEvents() that is sleeping on the main thread return now. Thread-safe: call it from any
     /// thread while the Platform exists, for example when a background task has a result to show.
     void wake() noexcept;

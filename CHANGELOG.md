@@ -10,6 +10,14 @@ version changes are in the contributor guide ("Versions and releases"). The vers
 
 ### Added
 
+- Runtime settings (PLAY-3, ADR 0068): `SettingsService` (`USES runtime`) reads and changes the window mode and
+  resolution (with the display's resolutions), vsync, the frame limit, the render scale, the quality level, depth
+  of field and motion blur and the volumes while the game runs; an invalid value returns a `SettingsError`. The
+  player applies a change at the start of the next frame (`Window::setMode()`, `Platform::displayResolutions()`)
+  and saves the settings to `user:/settings.json`, which overrides the project's `settings:` values at the next
+  start; a missing, corrupt or invalid file leaves the project's values with a warning in `player.log`. Play mode
+  applies the render scale, quality, post effects and volumes and records the window settings.
+  `WindowMode` moved to `illusion/core/WindowMode.hpp` (still included by `illusion/platform/Window.hpp`).
 - Readiness and scene changes (PLAY-2, ADR 0068): after a scene loads, `GameSession` holds physics, AI and
   navigation until its colliders, navmeshes, behaviour trees and animation graphs are loaded (the project setting
   `holdUntilReady` in `settings:/loading.json`, on by default), so bodies no longer fall through a floor that is
@@ -202,8 +210,8 @@ version changes are in the contributor guide ("Versions and releases"). The vers
 
 - The cooked model format is 7 (a rig map per skin and the source skin of each clip) and the import settings
   sidecar is version 3 (`model.skins`): every model imports again once (ANIM-5a).
-- The module API version is 18 (`SceneService::isReady()`, `loadingProgress()`, `loadScene()`, `currentScene()`
-  and `pollEvents()` were added; version 17 added `ModuleContext::realDeltaSeconds()` and `gameDeltaSeconds()`,
+- The module API version is 19 (`SettingsService` was added; version 18 added `SceneService::isReady()`,
+  `loadingProgress()`, `loadScene()`, `currentScene()` and `pollEvents()`; version 17 added `ModuleContext::realDeltaSeconds()` and `gameDeltaSeconds()`,
   `SceneService::setPaused()`, `isPaused()`, `setTimeScale()`, `timeScale()`, `find()`, `findAll()` and
   `findTagged()`, version 16 added `CameraService::setFocusDistance()`, `setFocusTarget()` and
   `setAperture()`, version 15 added `DecalService`, version 14 added `AnimationService::setAimTarget()`,

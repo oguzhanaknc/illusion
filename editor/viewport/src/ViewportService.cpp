@@ -42,6 +42,7 @@
 #include <illusion/render/UiRenderer.hpp>
 #include <illusion/runtime/GameLocalization.hpp>
 #include <illusion/runtime/GameSession.hpp>
+#include <illusion/runtime/SettingsService.hpp>
 #include <illusion/text/Localization.hpp>
 #include <illusion/ui/UiWorld.hpp>
 
@@ -815,10 +816,25 @@ struct ViewportService::Impl
         renderer.setOcclusionCulling(used.occlusionCulling);
     }
 
-    // Recreates the colour target of @p viewport at its settled size; the old one is retired.
-    bool ensureTarget(Viewport& viewport)
+    // The settled size of @p viewport; the Game view of a running game scales it by the game's render scale
+    // (RenderSettings::renderScale, which SettingsService changes), as the player does.
+    [[nodiscard]] UVec2 targetSize(const Viewport& viewport) const noexcept
     {
         const UVec2 size = viewport.resize.current();
+        const GameSession* running = viewport.kind == ViewportKind::Game ? game() : nullptr;
+        if (running == nullptr || size.x == 0 || size.y == 0)
+        {
+            return size;
+        }
+        const f32 wanted = running->settings().render.renderScale;
+        const f32 scale = std::clamp(std::isfinite(wanted) ? wanted : 1.0f, kMinRenderScale, kMaxRenderScale);
+        return glm::max(UVec2(Vec2(size) * scale + 0.5f), UVec2(1));
+    }
+
+    // Recreates the colour target of @p viewport at its target size; the old one is retired.
+    bool ensureTarget(Viewport& viewport)
+    {
+        const UVec2 size = targetSize(viewport);
         if (size.x == 0 || size.y == 0 || (viewport.color && viewport.colorSize == size))
         {
             return viewport.color != nullptr;

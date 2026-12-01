@@ -186,6 +186,30 @@ std::vector<MonitorInfo> Platform::monitors() const
     return infos;
 }
 
+std::vector<UVec2> Platform::displayResolutions() const
+{
+    std::vector<UVec2> sizes;
+    GLFWmonitor* const primary = glfwGetPrimaryMonitor();
+    int count = 0;
+    const GLFWvidmode* modes = primary != nullptr ? glfwGetVideoModes(primary, &count) : nullptr;
+    if (modes == nullptr)
+    {
+        return sizes;
+    }
+    sizes.reserve(static_cast<usize>(std::max(count, 0)));
+    for (int i = 0; i < count; ++i)
+    {
+        if (modes[i].width > 0 && modes[i].height > 0)
+        {
+            sizes.emplace_back(static_cast<u32>(modes[i].width), static_cast<u32>(modes[i].height));
+        }
+    }
+    std::sort(sizes.begin(), sizes.end(),
+              [](UVec2 a, UVec2 b) { return a.x != b.x ? a.x < b.x : a.y < b.y; });
+    sizes.erase(std::unique(sizes.begin(), sizes.end()), sizes.end());
+    return sizes;
+}
+
 void Platform::wake() noexcept
 {
     glfwPostEmptyEvent();

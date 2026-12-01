@@ -48,6 +48,7 @@
 #include <illusion/runtime/GameSession.hpp>
 #include <illusion/runtime/ProjectSettings.hpp>
 #include <illusion/runtime/SceneLoaderService.hpp>
+#include <illusion/runtime/UserSettingsService.hpp>
 #include <illusion/save/SaveComponents.hpp>
 #include <illusion/save/SaveSystem.hpp>
 #include <illusion/save/SaveSystemService.hpp>
@@ -280,6 +281,8 @@ TEST_CASE("the showcase module calls every function of the scripting API on the 
     test::CountingAi countingAi(&aiService);
     test::CountingCamera countingCamera(&cameraService);
     test::CountingDecals countingDecals(&decalService);
+    UserSettingsService settingsService(UserSettings{}, UserSettings{});
+    test::CountingSettings countingSettings(&settingsService);
     ServiceSet services;
     services.provide<PhysicsService>(countingPhysics);
     services.provide<AudioService>(countingAudio);
@@ -294,6 +297,7 @@ TEST_CASE("the showcase module calls every function of the scripting API on the 
     services.provide<AiService>(countingAi);
     services.provide<CameraService>(countingCamera);
     services.provide<DecalService>(countingDecals);
+    services.provide<SettingsService>(countingSettings);
 
     ModuleHostDesc hostDesc;
     hostDesc.shadowDirectory = directory.path / "shadow";
@@ -359,6 +363,10 @@ TEST_CASE("the showcase module calls every function of the scripting API on the 
     CHECK(countingAi.everyFunctionCalled());
     CHECK(countingCamera.everyFunctionCalled());
     CHECK(countingDecals.everyFunctionCalled());
+    INFO("uncalled settings functions: " << uncalled(countingSettings.calls));
+    CHECK(countingSettings.everyFunctionCalled());
+    // The settings round trip changed nothing, so the exported showcase renders as Play mode does.
+    CHECK(settingsService.version() == 0);
     CHECK(sceneService.exitRequested());
 
     // The game ran on the real services: it counted its frames, met contacts and spawned a gem and a lantern.

@@ -15,6 +15,7 @@
 #include <illusion/physics/PhysicsService.hpp>
 #include <illusion/render/DecalService.hpp>
 #include <illusion/runtime/SceneService.hpp>
+#include <illusion/runtime/SettingsService.hpp>
 #include <illusion/save/SaveService.hpp>
 #include <illusion/store/StoreService.hpp>
 #include <illusion/ui/UiService.hpp>
@@ -1060,6 +1061,107 @@ public:
     [[nodiscard]] u32 capacity() const override
     {
         return forward<u32>(7, [&](DecalService& s) { return s.capacity(); });
+    }
+};
+
+// Counts the calls of every SettingsService function.
+class CountingSettings final : public CountingProxy<SettingsService, 22>
+{
+public:
+    explicit CountingSettings(SettingsService* inner = nullptr) noexcept
+        : CountingProxy(inner)
+    {
+    }
+
+    using Void = Expected<void, SettingsError>;
+
+    [[nodiscard]] WindowMode windowMode() const override
+    {
+        return forward<WindowMode>(0, [&](SettingsService& s) { return s.windowMode(); });
+    }
+    Expected<void, SettingsError> setWindowMode(WindowMode mode) override
+    {
+        return forward<Void>(1, [&](SettingsService& s) { return s.setWindowMode(mode); });
+    }
+    [[nodiscard]] DisplayResolution resolution() const override
+    {
+        return forward<DisplayResolution>(2, [&](SettingsService& s) { return s.resolution(); });
+    }
+    Expected<void, SettingsError> setResolution(DisplayResolution resolution) override
+    {
+        return forward<Void>(3, [&](SettingsService& s) { return s.setResolution(resolution); });
+    }
+    u32 resolutions(std::span<DisplayResolution> resolutions) const override
+    {
+        return forward<u32>(4, [&](SettingsService& s) { return s.resolutions(resolutions); });
+    }
+    [[nodiscard]] bool vsync() const override
+    {
+        return forward<bool>(5, [&](SettingsService& s) { return s.vsync(); });
+    }
+    void setVsync(bool vsync) override
+    {
+        forward<void>(6, [&](SettingsService& s) { s.setVsync(vsync); });
+    }
+    [[nodiscard]] u32 frameLimit() const override
+    {
+        return forward<u32>(7, [&](SettingsService& s) { return s.frameLimit(); });
+    }
+    Expected<void, SettingsError> setFrameLimit(u32 framesPerSecond) override
+    {
+        return forward<Void>(8, [&](SettingsService& s) { return s.setFrameLimit(framesPerSecond); });
+    }
+    [[nodiscard]] f32 renderScale() const override
+    {
+        return forward<f32>(9, [&](SettingsService& s) { return s.renderScale(); });
+    }
+    Expected<void, SettingsError> setRenderScale(f32 scale) override
+    {
+        return forward<Void>(10, [&](SettingsService& s) { return s.setRenderScale(scale); });
+    }
+    [[nodiscard]] RenderQuality quality() const override
+    {
+        return forward<RenderQuality>(11, [&](SettingsService& s) { return s.quality(); });
+    }
+    Expected<void, SettingsError> setQuality(RenderQuality quality) override
+    {
+        return forward<Void>(12, [&](SettingsService& s) { return s.setQuality(quality); });
+    }
+    [[nodiscard]] bool depthOfField() const override
+    {
+        return forward<bool>(13, [&](SettingsService& s) { return s.depthOfField(); });
+    }
+    void setDepthOfField(bool enabled) override
+    {
+        forward<void>(14, [&](SettingsService& s) { s.setDepthOfField(enabled); });
+    }
+    [[nodiscard]] bool motionBlur() const override
+    {
+        return forward<bool>(15, [&](SettingsService& s) { return s.motionBlur(); });
+    }
+    void setMotionBlur(bool enabled) override
+    {
+        forward<void>(16, [&](SettingsService& s) { s.setMotionBlur(enabled); });
+    }
+    [[nodiscard]] f32 masterVolume() const override
+    {
+        return forward<f32>(17, [&](SettingsService& s) { return s.masterVolume(); });
+    }
+    Expected<void, SettingsError> setMasterVolume(f32 volume) override
+    {
+        return forward<Void>(18, [&](SettingsService& s) { return s.setMasterVolume(volume); });
+    }
+    [[nodiscard]] f32 busVolume(AudioBus bus) const override
+    {
+        return forward<f32>(19, [&](SettingsService& s) { return s.busVolume(bus); });
+    }
+    Expected<void, SettingsError> setBusVolume(AudioBus bus, f32 volume) override
+    {
+        return forward<Void>(20, [&](SettingsService& s) { return s.setBusVolume(bus, volume); });
+    }
+    void restoreDefaults() override
+    {
+        forward<void>(21, [&](SettingsService& s) { s.restoreDefaults(); });
     }
 };
 

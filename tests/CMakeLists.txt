@@ -130,6 +130,7 @@ add_executable(illusion_tests
     runtime/TestProjectSettings.cpp
     runtime/TestSceneFinding.cpp
     runtime/TestSceneLoading.cpp
+    runtime/TestUserSettings.cpp
     save/TestSaveCapture.cpp
     save/TestSaveCloud.cpp
     save/TestSaveFile.cpp

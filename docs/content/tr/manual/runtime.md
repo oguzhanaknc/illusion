@@ -301,7 +301,8 @@ adını vererek başarısız olur.
 
 `collisionMatrix` her katman için bir bit maskesi tutar: *a* ve *b* katmanları yalnızca *a* girdisinin *b*
 biti ve *b* girdisinin *a* biti birlikte ayarlıysa çarpışır; herhangi bir tarafı temizlemek onları ayırır.
-Oturum ayarları oluşturulduğunda uygular; bir değişiklik bir sonraki oturumda etkili olur.
+Oturum ayarları oluşturulduğunda uygular; bir dosyadaki değişiklik bir sonraki oturumda etkili olur (oyun
+bazılarını çalışırken değiştirir: [Runtime ayarları](#runtime-ayarlar)).
 `RenderSettings` oyunu gösteren host'a aittir. `WindowSettings` [player](#oyuncu-player)'a aittir: `width` ve
 `height` bir `Windowed` ya da `Fullscreen` pencerenin boyutunu belirler, `Borderless` birincil monitörü kaplar ve
 `resizable` oyuncunun bir `Windowed` pencereyi yeniden boyutlandırmasına izin verir. Editörün Game görünümü
@@ -309,6 +310,73 @@ bunları yok sayar.
 
 Ayar dosyası formatı runtime'a bağlı değildir: `writeSettingsFile()` ve `readSettingsFile()`
 (`illusion/ecs/SettingsFile.hpp`) reflection ile tanımlanmış her struct'ı aynı biçimde kaydeder.
+
+## Runtime ayarları
+
+Bir oyunun ayarlar menüsü bu değerlerin bir kısmını oyun çalışırken `SettingsService` üzerinden değiştirir
+(`USES runtime`; [Scripting API](../reference/scripting-api.md#settingsservice)): pencere modu ve çözünürlük,
+vsync, kare sınırı, render ölçeği, kalite seviyesi, alan derinliği ve hareket bulanıklığı, ana ve bus ses
+seviyeleri. Aralığı dışındaki bir değer bir `SettingsError` döndürür ve hiçbir şeyi değiştirmez; bir getter en
+son ayarlanan değeri döndürür.
+
+```cpp
+if (illusion::SettingsService* settings = context.service<illusion::SettingsService>())
+{
+    std::array<illusion::DisplayResolution, 32> sizes;
+    const illusion::u32 count = std::min<illusion::u32>(settings->resolutions(sizes), 32);
+    if (count > 0)
+    {
+        static_cast<void>(settings->setResolution(sizes[count - 1])); // the largest
+    }
+    static_cast<void>(settings->setWindowMode(illusion::WindowMode::Fullscreen));
+    if (auto changed = settings->setRenderScale(0.75f); !changed)
+    {
+        ILL_LOG_WARN("menu", "{}", illusion::settingsErrorName(changed.error()));
+    }
+    static_cast<void>(settings->setBusVolume(illusion::AudioBus::Music, 0.5f));
+}
+```
+
+Bir değişiklik bir karenin ortasında değil, bir sonraki karenin başında uygulanır: oturum ses seviyelerini
+bir sonraki güncellemesinin başında, host ise pencereyi ve renderer'ı alır. [Player](#oyuncu-player) her
+ayarı uygular: pencerenin modunu ve boyutunu değiştirir (`Fullscreen` ekranın çözünürlüğe en yakın video
+modunu alır, `Borderless` birincil monitörü kaplar), vsync'i, kare sınırını, render ölçeğini ve renderer'ın
+kalitesini ve post efektlerini değiştirir ve ayarları `user:/settings.json` dosyasına kaydeder. Bir sonraki
+başlangıçta bu dosya projenin `settings:` değerlerinin üzerine yazılır; okunamayan ya da geçersiz bir değer
+içeren dosya `player.log`'a bir uyarı yazılarak atlanır ve projenin değerleri kullanılır.
+`restoreDefaults()` her ayara projenin değerini geri verir. Komut satırının `--windowed`, `--size` ve diğer
+pencere seçenekleri yalnızca o çalıştırma içindir ve kaydedilmez.
+
+Editörün [Play modu](editor/play-mode.md) render ölçeğini (Game görünümü kendi boyutunun ölçeğinde render
+eder), kaliteyi, post efektlerini ve ses seviyelerini uygular; pencere ayarlarını editörü yeniden
+boyutlandırmadan kaydeder ve hiçbir şeyi dosyaya yazmaz, böylece her Play oturumu projenin değerleriyle
+başlar. `resolutions()` player'da birincil ekranın video modlarını, Play modunda yaygın 16:9 boyutlarını
+listeler.
+
+| Fonksiyon | Aralık |
+| --- | --- |
+| `setWindowMode` | `Windowed`, `Borderless` ya da `Fullscreen` |
+| `setResolution` | Her yönde 1 ile `kMaxResolutionSetting` (16384) piksel arası |
+| `setFrameLimit` | 0 (sınır yok) ya da `kMinFrameLimit` (10) ile `kMaxFrameLimit` (1000) arası |
+| `setRenderScale` | `kMinRenderScale` (0.25) ile `kMaxRenderScale` (2) arası |
+| `setQuality` | `Low`, `Medium`, `High` ya da `Ultra` |
+| `setMasterVolume`, `setBusVolume` | 0 ile `kMaxVolumeSetting` (2) arası, doğrusal |
+
+Dosya, `UserSettings` struct'ını (`illusion/runtime/UserSettings.hpp`, tür `illusion.UserSettings`) ayar dosyası
+formatında tutar; dosyada olmayan bir alan projenin değerini korur:
+
+```json
+{
+  "format": "illusion.settings",
+  "type": "illusion.UserSettings",
+  "version": 1,
+  "value": {"windowMode": "Fullscreen", "width": 2560, "height": 1440, "renderScale": 0.75}
+}
+```
+
+Player dışındaki bir host onu `loadProjectSettings()`'ten sonra `loadUserSettings()` ile okur, oturumun
+uygulamadıklarını `GameSession::userSettings().version()` değiştiğinde uygular ve `saveUserSettings()` ile
+yazar.
 
 ## Oyuncu (player)
 
@@ -322,8 +390,9 @@ Ayar dosyası formatı runtime'a bağlı değildir: `writeSettingsFile()` ve `re
    (varsayılan `data`; bir macOS bundle'ında `Contents/Resources`). `user`'ı oyunun kullanıcıya özel dizinine,
    `userDataDirectory(organization, name)`'e okuma-yazma olarak mount eder;
 2. log'u `user:/player.log` dosyasına yazar;
-3. [proje ayarlarını](#proje-ayarlar) yükler, `WindowSettings`'in penceresini ve bir Vulkan cihazını açar,
-   statik modülleri ekler ve bir `GameSession` oluşturur;
+3. [proje ayarlarını](#proje-ayarlar) ve üzerlerine oyuncunun [kaydedilmiş ayarlarını](#runtime-ayarlar)
+   yükler, `WindowSettings`'in penceresini ve bir Vulkan cihazını açar, statik modülleri ekler ve bir
+   `GameSession` oluşturur;
 4. başlangıç sahnesini yükler ve pencere kapanana ya da bir modül `SceneService::requestExit()` çağırana
    (oyunun kendi menüsündeki bir Çıkış düğmesi) kadar oyunu çalıştırır; çıkış kodu bu durumda `Ok` olur.
 
