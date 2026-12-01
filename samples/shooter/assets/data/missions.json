@@ -1,0 +1,19 @@
+{
+  "format": "shooter.missions",
+  "version": 1,
+  "missions": [
+    {
+      "name": "outpost",
+      "scene": "assets:/scenes/outpost.scene",
+      "title": "shooter.mission.outpost",
+      "respawnSeconds": 3.0,
+      "noticeSeconds": 3.0,
+      "objectives": [
+        {"id": "briefing", "kind": "talk", "text": "shooter.objective.briefing", "target": "Guide", "marker": "Guide"},
+        {"id": "gate", "kind": "reach", "text": "shooter.objective.gate", "target": "Gate Trigger", "marker": "Outpost Gate", "checkpoint": true},
+        {"id": "clear", "kind": "clear", "text": "shooter.objective.clear", "target": "outpost", "checkpoint": true},
+        {"id": "tower", "kind": "reach", "text": "shooter.objective.tower", "target": "Tower Trigger", "marker": "Radio Tower"}
+      ]
+    }
+  ]
+}

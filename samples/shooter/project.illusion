@@ -3,6 +3,6 @@
   "name": "Shooter",
   "version": "0.1.0",
   "engineVersion": "",
-  "startupScene": "assets:/scenes/range.scene",
+  "startupScene": "assets:/scenes/outpost.scene",
   "modules": []
 }

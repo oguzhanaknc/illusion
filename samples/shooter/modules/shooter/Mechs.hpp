@@ -40,7 +40,8 @@ struct Mech
     u32 staggers = 0;
 };
 
-/// Makes a Mech and a Health for every Entity tagged with the name of a mech of @p roster.
+/// Makes a Mech and a Health for every Entity tagged with the name of a mech of @p roster that has no Health
+/// yet; counts them all.
 void startMechs(illusion::ModuleContext& context, const Roster& roster, Combat& combat);
 
 /// One update of every mech by @p seconds of game time, fighting @p player; @p actions as for

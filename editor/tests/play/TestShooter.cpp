@@ -1,13 +1,15 @@
-// The shooter demo (samples/shooter, ADR 0069): the weapon, damage, enemy and dialogue rules of its module,
-// and the module itself on the test range in fixed-step Play mode, driven by the scripted input tracks of
-// assets/data/autoplay (range.json: the weapons and the movement; fight_won.json and fight_lost.json: the
-// fight with the soldier; mech_*.json and creature_*.json: the fights with the mech and the creature;
-// talk.json: the conversation with the friendly NPC). The project holds only the generated placeholder
-// assets; the module reads its tuning from assets:/data/weapons.json, enemies.json and dialogue.json.
+// The shooter demo (samples/shooter, ADR 0069): the weapon, damage, enemy, dialogue and mission rules of its
+// module, and the module itself on the test range and the outpost in fixed-step Play mode, driven by the
+// scripted input tracks of assets/data/autoplay (range.json: the weapons and the movement; fight_won.json and
+// fight_lost.json: the fight with the soldier; mech_*.json and creature_*.json: the fights with the mech and
+// the creature; talk.json: the conversation with the friendly NPC; outpost.json and outpost_death.json: the
+// first mission, to its end and to a death). The project holds only the generated placeholder assets; the
+// module reads its tuning from assets:/data/weapons.json, enemies.json, dialogue.json and missions.json.
 
 #include "core/EditorCoreTestSupport.hpp"
 #include "shooter/Creatures.hpp"
 #include "shooter/Mechs.hpp"
+#include "shooter/MissionRun.hpp"
 #include "shooter/Npc.hpp"
 #include "shooter/Shooter.hpp"
 #include "shooter/Soldiers.hpp"
@@ -26,19 +28,29 @@
 #include <illusion/input/InputActions.hpp>
 #include <illusion/nav/NavComponents.hpp>
 #include <illusion/physics/CharacterMovement.hpp>
+#include <illusion/physics/PhysicsComponents.hpp>
 #include <illusion/physics/PhysicsWorld.hpp>
 #include <illusion/physics/Ragdoll.hpp>
 #include <illusion/render/Components.hpp>
+#include <illusion/render/LightAnimation.hpp>
+#include <illusion/render/SceneComponents.hpp>
+#include <illusion/runtime/Footsteps.hpp>
 #include <illusion/runtime/GameSession.hpp>
+#include <illusion/runtime/SceneService.hpp>
+#include <illusion/save/SaveComponents.hpp>
+#include <illusion/save/SaveService.hpp>
 #include <illusion/ui/UiComponents.hpp>
 #include <illusion/ui/UiWidgets.hpp>
 
+#include <algorithm>
+#include <array>
 #include <cmath>
 #include <filesystem>
 #include <fstream>
 #include <functional>
 #include <map>
 #include <numbers>
+#include <optional>
 #include <sstream>
 #include <string>
 #include <string_view>
@@ -218,6 +230,8 @@ struct RangeOptions
     std::string enemies{};              // replaces enemies.json when not empty
     std::string dialogue{};             // replaces dialogue.json when not empty
     std::vector<std::string> without{}; // entities destroyed before the game starts
+    std::string missions{};             // replaces missions.json when not empty
+    std::string scene = "assets:/scenes/range.scene";
 };
 
 // The enemies of the range but @p kept.
@@ -243,6 +257,8 @@ struct RangeFixture
         reflectRenderComponents();
         reflectAudioComponents();
         registerAnimationComponents(ComponentRegistry::instance());
+        registerSaveComponents();
+        registerFootstepsComponents();
         const std::filesystem::path assets = base.directory.path / "project" / "assets";
         for (const std::filesystem::directory_entry& entry :
              std::filesystem::directory_iterator(shooterAssets()))
@@ -272,7 +288,12 @@ struct RangeFixture
             std::ofstream(assets / "data" / "dialogue.json", std::ios::binary | std::ios::trunc)
                 << options.dialogue;
         }
-        ok(editor(), "scene.open", R"({"path":"assets:/scenes/range.scene"})");
+        if (!options.missions.empty())
+        {
+            std::ofstream(assets / "data" / "missions.json", std::ios::binary | std::ios::trunc)
+                << options.missions;
+        }
+        ok(editor(), "scene.open", std::format(R"({{"path":"{}"}})", options.scene));
         for (const std::string& name : options.without)
         {
             ok(editor(), "entity.destroy", std::format(R"({{"entities":["/{}"]}})", name));
@@ -1632,4 +1653,626 @@ TEST_CASE(
     ok(broken.editor(), "input.inject", R"({"keys":[{"key":"E","down":true}]})");
     broken.step(5);
     CHECK(broken.world().get<shooter::Talk>(broken.self).linesShown == 0);
+}
+
+namespace
+{
+
+shooter::MissionBook shippedMissions()
+{
+    Expected<shooter::MissionBook, std::string> book =
+        shooter::parseMissions(readText(shooterAssets() / "data" / "missions.json"));
+    REQUIRE_MESSAGE(book.hasValue(), (book ? std::string() : book.error()));
+    return *book;
+}
+
+// missions.json with @p from replaced by @p to.
+std::string missionsWith(std::string_view from, std::string_view to)
+{
+    std::string text = readText(shooterAssets() / "data" / "missions.json");
+    const usize at = text.find(from);
+    REQUIRE(at != std::string::npos);
+    text.replace(at, from.size(), to);
+    return text;
+}
+
+std::string missionsError(std::string_view json)
+{
+    const Expected<shooter::MissionBook, std::string> book = shooter::parseMissions(json);
+    REQUIRE_FALSE(book.hasValue());
+    return book.error();
+}
+
+} // namespace
+
+TEST_CASE("the shooter's missions.json sends the player through the outpost's four objectives in order, with "
+          "texts in both string tables")
+{
+    const shooter::MissionBook book = shippedMissions();
+    REQUIRE(book.count == 1);
+    const shooter::MissionSpec& outpost = book.missions[0];
+    CHECK(outpost.label() == "outpost");
+    CHECK(outpost.scenePath() == "assets:/scenes/outpost.scene");
+    CHECK(outpost.respawnSeconds == doctest::Approx(3.0));
+    CHECK(shooter::findMission(book, "assets:/scenes/outpost.scene") == 0);
+    CHECK(shooter::findMission(book, "assets:/scenes/range.scene") == shooter::kNoMission);
+    CHECK(shooter::findMission(book, "") == shooter::kNoMission);
+    REQUIRE(outpost.count == 4);
+    using enum shooter::ObjectiveKind;
+    const std::array kinds{Talk, Reach, Clear, Reach};
+    const std::array<std::string_view, 4> targets{"Guide", "Gate Trigger", "outpost", "Tower Trigger"};
+    const std::array<std::string_view, 4> markers{"Guide", "Outpost Gate", "", "Radio Tower"};
+    const std::array checkpoints{false, true, true, false};
+    const JsonDocument english =
+        JsonDocument::parse(readText(shooterAssets() / "locales" / "en.json")).value();
+    const JsonDocument turkish =
+        JsonDocument::parse(readText(shooterAssets() / "locales" / "tr.json")).value();
+    for (const std::string_view key : {outpost.titleKey(), std::string_view("shooter.objective.done")})
+    {
+        CHECK(english.root().find("strings").find(key).isString());
+        CHECK(turkish.root().find("strings").find(key).isString());
+    }
+    for (u32 i = 0; i < outpost.count; ++i)
+    {
+        CAPTURE(i);
+        const shooter::ObjectiveSpec& objective = outpost.objectives[i];
+        CHECK(objective.kind == kinds[i]);
+        CHECK(objective.targetName() == targets[i]);
+        CHECK(objective.markerName() == markers[i]);
+        CHECK(objective.checkpoint == checkpoints[i]);
+        CHECK(english.root().find("strings").find(objective.textKey()).isString());
+        CHECK(turkish.root().find("strings").find(objective.textKey()).isString());
+    }
+}
+
+TEST_CASE(
+    "a mission's objectives are done in order: the earlier completed, one active, the later pending, until "
+    "it is complete")
+{
+    const shooter::MissionSpec outpost = shippedMissions().missions[0];
+    shooter::MissionProgress progress;
+    using enum shooter::ObjectiveState;
+    CHECK(shooter::objectiveState(outpost, progress, 0) == Active);
+    CHECK(shooter::objectiveState(outpost, progress, 1) == Pending);
+    const shooter::ObjectiveSpec* done = shooter::completeObjective(outpost, progress);
+    REQUIRE(done != nullptr);
+    CHECK(done->idName() == "briefing");
+    CHECK(shooter::objectiveState(outpost, progress, 0) == Completed);
+    CHECK(shooter::objectiveState(outpost, progress, 1) == Active);
+    CHECK(shooter::objectiveState(outpost, progress, 3) == Pending);
+    CHECK_FALSE(shooter::missionComplete(outpost, progress));
+    for (const std::string_view id : {"gate", "clear", "tower"})
+    {
+        done = shooter::completeObjective(outpost, progress);
+        REQUIRE(done != nullptr);
+        CHECK(done->idName() == id);
+    }
+    CHECK(shooter::missionComplete(outpost, progress));
+    CHECK(progress.objective == outpost.count);
+    CHECK(shooter::objectiveState(outpost, progress, 3) == Completed);
+    CHECK(shooter::objectiveState(outpost, progress, 6) == Pending);
+    CHECK(shooter::completeObjective(outpost, progress) == nullptr);
+    CHECK(progress.objective == outpost.count);
+}
+
+TEST_CASE("missions.json problems are reported with the JSON path of the value")
+{
+    CHECK(missionsError("{").find("1:") == 0);
+    CHECK(missionsError(R"({"format":"shooter.missions","version":2,"missions":[]})") ==
+          "/format: expected \"shooter.missions\" version 1");
+    CHECK(missionsError(R"({"format":"shooter.missions","version":1,"missions":[]})") ==
+          "/missions: expected an array of 1 to 4 missions");
+    CHECK(missionsError(missionsWith(R"("kind": "clear")", R"("kind": "escort")")) ==
+          "/missions/0/objectives/2/kind: expected \"talk\", \"reach\" or \"clear\"");
+    CHECK(missionsError(missionsWith(R"("id": "gate")", R"("id": "briefing")")) ==
+          "/missions/0/objectives/1/id: 'briefing' is taken");
+    CHECK(missionsError(missionsWith(R"("text": "shooter.objective.gate")", R"("text": "Reach the gate")")) ==
+          "/missions/0/objectives/1/text: expected a string table key such as \"shooter.objective.gate\"");
+    CHECK(
+        missionsError(missionsWith(R"("scene": "assets:/scenes/outpost.scene")", R"("scene": "outpost")")) ==
+        "/missions/0/scene: expected the path of a scene such as \"assets:/scenes/outpost.scene\"");
+    CHECK(missionsError(missionsWith(R"("checkpoint": true)", R"("checkpoint": 1)")) ==
+          "/missions/0/objectives/1/checkpoint: expected true or false");
+    CHECK(missionsError(missionsWith(R"("respawnSeconds": 3.0)", R"("respawnSeconds": 0)")) ==
+          "/missions/0/respawnSeconds: expected a number from 0.5 to 60");
+    CHECK(missionsError(missionsWith(R"("target": "Guide")", R"("target": "")")) ==
+          "/missions/0/objectives/0/target: expected a name of 1 to 47 bytes");
+}
+
+namespace
+{
+
+constexpr std::array<std::string_view, 3> kOutpostSoldiers{"Soldier Gate", "Soldier Yard", "Soldier Tower"};
+
+// The outpost scene with the shooter module in fixed-step Play mode.
+RangeOptions outpost()
+{
+    return RangeOptions{.scene = "assets:/scenes/outpost.scene"};
+}
+
+// The Entity named @p name now: saved entities are new ones after every load.
+Entity current(RangeFixture& f, std::string_view name)
+{
+    return f.play->game()->scenes().find(name);
+}
+
+const shooter::Mission& missionOf(RangeFixture& f)
+{
+    return f.world().get<shooter::Mission>(f.self);
+}
+
+shooter::MissionProgress progressOf(RangeFixture& f)
+{
+    const Entity entity = current(f, "Mission Progress");
+    REQUIRE(f.world().isAlive(entity));
+    return f.world().get<shooter::MissionProgress>(entity);
+}
+
+std::string nameOf(RangeFixture& f, Entity entity)
+{
+    const Name* name = f.world().isAlive(entity) ? f.world().tryGet<Name>(entity) : nullptr;
+    return name != nullptr ? name->value : std::string();
+}
+
+// What the objective marker points at: the name of its target, or empty while it is hidden.
+std::string markerTarget(RangeFixture& f)
+{
+    const Entity marker = f.named("Objective Marker");
+    return isEnabledInHierarchy(f.world(), marker) ? nameOf(f, f.world().get<UiAnchor>(marker).target)
+                                                   : std::string();
+}
+
+u32 deadSoldiers(RangeFixture& f)
+{
+    u32 dead = 0;
+    for (const std::string_view name : kOutpostSoldiers)
+    {
+        const Entity soldier = current(f, name);
+        const shooter::Health* health = f.world().tryGet<shooter::Health>(soldier);
+        dead += health != nullptr && health->dead ? 1u : 0u;
+    }
+    return dead;
+}
+
+// Keeps the keys a UiText showed, in order, each time it showed or changed.
+struct TextLog
+{
+    std::vector<std::string> keys;
+    bool shown = false;
+
+    void observe(RangeFixture& f, Entity entity)
+    {
+        const bool visible = isEnabledInHierarchy(f.world(), entity);
+        const std::string& key = f.world().get<UiText>(entity).key;
+        if (visible && (!shown || keys.empty() || keys.back() != key))
+        {
+            keys.push_back(key);
+        }
+        shown = visible;
+    }
+};
+
+// What one run of outpost.json saw.
+struct OutpostRun
+{
+    std::vector<i32> objectiveFrames;       // when each objective was done
+    std::vector<std::string> markerTargets; // what the marker pointed at as each objective began
+    TextLog objectiveTexts;                 // the keys the objective text showed
+    TextLog notices;                        // the keys the notice showed
+    bool briefingWhileTalking = false;      // the conversation ran while the briefing objective was active
+    shooter::MissionProgress progress{};
+    u32 checkpointsSaved = 0;
+    u32 deaths = 0;
+    u32 loads = 0;
+    u32 kills = 0;
+    u32 fallen = 0;
+    f32 completedAt = 0.0f;
+    std::string slotMission; // the custom metadata of the checkpoint slot
+    f32 timeOfDay = 0.0f;
+    f32 sunHeight = 0.0f;
+    bool night = true;
+    u32 enemyHits = 0;
+    Vec3 end{0.0f};
+};
+
+OutpostRun runOutpost()
+{
+    RangeFixture f(outpost());
+    OutpostRun run;
+    u32 objective = 0;
+    playTrack(f, "outpost.json", [&](u32 frame) {
+        const shooter::MissionProgress progress = progressOf(f);
+        if (frame == 0)
+        {
+            run.markerTargets.push_back(markerTarget(f));
+        }
+        if (progress.objective != objective)
+        {
+            objective = progress.objective;
+            run.objectiveFrames.push_back(static_cast<i32>(frame));
+            run.markerTargets.push_back(markerTarget(f));
+        }
+        run.briefingWhileTalking = run.briefingWhileTalking ||
+                                   (objective == 0 && f.world().get<shooter::Talk>(f.self).cursor.active);
+        run.objectiveTexts.observe(f, f.named("Objective Text"));
+        run.notices.observe(f, f.named("Mission Notice"));
+    });
+    const shooter::Mission& mission = missionOf(f);
+    run.progress = progressOf(f);
+    run.checkpointsSaved = mission.checkpointsSaved;
+    run.deaths = mission.deaths;
+    run.loads = mission.loads;
+    run.completedAt = mission.completedAt;
+    run.kills = f.world().get<shooter::Combat>(f.self).kills;
+    f.world().query<const shooter::Health>().each([&](Entity entity, const shooter::Health&) {
+        run.fallen += f.world().has<shooter::Fallen>(entity) ? 1u : 0u;
+    });
+    const std::optional<SaveSlotInfo> slot = f.play->saves()->slot(shooter::kCheckpointSlot);
+    run.slotMission = slot ? std::string(slot->metadata.custom) : std::string();
+    const Entity sky = f.named("Sky");
+    const SkyAtmosphere& atmosphere = f.world().get<SkyAtmosphere>(sky);
+    run.timeOfDay = atmosphere.timeOfDay;
+    run.sunHeight = atmosphere.pathDirection(atmosphere.timeOfDay).y;
+    run.night = f.world().get<DayNightState>(sky).night;
+    run.enemyHits = f.player().enemyHits;
+    run.end = f.world().get<Transform>(f.player().body).position;
+    return run;
+}
+
+} // namespace
+
+TEST_CASE("the shooter's outpost mission at sunset: the Guide gives it, the marker leads to the gate, the "
+          "soldiers fall and the radio tower ends it, with checkpoints, the same twice")
+{
+    const OutpostRun first = runOutpost();
+    CAPTURE(first.objectiveFrames.size());
+    REQUIRE(first.objectiveFrames.size() == 4);
+    for (usize i = 1; i < first.objectiveFrames.size(); ++i)
+    {
+        CHECK(first.objectiveFrames[i] > first.objectiveFrames[i - 1]);
+    }
+    CHECK(first.briefingWhileTalking);
+    CHECK(first.markerTargets.at(0) == "Guide");
+    CHECK(first.markerTargets.at(1) == "Outpost Gate");
+    CHECK(std::find(kOutpostSoldiers.begin(), kOutpostSoldiers.end(), first.markerTargets.at(2)) !=
+          kOutpostSoldiers.end());
+    CHECK(first.markerTargets.at(3) == "Radio Tower");
+    CHECK(first.markerTargets.at(4).empty());
+    CHECK(first.objectiveTexts.keys ==
+          std::vector<std::string>{"shooter.objective.briefing", "shooter.objective.gate",
+                                   "shooter.objective.clear", "shooter.objective.tower",
+                                   "shooter.objective.done"});
+    CHECK(first.notices.keys == std::vector<std::string>{"shooter.mission.checkpoint",
+                                                         "shooter.mission.checkpoint",
+                                                         "shooter.mission.complete"});
+    // The checkpoints: the start, the gate and the cleared outpost.
+    CHECK(first.checkpointsSaved == 3);
+    CHECK(first.progress.checkpoints == 3);
+    CHECK(first.progress.objective == 4);
+    CHECK(first.slotMission == "outpost");
+    CHECK(first.deaths == 0);
+    CHECK(first.loads == 0);
+    CHECK(first.kills == 3);
+    CHECK(first.fallen == 3);
+    CHECK(first.enemyHits >= 15);
+    CHECK(first.completedAt > 20.0f);
+    CHECK(first.completedAt == doctest::Approx(first.progress.seconds));
+    CHECK(first.end.z < -30.0f);
+    // Sunset: the sun stands low and sinks while the mission runs, and night has not fallen yet.
+    CHECK(first.timeOfDay > 17.6f);
+    CHECK(first.timeOfDay < 18.0f);
+    CHECK(first.sunHeight > 0.0f);
+    CHECK(first.sunHeight < 0.3f);
+    CHECK_FALSE(first.night);
+
+    const OutpostRun second = runOutpost();
+    CHECK(second.objectiveFrames == first.objectiveFrames);
+    CHECK(second.markerTargets == first.markerTargets);
+    CHECK(second.enemyHits == first.enemyHits);
+    CHECK(second.completedAt == first.completedAt);
+    CHECK(second.end == first.end);
+}
+
+namespace
+{
+
+// What one run of outpost_death.json saw.
+struct DeathRun
+{
+    i32 checkpoint = -1; // the gate was reached
+    i32 died = -1;
+    i32 restored = -1; // the checkpoint was applied
+    Vec3 atCheckpoint{0.0f};
+    std::array<Vec3, 3> soldiersAtCheckpoint{};
+    std::string noticeAtDeath;
+    bool noticeAfterRestore = true;
+    shooter::MissionProgress afterRestore{};
+    Vec3 restoredAt{0.0f};
+    f32 healthAfterRestore = 0.0f;
+    bool newBody = false;
+    bool ragdollAfterRestore = true;
+    bool lookAtFollows = false; // the Guide's LookAt aims at the new Body
+    bool camerasFollow = false; // both virtual cameras follow the new Player
+    u32 rifleAmmo = 0;
+    std::array<f32, 3> soldierHealth{};
+    std::array<Vec3, 3> soldiersAfterRestore{};
+    std::string markerAfterRestore;
+    u32 deaths = 0;
+    u32 loads = 0;
+    u32 checkpointsSaved = 0;
+    Vec3 end{0.0f};
+};
+
+DeathRun runDeath()
+{
+    RangeFixture f(outpost());
+    DeathRun run;
+    const Entity oldBody = f.named("Player");
+    playTrack(f, "outpost_death.json", [&](u32 frame) {
+        const auto at = static_cast<i32>(frame);
+        World& world = f.world();
+        const shooter::Mission& mission = missionOf(f);
+        const shooter::Player& player = f.player();
+        if (run.checkpoint < 0 && progressOf(f).objective == 2)
+        {
+            run.checkpoint = at;
+            run.atCheckpoint = world.get<Transform>(player.body).position;
+            for (usize i = 0; i < kOutpostSoldiers.size(); ++i)
+            {
+                run.soldiersAtCheckpoint.at(i) =
+                    world.get<Transform>(current(f, kOutpostSoldiers.at(i))).position;
+            }
+        }
+        if (run.died < 0 && mission.deaths > 0)
+        {
+            run.died = at;
+            run.noticeAtDeath = world.get<UiText>(f.named("Mission Notice")).key;
+        }
+        if (run.restored < 0 && mission.loads > 0)
+        {
+            run.restored = at;
+            run.afterRestore = progressOf(f);
+            run.newBody = player.body != oldBody && player.body == current(f, "Player");
+            run.restoredAt = world.get<Transform>(player.body).position;
+            run.healthAfterRestore = world.get<shooter::Health>(player.body).current;
+            run.ragdollAfterRestore =
+                world.get<Ragdoll>(player.model).active || f.play->game()->physics().hasRagdoll(player.model);
+            run.lookAtFollows = world.get<LookAt>(f.named("Guide")).target == player.model;
+            run.camerasFollow = world.get<VirtualCamera>(f.named("Shoulder Camera")).follow == player.body &&
+                                world.get<VirtualCamera>(f.named("Aim Camera")).follow == player.body;
+            run.rifleAmmo = player.weapons[0].ammo;
+            run.noticeAfterRestore = isEnabledInHierarchy(world, f.named("Mission Notice"));
+            for (usize i = 0; i < kOutpostSoldiers.size(); ++i)
+            {
+                const Entity soldier = current(f, kOutpostSoldiers.at(i));
+                run.soldierHealth.at(i) = world.get<shooter::Health>(soldier).current;
+                run.soldiersAfterRestore.at(i) = world.get<Transform>(soldier).position;
+            }
+        }
+        if (run.restored >= 0 && at == run.restored + 2)
+        {
+            run.markerAfterRestore = markerTarget(f);
+        }
+    });
+    const shooter::Mission& mission = missionOf(f);
+    run.deaths = mission.deaths;
+    run.loads = mission.loads;
+    run.checkpointsSaved = mission.checkpointsSaved;
+    run.end = f.world().get<Transform>(f.player().body).position;
+    return run;
+}
+
+} // namespace
+
+TEST_CASE(
+    "the shooter's player who dies in the outpost is back at the gate's checkpoint with full health and the "
+    "soldiers where they stood, the same twice")
+{
+    const DeathRun first = runDeath();
+    CAPTURE(first.checkpoint);
+    CAPTURE(first.died);
+    CAPTURE(first.restored);
+    REQUIRE(first.checkpoint > 0);
+    REQUIRE(first.died > first.checkpoint);
+    REQUIRE(first.restored > first.died);
+    CHECK(first.noticeAtDeath == "shooter.mission.down");
+    // Three seconds after the death, and two updates for the save thread.
+    CHECK(first.restored - first.died == doctest::Approx(180).epsilon(0.03));
+    CHECK(first.afterRestore.objective == 2);
+    CHECK(first.afterRestore.checkpoints == 2);
+    CHECK(first.newBody);
+    CHECK(glm::length(first.restoredAt - first.atCheckpoint) < 0.25f);
+    CHECK(first.healthAfterRestore == doctest::Approx(100.0));
+    CHECK_FALSE(first.ragdollAfterRestore);
+    CHECK(first.lookAtFollows);
+    CHECK(first.camerasFollow);
+    CHECK(first.rifleAmmo == 30);
+    CHECK_FALSE(first.noticeAfterRestore);
+    for (usize i = 0; i < kOutpostSoldiers.size(); ++i)
+    {
+        CAPTURE(i);
+        CHECK(first.soldierHealth.at(i) == doctest::Approx(100.0));
+        CHECK(glm::length(first.soldiersAfterRestore.at(i) - first.soldiersAtCheckpoint.at(i)) < 0.25f);
+    }
+    CHECK(std::find(kOutpostSoldiers.begin(), kOutpostSoldiers.end(), first.markerAfterRestore) !=
+          kOutpostSoldiers.end());
+    CHECK(first.deaths == 1);
+    CHECK(first.loads == 1);
+    CHECK(first.checkpointsSaved == 2);
+
+    const DeathRun second = runDeath();
+    CHECK(second.checkpoint == first.checkpoint);
+    CHECK(second.died == first.died);
+    CHECK(second.restored == first.restored);
+    CHECK(second.restoredAt == first.restoredAt);
+    CHECK(second.end == first.end);
+}
+
+namespace
+{
+
+// What a save in the middle of outpost.json and its load after the end restored.
+struct MiddleRun
+{
+    i32 saved = -1;         // the save was asked for, after the first soldier fell
+    std::string fallenName; // that soldier
+    shooter::MissionProgress atSave{};
+    Vec3 playerAtSave{0.0f};
+    bool completeBeforeLoad = false;
+    shooter::MissionProgress afterLoad{};
+    Vec3 playerAfterLoad{0.0f};
+    u32 rifleAmmoAtSave = 0;
+    u32 rifleAmmoAfterLoad = 0;
+    bool fallenStaysDead = false; // tagged Fallen, dead and hidden
+    u32 livingSoldiers = 0;       // with full health and shown
+    u32 kills = 0;
+    std::string objectiveText;
+    u32 loads = 0;
+};
+
+MiddleRun runMiddle()
+{
+    RangeFixture f(outpost());
+    MiddleRun run;
+    SaveService* saves = f.play->saves();
+    REQUIRE(saves != nullptr);
+    playTrack(f, "outpost.json", [&](u32 frame) {
+        if (run.saved < 0 && deadSoldiers(f) == 1)
+        {
+            run.saved = static_cast<i32>(frame);
+            for (const std::string_view name : kOutpostSoldiers)
+            {
+                const shooter::Health* health = f.world().tryGet<shooter::Health>(current(f, name));
+                if (health != nullptr && health->dead)
+                {
+                    run.fallenName = std::string(name);
+                }
+            }
+            REQUIRE(saves->save("middle", {.title = {}, .playSeconds = 0.0, .gameVersion = 1, .custom = {}})
+                        .hasValue());
+        }
+        if (run.saved >= 0 && static_cast<i32>(frame) == run.saved + 1)
+        {
+            // The save captured the World in this update, before it moved.
+            run.atSave = progressOf(f);
+            run.playerAtSave = f.world().get<Transform>(f.player().body).position;
+            run.rifleAmmoAtSave = f.player().weapons[0].ammo;
+        }
+    });
+    run.completeBeforeLoad = progressOf(f).objective == 4;
+    REQUIRE(saves->slot("middle").has_value());
+    REQUIRE(saves->load("middle").hasValue());
+    for (u32 i = 0; i < 10 && missionOf(f).loads == 0; ++i)
+    {
+        f.step();
+    }
+    f.step(2);
+    World& world = f.world();
+    run.loads = missionOf(f).loads;
+    run.afterLoad = progressOf(f);
+    run.playerAfterLoad = world.get<Transform>(f.player().body).position;
+    run.rifleAmmoAfterLoad = f.player().weapons[0].ammo;
+    for (const std::string_view name : kOutpostSoldiers)
+    {
+        const Entity soldier = current(f, name);
+        const shooter::Health& health = world.get<shooter::Health>(soldier);
+        if (name == run.fallenName)
+        {
+            run.fallenStaysDead =
+                world.has<shooter::Fallen>(soldier) && health.dead && !isEnabledInHierarchy(world, soldier);
+        }
+        else if (!health.dead && health.current == health.max && isEnabledInHierarchy(world, soldier))
+        {
+            ++run.livingSoldiers;
+        }
+    }
+    run.kills = world.get<shooter::Combat>(f.self).kills;
+    run.objectiveText = world.get<UiText>(f.named("Objective Text")).key;
+    return run;
+}
+
+} // namespace
+
+TEST_CASE(
+    "a saved game of the outpost loaded after the mission's end puts back the objective, the player and "
+    "the soldiers, and the one that fell before the save stays dead, the same twice")
+{
+    const MiddleRun first = runMiddle();
+    CAPTURE(first.saved);
+    REQUIRE(first.saved > 0);
+    REQUIRE_FALSE(first.fallenName.empty());
+    CHECK(first.atSave.objective == 2);
+    CHECK(first.completeBeforeLoad);
+    CHECK(first.loads == 1);
+    CHECK(first.afterLoad.objective == first.atSave.objective);
+    CHECK(first.afterLoad.checkpoints == first.atSave.checkpoints);
+    CHECK(first.afterLoad.ammo == first.atSave.ammo);
+    CHECK(first.afterLoad.seconds > first.atSave.seconds);
+    CHECK(first.afterLoad.seconds < first.atSave.seconds + 0.2f);
+    CHECK(glm::length(first.playerAfterLoad - first.playerAtSave) < 0.25f);
+    CHECK(first.rifleAmmoAfterLoad == first.rifleAmmoAtSave);
+    CHECK(first.rifleAmmoAtSave < 30);
+    CHECK(first.fallenStaysDead);
+    CHECK(first.livingSoldiers == 2);
+    CHECK(first.kills == 1);
+    CHECK(first.objectiveText == "shooter.objective.clear");
+
+    const MiddleRun second = runMiddle();
+    CHECK(second.saved == first.saved);
+    CHECK(second.fallenName == first.fallenName);
+    CHECK(second.playerAfterLoad == first.playerAfterLoad);
+    CHECK(second.afterLoad.seconds == first.afterLoad.seconds);
+}
+
+TEST_CASE(
+    "the outpost is a saved mission level at sunset whose sensors the navmesh leaves out, the range has no "
+    "mission, and a broken missions.json leaves the outpost without one")
+{
+    {
+        RangeFixture f(outpost());
+        World& world = f.world();
+        const Entity sky = f.named("Sky");
+        CHECK(world.get<SkyAtmosphere>(sky).timeOfDay == doctest::Approx(17.6).epsilon(0.001));
+        CHECK(world.get<DayNightCycle>(sky).dayLength == doctest::Approx(7200.0));
+        const NavMeshSurface& surface = world.get<NavMeshSurface>(f.named("Outpost Navigation"));
+        for (const std::string_view name : {"Gate Trigger", "Tower Trigger"})
+        {
+            CAPTURE(name);
+            const RigidBody& body = world.get<RigidBody>(f.named(name));
+            CHECK(body.sensor);
+            CHECK(body.motionType == MotionType::Static);
+            CHECK((surface.layerMask >> body.layer & 1u) == 0);
+        }
+        CHECK(world.has<Saved>(f.named("Player")));
+        for (const std::string_view name : kOutpostSoldiers)
+        {
+            CAPTURE(name);
+            CHECK(world.has<Saved>(f.named(name)));
+            CHECK(world.has<shooter::Soldier>(f.named(name)));
+        }
+        const shooter::Mission& mission = missionOf(f);
+        CHECK(mission.index == 0);
+        CHECK(world.has<Saved>(mission.progress));
+        CHECK(mission.targets[1] == f.named("Gate Trigger"));
+        CHECK(mission.markers[3] == f.named("Radio Tower"));
+        f.step(5);
+        CHECK(world.get<UiText>(f.named("Mission Title")).key == "shooter.mission.outpost");
+        CHECK(world.get<UiText>(f.named("Objective Text")).key == "shooter.objective.briefing");
+        CHECK(markerTarget(f) == "Guide");
+        CHECK(world.get<UiAnchor>(f.named("Objective Marker")).clampToEdge);
+        CHECK_FALSE(isEnabledInHierarchy(world, f.named("Mission Notice")));
+        // The first checkpoint, at the start.
+        CHECK(missionOf(f).checkpointsSaved == 1);
+    }
+    {
+        RangeFixture range({.without = enemiesBut("")});
+        CHECK(missionOf(range).index == shooter::kNoMission);
+        CHECK(current(range, "Mission Progress").isNull());
+    }
+    RangeFixture broken({.missions = missionsWith(R"("kind": "clear")", R"("kind": "escort")"),
+                         .scene = "assets:/scenes/outpost.scene"});
+    CHECK(broken.world().get<shooter::MissionBook>(broken.self).count == 0);
+    CHECK(missionOf(broken).index == shooter::kNoMission);
+    broken.step(3);
+    CHECK(broken.play->saves()->slot(shooter::kCheckpointSlot) == std::nullopt);
 }

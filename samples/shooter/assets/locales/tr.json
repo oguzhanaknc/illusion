@@ -17,6 +17,16 @@
     "shooter.dialogue.mission.volley": "Ayaklarını yere basıp toplarını kaldırdığında bir yaylım ateşi geliyor demektir. Yolundan çekil.",
     "shooter.dialogue.player": "Sen",
     "shooter.dialogue.skip": "İleri",
+    "shooter.marker.distance": "{distance} m",
+    "shooter.mission.checkpoint": "Kontrol noktasına ulaşıldı",
+    "shooter.mission.complete": "Görev tamamlandı",
+    "shooter.mission.down": "Vuruldun. Son kontrol noktasına dönülüyor.",
+    "shooter.mission.outpost": "Gün Batımında Karakol",
+    "shooter.objective.briefing": "Vale ile konuş",
+    "shooter.objective.clear": "Karakolu temizle: {remaining, plural, one {# asker kaldı} other {# asker kaldı}}",
+    "shooter.objective.done": "Tüm hedefler tamamlandı",
+    "shooter.objective.gate": "Karakolun kapısına ulaş",
+    "shooter.objective.tower": "Telsiz kulesine ulaş",
     "shooter.prompt.talk": "Konuş"
   }
 }

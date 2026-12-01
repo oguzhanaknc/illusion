@@ -16,6 +16,16 @@
     "shooter.dialogue.mission.volley": "When it braces and raises its cannons, a volley is coming. Get out of the way.",
     "shooter.dialogue.player": "You",
     "shooter.dialogue.skip": "Next",
+    "shooter.marker.distance": "{distance} m",
+    "shooter.mission.checkpoint": "Checkpoint reached",
+    "shooter.mission.complete": "Mission complete",
+    "shooter.mission.down": "You are down. Back to the last checkpoint.",
+    "shooter.mission.outpost": "The Outpost at Sunset",
+    "shooter.objective.briefing": "Talk to Vale",
+    "shooter.objective.clear": "Clear the outpost: {remaining, plural, one {# soldier left} other {# soldiers left}}",
+    "shooter.objective.done": "All objectives done",
+    "shooter.objective.gate": "Reach the outpost gate",
+    "shooter.objective.tower": "Reach the radio tower",
     "shooter.prompt.talk": "Talk"
   }
 }

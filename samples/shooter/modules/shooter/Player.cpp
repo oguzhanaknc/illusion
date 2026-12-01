@@ -258,6 +258,42 @@ Player startPlayer(ModuleContext& context)
     return player;
 }
 
+void restorePlayer(ModuleContext& context, Player& player, const Arsenal& arsenal, u32 weapon,
+                   std::span<const u32> ammo, std::span<const u32> reserve)
+{
+    World& world = context.world();
+    const SceneService* scenes = context.service<SceneService>();
+    CameraService* cameras = context.service<CameraService>();
+    player.body = findNamed(scenes, "Player");
+    player.model = findNamed(scenes, "Body");
+    if (cameras != nullptr)
+    {
+        static_cast<void>(cameras->setFollow(player.camera, player.body));
+        static_cast<void>(cameras->setFollow(player.aimCamera, player.body));
+        if (player.aiming)
+        {
+            static_cast<void>(cameras->deactivate(player.aimCamera));
+        }
+    }
+    player.aiming = false;
+    player.rollLeft = 0.0f;
+    player.recoil = 0.0f;
+    if (arsenal.count == 0)
+    {
+        return;
+    }
+    armPlayer(world, scenes, cameras, arsenal, player);
+    for (u32 i = 0; i < arsenal.count && i < ammo.size() && i < reserve.size(); ++i)
+    {
+        player.weapons.at(i).ammo = std::min(ammo[i], arsenal.weapons.at(i).magazine);
+        player.weapons.at(i).reserve = reserve[i];
+    }
+    if (weapon < arsenal.count)
+    {
+        holdWeapon(world, cameras, arsenal, player, weapon);
+    }
+}
+
 void updatePlayer(ModuleContext& context, Player& player, const Arsenal* arsenal, f32 seconds)
 {
     World& world = context.world();

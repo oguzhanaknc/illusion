@@ -35,11 +35,16 @@ struct Talk
     u32 linesShown = 0;
     u32 skips = 0;     ///< Lines the player skipped.
     u32 finished = 0;  ///< Conversations heard to the end.
+    u32 heard = 0;     ///< Bit i: conversation i of the DialogueBook was heard to its end.
     u32 leftEarly = 0; ///< Conversations the player walked away from.
 };
 
 /// Finds the NPCs of @p book and the subtitle and prompt elements, and hides the elements.
 [[nodiscard]] Talk startDialogue(illusion::ModuleContext& context, const DialogueBook& book);
+
+/// Points the LookAt of every NPC of @p book at @p model, the player's Body (after a load made it anew).
+void lookAtPlayer(illusion::ModuleContext& context, const DialogueBook& book, const Talk& talk,
+                  illusion::Entity model);
 
 /// One update of the conversations by @p seconds of game time with @p player.
 void updateDialogue(illusion::ModuleContext& context, const DialogueBook& book, Talk& talk,

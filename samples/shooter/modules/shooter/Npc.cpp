@@ -120,6 +120,20 @@ Talk startDialogue(ModuleContext& context, const DialogueBook& book)
     return talk;
 }
 
+void lookAtPlayer(ModuleContext& context, const DialogueBook& book, const Talk& talk, Entity model)
+{
+    World& world = context.world();
+    for (u32 i = 0; i < book.count; ++i)
+    {
+        const Entity npc = talk.npcs.at(i);
+        if (LookAt* lookAt = world.isAlive(npc) ? world.tryGet<LookAt>(npc) : nullptr)
+        {
+            lookAt->target = model;
+        }
+    }
+    world.markChanged<LookAt>();
+}
+
 void updateDialogue(ModuleContext& context, const DialogueBook& book, Talk& talk, const Player& player,
                     f32 seconds)
 {
@@ -177,6 +191,7 @@ void updateDialogue(ModuleContext& context, const DialogueBook& book, Talk& talk
             else
             {
                 ++talk.finished;
+                talk.heard |= 1u << talk.conversation;
                 endConversation(ui, talk);
             }
         }

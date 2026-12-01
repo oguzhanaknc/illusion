@@ -47,7 +47,8 @@ struct Creature
     u32 bites = 0;  ///< Bites that hurt the player.
 };
 
-/// Makes a Creature and a Health for every Entity tagged with the name of a creature of @p roster.
+/// Makes a Creature and a Health for every Entity tagged with the name of a creature of @p roster that has no
+/// Health yet; counts them all.
 void startCreatures(illusion::ModuleContext& context, const Roster& roster, Combat& combat);
 
 /// One update of every creature by @p seconds of game time, hunting @p player; @p actions as for

@@ -6,7 +6,7 @@
     "gravity": [0.0, -9.81, 0.0],
     "stepSeconds": 0.016666666666666666,
     "maxStepsPerUpdate": 4,
-    "layerNames": ["Default", "Characters", "Ragdolls", "Hitboxes", "Player hitboxes", "", "", "", "", "", "", "", "", "", "", ""],
+    "layerNames": ["Default", "Characters", "Ragdolls", "Hitboxes", "Player hitboxes", "Triggers", "", "", "", "", "", "", "", "", "", ""],
     "collisionMatrix": [65535, 65531, 65533, 65535, 65535, 65535, 65535, 65535, 65535, 65535, 65535, 65535, 65535, 65535, 65535, 65535],
     "surfaceTypes": ["concrete", "dirt", "grass", "metal", "wood", "water", "flesh"]
   }

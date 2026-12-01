@@ -24,14 +24,20 @@
 //   circles to the player's flank, closes in and lunges with a bite, and dies into its ragdoll.
 // - Friendly NPCs (Npc.cpp): E (or D-pad up) near the NPC that assets:/data/dialogue.json names starts its
 //   conversation, subtitled from the string tables (assets/locales); E skips a line.
+// - Missions (MissionRun.cpp): the mission that assets:/data/missions.json names for the running scene: its
+//   objectives in order (talk to an NPC, reach a sensor, clear the enemies with a tag), the marker of the
+//   active one, checkpoints saved through SaveService and loaded after the player's death. Every load makes
+//   the saved entities anew: this file finds the player, its health, the enemies and the NPCs' look again.
 // Hot reload keeps the state in the shooter.Player, shooter.Arsenal, shooter.Target, shooter.Health,
-// shooter.Soldier, shooter.Mech, shooter.Creature, shooter.Roster, shooter.Combat, shooter.DialogueBook and
-// shooter.Talk Components.
+// shooter.Soldier, shooter.Mech, shooter.Creature, shooter.Roster, shooter.Combat, shooter.DialogueBook,
+// shooter.Talk, shooter.MissionBook and shooter.Mission Components; shooter.MissionProgress and
+// shooter.Fallen are saved with the game.
 
 #include "Shooter.hpp"
 
 #include "Creatures.hpp"
 #include "Mechs.hpp"
+#include "MissionRun.hpp"
 #include "Npc.hpp"
 #include "Player.hpp"
 #include "Soldiers.hpp"
@@ -61,6 +67,9 @@ using shooter::Creature;
 using shooter::DialogueBook;
 using shooter::Health;
 using shooter::Mech;
+using shooter::Mission;
+using shooter::MissionBook;
+using shooter::MissionProgress;
 using shooter::Player;
 using shooter::Roster;
 using shooter::Soldier;
@@ -71,6 +80,7 @@ constexpr u32 kMaxTargets = 64;
 constexpr std::string_view kWeaponsFile = "assets:/data/weapons.json";
 constexpr std::string_view kEnemiesFile = "assets:/data/enemies.json";
 constexpr std::string_view kDialogueFile = "assets:/data/dialogue.json";
+constexpr std::string_view kMissionsFile = "assets:/data/missions.json";
 constexpr u64 kMaxDataBytes = 1u << 20;
 
 // The data file @p path read by @p parse; a file that is missing or that @p parse refuses is logged.
@@ -101,6 +111,60 @@ std::optional<T> readData(const SceneService& scenes, std::string_view path,
     return *value;
 }
 
+// The enemies of the level, their cover points and the fight; enemies that already have a Health keep it.
+Combat startEnemies(ModuleContext& context, const Roster& roster)
+{
+    Combat combat{};
+    shooter::findCoverPoints(context, combat);
+    shooter::startSoldiers(context, roster, combat);
+    shooter::startMechs(context, roster, combat);
+    shooter::startCreatures(context, roster, combat);
+    return combat;
+}
+
+// The player's Health, full, on its body.
+void healPlayer(World& world, const Roster& roster, const Player& player)
+{
+    if (!world.isAlive(player.body))
+    {
+        return;
+    }
+    Health health = shooter::makeHealth(roster.player.health, roster.player.regenDelay,
+                                        roster.player.regenPerSecond, roster.player.zones);
+    health.model = player.model;
+    world.set(player.body, health);
+}
+
+// The data of the level that a load does not touch.
+struct Level
+{
+    const Arsenal& arsenal;
+    const Roster& roster;
+    const DialogueBook& book;
+    const MissionBook& missions;
+};
+
+// After a load made the saved entities anew: the player with the weapons of the saved MissionProgress and
+// full health, the fight with the new enemies (the fallen stay dead), the NPCs' look and the mission.
+void restoreSaved(ModuleContext& context, const Level& level, const Talk& talk, Player& player,
+                  Combat& combat, Mission& mission)
+{
+    World& world = context.world();
+    const SceneService* scenes = context.service<SceneService>();
+    const Entity saved = scenes != nullptr ? scenes->find("Mission Progress") : Entity{};
+    const MissionProgress* progress = world.isAlive(saved) ? world.tryGet<MissionProgress>(saved) : nullptr;
+    const MissionProgress weapons = progress != nullptr ? *progress : MissionProgress{};
+    const usize kept = progress != nullptr ? weapons.ammo.size() : 0;
+    shooter::restorePlayer(context, player, level.arsenal, weapons.weapon,
+                           std::span(weapons.ammo).first(kept), std::span(weapons.reserve).first(kept));
+    healPlayer(world, level.roster, player);
+    const f32 seconds = combat.seconds;
+    combat = startEnemies(context, level.roster);
+    combat.seconds = seconds;
+    shooter::lookAtPlayer(context, level.book, talk, player.model);
+    shooter::restoreMission(context, level.missions, mission);
+}
+
 bool loadModule(ModuleContext& context)
 {
     reflectRuntime<Player>("shooter.Player", {.displayName = "Shooter player"});
@@ -114,6 +178,21 @@ bool loadModule(ModuleContext& context)
     reflectRuntime<Creature>("shooter.Creature", {.displayName = "Shooter creature"});
     reflectRuntime<DialogueBook>("shooter.DialogueBook", {.displayName = "Shooter dialogue"});
     reflectRuntime<Talk>("shooter.Talk", {.displayName = "Shooter talk"});
+    reflectRuntime<MissionBook>("shooter.MissionBook", {.displayName = "Shooter missions"});
+    reflectRuntime<Mission>("shooter.Mission", {.displayName = "Shooter mission"});
+    reflect<MissionProgress>("shooter.MissionProgress")
+        .meta({.displayName = "Shooter mission progress",
+               .icon = "flag",
+               .description = "How far the player is in the mission: what a saved game restores."})
+        .field("mission", &MissionProgress::mission)
+        .field("objective", &MissionProgress::objective)
+        .field("checkpoints", &MissionProgress::checkpoints)
+        .field("seconds", &MissionProgress::seconds, {.unit = Unit::Seconds})
+        .field("weapon", &MissionProgress::weapon)
+        .field("ammo", &MissionProgress::ammo)
+        .field("reserve", &MissionProgress::reserve);
+    reflect<shooter::Fallen>("shooter.Fallen")
+        .meta({.displayName = "Shooter fallen", .icon = "skull", .description = "An enemy that died."});
     ILL_LOG_INFO("Shooter", "module '{}' {}", context.moduleName(),
                  context.isReloading() ? "reloaded" : "loaded");
     return true;
@@ -129,8 +208,11 @@ void startModule(ModuleContext& context)
     Arsenal arsenal{};
     Roster roster{};
     DialogueBook book{};
+    MissionBook missions{};
     if (const SceneService* scenes = context.service<SceneService>())
     {
+        missions =
+            readData<MissionBook>(*scenes, kMissionsFile, &shooter::parseMissions).value_or(MissionBook{});
         arsenal = readData<Arsenal>(*scenes, kWeaponsFile, &shooter::parseWeapons).value_or(Arsenal{});
         roster = readData<Roster>(*scenes, kEnemiesFile, &shooter::parseEnemies).value_or(Roster{});
         book =
@@ -143,20 +225,11 @@ void startModule(ModuleContext& context)
         }
     }
     const Player player = shooter::startPlayer(context);
-    if (world.isAlive(player.body))
-    {
-        Health health = shooter::makeHealth(roster.player.health, roster.player.regenDelay,
-                                            roster.player.regenPerSecond, roster.player.zones);
-        health.model = player.model;
-        world.emplace<Health>(player.body, health);
-    }
-    Combat combat{};
-    shooter::findCoverPoints(context, combat);
-    shooter::startSoldiers(context, roster, combat);
-    shooter::startMechs(context, roster, combat);
-    shooter::startCreatures(context, roster, combat);
+    healPlayer(world, roster, player);
+    const Combat combat = startEnemies(context, roster);
     const Talk talk = shooter::startDialogue(context, book);
-    world.create(Name{"Shooter"}, player, arsenal, roster, combat, book, talk);
+    const Mission mission = shooter::startMission(context, missions);
+    world.create(Name{"Shooter"}, player, arsenal, roster, combat, book, talk, missions, mission);
 }
 
 void updateModule(ModuleContext& context, f64)
@@ -176,6 +249,26 @@ void updateModule(ModuleContext& context, f64)
     if (!(seconds > 0.0f))
     {
         return;
+    }
+    const Roster* savedRoster = world.tryGet<Roster>(self);
+    const DialogueBook* savedBook = world.tryGet<DialogueBook>(self);
+    const MissionBook* savedMissions = world.tryGet<MissionBook>(self);
+    if (savedRoster != nullptr && savedBook != nullptr && savedMissions != nullptr &&
+        world.has<Mission>(self) && world.has<Combat>(self) && world.has<Talk>(self))
+    {
+        // Copies: a restore changes the structure of the World.
+        const Roster roster = *savedRoster;
+        const DialogueBook book = *savedBook;
+        const MissionBook missions = *savedMissions;
+        Mission mission = world.get<Mission>(self);
+        if (shooter::pollMissionSaves(context, missions, mission))
+        {
+            Combat combat = world.get<Combat>(self);
+            const Talk talk = world.get<Talk>(self);
+            restoreSaved(context, Level{arsenal, roster, book, missions}, talk, player, combat, mission);
+            world.get<Combat>(self) = combat;
+        }
+        world.get<Mission>(self) = mission;
     }
     shooter::updatePlayer(context, player, &arsenal, seconds);
     world.get<Player>(self) = player;
@@ -206,6 +299,17 @@ void updateModule(ModuleContext& context, f64)
         Talk talk = *talking;
         shooter::updateDialogue(context, lines, talk, player, seconds);
         world.get<Talk>(self) = talk;
+    }
+    const MissionBook* missions = world.tryGet<MissionBook>(self);
+    const Talk* heard = world.tryGet<Talk>(self);
+    if (missions != nullptr && heard != nullptr && world.has<Mission>(self))
+    {
+        // Copies: checkpoints and fallen enemies change the structure of the World.
+        const MissionBook plan = *missions;
+        const Talk talk = *heard;
+        Mission mission = world.get<Mission>(self);
+        shooter::updateMission(context, plan, mission, talk, player, seconds);
+        world.get<Mission>(self) = mission;
     }
 }
 
