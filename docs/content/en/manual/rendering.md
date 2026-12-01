@@ -810,6 +810,13 @@ if (state.night != nightShown)
 The [tech demo](editor/techdemo.md) drives its campfire, neon and lanterns this way; its module only starts
 the fireflies and crickets and runs the clock faster while a key is held.
 
+In the editor, the Inspector card of a `DayNightCycle` has a **Time of day** slider that sets the `timeOfDay` of the
+Entity's `SkyAtmosphere` (one undo step per drag, the sun moves at once) and, while a session runs, shows whether it
+is day or night. The Scene view's light overlay draws a box around a light whose `LightAnimator` has a `wobble`,
+the space it sways in. The sliders and fields change in a running game too: `component.set_field` on
+`illusion.SkyAtmosphere` with `timeOfDay`, or on `illusion.DayNightCycle` with `speed`, moves the sun or fast-forwards
+the clock for an agent that tests the night.
+
 ### Exposure and colour grading
 
 A `PostEffects` Component (one per scene) sets how the camera turns light into the image. Without it the

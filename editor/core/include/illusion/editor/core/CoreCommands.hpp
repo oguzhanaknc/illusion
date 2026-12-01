@@ -8,6 +8,7 @@
 
 #include <illusion/core/Base.hpp>
 #include <illusion/core/Math.hpp>
+#include <illusion/core/WindowMode.hpp>
 #include <illusion/ecs/Reflection.hpp>
 #include <illusion/editor/core/Arrange.hpp>
 #include <illusion/editor/core/EntityIndex.hpp>
@@ -20,6 +21,7 @@
 #include <illusion/editor/core/UiHost.hpp>
 #include <illusion/editor/core/UiPlacementEdit.hpp>
 #include <illusion/editor/core/ViewportHost.hpp>
+#include <illusion/render/CinematicEffects.hpp>
 
 #include <array>
 #include <optional>
@@ -3089,7 +3091,97 @@ struct SavesRequestResult
     std::string event{}; ///< The event that finished it: "Saved", "Loaded", "LoadedBackup" or "Removed".
 };
 
+/// Params of `game.clock`.
+struct GameClockParams
+{
+    std::optional<bool> paused{};   ///< Pauses (true) or resumes the game's clock.
+    std::optional<f32> timeScale{}; ///< How fast game time runs against real time, 0 to 4.
+};
+
+/// Result of `game.clock`.
+struct GameClockResult
+{
+    bool paused = false;   ///< The game's clock is paused.
+    f32 timeScale = 1.0f;  ///< How fast game time runs against real time.
+    f64 realSeconds = 0.0; ///< Real time the game has run, in seconds.
+};
+
+/// Params of `game.load_scene`.
+struct GameLoadSceneParams
+{
+    std::string scene{}; ///< Virtual path of a `.scene` file, e.g. `assets:/scenes/level2.scene`.
+    std::optional<bool> keepPersistent{}; ///< Entities with the Persistent tag come along (default true).
+    std::optional<bool>
+        holdCurrent{}; ///< The running scene stands still while the new one loads (default false).
+};
+
+/// Result of `game.load_scene`.
+struct GameLoadSceneResult
+{
+    std::string scene{}; ///< Virtual path of the running scene once it is ready.
+};
+
+/// How the game's window covers the screen (`game.settings`; WindowMode).
+enum class GameWindowMode : u8
+{
+    Windowed,   ///< A decorated window.
+    Borderless, ///< An undecorated window covering the monitor.
+    Fullscreen, ///< Exclusive fullscreen.
+};
+
+/// Params of `game.settings`: the runtime settings of the game (SettingsService); every field is optional.
+struct GameSettingsParams
+{
+    std::optional<bool> restoreDefaults{};      ///< Returns every setting to the project's value first.
+    std::optional<GameWindowMode> windowMode{}; ///< Windowed, Borderless or Fullscreen.
+    std::optional<u32> width{};                 ///< Window width in pixels.
+    std::optional<u32> height{};                ///< Window height in pixels.
+    std::optional<bool> vsync{};                ///< Wait for the display's refresh.
+    std::optional<u32> frameLimit{};            ///< Frames per second, 10 to 1000; 0 for none.
+    std::optional<f32> renderScale{};           ///< Share of the window the scene renders at, 0.25 to 2.
+    std::optional<RenderQuality> quality{};     ///< Low, Medium, High or Ultra.
+    std::optional<bool> depthOfField{};         ///< Depth of field on.
+    std::optional<bool> motionBlur{};           ///< Motion blur on.
+    std::optional<f32> masterVolume{};          ///< Linear gain of the whole mix, 0 to 2.
+    std::optional<f32> sfxVolume{};             ///< Linear gain of the Sfx bus, 0 to 2.
+    std::optional<f32> musicVolume{};           ///< Linear gain of the Music bus, 0 to 2.
+    std::optional<f32> ambienceVolume{};        ///< Linear gain of the Ambience bus, 0 to 2.
+    std::optional<f32> dialogueVolume{};        ///< Linear gain of the Dialogue bus, 0 to 2.
+    std::optional<f32> uiVolume{};              ///< Linear gain of the Ui bus, 0 to 2.
+};
+
+/// Result of `game.settings`: the values after the command.
+struct GameSettingsResult
+{
+    GameWindowMode windowMode = GameWindowMode::Windowed; ///< Window mode.
+    u32 width = 0;                                        ///< Window width in pixels.
+    u32 height = 0;                                       ///< Window height in pixels.
+    bool vsync = true;                                    ///< Waits for the display's refresh.
+    u32 frameLimit = 0;                                   ///< Frames per second; 0 for none.
+    f32 renderScale = 1.0f;                               ///< Share of the window the scene renders at.
+    RenderQuality quality = RenderQuality::High;          ///< Quality level.
+    bool depthOfField = true;                             ///< Depth of field on.
+    bool motionBlur = true;                               ///< Motion blur on.
+    f32 masterVolume = 1.0f;                              ///< Linear gain of the whole mix.
+    f32 sfxVolume = 1.0f;                                 ///< Linear gain of the Sfx bus.
+    f32 musicVolume = 1.0f;                               ///< Linear gain of the Music bus.
+    f32 ambienceVolume = 1.0f;                            ///< Linear gain of the Ambience bus.
+    f32 dialogueVolume = 1.0f;                            ///< Linear gain of the Dialogue bus.
+    f32 uiVolume = 1.0f;                                  ///< Linear gain of the Ui bus.
+    bool changed = false;                                 ///< The command changed a value.
+};
+
 } // namespace illusion::editor
+
+/// Names of GameWindowMode values in JSON.
+template <>
+struct illusion::EnumReflection<illusion::editor::GameWindowMode>
+{
+    /// The values.
+    static constexpr std::array kValues{illusion::EnumValue{"Windowed", 0},
+                                        illusion::EnumValue{"Borderless", 1},
+                                        illusion::EnumValue{"Fullscreen", 2}};
+};
 
 /// Names of GameUiKind values in JSON.
 template <>

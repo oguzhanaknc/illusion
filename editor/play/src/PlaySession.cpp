@@ -12,6 +12,8 @@
 #include <illusion/render/DecalPool.hpp>
 #include <illusion/runtime/GameLocalization.hpp>
 #include <illusion/runtime/GameSession.hpp>
+#include <illusion/runtime/SceneService.hpp>
+#include <illusion/runtime/UserSettingsService.hpp>
 #include <illusion/save/SaveSystem.hpp>
 #include <illusion/store/NullStoreService.hpp>
 #include <illusion/text/Localization.hpp>
@@ -120,6 +122,10 @@ struct PlaySession::Impl
     std::deque<PlaySaveEvent> saveLog; // the last kSaveLogEvents events, the newest at the back
     std::vector<SaveEvent> saveScratch;
     u64 saveEventsSeen = 0;
+    std::vector<SceneEvent> sceneScratch;
+    u64 sceneReadyEvents = 0;
+    u64 sceneFailedEvents = 0;
+    std::string sceneError;
 
     // One update of a fixed physics step, with the background loads finished first (step() and clickUi()).
     void stepOnce()
@@ -128,6 +134,33 @@ struct PlaySession::Impl
         store->update();
         game->update(game->settings().physics.stepSeconds);
         collectSaveEvents();
+        collectSceneEvents();
+    }
+
+    // Counts the scene events of the update that just ran (SceneService::pollEvents() has only the last
+    // one's), so that game.load_scene sees them whatever the number of updates per editor frame.
+    void collectSceneEvents()
+    {
+        SceneService& scenes = game->scenes();
+        const u32 count = scenes.pollEvents({});
+        if (count == 0)
+        {
+            return;
+        }
+        sceneScratch.resize(count);
+        scenes.pollEvents(sceneScratch);
+        for (const SceneEvent& event : sceneScratch)
+        {
+            if (event.type == SceneEventType::Ready)
+            {
+                ++sceneReadyEvents;
+            }
+            else if (event.type == SceneEventType::Failed)
+            {
+                ++sceneFailedEvents;
+                sceneError.assign(event.error);
+            }
+        }
     }
 
     // Keeps the saved-game events of the update that just ran (SaveService::pollEvents() has only the last
@@ -264,7 +297,7 @@ Expected<void, CommandError> PlaySession::start(const PlayStartOptions& options)
     {
         return unexpected(std::move(scene).error());
     }
-    const SceneLoadResult loaded = loadScene((*game)->world(), *scene);
+    const SceneLoadResult loaded = illusion::loadScene((*game)->world(), *scene);
     if (!loaded.ok())
     {
         return unexpected(CommandError::make(ErrorKind::Internal, "cannot copy the scene: " + loaded.error));
@@ -296,6 +329,9 @@ void PlaySession::stop()
     impl.store.reset();
     impl.saves.reset();
     impl.saveLog.clear();
+    impl.sceneReadyEvents = 0;
+    impl.sceneFailedEvents = 0;
+    impl.sceneError.clear();
     impl.paused = false;
     ILL_LOG_INFO("Play", "Play session stopped");
 }
@@ -438,6 +474,67 @@ u32 PlaySession::clearDecals()
     return alive;
 }
 
+PlayClock PlaySession::gameClock() const
+{
+    const Impl& impl = *m_impl;
+    return impl.game ? PlayClock{impl.game->isPaused(), impl.game->timeScale(), impl.game->realTime()}
+                     : PlayClock{};
+}
+
+void PlaySession::setGameClock(std::optional<bool> paused, std::optional<f32> timeScale)
+{
+    if (!m_impl->game)
+    {
+        return;
+    }
+    if (paused)
+    {
+        m_impl->game->setPaused(*paused);
+    }
+    if (timeScale)
+    {
+        m_impl->game->setTimeScale(*timeScale);
+    }
+}
+
+Expected<void, CommandError> PlaySession::loadScene(std::string_view path, bool keepPersistent,
+                                                    bool holdCurrent)
+{
+    Impl& impl = *m_impl;
+    if (!impl.game)
+    {
+        return unexpected(
+            CommandError::make(ErrorKind::PreconditionFailed, "no play session runs (play.start)"));
+    }
+    if (!impl.game->scenes().loadScene(path, LoadSceneOptions{keepPersistent, holdCurrent}))
+    {
+        return unexpected(
+            CommandError::make(ErrorKind::ValidationFailed, std::string(impl.game->scenes().lastError())));
+    }
+    return {};
+}
+
+PlayScene PlaySession::scene() const
+{
+    const Impl& impl = *m_impl;
+    if (!impl.game)
+    {
+        return PlayScene{};
+    }
+    SceneService& scenes = impl.game->scenes();
+    return PlayScene{std::string(scenes.currentScene()),
+                     scenes.isReady(),
+                     scenes.loadingProgress(),
+                     impl.sceneReadyEvents,
+                     impl.sceneFailedEvents,
+                     impl.sceneError};
+}
+
+SettingsService* PlaySession::settings() noexcept
+{
+    return m_impl->game ? &m_impl->game->userSettings() : nullptr;
+}
+
 u64 PlaySession::saveEventCount() const
 {
     return m_impl->saveEventsSeen;
@@ -470,6 +567,7 @@ void PlaySession::update(f64 deltaSeconds)
     impl.store->update();
     impl.game->update(deltaSeconds * impl.timeScale);
     impl.collectSaveEvents();
+    impl.collectSceneEvents();
     impl.editor.playWorldAdvanced();
     stopIfExitRequested();
 }

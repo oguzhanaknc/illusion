@@ -1666,6 +1666,53 @@ void reflectCoreCommandTypes(StructRegistry& structs)
         reflectStruct<SavesRequestResult>("editor.SavesRequestResult", 1, structs)
             .field("slot", &SavesRequestResult::slot)
             .field("event", &SavesRequestResult::event);
+        reflectStruct<GameClockParams>("editor.GameClockParams", 1, structs)
+            .field("paused", &GameClockParams::paused)
+            .field("timeScale", &GameClockParams::timeScale, {.min = 0.0, .max = 4.0});
+        reflectStruct<GameClockResult>("editor.GameClockResult", 1, structs)
+            .field("paused", &GameClockResult::paused)
+            .field("timeScale", &GameClockResult::timeScale)
+            .field("realSeconds", &GameClockResult::realSeconds);
+        reflectStruct<GameLoadSceneParams>("editor.GameLoadSceneParams", 1, structs)
+            .field("scene", &GameLoadSceneParams::scene)
+            .field("keepPersistent", &GameLoadSceneParams::keepPersistent)
+            .field("holdCurrent", &GameLoadSceneParams::holdCurrent);
+        reflectStruct<GameLoadSceneResult>("editor.GameLoadSceneResult", 1, structs)
+            .field("scene", &GameLoadSceneResult::scene);
+        reflectStruct<GameSettingsParams>("editor.GameSettingsParams", 1, structs)
+            .field("restoreDefaults", &GameSettingsParams::restoreDefaults)
+            .field("windowMode", &GameSettingsParams::windowMode)
+            .field("width", &GameSettingsParams::width, {.min = 1.0, .max = 16384.0})
+            .field("height", &GameSettingsParams::height, {.min = 1.0, .max = 16384.0})
+            .field("vsync", &GameSettingsParams::vsync)
+            .field("frameLimit", &GameSettingsParams::frameLimit, {.min = 0.0, .max = 1000.0})
+            .field("renderScale", &GameSettingsParams::renderScale, {.min = 0.25, .max = 2.0})
+            .field("quality", &GameSettingsParams::quality)
+            .field("depthOfField", &GameSettingsParams::depthOfField)
+            .field("motionBlur", &GameSettingsParams::motionBlur)
+            .field("masterVolume", &GameSettingsParams::masterVolume, {.min = 0.0, .max = 2.0})
+            .field("sfxVolume", &GameSettingsParams::sfxVolume, {.min = 0.0, .max = 2.0})
+            .field("musicVolume", &GameSettingsParams::musicVolume, {.min = 0.0, .max = 2.0})
+            .field("ambienceVolume", &GameSettingsParams::ambienceVolume, {.min = 0.0, .max = 2.0})
+            .field("dialogueVolume", &GameSettingsParams::dialogueVolume, {.min = 0.0, .max = 2.0})
+            .field("uiVolume", &GameSettingsParams::uiVolume, {.min = 0.0, .max = 2.0});
+        reflectStruct<GameSettingsResult>("editor.GameSettingsResult", 1, structs)
+            .field("windowMode", &GameSettingsResult::windowMode)
+            .field("width", &GameSettingsResult::width)
+            .field("height", &GameSettingsResult::height)
+            .field("vsync", &GameSettingsResult::vsync)
+            .field("frameLimit", &GameSettingsResult::frameLimit)
+            .field("renderScale", &GameSettingsResult::renderScale)
+            .field("quality", &GameSettingsResult::quality)
+            .field("depthOfField", &GameSettingsResult::depthOfField)
+            .field("motionBlur", &GameSettingsResult::motionBlur)
+            .field("masterVolume", &GameSettingsResult::masterVolume)
+            .field("sfxVolume", &GameSettingsResult::sfxVolume)
+            .field("musicVolume", &GameSettingsResult::musicVolume)
+            .field("ambienceVolume", &GameSettingsResult::ambienceVolume)
+            .field("dialogueVolume", &GameSettingsResult::dialogueVolume)
+            .field("uiVolume", &GameSettingsResult::uiVolume)
+            .field("changed", &GameSettingsResult::changed);
         reflectPreferences(structs);
     });
 }
@@ -1704,6 +1751,7 @@ void registerCoreCommands(CommandRegistry& registry)
     detail::registerNavCommands(registry);
     detail::registerCameraCommands(registry);
     detail::registerDecalCommands(registry);
+    detail::registerGameCommands(registry);
     detail::registerAiCommands(registry);
     detail::registerAnimationCommands(registry);
     detail::registerExportCommands(registry);

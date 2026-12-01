@@ -10,6 +10,15 @@ version changes are in the contributor guide ("Versions and releases"). The vers
 
 ### Added
 
+- Gameplay foundations in the editor, the asset fetcher and the manual (PLAY-7, ADR 0068, accepted): the commands
+  `game.clock` (pause and time scale of the running game's own clock, apart from `play.pause`), `game.load_scene`
+  (changes the running scene and answers when it is ready, or why it failed) and `game.settings` (the runtime
+  settings of `SettingsService`, validated per field) for Play sessions; Inspector sections for `DayNightCycle` (a
+  time-of-day slider), `CharacterMovement`, `MusicTrack` and `UiAnchor`, and Scene view overlays for the head of a
+  `CharacterMovement` and the sway box of a `LightAnimator`. `tools/fetch_assets.py` fetches the pinned files of a
+  pack from a JSON manifest (size and SHA-256 checked) through a cache outside the repository, with a local
+  override folder for your own packs; the tech demo's fetcher is its manifest. The tutorial "A settings menu and a
+  loading screen" and the manual pages of PLAY (EN/TR) are complete.
 - World-space UI anchors, music and mixer snapshots (PLAY-6, ADR 0068): the saved `UiAnchor` places an element
   over an Entity or a world point (objective markers, name plates, health bars, damage numbers), projected with
   the camera of `UiWorld::setCamera()` (`GameSession` gives it the main camera), hidden or held at the screen edge

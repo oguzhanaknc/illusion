@@ -143,6 +143,15 @@ A paused update is a zero step, not a skipped one: with `fixedStep`, a session p
 in the same state as one that was never paused, and half the time scale moves the game as far in two updates
 as one update at full speed.
 
+In the editor, the command `game.clock` shows and sets the game clock of a running Play session, as the game's own
+pause menu would; it is not `play.pause`, which stops the whole session, nor `play.set_time_scale`, which scales
+the frame time the editor gives the game. A change applies from the next update, so a session paused with
+`play.pause` shows it after `play.step`:
+
+```json
+{"method": "game.clock", "params": {"paused": true, "timeScale": 0.5}}
+```
+
 ## Finding Entities
 
 `SceneService::find(name)` returns the Entity with that `Name` (the lowest Entity index when several have it,
@@ -244,6 +253,14 @@ update:
 A request replaces one that has not swapped in yet. Entities a module keeps its state in (as the tech demo's
 `Tech Demo` Entity) need `Persistent` too, or the change replaces them. A [saved game](saved-games.md) of
 another scene loads that scene the same way before it is applied.
+
+In the editor, `game.load_scene` does the same in a Play session and answers when the new scene is ready, or fails
+with the reason (a scene file that cannot be read, or whose Entity has the id of a kept one). The edited scene is
+not touched. The [tutorial](../tutorials/settings-menu-and-loading-screen.md) builds a loading screen on the events:
+
+```json
+{"method": "game.load_scene", "params": {"scene": "assets:/scenes/level2.scene", "holdCurrent": true}}
+```
 
 ## Input and focus
 
@@ -368,6 +385,16 @@ settings file format; a field it lacks keeps the project's value:
 
 A host other than the player reads it with `loadUserSettings()` after `loadProjectSettings()`, applies what the
 session does not when `GameSession::userSettings().version()` changes, and writes it with `saveUserSettings()`.
+
+In the editor, `game.settings` shows and changes these settings of a Play session (every param is optional; without
+params it only reports), so an agent can test a settings menu or a quality level without clicking:
+
+```json
+{"method": "game.settings", "params": {"quality": "Low", "musicVolume": 0.5}}
+```
+
+Window mode and resolution are only recorded in Play mode, and nothing is saved. The
+[tutorial](../tutorials/settings-menu-and-loading-screen.md) builds a settings menu.
 
 ## The player
 

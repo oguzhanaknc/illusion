@@ -322,6 +322,12 @@ const float shown = audio->snapshotWeight(pauseMix); // as blended so far
 `blendSnapshot(entity, weight, blendSeconds)` writes the snapshot's `weight` and `blendSeconds`; game code
 may write them on the Component as well. The runtime `MixerSnapshotState` holds the blended weight.
 
+In the editor, the Inspector card of a `MusicTrack` lists its sections with their start, end and loop. A track
+and a snapshot are ordinary Components: add them with `entity.create` or **Add Component**, and change a snapshot's
+`weight` with `component.set_field` while a session runs to hear the blend. The Play session's mixer
+(`play.set_mix`, `play.diagnostics`) reports and changes the master and bus volumes the music and the snapshots
+work on; `game.settings` sets the volumes the player's settings menu would.
+
 ## Voices and output
 
 `AudioWorldDesc::maxVoices` (128 by default) limits how many sounds play at once. When all voices are in

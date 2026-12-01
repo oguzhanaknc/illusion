@@ -865,6 +865,11 @@ oranında) verir; diğer host'lar `UiWorld::setCamera()`'yı çağırır. Editö
 öğeleri yerleşimin koyduğu yerde bırakır. İşaretçi çapalı bir öğeye önceki güncellemenin onu çizdiği yerde,
 yani oyuncunun gördüğü yerde isabet eder.
 
+Editor'de bir `UiAnchor` Component'inin Inspector kartı, takip ettiği Entity'yi adlandırır (ya da offset'in bir
+dünya noktası olduğunu söyler) ve bir oturum çalışırken elemanını nereye koyduğunu (ekranda, kenarda tutulmuş,
+gizli) ve hedefin kameradan ne kadar uzakta olduğunu gösterir. İşaretçi, çapalı bir elemanı önceki update'in çizdiği
+yerde bulur; bu yüzden bir işaretçide `gameui.click`, oyun bir kez update olduktan sonra diğer elemanlar gibi çalışır.
+
 ## Game görünümünde düzenleme {#editing-in-the-game-view}
 
 Bir oyun çalışmıyorken **Game görünümü** aynı zamanda canvas editörüdür: UI'ı oyunun sahip olacağı boyutta
