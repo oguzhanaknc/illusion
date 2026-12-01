@@ -2296,6 +2296,12 @@ an engine gap found on the way becomes an engine package first:
   `LookAt` would remove that); conversations, timed subtitles and skipping are module code, a candidate for an
   engine dialogue package (with voice lines) if a second game needs them; no voice audio and no effects for the
   telegraph, the wreck and the bite yet (SHOOTER-7); the creature flanks only from beyond its lunge range.
+- SHOOTER-3b (`implementer`): Engine gaps found by SHOOTER-2/3, as engine features (ADR 0069: gaps go to the
+  engine, not the module): skeletal hit volumes that raycasts see while the ragdoll is off (capsules per joint
+  from the ragdoll profile, a surface/body-part id in the hit result), so weak points and headshots use real
+  hits instead of hit height; `LookAt` (and `TwoBoneIk`) target offsets or a target joint, so a head can look
+  at another character's head; then the shooter module drops its workarounds. A dialogue package (timed
+  subtitles, skipping, voice lines) waits until a second game needs it.
 - SHOOTER-4 (`implementer`): Mission 1, the outpost at sunset: objectives, markers, triggers, checkpoints
   through saved games, `missions.json`. Done: autoplay completes the mission.
 - SHOOTER-5 (`implementer`): Mission 2, the facility at night: the mech fight and the extraction; scene
