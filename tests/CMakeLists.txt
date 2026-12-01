@@ -130,6 +130,7 @@ add_executable(illusion_tests
     runtime/TestFootsteps.cpp
     runtime/TestGameClock.cpp
     runtime/TestGameSession.cpp
+    runtime/TestLightAnimation.cpp
     runtime/TestProjectSettings.cpp
     runtime/TestSceneFinding.cpp
     runtime/TestSceneLoading.cpp

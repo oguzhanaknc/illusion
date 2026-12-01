@@ -778,6 +778,67 @@ yıldızların ne kadar görünür olduğunu ve ayın aydınlık kısmını. `at
 `atmosphereIrradiance()` (`illusion/assets/Atmosphere.hpp`) gökyüzü modelinin kendisini CPU'da hesaplar
 (ADR 0049).
 
+Saat kendi kendine de işleyebilir. `SkyAtmosphere` ile aynı Entity'deki bir `DayNightCycle`, `timeOfDay`'i
+ilerletir (24 saat için `dayLength` saniye oyun zamanı; `speed` bunu ölçekler ve bir oyun zamanı hızlandırmak
+için onu ayarlar) `GameSession`'ın [Işıklar adımında](runtime.md); böylece oyun kodu saati artık yazmaz.
+`DayNightState`'i (ilk güncellemede eklenir, hiç kaydedilmez) onunla neyin değiştiğini tutar: `night` (güneşin
+yüksekliği `nightFalls`'ın altına düşünce true olur ve `dayBreaks`'in üstüne çıkana kadar öyle kalır; böylece
+alacakaranlık titremez), `sunHeight` (güneşin yükselme açısının sinüsü), `dusk` (gündüz 0, gece 1; `duskStart`
+ile `duskEnd` arasında yumuşak bir eğri), `changes` (gündüzden geceye ya da tersine kaç kez döndüğü) ve `days`
+(geçen gece yarıları). Bir module geceleyin ateş böceklerini başlatmak için durumu her güncellemede okur;
+günü ve geceyi izleyen ışıklar için kod gerekmez (bkz. [Animasyonlu ışıklar](#animated-lights)).
+
+### Animasyonlu ışıklar {#animated-lights}
+
+Bir `PointLight` ve bir `Transform` taşıyan Entity'deki `LightAnimator` (`illusion/render/LightAnimation.hpp`),
+ışığın yoğunluğunu ve konumunu her güncellemede değiştirir; ateşler, neon ve meşaleler için. `GameSession`
+onu [Işıklar adımında](runtime.md) çalıştırır; oturum olmadan `updateLightAnimators()`'ı kendiniz çağırın.
+Deterministiktir: aynı adımlar aynı ışıkları verir ve Entity `LightAnimatorState`'ini aldıktan sonra allocation
+yapmaz.
+
+- **Parlaklık.** `PointLight`'a yazılan yoğunluk, `intensity` çarpı parlaklıktır; parlaklık da `level` artı
+  `depth` çarpı `pattern`'ın dalgasıdır: `Steady` (dalga yok), `Flicker` (farklı hızlarda üç sinüs dalgasının
+  toplamı, `depth`'in 1,8 katına kadar salınır: bir ateş), `Pulse` (tek sinüs dalgası: uğuldayan neon) ya da
+  `Noise` (`seed`'in yumuşak rastgele değerleri: bozulan bir lamba). `frequency` ana dalganın hızıdır (Hz),
+  `phase` onu başka yerden başlatır; böylece bir sıra lamba aynı anda uğuldamaz. Parlaklık sıfırın altına
+  düşmez. `PointLight`'ın kendi yoğunluğunun yerini alır: lambanın değerini `LightAnimator`'da belirleyin.
+- **Konum.** `wobble` (metre) ışığı bulunduğu yerin çevresinde salındırır: x ve z ikişer dalgayla, y
+  parlaklıkla yükselir (`level`'ın üstündeki birim başına metre); `wobbleSpeed` salınımı ölçekler. Işık ilk
+  görüldüğü yerin çevresinde salınır ve oyun kodu onu taşırsa onu izler. Bir parent'ın altında
+  `LocalTransform` salınır; böylece ışık parent'ını izler. Salınan bir ışığı kaydetmeyin: kayıtlı bir oyun
+  yer değiştirmeyi yeni yer olarak tutar.
+- **Gece ve gündüz.** `followDayNight` ile yoğunluk, [`DayNightState`](#gece-ve-gunduz)'in `dusk` değerine göre
+  `nightIntensity`'ye doğru karışır: güneş batarken parlayan fenerler.
+
+```cpp
+illusion::LightAnimator fire;
+fire.intensity = 40.0f;
+fire.wobble = illusion::Vec3(0.05f, 0.06f, 0.05f);
+world.create(illusion::Transform{}, illusion::PointLight{}, fire);
+
+illusion::LightAnimator lantern;
+lantern.pattern = illusion::LightPattern::Steady;
+lantern.intensity = 1.5f;
+lantern.level = 1.0f;
+lantern.followDayNight = true;
+lantern.nightIntensity = 7.0f;
+world.create(illusion::Transform{}, illusion::PointLight{}, lantern);
+
+illusion::DayNightCycle cycle;
+cycle.dayLength = 360.0f; // a day in six minutes
+const illusion::Entity sky = world.create(illusion::SkyAtmosphere{}, cycle);
+
+// in a game module: the night's effects
+const illusion::DayNightState& state = world.get<illusion::DayNightState>(sky);
+if (state.night != nightShown)
+{
+    nightShown = state.night; // start or stop the fireflies and crickets
+}
+```
+
+[Tech demo](editor/techdemo.md) kamp ateşini, neon'unu ve fenerlerini bu şekilde sürer; module'ü yalnızca ateş
+böceklerini ve cırcır böceklerini başlatır ve bir tuşa basılıyken saati hızlandırır.
+
 ### Pozlama ve renk derecelendirme
 
 Bir `PostEffects` Component'i (sahne başına bir tane) kameranın ışığı görüntüye nasıl çevirdiğini belirler. O

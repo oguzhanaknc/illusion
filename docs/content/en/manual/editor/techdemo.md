@@ -62,13 +62,13 @@ after a load.
   the hills, which are only seen from afar.
 - **Rocks and dead wood**: rock faces on the hills, boulders, mossy rocks, fallen logs, stumps and root
   clusters, solid through convex-hull colliders.
-- **Sky**: a `SkyAtmosphere` whose time the module advances; the sun sets behind the neon gate, lights the
+- **Sky**: a `SkyAtmosphere` whose [`DayNightCycle`](../rendering.md#day-and-night) runs a day in six minutes; the sun sets behind the neon gate, lights the
   day and casts the shadows, the moon the night. `VolumetricFog` turns its light into shafts between the trunks.
 - **Campfire**: logs leaning over the embers in a ring of stones, flame, ember and smoke emitters (the embers
-  and smoke drift downwind), a flickering point light that dances with the flames and casts soft, moving
+  and smoke drift downwind), a point light whose [`LightAnimator`](../rendering.md#animated-lights) flickers and dances with the flames and casts soft, moving
   [shadows](../rendering.md#point-light-shadows), and a looping crackle. Two fallen trunks and a stump to
   sit on, a woodpile and an axe in a stump.
-- **Night**: 5,000 GPU fireflies, three lanterns that brighten at dusk and cast shadows, crickets.
+- **Night**: 5,000 GPU fireflies, three lanterns that brighten at dusk by themselves (their `LightAnimator`s follow the day and night) and cast shadows, crickets.
 - **Neon**: a gate, three hoops and bars in cyan, magenta and violet, with HDR emission that blooms.
 - **Physics**: the orbs and lanterns are dynamic bodies the player pushes. The session holds physics until the
   terrain's collider is cooked ([Loading and scene changes](../runtime.md#loading-and-scene-changes)), so they
@@ -125,8 +125,8 @@ Everything but the Poly Haven files is made by scripts with fixed seeds:
   animation graph and behaviour tree, and provides `terrain_height()`.
 - `tools/make_scene.py` writes `build.jsonl`, the editor commands that create the materials and the scene,
   placing everything on the ground with `terrain_height()`. The creature, its navmesh and the HUD's alert come
-  last, so that the ids of everything else stay the same.
-- `modules/techdemo` is the game module: walking, looking, the clock, night effects, flickering lights, the
+  last, then the lights' animators, so that the ids of everything else stay the same.
+- `modules/techdemo` is the game module: walking, looking, fast time, the night's fireflies and crickets, the
   creature's footsteps, speeds and growls.
 
 To change the scene, edit a script and rebuild:

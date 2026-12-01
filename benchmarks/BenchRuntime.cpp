@@ -12,6 +12,8 @@
 #include <illusion/physics/PhysicsComponents.hpp>
 #include <illusion/physics/PhysicsWorld.hpp>
 #include <illusion/platform/FileSystem.hpp>
+#include <illusion/render/LightAnimation.hpp>
+#include <illusion/render/SceneComponents.hpp>
 #include <illusion/runtime/Footsteps.hpp>
 #include <illusion/runtime/GameSession.hpp>
 #include <illusion/runtime/SceneLoaderService.hpp>
@@ -162,5 +164,29 @@ ILL_BENCHMARK("runtime/characters-walk-100", 60000.0)
     bench.batch(Walkers::kCount).unit("character").run("walk 100 characters", [&] {
         walkers.step();
         walkers.physics.update(1.0 / 60.0);
+    });
+}
+
+// Budget: ns per light per update for the LightAnimators of 200 lights (flickering and swaying) and a clock.
+ILL_BENCHMARK("runtime/lights-animate-200", 500.0)
+{
+    constexpr u32 kCount = 200;
+    World world;
+    world.create(SkyAtmosphere{}, DayNightCycle{});
+    for (u32 i = 0; i < kCount; ++i)
+    {
+        LightAnimator animator;
+        animator.wobble = Vec3(0.05f, 0.06f, 0.05f);
+        animator.phase = static_cast<f32>(i);
+        animator.followDayNight = i % 2 == 0;
+        Transform transform;
+        transform.position = Vec3(static_cast<f32>(i), 1.0f, 0.0f);
+        world.create(transform, PointLight{}, animator);
+    }
+    updateDayNight(world, 1.0f / 60.0f);
+    updateLightAnimators(world, 1.0f / 60.0f);
+    bench.batch(kCount).unit("light").run("animate 200 lights", [&] {
+        updateDayNight(world, 1.0f / 60.0f);
+        updateLightAnimators(world, 1.0f / 60.0f);
     });
 }

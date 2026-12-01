@@ -10,6 +10,13 @@ version changes are in the contributor guide ("Versions and releases"). The vers
 
 ### Added
 
+- Animated lights and the time of day (PLAY-5, ADR 0068): the saved `LightAnimator`
+  (`illusion/render/LightAnimation.hpp`) flickers, pulses or wavers the intensity and position of the `PointLight` of
+  its Entity (`Steady`, `Flicker`, `Pulse`, `Noise`; `level`, `depth`, `frequency`, `phase`, `seed`, `wobble`), and with
+  `followDayNight` mixes it towards `nightIntensity` as the sun sets. The saved `DayNightCycle` runs the clock of
+  the `SkyAtmosphere` of its Entity (`dayLength`, `speed`) and keeps a `DayNightState` (`night` with hysteresis,
+  `sunHeight`, `dusk`, `changes`, `days`) that modules read. `GameSession` runs both in its new Lights step. The
+  tech demo's campfire, neon, lanterns and clock use them.
 - Characters (PLAY-4, ADR 0068): the saved `CharacterMovement` (`illusion/physics/CharacterMovement.hpp`) walks,
   runs, crouches, jumps and turns a `CharacterController` from the input actions it names (or from the
   `CharacterMovementInput` game code writes), with acceleration, air control and a first-person head bob on a

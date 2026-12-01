@@ -8,6 +8,7 @@
 #include <illusion/ecs/World.hpp>
 #include <illusion/render/CinematicEffects.hpp>
 #include <illusion/render/Components.hpp>
+#include <illusion/render/LightAnimation.hpp>
 #include <illusion/render/PostProcess.hpp>
 #include <illusion/render/Shadows.hpp>
 
@@ -610,6 +611,7 @@ void reflectRenderComponents(ComponentRegistry& registry)
     reflectRuntime<RenderDecal>(
         "illusion.RenderDecal",
         {.displayName = "Render decal", .description = "GPU material of a Decal (runtime state)."}, registry);
+    registerLightAnimationComponents(registry);
 }
 
 namespace

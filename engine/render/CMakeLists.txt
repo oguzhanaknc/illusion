@@ -11,6 +11,7 @@ add_library(illusion_render STATIC
     src/EnvironmentBaker.cpp
     src/FrameCapture.cpp
     src/GpuCulling.cpp
+    src/LightAnimation.cpp
     src/ParticleRenderer.cpp
     src/PostProcessor.cpp
     src/ReadbackRing.cpp

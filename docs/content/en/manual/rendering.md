@@ -749,6 +749,67 @@ const bool lampsOn = state.starVisibility > 0.3f;
 how visible the stars are and the moon's lit fraction. `atmosphereRadiance()` and `atmosphereIrradiance()`
 (`illusion/assets/Atmosphere.hpp`) evaluate the sky model itself on the CPU (ADR 0049).
 
+The clock can run by itself. A `DayNightCycle` on the same Entity as the `SkyAtmosphere` advances `timeOfDay`
+(`dayLength` seconds of game time for 24 hours; `speed` scales it, and a game sets it to run time faster) in
+the `GameSession`'s [Lights step](runtime.md), so game code no longer writes the clock. Its `DayNightState`
+(added by the first update, never saved) holds what changed with it: `night` (true once the sun's height
+falls below `nightFalls` and until it rises above `dayBreaks`, so dusk does not flicker), `sunHeight` (the sine
+of the sun's elevation), `dusk` (0 by day, 1 at night, a smooth curve between `duskStart` and `duskEnd`),
+`changes` (how many times it turned from day to night or back) and `days` (the midnights passed). A module
+reads the state each update to start the fireflies at night; lights that follow the day and night need no code
+(see [Animated lights](#animated-lights)).
+
+### Animated lights
+
+A `LightAnimator` (`illusion/render/LightAnimation.hpp`) on an Entity with a `PointLight` and a `Transform`
+changes the light's intensity and position every update, for fires, neon and torches. The `GameSession`
+runs it in its [Lights step](runtime.md); without a session call `updateLightAnimators()` yourself. It is
+deterministic: the same steps give the same lights, and it does not allocate once the Entity has its
+`LightAnimatorState`.
+
+- **Brightness.** The intensity written to the `PointLight` is `intensity` times the brightness, which is
+  `level` plus `depth` times the wave of the `pattern`: `Steady` (no wave), `Flicker` (three sine waves of
+  different speeds added, swinging up to 1.8 times `depth`: a fire), `Pulse` (one sine wave: neon humming) or
+  `Noise` (smooth random values of `seed`: a failing lamp). `frequency` is the speed of the main wave in Hz and
+  `phase` starts it elsewhere, so a row of lamps does not hum in step. The brightness never drops below zero.
+  The `PointLight`'s own intensity is replaced: author the lamp's value in the `LightAnimator`.
+- **Position.** `wobble` (metres) sways the light about the place it has: x and z with two waves each, y
+  rising with the brightness (metres per unit above `level`); `wobbleSpeed` scales the sway. The light
+  sways about where it was first seen and follows if game code moves it. Below a parent the `LocalTransform`
+  sways, so the light follows its parent. Do not save a swaying light: a saved game would keep the
+  displacement as the new place.
+- **Day and night.** With `followDayNight` the intensity mixes towards `nightIntensity` by the `dusk` of the
+  [`DayNightState`](#day-and-night): lanterns that brighten as the sun sets.
+
+```cpp
+illusion::LightAnimator fire;
+fire.intensity = 40.0f;
+fire.wobble = illusion::Vec3(0.05f, 0.06f, 0.05f);
+world.create(illusion::Transform{}, illusion::PointLight{}, fire);
+
+illusion::LightAnimator lantern;
+lantern.pattern = illusion::LightPattern::Steady;
+lantern.intensity = 1.5f;
+lantern.level = 1.0f;
+lantern.followDayNight = true;
+lantern.nightIntensity = 7.0f;
+world.create(illusion::Transform{}, illusion::PointLight{}, lantern);
+
+illusion::DayNightCycle cycle;
+cycle.dayLength = 360.0f; // a day in six minutes
+const illusion::Entity sky = world.create(illusion::SkyAtmosphere{}, cycle);
+
+// in a game module: the night's effects
+const illusion::DayNightState& state = world.get<illusion::DayNightState>(sky);
+if (state.night != nightShown)
+{
+    nightShown = state.night; // start or stop the fireflies and crickets
+}
+```
+
+The [tech demo](editor/techdemo.md) drives its campfire, neon and lanterns this way; its module only starts
+the fireflies and crickets and runs the clock faster while a key is held.
+
 ### Exposure and colour grading
 
 A `PostEffects` Component (one per scene) sets how the camera turns light into the image. Without it the

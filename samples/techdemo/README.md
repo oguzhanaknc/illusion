@@ -46,4 +46,8 @@ illusion_ctl --launch illusion_editor --editor-arg --headless --editor-arg --no-
   reads the module's actions, turns the player and bobs its child the `Eye Point`, and its `Footsteps` step every
   0.8 m; the module tilts the `Eye Point` (pitch). The `First Person` virtual camera follows the `Eye Point`, and
   the `CameraBrain` on the `Eye`, the real Camera, shows it with a cut. The module never writes the `Eye`.
+- The lights (`build_lights()`, added after the walker): `LightAnimator`s on the `Fire Light` (flicker and sway),
+  the four neon lights (pulse, one phase each) and the three lantern lights (brighter at night), and a
+  `DayNightCycle` on the `Sky` (a day in six minutes); the module sets its `speed` while T is held and starts
+  the fireflies and crickets when `DayNightState::night` changes.
 - `tools/test_tools.py` tests both scripts (CI runs it).

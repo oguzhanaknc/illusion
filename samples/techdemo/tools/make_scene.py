@@ -318,7 +318,7 @@ def build():
                                                        "colorEnd": [0.09, 0.09, 0.09, 0.0], "blend": "Alpha",
                                                        "texture": "assets:/textures/smoke.png", "seed": 7}})
     entity("Fire Light", {"illusion.Transform": {"position": [0.0, 0.8, 0.0]},
-                          "illusion.PointLight": {"color": [1.0, 0.55, 0.22], "intensity": 45, "range": 16,
+                          "illusion.PointLight": {"color": [1.0, 0.55, 0.22], "intensity": 40, "range": 16,
                                                   # The flames throw soft, moving shadows of the
                                                   # trees, rocks, benches and the player.
                                                   "castShadows": True, "sourceRadius": 0.25,
@@ -373,7 +373,7 @@ def build():
                                  "illusion.MeshRenderer": {"mesh": f"{brass}#mesh/1", "material": m["glass"],
                                                            "castShadows": False}}, parent=f"/{name}")
         entity(f"{name} Light", {"illusion.Transform": {}, "illusion.LocalTransform": {"position": [0.0, 0.16, 0.0]},
-                                 "illusion.PointLight": {"color": [1.0, 0.7, 0.35], "intensity": 6, "range": 6,
+                                 "illusion.PointLight": {"color": [1.0, 0.7, 0.35], "intensity": 1.5, "range": 6,
                                                          # Past the lantern's own frame.
                                                          "castShadows": True, "sourceRadius": 0.04,
                                                          "shadowNearPlane": 0.2}},
@@ -396,7 +396,7 @@ def build():
                                 "illusion.MeshRenderer": {"mesh": f"{wooden}#mesh/2", "material": m["wood_lantern"]}},
            parent="/Lantern 2")
     entity("Lantern 2 Light", {"illusion.Transform": {}, "illusion.LocalTransform": {"position": [0.0, 0.17, 0.0]},
-                               "illusion.PointLight": {"color": [1.0, 0.68, 0.32], "intensity": 6, "range": 6,
+                               "illusion.PointLight": {"color": [1.0, 0.68, 0.32], "intensity": 1.5, "range": 6,
                                                        "castShadows": True, "sourceRadius": 0.04,
                                                        "shadowNearPlane": 0.2}},
            parent="/Lantern 2")
@@ -413,7 +413,7 @@ def build():
                 "illusion.MeshRenderer": {"mesh": "assets:/models/neon.gltf#mesh/2", "material": neon["magenta"],
                                           "castShadows": False}})
     entity("Neon Gate Light", {"illusion.Transform": {"position": [0.0, round(gate_y + 1.8, 3), gate_z + 0.6]},
-                               "illusion.PointLight": {"color": [0.2, 0.85, 1.0], "intensity": 30, "range": 10}})
+                               "illusion.PointLight": {"color": [0.2, 0.85, 1.0], "intensity": 26, "range": 10}})
     scatter.take([(x, gate_z) for x in (-3.0, 0.0, 3.0)], 1.8)
     for index, (angle, colour, light) in enumerate(((0.3, "magenta", [1.0, 0.25, 0.85]), (2.5, "violet", [0.55, 0.3, 1.0]),
                                                     (4.3, "cyan", [0.2, 0.9, 1.0]))):
@@ -426,7 +426,7 @@ def build():
                                       "illusion.MeshRenderer": {"mesh": "assets:/models/neon.gltf#mesh/0", "material": neon[colour],
                                                                 "castShadows": False}})
         entity(f"Neon Hoop {index} Light", {"illusion.Transform": {"position": [round(x, 3), round(y, 3), round(z, 3)]},
-                                            "illusion.PointLight": {"color": light, "intensity": 22, "range": 9}})
+                                            "illusion.PointLight": {"color": light, "intensity": 26, "range": 9}})
         scatter.take([(x, z)], 1.6)
 
     # --- Trees: tall firs on the hills, young firs and broad-leaved trees nearer the clearing ---------------------
@@ -816,11 +816,33 @@ def build_first_person():
     call("scene.save", {})
 
 
+def build_lights():
+    """The lights that animate themselves, added last so that the ids of everything else stay: the campfire
+    flickers and dances, the neon hums (one phase each), the lanterns brighten at dusk, and the Sky runs a day in
+    six minutes. The module only starts the night's fireflies and crickets and sets the clock's speed."""
+    call("scene.open", {"path": FOREST_SCENE, "discardChanges": True})
+    call("component.add", {"entity": "/Fire Light", "type": "illusion.LightAnimator",
+                           "value": {"pattern": "Flicker", "intensity": 40.0, "level": 0.82, "depth": 0.1,
+                                     "frequency": 11.0 / (2.0 * math.pi), "wobble": [0.05, 0.06, 0.05]}})
+    neon = ("Neon Gate Light", "Neon Hoop 0 Light", "Neon Hoop 1 Light", "Neon Hoop 2 Light")
+    for index, name in enumerate(neon):
+        call("component.add", {"entity": f"/{name}", "type": "illusion.LightAnimator",
+                               "value": {"pattern": "Pulse", "intensity": 26.0, "level": 0.9, "depth": 0.1,
+                                         "frequency": 2.0 / (2.0 * math.pi), "phase": round(index * 1.3, 3)}})
+    for index in range(3):
+        call("component.add", {"entity": f"/Lantern {index}/Lantern {index} Light", "type": "illusion.LightAnimator",
+                               "value": {"pattern": "Steady", "intensity": 1.5, "level": 1.0, "depth": 0.0,
+                                         "followDayNight": True, "nightIntensity": 7.0}})
+    call("component.add", {"entity": "/Sky", "type": "illusion.DayNightCycle", "value": {"dayLength": 360.0}})
+    call("scene.save", {})
+
+
 def main():
     build()
     build_ui()
     build_creature()
     build_first_person()
+    build_lights()
     header = {"comment": "Builds assets:/scenes/forest.scene and the game UI assets:/scenes/ui.scene of the tech demo "
                          "through editor commands. Generated by tools/make_scene.py: edit that and run it again "
                          "instead of editing this file."}

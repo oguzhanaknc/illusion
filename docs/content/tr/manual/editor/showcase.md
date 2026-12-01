@@ -42,8 +42,8 @@ ve `FootPlacement`'ı kapsar ([look-at](../animation.md#look-at), [two-bone IK](
 [foot placement](../animation.md#foot-placement)).
 Yanındaki `Small Strider` (`assets/models/small_strider.gltf`, Strider'ın kendi clip'i olmayan, yeniden adlandırılmış, daha küçük bir kopyası) Strider'ın `idle` clip'ini retarget ederek oynatır ([retargeting](../animation.md#retargeting)); çocuğu `Small Strider Hat`, küçük rig'de joint adı olarak bulunmayan `head` bone adıyla bağlanır.
 Bir `Wind` Entity'si tozu (`windFactor`) avlunun öbür ucuna savurur. Devre dışı `Dusk Sky`
-Entity'si gün batımında bir `SkyAtmosphere` tutar: gökyüzünü ve güneşi hareketli olanlarla değiştirmek için onu
-etkinleştirin; devre dışı `Film Look` ise derecelendirilmiş, vinyetli bir görüntü için `PostEffects`
+Entity'si gün batımında bir `DayNightCycle`'lı `SkyAtmosphere` tutar: gökyüzünü ve güneşi kendi kendine işleyen hareketli olanlarla değiştirmek için onu
+etkinleştirin ([Gece ve gündüz](../rendering.md#gece-ve-gunduz)); devre dışı `Torch Light` bir `LightAnimator` tutar ([Animasyonlu ışıklar](../rendering.md#animated-lights)); devre dışı `Film Look` ise derecelendirilmiş, vinyetli bir görüntü için `PostEffects`
 tutar. Devre dışı `Morning Mist`, alçakta süzülen bir sis için bir `VolumetricFog` tutar. `HUD` Entity'si her UI
 Component'ini kullanan bir oyun UI'ıdır: nine-slice görüntülü bir durum paneli ve bir metin stack'i (biri düz,
 biri `assets/locales/en.json` ve `tr.json` içindeki bir anahtarla yerelleştirilmiş), renkli hücrelerden bir grid ve
