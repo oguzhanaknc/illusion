@@ -2366,6 +2366,13 @@ bool PhysicsWorld::startHitVolumes(Entity entity, u32 layer, const ResolvedHitVo
     {
         bodies.AddBody(id, JPH::EActivation::DontActivate);
     }
+    // Each pose invalidates the body's contact cache, which Jolt lists in an array kept until the next
+    // step; notifying every hit volume body now grows that array here instead of in a later pose.
+    for (const Impl::HitVolumeRecord& each : impl.hitVolumes)
+    {
+        bodies.NotifyShapeChanged(each.body, each.shape->GetCenterOfMass(), false,
+                                  JPH::EActivation::DontActivate);
+    }
     return true;
 }
 
