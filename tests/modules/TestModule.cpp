@@ -42,6 +42,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cstddef>
 #include <string_view>
 #include <type_traits>
 
@@ -175,6 +176,9 @@ void callServices(ModuleContext& context)
         static_cast<void>(scenes->currentScene());
         std::array<SceneEvent, 4> sceneEvents{};
         static_cast<void>(scenes->pollEvents(sceneEvents));
+        std::array<std::byte, 16> data{};
+        static_cast<void>(scenes->fileSize("assets:/data/tuning.json"));
+        static_cast<void>(scenes->readFile("assets:/data/tuning.json", data));
     }
     if (UiService* ui = context.service<UiService>())
     {

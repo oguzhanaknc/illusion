@@ -137,6 +137,40 @@ if (illusion::PhysicsService* physics = context.service<illusion::PhysicsService
 Shared bir modülden inline olmayan bir engine fonksiyonunu doğrudan çağırmak, tasarım gereği bir link
 hatasıdır.
 
+### Veri dosyalarını okuma
+
+Modüller ayar verilerini (silah değerleri, dalga tabloları, diyaloglar) `assets:` ya da `settings:` altındaki
+dosyalarda tutar ve `SceneService::fileSize()` ile `readFile()` kullanarak okur. Modül kendi tamponunu verir,
+böylece modül sınırından bellek geçmez; bir okuma dosyanın tamamını alır ya da hiçbir şey almaz ve tampon dosyadan
+küçükse başarısız olur. Çağrılar, mount'ların proje klasörleri olduğu Play modunda ve paketlenmiş arşivler olduğu
+player'da aynıdır. Diğer mount'lar (`user:`, `cache:`, Editor mount'ları) reddedilir; bir çağrının neden başarısız
+olduğunu `lastError()` söyler.
+
+```cpp
+// Module: read a tuning file once in start(), into a buffer the module owns.
+if (illusion::SceneService* scenes = context.service<illusion::SceneService>())
+{
+    constexpr std::string_view kPath = "assets:/data/weapons.json";
+    std::vector<std::byte> bytes;
+    if (const std::optional<illusion::u64> size = scenes->fileSize(kPath))
+    {
+        bytes.resize(static_cast<std::size_t>(*size));
+    }
+    if (const std::optional<illusion::u64> read = scenes->readFile(kPath, bytes))
+    {
+        const std::string_view json(reinterpret_cast<const char*>(bytes.data()), static_cast<std::size_t>(*read));
+        parseWeapons(json); // the module's own parser
+    }
+    else
+    {
+        ILL_LOG_WARN("Weapons", "no tuning data: {}", scenes->lastError());
+    }
+}
+```
+
+Veri dosyalarını her karede değil, bir modül başlarken ya da bir seviye yüklenirken okuyun: her okuma diske ya da
+arşive gider.
+
 ## Modülleri çalıştırma
 
 ```cpp
@@ -163,7 +197,7 @@ aynı şekilde.
 `load()` kütüphaneyi bir gölge dizine kopyalar ve kopyayı yükler; böylece build orijinalin üzerine
 yazabilir. Ardından modülü denetler ve bir sorun varsa bir hata mesajı döndürür:
 
-- modül API sürümü (21; daha eski bir sürüm için derlenmiş modüller yeniden derlenmelidir, sürüm 2 için
+- modül API sürümü (22; daha eski bir sürüm için derlenmiş modüller yeniden derlenmelidir, sürüm 2 için
   derlenmiş olanlar ayrıca World işlerini `start`'a taşımalıdır), engine sürümü (shared modüller tam olarak bu engine'e karşı derlenmiş olmalıdır) ve
   build ayarları (derleyici ve sürümü, Debug veya Release, assert'ler);
 - geçerli ve benzersiz bir ad ile semantik bir sürüm;

@@ -64,7 +64,7 @@ void update(illusion::ModuleContext& context, illusion::f64)
   work there too.
 - **Cost.** A call is one indirect call; the `services/virtual-call` Benchmark keeps it under 10 ns.
 - **Compatibility.** The interfaces are part of the module ABI: adding or changing a function changes
-  `kModuleApiVersion` (21 since `AudioService::playMusic()` and the mixer snapshots; 20 added the surface types of `Collider`, `RaycastHit`, `ShapeCastHit` and `ContactEvent`; 19 added `SettingsService`; 18 added `SceneService::loadScene()` and readiness; 17 added the game clock and `SceneService::find()`; 16 added `CameraService::setFocusDistance()`; 15 added `DecalService`; 14 added `AnimationService::setAimTarget()`), and modules must be rebuilt.
+  `kModuleApiVersion` (22 since `SceneService::fileSize()` and `readFile()`; 21 added `AudioService::playMusic()` and the mixer snapshots; 20 added the surface types of `Collider`, `RaycastHit`, `ShapeCastHit` and `ContactEvent`; 19 added `SettingsService`; 18 added `SceneService::loadScene()` and readiness; 17 added the game clock and `SceneService::find()`; 16 added `CameraService::setFocusDistance()`; 15 added `DecalService`; 14 added `AnimationService::setAimTarget()`), and modules must be rebuilt.
 
 ## Coverage
 
@@ -134,7 +134,7 @@ same name and type, and nullopt if the name is taken by another type.
 | --- | --- |
 | `exists` | True if a file exists at a virtual path |
 | `instantiate` | Loads a scene file into the World with new EntityGuids; returns the number of entities, or nullopt |
-| `lastError` | Why the last `instantiate` or `loadScene` failed |
+| `lastError` | Why the last `instantiate`, `loadScene`, `fileSize` or `readFile` failed |
 | `requestExit` | Asks the host to end the game after this update: the player closes, the editor's Play mode stops |
 | `setPaused`, `isPaused` | Pause or resume the game from the next update on: physics, animation, AI, navigation, particles, cameras, decals and the pausable audio buses stand still; UI, input and modules keep running ([The game clock](../manual/runtime.md#the-game-clock)) |
 | `setTimeScale`, `timeScale` | How fast game time runs against real time, 0 to `kMaxTimeScale` (4); clamped, values that are not finite ignored |
@@ -144,6 +144,8 @@ same name and type, and nullopt if the name is taken by another type.
 | `loadScene` | Replaces the running scene with a scene file, keeping the `Persistent` Entities (`LoadSceneOptions`: `keepPersistent`, `holdCurrent`); false with `lastError()` when there is no `.scene` file there ([Scene changes](../manual/runtime.md#scene-changes)) |
 | `currentScene` | Virtual path of the running scene; empty when it has none on disk |
 | `pollEvents` | The `SceneEvent`s (`Progress`, `Swapped`, `Ready`, `Failed`) since the last update's modules ran into a span; returns how many there are |
+| `fileSize` | Size in bytes of a file on `assets:` or `settings:` (the packed archives in the player); nullopt with `lastError()` when it is missing, a directory or on another mount |
+| `readFile` | Reads a whole file of those mounts into the module's own byte span and returns its size; nullopt with `lastError()` when `fileSize` fails or the span is smaller than the file (nothing is read) ([Reading data files](../manual/modules.md#reading-data-files)) |
 
 `ModuleContext::realDeltaSeconds()` is the real time since the last update (the `deltaSeconds` argument of
 `update`) and `gameDeltaSeconds()` the game time, 0 while paused and scaled by the time scale.

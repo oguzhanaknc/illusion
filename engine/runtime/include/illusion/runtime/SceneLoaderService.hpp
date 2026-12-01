@@ -39,6 +39,8 @@ struct SceneRequest
 /// without such a change does not allocate. The clock (setPaused(), setTimeScale()), the scene changes asked
 /// for (loadScene()) and the loading state are only stored here: the GameSession reads the clock and the
 /// requests, changes the scene and sets the loading state and the events through the host functions below.
+/// fileSize() and readFile() read only the mounts `assets` and `settings` of the VirtualFileSystem; a read
+/// allocates a buffer of the file's size for the file system.
 
 class SceneLoaderService final : public SceneService
 {
@@ -72,6 +74,9 @@ public:
     bool loadScene(std::string_view virtualPath, const LoadSceneOptions& options) override;
     [[nodiscard]] std::string_view currentScene() const override;
     u32 pollEvents(std::span<SceneEvent> out) override;
+    [[nodiscard]] std::optional<u64> fileSize(std::string_view virtualPath) const override;
+    [[nodiscard]] std::optional<u64> readFile(std::string_view virtualPath,
+                                              std::span<std::byte> out) const override;
     /// @}
 
     /// @name Host side of scene changes and loading
@@ -119,9 +124,9 @@ private:
 
     World& m_world;
     const VirtualFileSystem& m_files;
-    GuidGenerator* m_guids; // null: GuidGenerator::shared()
-    std::string m_text;     // the last scene file read, kept for its capacity
-    std::string m_error;    // why the last instantiate() failed
+    GuidGenerator* m_guids;      // null: GuidGenerator::shared()
+    std::string m_text;          // the last scene file read, kept for its capacity
+    mutable std::string m_error; // why the last instantiate(), loadScene(), fileSize() or readFile() failed
     mutable std::vector<IndexEntry> m_names;
     mutable std::vector<IndexEntry> m_tags;
     mutable u64 m_namesVersion = ~u64{0};  // World::componentVersion<Name>() m_names was built at

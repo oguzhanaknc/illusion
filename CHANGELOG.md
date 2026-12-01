@@ -10,6 +10,10 @@ version changes are in the contributor guide ("Versions and releases"). The vers
 
 ### Added
 
+- Data files for game modules (PLAY-8, ADR 0068): `SceneService::fileSize()` and `readFile()` read a whole file
+  of the read-only game mounts `assets:` and `settings:` into the module's own buffer, the same in Play mode and in
+  the player (packed archives); `user:`, `cache:` and editor mounts are refused, a buffer smaller than the file
+  reads nothing, and `lastError()` says why a call failed. The showcase module reads `assets:/data/tuning.json`.
 - Gameplay foundations in the editor, the asset fetcher and the manual (PLAY-7, ADR 0068, accepted): the commands
   `game.clock` (pause and time scale of the running game's own clock, apart from `play.pause`), `game.load_scene`
   (changes the running scene and answers when it is ready, or why it failed) and `game.settings` (the runtime
@@ -246,8 +250,8 @@ version changes are in the contributor guide ("Versions and releases"). The vers
 
 - The cooked model format is 7 (a rig map per skin and the source skin of each clip) and the import settings
   sidecar is version 3 (`model.skins`): every model imports again once (ANIM-5a).
-- The module API version is 21 (`AudioService::playMusic()`, `stopMusic()`, `music()`, `blendSnapshot()` and
-  `snapshotWeight()` were added; version 20 added the surface types of `Collider`, `RaycastHit`, `ShapeCastHit`
+- The module API version is 22 (`SceneService::fileSize()` and `readFile()` were added; version 21 added
+  `AudioService::playMusic()`, `stopMusic()`, `music()`, `blendSnapshot()` and `snapshotWeight()`; version 20 added the surface types of `Collider`, `RaycastHit`, `ShapeCastHit`
   and `ContactEvent`; version 19 added `SettingsService`; version 18 added `SceneService::isReady()`,
   `loadingProgress()`, `loadScene()`, `currentScene()` and `pollEvents()`; version 17 added `ModuleContext::realDeltaSeconds()` and `gameDeltaSeconds()`,
   `SceneService::setPaused()`, `isPaused()`, `setTimeScale()`, `timeScale()`, `find()`, `findAll()` and
