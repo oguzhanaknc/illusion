@@ -148,7 +148,7 @@ döner; ad başka bir türce alınmışsa nullopt döner.
 | `currentScene` | Çalışan sahnenin sanal yolu; diskte bir dosyası yoksa boş |
 | `pollEvents` | Son update'in modülleri çalıştığından beri olan `SceneEvent`'leri (`Progress`, `Swapped`, `Ready`, `Failed`) bir span'e yazar; toplam sayıyı döner |
 | `fileSize` | `assets:` ya da `settings:` üzerindeki (player'da paketlenmiş arşivler) bir dosyanın bayt cinsinden boyutu; dosya yoksa, bir dizinse ya da başka bir mount üzerindeyse `lastError()` ile nullopt |
-| `readFile` | Bu mount'lardaki bir dosyanın tamamını modülün kendi bayt span'ine okur ve boyutunu döner; `fileSize` başarısız olursa ya da span dosyadan küçükse (hiçbir şey okunmaz) `lastError()` ile nullopt ([Veri dosyalarını okuma](../manual/modules.md#veri-dosyalarini-okuma)) |
+| `readFile` | Bu mount'lardaki bir dosyanın tamamını modülün kendi bayt span'ine okur ve boyutunu döner; `fileSize` başarısız olursa ya da span dosyadan küçükse (hiçbir şey okunmaz) `lastError()` ile nullopt ([Veri dosyalarını okuma](../manual/modules.md#veri-dosyalarn-okuma)) |
 
 `ModuleContext::realDeltaSeconds()` son update'ten bu yana geçen gerçek zamandır (`update`'in `deltaSeconds`
 argümanı), `gameDeltaSeconds()` ise oyun zamanıdır: duraklatılmışken 0, zaman ölçeğiyle ölçeklenmiş.
