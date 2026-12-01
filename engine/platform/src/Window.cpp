@@ -271,6 +271,10 @@ std::unique_ptr<Window> Window::create(Platform& platform, const WindowDesc& des
     }
 
     std::unique_ptr<Window> window(new Window(platform, handle, desc.title, events));
+    window->m_mode = fullscreen != nullptr                                     ? WindowMode::Fullscreen
+                     : video != nullptr && desc.mode == WindowMode::Borderless ? WindowMode::Borderless
+                                                                               : WindowMode::Windowed;
+    window->m_resizable = desc.resizable;
     glfwSetWindowUserPointer(handle, window.get());
     glfwSetWindowCloseCallback(handle, &WindowCallbacks::onClose);
     glfwSetWindowSizeCallback(handle, &WindowCallbacks::onSize);
@@ -357,6 +361,57 @@ void Window::setSize(UVec2 size) noexcept
 {
     ILL_ASSERT(size.x > 0 && size.y > 0, "window size must be positive");
     glfwSetWindowSize(glfw(m_handle), static_cast<int>(size.x), static_cast<int>(size.y));
+}
+
+void Window::setMode(WindowMode mode, UVec2 size)
+{
+    ILL_ASSERT(size.x > 0 && size.y > 0, "window size must be positive");
+    GLFWwindow* const handle = glfw(m_handle);
+    GLFWmonitor* const primary = glfwGetPrimaryMonitor();
+    const GLFWvidmode* const video = primary != nullptr ? glfwGetVideoMode(primary) : nullptr;
+    const int width = static_cast<int>(std::min(size.x, static_cast<u32>(std::numeric_limits<int>::max())));
+    const int height = static_cast<int>(std::min(size.y, static_cast<u32>(std::numeric_limits<int>::max())));
+    int monitorX = 0;
+    int monitorY = 0;
+    if (primary != nullptr)
+    {
+        glfwGetMonitorPos(primary, &monitorX, &monitorY);
+    }
+
+    if (video != nullptr && mode == WindowMode::Fullscreen)
+    {
+        glfwSetWindowMonitor(handle, primary, 0, 0, width, height, video->refreshRate);
+        m_mode = WindowMode::Fullscreen;
+        return;
+    }
+    if (video != nullptr && mode == WindowMode::Borderless)
+    {
+        glfwSetWindowAttrib(handle, GLFW_DECORATED, GLFW_FALSE);
+        glfwSetWindowAttrib(handle, GLFW_RESIZABLE, GLFW_FALSE);
+        glfwSetWindowMonitor(handle, nullptr, monitorX, monitorY, video->width, video->height,
+                             GLFW_DONT_CARE);
+        m_mode = WindowMode::Borderless;
+        return;
+    }
+    if (mode != WindowMode::Windowed)
+    {
+        ILL_LOG_WARN("Platform", "no primary monitor: window '{}' turns windowed", m_title);
+    }
+    int x = 0;
+    int y = 0;
+    if (m_mode == WindowMode::Windowed)
+    {
+        glfwGetWindowPos(handle, &x, &y);
+    }
+    else if (video != nullptr)
+    {
+        x = monitorX + std::max(video->width - width, 0) / 2;
+        y = monitorY + std::max(video->height - height, 0) / 2;
+    }
+    glfwSetWindowAttrib(handle, GLFW_DECORATED, GLFW_TRUE);
+    glfwSetWindowAttrib(handle, GLFW_RESIZABLE, m_resizable ? GLFW_TRUE : GLFW_FALSE);
+    glfwSetWindowMonitor(handle, nullptr, x, y, width, height, GLFW_DONT_CARE);
+    m_mode = WindowMode::Windowed;
 }
 
 void Window::setCursorMode(CursorMode mode) noexcept

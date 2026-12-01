@@ -45,6 +45,7 @@
 #include <illusion/runtime/GameSession.hpp>
 #include <illusion/runtime/PhysicsCameraCollision.hpp>
 #include <illusion/runtime/SceneLoaderService.hpp>
+#include <illusion/runtime/UserSettingsService.hpp>
 #include <illusion/save/SaveService.hpp>
 #include <illusion/save/SaveSystemService.hpp>
 #include <illusion/store/StoreService.hpp>
@@ -488,6 +489,8 @@ struct GameSession::Impl
         , uiService(world, ui, localization)
         , saveScenes(*this)
         , saveService(sessionDesc.saves, saveCloud(sessionDesc), &saveScenes)
+        , settingsService(sessionDesc.settingsDefaults.value_or(userSettingsOf(sessionDesc.settings)),
+                          userSettingsOf(sessionDesc.settings))
     {
         gamepads.reserve(kReservedGamepads);
         sceneService.setCurrentScene(sessionDesc.scene);
@@ -533,6 +536,22 @@ struct GameSession::Impl
         {
             audio.setBusVolume(static_cast<AudioBus>(bus), desc.settings.audio.busVolumes[bus]);
             audio.setBusPausable(static_cast<AudioBus>(bus), desc.settings.audio.pausableBuses[bus]);
+        }
+    }
+
+    // The SettingsService changes since the last update: the settings hosts read, and the volumes.
+    void takeSettings()
+    {
+        if (settingsService.version() == settingsVersion)
+        {
+            return;
+        }
+        settingsVersion = settingsService.version();
+        applyUserSettings(settingsService.settings(), desc.settings);
+        audio.setMasterVolume(desc.settings.audio.masterVolume);
+        for (u32 bus = 0; bus < kProjectAudioBuses; ++bus)
+        {
+            audio.setBusVolume(static_cast<AudioBus>(bus), desc.settings.audio.busVolumes[bus]);
         }
     }
 
@@ -1057,6 +1076,8 @@ struct GameSession::Impl
     UiWorldService uiService;
     SessionScenes saveScenes;
     SaveSystemService saveService;
+    UserSettingsService settingsService;
+    u64 settingsVersion = 0; // settingsService.version() last taken into desc.settings
     std::unique_ptr<AnimationWorld> animation;
     std::unique_ptr<AnimationWorldService> animationService;
     std::unique_ptr<PhysicsAssetResolver> physicsAssets;
@@ -1150,6 +1171,7 @@ void GameSession::start()
         services.provide<AiService>(impl.aiService);
         services.provide<CameraService>(impl.cameraService);
         services.provide<DecalService>(impl.decalService);
+        services.provide<SettingsService>(impl.settingsService);
         if (impl.animationService)
         {
             services.provide<AnimationService>(*impl.animationService);
@@ -1198,6 +1220,7 @@ void GameSession::update(f64 deltaSeconds)
     const bool running = impl.started && !frozen;
     // Scene changes and readiness (ADR 0068): the swap comes first, then the loaders decide whether the scene
     // may run.
+    impl.takeSettings();
     impl.takeSceneRequest();
     impl.swapScene();
     impl.prepareReadiness(running);
@@ -1394,6 +1417,11 @@ GameSessionMode GameSession::mode() const noexcept
 const ProjectSettings& GameSession::settings() const noexcept
 {
     return m_impl->desc.settings;
+}
+
+UserSettingsService& GameSession::userSettings() noexcept
+{
+    return m_impl->settingsService;
 }
 
 bool GameSession::exitRequested() const noexcept

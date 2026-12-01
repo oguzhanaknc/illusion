@@ -36,6 +36,7 @@
 #include <illusion/render/DecalService.hpp>
 #include <illusion/render/SceneComponents.hpp>
 #include <illusion/runtime/SceneService.hpp>
+#include <illusion/runtime/SettingsService.hpp>
 #include <illusion/save/SaveService.hpp>
 #include <illusion/ui/UiService.hpp>
 
@@ -294,6 +295,23 @@ void callServices(ModuleContext& context)
         static_cast<void>(decals->capacity());
         static_cast<void>(decals->remove(decal));
         decals->clear();
+    }
+    if (SettingsService* settings = context.service<SettingsService>())
+    {
+        std::array<DisplayResolution, 4> sizes{};
+        static_cast<void>(settings->setWindowMode(settings->windowMode()));
+        static_cast<void>(settings->setResolution(settings->resolution()));
+        static_cast<void>(settings->resolutions(sizes));
+        settings->setVsync(!settings->vsync());
+        static_cast<void>(settings->setFrameLimit(settings->frameLimit() == 0 ? 60 : 0));
+        static_cast<void>(settings->setRenderScale(settings->renderScale() * 0.5f));
+        static_cast<void>(settings->setQuality(settings->quality()));
+        settings->setDepthOfField(!settings->depthOfField());
+        settings->setMotionBlur(!settings->motionBlur());
+        static_cast<void>(settings->setMasterVolume(settings->masterVolume() * 0.5f));
+        static_cast<void>(
+            settings->setBusVolume(AudioBus::Music, settings->busVolume(AudioBus::Music) * 0.5f));
+        settings->restoreDefaults();
     }
 }
 

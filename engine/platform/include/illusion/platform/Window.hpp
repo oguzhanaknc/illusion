@@ -6,6 +6,7 @@
 
 #include <illusion/core/Base.hpp>
 #include <illusion/core/Math.hpp>
+#include <illusion/core/WindowMode.hpp>
 #include <illusion/platform/Events.hpp>
 #include <illusion/platform/Input.hpp>
 
@@ -21,14 +22,6 @@ namespace illusion
 
 class EventBus;
 class Platform;
-
-/// How a window covers the screen.
-enum class WindowMode : u8
-{
-    Windowed,   ///< A decorated window of the requested size.
-    Borderless, ///< An undecorated window covering the primary monitor at its current video mode.
-    Fullscreen, ///< Exclusive fullscreen on the primary monitor, at the video mode closest to the size.
-};
 
 /// Creation parameters for Window.
 struct WindowDesc
@@ -126,6 +119,15 @@ public:
     /// Resizes the client area (window coordinates).
     void setSize(UVec2 size) noexcept;
 
+    /// Switches to @p mode as Window::create() opens one: @p size is the client size of a Windowed window and
+    /// the video mode wanted for Fullscreen; Borderless covers the primary monitor. Without a primary monitor
+    /// the window turns Windowed (and logs a warning). A Windowed window keeps its position, one that leaves
+    /// a monitor is centred on the primary monitor.
+    void setMode(WindowMode mode, UVec2 size);
+
+    /// How the window covers the screen now.
+    [[nodiscard]] WindowMode mode() const noexcept { return m_mode; }
+
     /// Changes how the cursor behaves over the window.
     void setCursorMode(CursorMode mode) noexcept;
 
@@ -214,6 +216,8 @@ private:
     InputState m_input;
     CursorMode m_cursorMode = CursorMode::Normal;
     CursorShape m_cursorShape = CursorShape::Arrow;
+    WindowMode m_mode = WindowMode::Windowed;
+    bool m_resizable = true;
     std::vector<std::string> m_droppedPaths;
 };
 

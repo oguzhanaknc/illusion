@@ -1,7 +1,7 @@
 // The game module of the showcase project. It plays the everything scene through the whole scripting API:
-// every function of ModuleContext and of the thirteen host services (PhysicsService, AudioService,
+// every function of ModuleContext and of the fourteen host services (PhysicsService, AudioService,
 // InputService, ParticleService, SceneService, StoreService, UiService, SaveService, AnimationService,
-// NavService, AiService, CameraService and DecalService) is called from here, which
+// NavService, AiService, CameraService, DecalService and SettingsService) is called from here, which
 // tools/check_api_coverage.py checks and the engine tests count at run time
 // (tests/showcase/TestShowcaseModule.cpp).
 //
@@ -53,6 +53,7 @@
 #include <illusion/render/DecalService.hpp>
 #include <illusion/render/SceneComponents.hpp>
 #include <illusion/runtime/SceneService.hpp>
+#include <illusion/runtime/SettingsService.hpp>
 #include <illusion/save/SaveService.hpp>
 #include <illusion/store/StoreService.hpp>
 #include <illusion/ui/UiService.hpp>
@@ -249,6 +250,7 @@ constexpr u32 kDecalSpawnFrame = 40;  // a scorch mark on the pad and one on the
 constexpr u32 kDecalFadeFrame = 45;   // the Ball's mark fades out
 constexpr u32 kDecalRemoveFrame = 60; // a third mark is spawned and removed at once
 constexpr u32 kDecalClearFrame = 150; // the pool is cleared (empty by then)
+constexpr u32 kSettingsFrame = 100;   // the settings menu reads every setting and writes it back
 constexpr u32 kStandFrame = 90;       // the Fallen Strider blends back from its ragdoll to its animation
 constexpr u32 kFallFrame = 200;       // and falls again
 
@@ -1132,6 +1134,43 @@ void updateDecals(DecalService& decals, Runtime& runtime, u32 frame)
     runtime.decalsAlive = decals.aliveCount();
 }
 
+// A settings menu's round trip: every setting is read and written back unchanged, the display's
+// resolutions are listed, and the project's values are restored, which are those the showcase runs with (it
+// has no saved settings in Play mode or in a fresh user directory), so the frames stay those of Play mode.
+void updateSettings(SettingsService& settings, u32 frame)
+{
+    if (frame != kSettingsFrame)
+    {
+        return;
+    }
+    std::array<DisplayResolution, 32> resolutions{};
+    const u32 listed = std::min(settings.resolutions(resolutions), static_cast<u32>(resolutions.size()));
+    const DisplayResolution current = settings.resolution();
+    const bool listedCurrent =
+        std::find(resolutions.begin(), resolutions.begin() + listed, current) != resolutions.begin() + listed;
+    ILL_LOG_INFO("Showcase", "{} display resolutions, the window's {}x{} {}", listed, current.width,
+                 current.height, listedCurrent ? "among them" : "not among them");
+    static_cast<void>(settings.setWindowMode(settings.windowMode()));
+    static_cast<void>(settings.setResolution(current));
+    settings.setVsync(settings.vsync());
+    static_cast<void>(settings.setFrameLimit(settings.frameLimit()));
+    static_cast<void>(settings.setRenderScale(settings.renderScale()));
+    static_cast<void>(settings.setQuality(settings.quality()));
+    settings.setDepthOfField(settings.depthOfField());
+    settings.setMotionBlur(settings.motionBlur());
+    static_cast<void>(settings.setMasterVolume(settings.masterVolume()));
+    for (u32 bus = 0; bus < kAudioBusCount; ++bus)
+    {
+        const AudioBus id = static_cast<AudioBus>(bus);
+        static_cast<void>(settings.setBusVolume(id, settings.busVolume(id)));
+    }
+    if (const Expected<void, SettingsError> refused = settings.setRenderScale(0.0f); !refused)
+    {
+        ILL_LOG_INFO("Showcase", "a render scale of 0 is refused ({})", settingsErrorName(refused.error()));
+    }
+    settings.restoreDefaults();
+}
+
 // The HUD: the frame counter, the palette, the focus, the values and the events of the last UI update.
 void updateUi(UiService& ui, SceneService* scenes, Runtime& runtime, u32 frame)
 {
@@ -1226,6 +1265,7 @@ void updateModule(ModuleContext& context, f64)
     AiService* ai = context.service<AiService>();
     CameraService* cameras = context.service<CameraService>();
     DecalService* decals = context.service<DecalService>();
+    SettingsService* settings = context.service<SettingsService>();
     Entity self{};
     world.query<const Stats>().each([&self](Entity entity, const Stats&) { self = entity; });
     if (!world.isAlive(self))
@@ -1296,6 +1336,10 @@ void updateModule(ModuleContext& context, f64)
     if (decals != nullptr)
     {
         updateDecals(*decals, runtime, stats.frames);
+    }
+    if (settings != nullptr)
+    {
+        updateSettings(*settings, stats.frames);
     }
     ++stats.frames;
 }

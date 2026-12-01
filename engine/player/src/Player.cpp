@@ -41,6 +41,8 @@
 #include <illusion/render/UiRenderer.hpp>
 #include <illusion/runtime/GameSession.hpp>
 #include <illusion/runtime/ProjectSettings.hpp>
+#include <illusion/runtime/UserSettings.hpp>
+#include <illusion/runtime/UserSettingsService.hpp>
 #include <illusion/save/SaveComponents.hpp>
 #include <illusion/save/SaveSystem.hpp>
 #include <illusion/store/StoreBackend.hpp>
@@ -226,6 +228,33 @@ UVec2 scaledSize(UVec2 size, f32 renderScale) noexcept
     return glm::max(UVec2(Vec2(size) * scale + 0.5f), UVec2(1));
 }
 
+f64 frameSecondsOf(const RenderSettings& render) noexcept
+{
+    return render.maxFramesPerSecond > 0 ? 1.0 / static_cast<f64>(render.maxFramesPerSecond) : 0.0;
+}
+
+// Applies the SettingsService change from @p previous to @p next: the window, vsync and the renderer's post
+// effects here, the rest through @p settings (render scale, frame limit), which the frame loop reads.
+void applySettingsChange(const UserSettings& previous, const UserSettings& next, Window& window,
+                         Swapchain& swapchain, SceneRenderer& renderer, ProjectSettings& settings)
+{
+    if (next.windowMode != previous.windowMode || next.width != previous.width ||
+        next.height != previous.height)
+    {
+        window.setMode(next.windowMode, UVec2(next.width, next.height));
+    }
+    if (next.vsync != previous.vsync)
+    {
+        swapchain.setVsync(next.vsync);
+    }
+    PostProcessSettings post = renderer.postProcessSettings();
+    post.quality = postQualityOf(next.quality);
+    post.depthOfField = next.depthOfField;
+    post.motionBlur = next.motionBlur;
+    renderer.setPostProcessSettings(post);
+    applyUserSettings(next, settings);
+}
+
 // Reads @p texture back and writes it to @p path as PNG; fails saying why.
 Expected<void, std::string> writeScreenshot(FrameCapture& capture, nvrhi::ITexture* texture, UVec2 size,
                                             const std::filesystem::path& path)
@@ -284,6 +313,9 @@ int runGame(const PlayerDesc& desc, const PlayerOptions& options, VirtualFileSys
             PlayerFailure{PlayerExit::StartFailed, loaded.error(), PlayerProblem::GameFailed, loaded.error()},
             desc.name, dialogs);
     }
+    // The player's own settings (SettingsService) override the project's; a bad file is logged and skipped.
+    const UserSettings projectDefaults = userSettingsOf(settings);
+    static_cast<void>(loadUserSettings(files, kUserSettingsFile, settings));
 
     // Before the window and the device: a store's overlay hooks the graphics device when it is created.
     const std::unique_ptr<StoreBackend> store = detail::createPlayerStore(desc, files);
@@ -407,6 +439,7 @@ int runGame(const PlayerDesc& desc, const PlayerOptions& options, VirtualFileSys
     sessionDesc.jobs = &jobs;
     sessionDesc.files = &files;
     sessionDesc.settings = settings;
+    sessionDesc.settingsDefaults = projectDefaults;
     sessionDesc.modules = &modules;
     sessionDesc.streamer = &streamer;
     sessionDesc.renderAssets = &renderAssets;
@@ -432,6 +465,20 @@ int runGame(const PlayerDesc& desc, const PlayerOptions& options, VirtualFileSys
             PlayerFailure{PlayerExit::StartFailed, loaded.error(), PlayerProblem::GameFailed, loaded.error()},
             desc.name, dialogs);
     }
+    UserSettingsService& userSettings = session.userSettings();
+    if (const std::vector<UVec2> sizes = platform->displayResolutions(); !sizes.empty())
+    {
+        std::vector<DisplayResolution> resolutions;
+        resolutions.reserve(sizes.size());
+        for (const UVec2 size : sizes)
+        {
+            resolutions.push_back({size.x, size.y});
+        }
+        userSettings.setResolutions(resolutions);
+    }
+    // The command line's window options are for this run: they are not settings, so a change keeps them out.
+    UserSettings appliedSettings = userSettings.settings();
+    u64 appliedVersion = userSettings.version();
     session.start();
 
     nvrhi::IDevice* gpu = device->device();
@@ -439,15 +486,27 @@ int runGame(const PlayerDesc& desc, const PlayerOptions& options, VirtualFileSys
     std::unique_ptr<detail::PresentPass> present;
     FrameClock clock;
     f64 nextFrame = monotonicSeconds();
-    const f64 frameSeconds = settings.render.maxFramesPerSecond > 0
-                                 ? 1.0 / static_cast<f64>(settings.render.maxFramesPerSecond)
-                                 : 0.0;
+    f64 frameSeconds = frameSecondsOf(settings.render);
     u64 frames = 0;
     while (!window->shouldClose() && !session.exitRequested() &&
            (options.frames == 0 || frames < options.frames))
     {
         platform->pollEvents();
         events.dispatchQueued();
+        // SettingsService changes of the last frame apply now and are saved for the next start.
+        if (userSettings.version() != appliedVersion)
+        {
+            appliedVersion = userSettings.version();
+            const UserSettings& changed = userSettings.settings();
+            applySettingsChange(appliedSettings, changed, *window, *swapchain, *renderer, settings);
+            appliedSettings = changed;
+            frameSeconds = frameSecondsOf(settings.render);
+            if (Expected<void, std::string> saved = saveUserSettings(files, kUserSettingsFile, changed);
+                !saved)
+            {
+                ILL_LOG_ERROR("Player", "cannot save the settings: {}", saved.error());
+            }
+        }
         const bool focused = window->isFocused();
         if (gamepads)
         {

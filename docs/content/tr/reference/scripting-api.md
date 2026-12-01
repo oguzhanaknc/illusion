@@ -2,7 +2,7 @@
 
 Oyun kodu, bir [oyun modülünde](../manual/modules.md) C++ olarak yazılır. Shared bir modül (editörün hot
 reload yapılabilen Build'i) `illusion::core`'un kendi kopyasını taşır, ama başka hiçbir engine
-kütüphanesini taşımaz: fiziğe, sese, parçacıklara, animasyona, navigasyona, AI'a, girdiye, sahnelere, mağazaya, oyun UI'ına, kayıtlı oyunlara, kameralara ve decal'lere on üç
+kütüphanesini taşımaz: fiziğe, sese, parçacıklara, animasyona, navigasyona, AI'a, girdiye, sahnelere, mağazaya, oyun UI'ına, kayıtlı oyunlara, kameralara, decal'lere ve runtime ayarlarına on dört
 **host servis arayüzü** üzerinden ulaşır.
 Her biri veri üyesi olmayan soyut bir sınıftır; host onu kendi engine nesnesi üzerinde bir adaptörle
 uygular ve modüle verir, modül de onu `context.service<T>()` ile bulur. Tasarım ADR 0041'dedir;
@@ -23,6 +23,7 @@ uygular ve modüle verir, modül de onu `context.service<T>()` ile bulur. Tasar�
 | `AiService` | `ai` | `illusion/ai/AiService.hpp` | `AiWorld` üzerinde `AiWorldService` (`illusion::ai`; ADR 0062) |
 | `CameraService` | `camera` | `illusion/camera/CameraService.hpp` | `CameraWorld` üzerinde `CameraWorldService` (`illusion::camera`; ADR 0064) |
 | `DecalService` | `render` | `illusion/render/DecalService.hpp` | `DecalPool` üzerinde `DecalPoolService` (`illusion::render`; ADR 0066) |
+| `SettingsService` | `runtime` | `illusion/runtime/SettingsService.hpp` | `UserSettingsService` (`illusion::runtime`; ADR 0068) |
 
 ```cmake
 illusion_add_module(tetris SOURCES game/Tetris.cpp USES physics audio input runtime)
@@ -66,11 +67,11 @@ void update(illusion::ModuleContext& context, illusion::f64)
 - **Maliyet.** Bir çağrı tek bir dolaylı çağrıdır; `services/virtual-call` Benchmark'ı onu 10 ns'nin
   altında tutar.
 - **Uyumluluk.** Arayüzler modül ABI'sinin parçasıdır: bir fonksiyon eklemek veya değiştirmek
-  `kModuleApiVersion`'ı değiştirir (`SceneService::loadScene()` ve hazır olma ile birlikte 18; 17 oyun saatini ve `SceneService::find()`'ı ekledi; 16 `CameraService::setFocusDistance()`'ı ekledi; 15 `DecalService`'i ekledi; 14 `AnimationService::setAimTarget()`'ı ekledi) ve modüller yeniden Build edilmelidir.
+  `kModuleApiVersion`'ı değiştirir (`SettingsService` ile birlikte 19; 18 `SceneService::loadScene()`'i ve hazır olmayı ekledi; 17 oyun saatini ve `SceneService::find()`'ı ekledi; 16 `CameraService::setFocusDistance()`'ı ekledi; 15 `DecalService`'i ekledi; 14 `AnimationService::setAimTarget()`'ı ekledi) ve modüller yeniden Build edilmelidir.
 
 ## Kapsam
 
-"Scripting API" Doxygen grubu `ModuleContext`'i ve on üç arayüzü içerir.
+"Scripting API" Doxygen grubu `ModuleContext`'i ve on dört arayüzü içerir.
 [Showcase modülü](../manual/editor/showcase.md#showcase-modulu) grubun her public fonksiyonunu çağırır;
 biri orada çağrılmıyorsa ya da modül testlerinin bir sayaçlı proxy'sinin (`tests/modules/CountingServices.hpp`)
 sayaç sayısı yanlışsa `python tools/check_api_coverage.py` CI'da başarısız olur. Bu yüzden yeni bir
@@ -507,3 +508,50 @@ if (illusion::DecalService* decals = context.service<illusion::DecalService>())
 ```
 
 [Decal'ler](../manual/decals.md#oyun-kodunun-olusturdugu-decaller) kılavuz sayfası havuzu ve ayarlarını anlatır. Editörde `decal.pool`, çalışan bir oyunun havuzunu gösterir (canlı, kapasite, evicted, Material'ler) ve temizler; `decal.list` ise havuzun sayılarını play World'ünün Decal'lerine ekler.
+
+## SettingsService
+
+Bir oyunun ayarlar menüsünün seçenekleri: oyun çalışırken değiştirilir ve bir sonraki karenin başında
+uygulanır (ADR 0068). Player hepsini uygular ve onları bir sonraki başlangıçta projenin ayarlarının üzerine
+yazılan `user:/settings.json` dosyasına kaydeder; editörün Play modu render ölçeğini, kaliteyi, post
+efektlerini ve ses seviyelerini uygular, pencere ayarlarını editörü yeniden boyutlandırmadan kaydeder ve hiçbir
+şeyi dosyaya yazmaz. Bkz. [Runtime ayarları](../manual/runtime.md#runtime-ayarlar).
+
+| Fonksiyon | Amaç |
+| --- | --- |
+| `windowMode`, `setWindowMode` | Pencerenin ekranı nasıl kapladığı: `Windowed`, `Borderless` ya da `Fullscreen` (`WindowMode`, `illusion/core/WindowMode.hpp`) |
+| `resolution`, `setResolution` | Bir `Windowed` pencerenin boyutu ve bir `Fullscreen` pencerenin video modu (`DisplayResolution`), her yönde 1 ile 16384 piksel arası |
+| `resolutions` | Birincil ekranın çözünürlükleri, en küçük genişlik önce, bir span'e; kaç tane olduğunu döndürür (Play modunda yaygın 16:9 boyutları) |
+| `vsync`, `setVsync` | Sunumun ekranın yenilemesini bekleyip beklemediği |
+| `frameLimit`, `setFrameLimit` | Saniyedeki en fazla kare: sınır yok için 0, ya da 10 ile 1000 arası |
+| `renderScale`, `setRenderScale` | 3D görünümün pencereye göre çözünürlüğü, 0.25 ile 2 arası |
+| `quality`, `setQuality` | Sinematik efektlerin `RenderQuality`'si: `Low`, `Medium`, `High` ya da `Ultra` |
+| `depthOfField`, `setDepthOfField`, `motionBlur`, `setMotionBlur` | Sahnenin alan derinliğini ve hareket bulanıklığını çizme |
+| `masterVolume`, `setMasterVolume` | Bütün miksin doğrusal kazancı, 0 ile 2 arası |
+| `busVolume`, `setBusVolume` | Bir `AudioBus`'ın doğrusal kazancı, 0 ile 2 arası |
+| `restoreDefaults` | Her ayara projenin değerini geri verir |
+
+Bir getter, uygulanmış olsun ya da olmasın en son ayarlanan değeri döndürür; bir ayara zaten sahip olduğu
+değeri vermek hiçbir şeyi değiştirmez. Aralığı olan setter'lar bir `Expected<void, SettingsError>` döndürür;
+`settingsErrorName()` adını verir:
+
+| Hata | Ne zaman |
+| --- | --- |
+| `OutOfRange` | Değer aralığının dışında ya da enum'unun bir değeri değil (ya da bir `AudioBus` değil) |
+| `NotFinite` | Bir sayı NaN ya da sonsuz |
+
+```cpp
+if (illusion::SettingsService* settings = context.service<illusion::SettingsService>())
+{
+    settings->setVsync(menu.vsync);
+    if (auto changed = settings->setFrameLimit(menu.frameLimit); !changed)
+    {
+        ILL_LOG_WARN("menu", "frame limit {}: {}", menu.frameLimit, illusion::settingsErrorName(changed.error()));
+    }
+    static_cast<void>(settings->setBusVolume(illusion::AudioBus::Sfx, menu.effects));
+}
+```
+
+`AudioService::setBusVolume()` bir bus'ı o an için değiştirir (bir geçiş, bir duraklatma ekranı) ve
+kaydedilmez; `SettingsService::setBusVolume()` oyuncunun seçimidir, diğer ayarlarla birlikte kaydedilir ve
+uygulandığında bus'ın ses seviyesinin yerini alır.

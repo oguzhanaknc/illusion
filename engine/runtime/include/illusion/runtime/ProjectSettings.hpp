@@ -153,8 +153,9 @@ inline constexpr std::string_view kDecalSettingsFile = "settings:/decals.json";
 inline constexpr std::string_view kLoadingSettingsFile = "settings:/loading.json";
 
 /// Reflects PhysicsSettings, AudioSettings, InputSettings, RenderSettings, WindowSettings, SaveSettings,
-/// DecalSettings and LoadingSettings as structs of @p registry (as "illusion.PhysicsSettings", ...), so that
-/// settings files and editors can read and write them. Call it at startup, before loadProjectSettings().
+/// DecalSettings, LoadingSettings and UserSettings (UserSettings.hpp) as structs of @p registry (as
+/// "illusion.PhysicsSettings", ...), so that settings files and editors can read and write them. Call it at
+/// startup, before loadProjectSettings().
 void reflectRuntimeStructs(ComponentRegistry& registry);
 
 /// reflectRuntimeStructs() on ComponentRegistry::instance().

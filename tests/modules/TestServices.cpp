@@ -15,10 +15,12 @@
 #include <illusion/physics/PhysicsWorldService.hpp>
 #include <illusion/platform/FileSystem.hpp>
 #include <illusion/runtime/SceneLoaderService.hpp>
+#include <illusion/runtime/UserSettingsService.hpp>
 
 #include <doctest/doctest.h>
 
 #include <array>
+#include <limits>
 #include <optional>
 #include <vector>
 
@@ -276,4 +278,86 @@ TEST_CASE("SceneLoaderService instantiates prefab files as linked instances and 
     REQUIRE(api.instantiate("game:/yard.scene", created) == 1);
     CHECK(world.get<Name>(created[0]).value == "Big crate");
     CHECK(world.has<PrefabMember>(created[0]));
+}
+
+TEST_CASE("UserSettingsService validates every change, counts the real ones and restores the defaults")
+{
+    UserSettings defaults;
+    UserSettings current;
+    current.renderScale = 0.5f;
+    UserSettingsService service(defaults, current);
+    SettingsService& settings = service;
+    CHECK(settings.renderScale() == 0.5f);
+    CHECK(service.version() == 0);
+
+    CHECK(settings.setWindowMode(WindowMode::Fullscreen));
+    CHECK(settings.setResolution({2560, 1440}));
+    settings.setVsync(false);
+    CHECK(settings.setFrameLimit(144));
+    CHECK(settings.setRenderScale(1.5f));
+    CHECK(settings.setQuality(RenderQuality::Low));
+    settings.setDepthOfField(false);
+    settings.setMotionBlur(false);
+    CHECK(settings.setMasterVolume(0.25f));
+    CHECK(settings.setBusVolume(AudioBus::Dialogue, 2.0f));
+    CHECK(service.version() == 10);
+    CHECK(settings.windowMode() == WindowMode::Fullscreen);
+    CHECK(settings.resolution() == DisplayResolution{2560, 1440});
+    CHECK_FALSE(settings.vsync());
+    CHECK(settings.frameLimit() == 144);
+    CHECK(settings.renderScale() == 1.5f);
+    CHECK(settings.quality() == RenderQuality::Low);
+    CHECK_FALSE(settings.depthOfField());
+    CHECK_FALSE(settings.motionBlur());
+    CHECK(settings.masterVolume() == 0.25f);
+    CHECK(settings.busVolume(AudioBus::Dialogue) == 2.0f);
+    CHECK(service.settings().busVolumes[static_cast<usize>(AudioBus::Dialogue)] == 2.0f);
+
+    // Setting a value it already has is no change.
+    CHECK(settings.setRenderScale(1.5f));
+    settings.setVsync(false);
+    CHECK(service.version() == 10);
+
+    // Refused values leave everything as it was.
+    const UserSettings before = service.settings();
+    CHECK(settings.setWindowMode(static_cast<WindowMode>(7)).error() == SettingsError::OutOfRange);
+    CHECK(settings.setResolution({0, 720}).error() == SettingsError::OutOfRange);
+    CHECK(settings.setResolution({kMaxResolutionSetting + 1, 720}).error() == SettingsError::OutOfRange);
+    CHECK(settings.setFrameLimit(kMinFrameLimit - 1).error() == SettingsError::OutOfRange);
+    CHECK(settings.setFrameLimit(kMaxFrameLimit + 1).error() == SettingsError::OutOfRange);
+    CHECK(settings.setRenderScale(0.1f).error() == SettingsError::OutOfRange);
+    CHECK(settings.setRenderScale(std::numeric_limits<f32>::quiet_NaN()).error() == SettingsError::NotFinite);
+    CHECK(settings.setQuality(static_cast<RenderQuality>(9)).error() == SettingsError::OutOfRange);
+    CHECK(settings.setMasterVolume(-0.1f).error() == SettingsError::OutOfRange);
+    CHECK(settings.setMasterVolume(std::numeric_limits<f32>::infinity()).error() == SettingsError::NotFinite);
+    CHECK(settings.setBusVolume(static_cast<AudioBus>(5), 0.5f).error() == SettingsError::OutOfRange);
+    CHECK(settings.setBusVolume(AudioBus::Music, kMaxVolumeSetting * 2.0f).error() ==
+          SettingsError::OutOfRange);
+    CHECK(settings.busVolume(static_cast<AudioBus>(5)) == 0.0f);
+    CHECK(service.settings() == before);
+    CHECK(service.version() == 10);
+    CHECK(settingsErrorName(SettingsError::NotFinite) == "NotFinite");
+    CHECK(settings.setFrameLimit(0));
+
+    settings.restoreDefaults();
+    CHECK(service.settings() == defaults);
+    CHECK(service.version() == 12);
+}
+
+TEST_CASE("UserSettingsService lists common resolutions until the host gives the display's")
+{
+    UserSettingsService service(UserSettings{}, UserSettings{});
+    std::array<DisplayResolution, 2> few{};
+    CHECK(service.resolutions(few) == kCommonResolutions.size());
+    CHECK(few[0] == kCommonResolutions[0]);
+    CHECK(few[1] == kCommonResolutions[1]);
+    CHECK(service.resolutions({}) == kCommonResolutions.size());
+
+    const std::array<DisplayResolution, 3> display{{{800, 600}, {1024, 768}, {1920, 1200}}};
+    service.setResolutions(display);
+    std::array<DisplayResolution, 8> all{};
+    CHECK(service.resolutions(all) == 3);
+    CHECK(all[2] == DisplayResolution{1920, 1200});
+    CHECK(all[3] == DisplayResolution{});
+    CHECK(service.version() == 0);
 }

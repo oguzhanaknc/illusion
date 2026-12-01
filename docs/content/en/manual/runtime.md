@@ -293,13 +293,79 @@ on a file that cannot be read or holds invalid values.
 
 `collisionMatrix` holds one bit mask per layer: layers *a* and *b* collide only when bit *b* of entry *a*
 and bit *a* of entry *b* are both set, so clearing either side separates them. The session applies the
-settings when it is created; a change takes effect in the next session. `RenderSettings` belong to the host
+settings when it is created; a change to a file takes effect in the next session (a game changes some of them
+while it runs: [Runtime settings](#runtime-settings)). `RenderSettings` belong to the host
 that presents the game. `WindowSettings` belong to the [player](#the-player): `width` and `height` size a
 `Windowed` or `Fullscreen` window, `Borderless` covers the primary monitor, and `resizable` lets the player resize
 a `Windowed` window. The editor's Game view ignores them.
 
 The settings file format is not tied to the runtime: `writeSettingsFile()` and `readSettingsFile()`
 (`illusion/ecs/SettingsFile.hpp`) save any reflected struct the same way.
+
+## Runtime settings
+
+A game's settings menu changes some of these values while the game runs, through `SettingsService`
+(`USES runtime`; [Scripting API](../reference/scripting-api.md#settingsservice)): the window mode and resolution,
+vsync, the frame limit, the render scale, the quality level, depth of field and motion blur, and the master
+and bus volumes. A value outside its range returns a `SettingsError` and changes nothing; a getter returns
+the value last set.
+
+```cpp
+if (illusion::SettingsService* settings = context.service<illusion::SettingsService>())
+{
+    std::array<illusion::DisplayResolution, 32> sizes;
+    const illusion::u32 count = std::min<illusion::u32>(settings->resolutions(sizes), 32);
+    if (count > 0)
+    {
+        static_cast<void>(settings->setResolution(sizes[count - 1])); // the largest
+    }
+    static_cast<void>(settings->setWindowMode(illusion::WindowMode::Fullscreen));
+    if (auto changed = settings->setRenderScale(0.75f); !changed)
+    {
+        ILL_LOG_WARN("menu", "{}", illusion::settingsErrorName(changed.error()));
+    }
+    static_cast<void>(settings->setBusVolume(illusion::AudioBus::Music, 0.5f));
+}
+```
+
+A change applies at the start of the next frame, never in the middle of one: the session takes the volumes
+at the start of its next update, and the host the window and the renderer. The
+[player](#the-player) applies every setting: it switches the window's mode and size (`Fullscreen` takes the
+display's video mode closest to the resolution, `Borderless` covers the primary monitor), changes vsync, the
+frame limit, the render scale and the renderer's quality and post effects, and saves the settings to
+`user:/settings.json`. At the next start that file overrides the project's `settings:` values; a file that
+cannot be read or holds an invalid value is skipped with a warning in `player.log`, and the project's values
+are used. `restoreDefaults()` gives every setting the project's value back. The command line's `--windowed`,
+`--size` and the other window options apply to one run only and are not saved.
+
+The editor's [Play mode](editor/play-mode.md) applies the render scale (the Game view renders at the scale of
+its size), the quality, the post effects and the volumes; it records the window settings without resizing the
+editor and saves nothing, so each Play session starts from the project's values. `resolutions()` lists the
+primary display's video modes in the player and common 16:9 sizes in Play mode.
+
+| Function | Range |
+| --- | --- |
+| `setWindowMode` | `Windowed`, `Borderless` or `Fullscreen` |
+| `setResolution` | 1 to `kMaxResolutionSetting` (16384) pixels each way |
+| `setFrameLimit` | 0 (no limit), or `kMinFrameLimit` (10) to `kMaxFrameLimit` (1000) |
+| `setRenderScale` | `kMinRenderScale` (0.25) to `kMaxRenderScale` (2) |
+| `setQuality` | `Low`, `Medium`, `High` or `Ultra` |
+| `setMasterVolume`, `setBusVolume` | 0 to `kMaxVolumeSetting` (2), linear |
+
+The file holds the struct `UserSettings` (`illusion/runtime/UserSettings.hpp`, type `illusion.UserSettings`) in the
+settings file format; a field it lacks keeps the project's value:
+
+```json
+{
+  "format": "illusion.settings",
+  "type": "illusion.UserSettings",
+  "version": 1,
+  "value": {"windowMode": "Fullscreen", "width": 2560, "height": 1440, "renderScale": 0.75}
+}
+```
+
+A host other than the player reads it with `loadUserSettings()` after `loadProjectSettings()`, applies what the
+session does not when `GameSession::userSettings().version()` changes, and writes it with `saveUserSettings()`.
 
 ## The player
 
@@ -313,8 +379,9 @@ and its static `modules`. It then
    executable (to `Contents/Resources` inside a macOS bundle), and mounts `user` read-write on the per-user
    directory of the game, `userDataDirectory(organization, name)`;
 2. writes the log to `user:/player.log`;
-3. loads the [project settings](#project-settings), opens the window of `WindowSettings` and a Vulkan device,
-   adds the static modules and creates a `GameSession`;
+3. loads the [project settings](#project-settings) and the player's [saved settings](#runtime-settings) over
+   them, opens the window of `WindowSettings` and a Vulkan device, adds the static modules and creates a
+   `GameSession`;
 4. loads the startup scene and runs the game until the window closes or a module calls
    `SceneService::requestExit()` (a Quit button of the game's own menu); the exit code is then `Ok`.
 

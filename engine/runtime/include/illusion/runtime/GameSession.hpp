@@ -33,6 +33,7 @@
 #include <illusion/core/Expected.hpp>
 #include <illusion/core/Math.hpp>
 #include <illusion/runtime/ProjectSettings.hpp>
+#include <illusion/runtime/UserSettings.hpp>
 
 #include <memory>
 #include <optional>
@@ -61,6 +62,7 @@ class SceneService;
 class StoreService;
 class UiAssets;
 class UiWorld;
+class UserSettingsService;
 class VirtualFileSystem;
 class World;
 struct UiFrame;
@@ -87,9 +89,13 @@ enum class GameSessionMode : u8
 /// Creation parameters of a GameSession. Everything it points at must outlive the session.
 struct GameSessionDesc
 {
-    JobSystem* jobs = nullptr;                    ///< Runs physics, hierarchy and asset jobs. Required.
-    const VirtualFileSystem* files = nullptr;     ///< Reads input actions, scenes and audio clips. Required.
-    ProjectSettings settings{};                   ///< The project settings (loadProjectSettings()).
+    JobSystem* jobs = nullptr;                ///< Runs physics, hierarchy and asset jobs. Required.
+    const VirtualFileSystem* files = nullptr; ///< Reads input actions, scenes and audio clips. Required.
+    /// The settings the game starts with: loadProjectSettings(), then loadUserSettings() in the player.
+    ProjectSettings settings{};
+    /// What SettingsService::restoreDefaults() returns to: the project's values without the user file;
+    /// nullopt takes them from settings.
+    std::optional<UserSettings> settingsDefaults{};
     GameSessionMode mode = GameSessionMode::Play; ///< What runs.
     /// Game modules, attached to the session's World with WorldRole::Simulation in Play mode (start() and
     /// stop() run their start and stop). Null runs no game code.
@@ -160,8 +166,9 @@ struct GameSessionDesc
 /// after the swap.
 ///
 /// Each update() runs, in this order:
-/// 0. **Scene:** a scene change whose file is there swaps in; the loaders sync with a new scene (see
-///    Readiness); the scene events made since the last Modules step become those of
+/// 0. **Scene:** the SettingsService changes made since the last update go into settings() and their
+///    volumes into audio(); a scene change whose file is there swaps in; the loaders sync with a new scene
+///    (see Readiness); the scene events made since the last Modules step become those of
 ///    SceneService::pollEvents().
 /// 1. **Input:** the InputActions read keyboardMouse() and the gamepads (Play mode, with the focus). While
 ///    the last update showed a modal canvas (UiWorld::modalActive()) or left a UiTextField with the focus,
@@ -221,7 +228,8 @@ struct GameSessionDesc
 ///
 /// Modules find the services PhysicsService, AudioService, ParticleService, InputService, SceneService,
 /// UiService (over ui() and localization()), NavService (over navigation()), AiService (over ai()),
-/// CameraService (over cameras()), DecalService (over decals()), with GameSessionDesc::streamer
+/// CameraService (over cameras()), DecalService (over decals()), SettingsService (userSettings()), with
+/// GameSessionDesc::streamer
 /// AnimationService, with GameSessionDesc::store StoreService and with GameSessionDesc::saves SaveService.
 ///
 /// The session's Localization (localization()) holds the string tables of the project's locale files,
@@ -341,8 +349,13 @@ public:
     /// What the session runs.
     [[nodiscard]] GameSessionMode mode() const noexcept;
 
-    /// The settings it was created with.
+    /// The settings it was created with, with the SettingsService changes taken at the start of each update
+    /// (window, render and audio values); hosts render with its render values.
     [[nodiscard]] const ProjectSettings& settings() const noexcept;
+
+    /// The SettingsService the modules see. A host applies what the session does not (the window, vsync, the
+    /// frame limit) when its version() changes, at the start of its frame, and saves its settings().
+    [[nodiscard]] UserSettingsService& userSettings() noexcept;
 
     /// True once a module asked to end the game (SceneService::requestExit()); the host then ends it after
     /// the update: the player closes, the editor's Play mode stops.

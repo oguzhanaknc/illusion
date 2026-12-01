@@ -5,6 +5,7 @@
 
 #include <doctest/doctest.h>
 
+#include <algorithm>
 #include <optional>
 #include <span>
 #include <string>
@@ -84,6 +85,54 @@ TEST_CASE("borderless and fullscreen windows take the size of the primary monito
     auto windowed = Window::create(*platform, desc);
     REQUIRE(windowed != nullptr);
     CHECK(windowed->size() == UVec2(320, 200));
+}
+
+TEST_CASE("a window switches between windowed, borderless and fullscreen while it is open")
+{
+    auto platform = Platform::create(PlatformDesc{PlatformBackend::Headless});
+    REQUIRE(platform != nullptr);
+    const std::vector<MonitorInfo> monitors = platform->monitors();
+    REQUIRE_FALSE(monitors.empty());
+
+    WindowDesc desc;
+    desc.width = 320;
+    desc.height = 200;
+    desc.scaleToMonitor = false;
+    auto window = Window::create(*platform, desc);
+    REQUIRE(window != nullptr);
+    CHECK(window->mode() == WindowMode::Windowed);
+
+    window->setMode(WindowMode::Borderless, UVec2(640, 360));
+    CHECK(window->mode() == WindowMode::Borderless);
+    CHECK(window->size() == monitors.front().size);
+
+    window->setMode(WindowMode::Fullscreen, UVec2(640, 360));
+    CHECK(window->mode() == WindowMode::Fullscreen);
+    CHECK(window->size().x > 0);
+
+    window->setMode(WindowMode::Windowed, UVec2(480, 270));
+    CHECK(window->mode() == WindowMode::Windowed);
+    CHECK(window->size() == UVec2(480, 270));
+    window->setMode(WindowMode::Windowed, UVec2(400, 300));
+    CHECK(window->size() == UVec2(400, 300));
+
+    desc.mode = WindowMode::Borderless;
+    auto borderless = Window::create(*platform, desc);
+    REQUIRE(borderless != nullptr);
+    CHECK(borderless->mode() == WindowMode::Borderless);
+}
+
+TEST_CASE("the display resolutions are the distinct video mode sizes of the primary monitor, smallest first")
+{
+    auto platform = Platform::create(PlatformDesc{PlatformBackend::Headless});
+    REQUIRE(platform != nullptr);
+    const std::vector<UVec2> sizes = platform->displayResolutions();
+    REQUIRE_FALSE(sizes.empty());
+    CHECK(std::ranges::find(sizes, platform->monitors().front().size) != sizes.end());
+    for (usize i = 1; i < sizes.size(); ++i)
+    {
+        CHECK((sizes[i - 1].x < sizes[i].x || (sizes[i - 1].x == sizes[i].x && sizes[i - 1].y < sizes[i].y)));
+    }
 }
 
 TEST_CASE("windows get unique ids")

@@ -4,6 +4,7 @@
 #include <illusion/physics/PhysicsComponents.hpp>
 #include <illusion/platform/FileSystem.hpp>
 #include <illusion/runtime/ProjectSettings.hpp>
+#include <illusion/runtime/UserSettings.hpp>
 
 #include <format>
 
@@ -116,6 +117,25 @@ void reflectRuntimeStructs(ComponentRegistry& registry)
         .field("holdUntilReady", &LoadingSettings::holdUntilReady,
                {.description = "Physics, AI and navigation wait until the scene's colliders, navmeshes, "
                                "behaviour trees and animation graphs are loaded."});
+    reflectStruct<UserSettings>("illusion.UserSettings", 1, structs)
+        .meta({.displayName = "Player settings", .docsAnchor = "manual/runtime.md#runtime-settings"})
+        .field("windowMode", &UserSettings::windowMode)
+        .field("width", &UserSettings::width, {.min = 1.0, .max = static_cast<f64>(kMaxResolutionSetting)})
+        .field("height", &UserSettings::height, {.min = 1.0, .max = static_cast<f64>(kMaxResolutionSetting)})
+        .field("vsync", &UserSettings::vsync)
+        .field("maxFramesPerSecond", &UserSettings::maxFramesPerSecond,
+               {.description = "0 for no limit.", .max = static_cast<f64>(kMaxFrameLimit)})
+        .field("renderScale", &UserSettings::renderScale,
+               {.min = static_cast<f64>(kMinRenderScale), .max = static_cast<f64>(kMaxRenderScale)})
+        .field("quality", &UserSettings::quality)
+        .field("depthOfField", &UserSettings::depthOfField)
+        .field("motionBlur", &UserSettings::motionBlur)
+        .field("masterVolume", &UserSettings::masterVolume,
+               {.min = 0.0, .max = static_cast<f64>(kMaxVolumeSetting)})
+        .field("busVolumes", &UserSettings::busVolumes,
+               {.description = "Per bus: Sfx, Music, Ambience, Dialogue, Ui.",
+                .min = 0.0,
+                .max = static_cast<f64>(kMaxVolumeSetting)});
 }
 
 void reflectRuntimeStructs()

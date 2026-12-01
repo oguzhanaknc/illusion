@@ -66,8 +66,8 @@ class World;
 /// setAperture(); version 17 added the game clock (ModuleContext::realDeltaSeconds() and gameDeltaSeconds(),
 /// SceneService::setPaused() and setTimeScale()) and SceneService::find(), findAll() and findTagged();
 /// version 18 added readiness and scene changes (SceneService::isReady(), loadingProgress(), loadScene(),
-/// currentScene() and pollEvents()).
-inline constexpr u32 kModuleApiVersion = 18;
+/// currentScene() and pollEvents()); version 19 added SettingsService.
+inline constexpr u32 kModuleApiVersion = 19;
 
 /// What a World attached to a ModuleHost is for.
 enum class WorldRole : u8
