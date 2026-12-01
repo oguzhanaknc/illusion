@@ -134,6 +134,38 @@ if (illusion::PhysicsService* physics = context.service<illusion::PhysicsService
 
 Calling a non-inline engine function directly from a shared module is a link error, by design.
 
+### Reading data files
+
+Modules keep their tuning data (weapon stats, wave tables, dialogue) in files under `assets:` or `settings:` and
+read them with `SceneService::fileSize()` and `readFile()`. The module passes its own buffer, so no memory crosses
+the module boundary; a read takes the whole file or nothing, and fails when the buffer is smaller than the file.
+The calls are the same in Play mode, where the mounts are project folders, and in the player, where they are the
+packed archives. Other mounts (`user:`, `cache:`, editor mounts) are refused; `lastError()` says why a call failed.
+
+```cpp
+// Module: read a tuning file once in start(), into a buffer the module owns.
+if (illusion::SceneService* scenes = context.service<illusion::SceneService>())
+{
+    constexpr std::string_view kPath = "assets:/data/weapons.json";
+    std::vector<std::byte> bytes;
+    if (const std::optional<illusion::u64> size = scenes->fileSize(kPath))
+    {
+        bytes.resize(static_cast<std::size_t>(*size));
+    }
+    if (const std::optional<illusion::u64> read = scenes->readFile(kPath, bytes))
+    {
+        const std::string_view json(reinterpret_cast<const char*>(bytes.data()), static_cast<std::size_t>(*read));
+        parseWeapons(json); // the module's own parser
+    }
+    else
+    {
+        ILL_LOG_WARN("Weapons", "no tuning data: {}", scenes->lastError());
+    }
+}
+```
+
+Read data files when a module starts or a level loads, not every frame: a read goes to the disk or the archive.
+
 ## Running modules
 
 ```cpp
@@ -160,7 +192,7 @@ player alike.
 `load()` copies the library to a shadow directory and loads the copy, so the build can overwrite the
 original. It then checks the module and returns an error message if anything is wrong:
 
-- the module API version (21; modules built for an older version must be rebuilt, and those built for version
+- the module API version (22; modules built for an older version must be rebuilt, and those built for version
   2 must also move their World work to `start`), the engine version (shared modules must be built against exactly this engine) and the build
   settings (compiler and its version, Debug or Release, asserts);
 - a valid, unique name and a semantic version;

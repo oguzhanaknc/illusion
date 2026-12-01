@@ -44,7 +44,7 @@ Read first: `docs/adr/0027-module-system-and-hot-reload.md`, `docs/adr/0041-modu
    `python tools/check_api_coverage.py` fails until every function of the `scripting_api` group is called
    there, and `tests/showcase/TestShowcaseModule.cpp` counts the calls at run time.
 4. Any change to an interface changes the module ABI: bump `kModuleApiVersion` in
-   `engine/core/include/illusion/core/Module.hpp` (21 since `AudioService::playMusic()` and the mixer snapshots)
+   `engine/core/include/illusion/core/Module.hpp` (22 since `SceneService::fileSize()` and `readFile()`)
    and say so in the commit.
 5. Update `reference/scripting-api.md` in English and Turkish.
 
@@ -52,7 +52,7 @@ Read first: `docs/adr/0027-module-system-and-hot-reload.md`, `docs/adr/0041-modu
 
 - Hosts run games through `GameSession` (`engine/runtime`, ADR 0042): it attaches its World as a Simulation
   World with its service adapters (physics, audio, particles, input, scenes, settings, UI, navigation, animation with a streamer; the store and saved games
-  when the host gives them) and updates modules in its fixed step order. A module ends the game with `SceneService::requestExit()`;
+  when the host gives them) and updates modules in its fixed step order. A module ends the game with `SceneService::requestExit()` and reads its data files (only `assets:` and `settings:`, into its own buffer) with `SceneService::fileSize()` and `readFile()`;
   the host reads `GameSession::exitRequested()` after the update. Do not wire a second game loop in a
   sample or the editor; create a session and feed it input.
 - A new service is provided in `GameSession::start()` (`engine/runtime/src/GameSession.cpp`) as well as in

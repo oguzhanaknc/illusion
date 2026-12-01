@@ -2149,6 +2149,19 @@ helpers as saved Components). Seven work packages, in order:
   change at once rather than on a beat or bar, with no stingers or layers; snapshots change volumes and bus
   filters only (no reverb or pitch); the editor has no commands or Inspector pickers for them (PLAY-7); no
   tutorial shows them.
+- ✅ PLAY-8 (`implementer`): data files for modules. ADR 0068 (addendum "Data files for modules"): the shooter
+  module reads its tuning from `assets/data/*.json`, and exported games must too, so the host cannot fill it in.
+  Done: `SceneService::fileSize()` and `readFile()` (a whole file into the module's own `std::span<std::byte>`,
+  nullopt with `lastError()` when the file is missing or a directory, the mount is not `assets` or `settings`, or
+  the buffer is smaller than the file, which reads nothing) in `SceneLoaderService` over the `VirtualFileSystem`
+  (project folders in Play mode, the packed archives in the player); module API version 22; the counting proxy,
+  the test module and the showcase module (`samples/showcase/assets/data/tuning.json`, a refused `user:` read) call
+  both. Tests: `tests/runtime/TestModuleFiles.cpp` (sizes, exact and larger buffers, a too-small buffer left
+  untouched, missing files, directories and malformed paths, refused `user:`, `cache:`, editor and unknown mounts,
+  archives as in the player, every failure returned with no mount at all and no assert). Manual: "Reading data
+  files" in `manual/modules.md` and the scripting API reference (EN/TR).
+  Open: a read copies the file through a buffer of the host (one allocation of its size); there is no listing of
+  a data directory and no asynchronous read, so large files belong in assets, not data files.
 - PLAY-7 (`mechanic`): The shared asset fetcher, the editor commands and Inspector support for the new
   Components, the manual pages (EN/TR), `CHANGELOG.md`.
 

@@ -434,7 +434,7 @@ public:
 };
 
 // Counts the calls of every SceneService function.
-class CountingScenes final : public CountingProxy<SceneService, 16>
+class CountingScenes final : public CountingProxy<SceneService, 18>
 {
 public:
     explicit CountingScenes(SceneService* inner = nullptr) noexcept
@@ -505,6 +505,15 @@ public:
     u32 pollEvents(std::span<SceneEvent> out) override
     {
         return forward<u32>(15, [&](SceneService& s) { return s.pollEvents(out); });
+    }
+    [[nodiscard]] std::optional<u64> fileSize(std::string_view virtualPath) const override
+    {
+        return forward<std::optional<u64>>(16, [&](SceneService& s) { return s.fileSize(virtualPath); });
+    }
+    [[nodiscard]] std::optional<u64> readFile(std::string_view virtualPath,
+                                              std::span<std::byte> out) const override
+    {
+        return forward<std::optional<u64>>(17, [&](SceneService& s) { return s.readFile(virtualPath, out); });
     }
 };
 

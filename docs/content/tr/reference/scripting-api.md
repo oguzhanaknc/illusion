@@ -67,7 +67,7 @@ void update(illusion::ModuleContext& context, illusion::f64)
 - **Maliyet.** Bir çağrı tek bir dolaylı çağrıdır; `services/virtual-call` Benchmark'ı onu 10 ns'nin
   altında tutar.
 - **Uyumluluk.** Arayüzler modül ABI'sinin parçasıdır: bir fonksiyon eklemek veya değiştirmek
-  `kModuleApiVersion`'ı değiştirir (`AudioService::playMusic()` ve mikser snapshot'larıyla birlikte 21; 20 `Collider`, `RaycastHit`, `ShapeCastHit` ve `ContactEvent`'in yüzey türlerini ekledi; 19 `SettingsService`'i ekledi; 18 `SceneService::loadScene()`'i ve hazır olmayı ekledi; 17 oyun saatini ve `SceneService::find()`'ı ekledi; 16 `CameraService::setFocusDistance()`'ı ekledi; 15 `DecalService`'i ekledi; 14 `AnimationService::setAimTarget()`'ı ekledi) ve modüller yeniden Build edilmelidir.
+  `kModuleApiVersion`'ı değiştirir (`SceneService::fileSize()` ve `readFile()` ile birlikte 22; 21 `AudioService::playMusic()`'i ve mikser snapshot'larını ekledi; 20 `Collider`, `RaycastHit`, `ShapeCastHit` ve `ContactEvent`'in yüzey türlerini ekledi; 19 `SettingsService`'i ekledi; 18 `SceneService::loadScene()`'i ve hazır olmayı ekledi; 17 oyun saatini ve `SceneService::find()`'ı ekledi; 16 `CameraService::setFocusDistance()`'ı ekledi; 15 `DecalService`'i ekledi; 14 `AnimationService::setAimTarget()`'ı ekledi) ve modüller yeniden Build edilmelidir.
 
 ## Kapsam
 
@@ -137,7 +137,7 @@ döner; ad başka bir türce alınmışsa nullopt döner.
 | --- | --- |
 | `exists` | Sanal bir yolda dosya varsa true |
 | `instantiate` | Bir sahne dosyasını yeni EntityGuid'lerle World'e yükler; Entity sayısını veya nullopt döner |
-| `lastError` | Son `instantiate`'in ya da `loadScene`'in neden başarısız olduğu |
+| `lastError` | Son `instantiate`'in, `loadScene`'in, `fileSize`'ın ya da `readFile`'ın neden başarısız olduğu |
 | `requestExit` | Host'tan oyunu bu update'ten sonra bitirmesini ister: player kapanır, editörün Play modu durur |
 | `setPaused`, `isPaused` | Oyunu bir sonraki update'ten itibaren duraklatır ya da sürdürür: fizik, animasyon, AI, navigasyon, parçacıklar, kameralar, decal'ler ve duraklatılabilir ses bus'ları durur; UI, input ve modüller çalışmaya devam eder ([Oyun saati](../manual/runtime.md#oyun-saati)) |
 | `setTimeScale`, `timeScale` | Oyun zamanının gerçek zamana göre ne kadar hızlı aktığı, 0 ile `kMaxTimeScale` (4) arası; sınırlanır, sonlu olmayan değerler yok sayılır |
@@ -147,6 +147,8 @@ döner; ad başka bir türce alınmışsa nullopt döner.
 | `loadScene` | Çalışan sahneyi bir sahne dosyasıyla değiştirir, `Persistent` Entity'leri korur (`LoadSceneOptions`: `keepPersistent`, `holdCurrent`); orada bir `.scene` dosyası yoksa `lastError()` ile false döner ([Sahne değişiklikleri](../manual/runtime.md#sahne-degisiklikleri)) |
 | `currentScene` | Çalışan sahnenin sanal yolu; diskte bir dosyası yoksa boş |
 | `pollEvents` | Son update'in modülleri çalıştığından beri olan `SceneEvent`'leri (`Progress`, `Swapped`, `Ready`, `Failed`) bir span'e yazar; toplam sayıyı döner |
+| `fileSize` | `assets:` ya da `settings:` üzerindeki (player'da paketlenmiş arşivler) bir dosyanın bayt cinsinden boyutu; dosya yoksa, bir dizinse ya da başka bir mount üzerindeyse `lastError()` ile nullopt |
+| `readFile` | Bu mount'lardaki bir dosyanın tamamını modülün kendi bayt span'ine okur ve boyutunu döner; `fileSize` başarısız olursa ya da span dosyadan küçükse (hiçbir şey okunmaz) `lastError()` ile nullopt ([Veri dosyalarını okuma](../manual/modules.md#veri-dosyalarini-okuma)) |
 
 `ModuleContext::realDeltaSeconds()` son update'ten bu yana geçen gerçek zamandır (`update`'in `deltaSeconds`
 argümanı), `gameDeltaSeconds()` ise oyun zamanıdır: duraklatılmışken 0, zaman ölçeğiyle ölçeklenmiş.

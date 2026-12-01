@@ -67,3 +67,19 @@ background (ADR 0045).
 - `Persistent` entities and `loadScene()` give saves and missions one path; streaming worlds (several scenes
   at once) remain out of scope.
 - Adding `SettingsService` and the `SceneService` functions raises the module API version.
+
+## Addendum: data files for modules (PLAY-8)
+
+ADR 0069 has the shooter module read its tuning (weapons, waves) from `assets/data/*.json`, but no scripting
+service could read a file: `ModuleContext` gives the World, Jobs and services, and `SceneService` only checks that
+a file exists. Exported games must read the same files from their packed archives, so the host cannot fill the
+data in for the module.
+
+- `SceneService` gains `fileSize(virtualPath)` and `readFile(virtualPath, std::span<std::byte> out)`, both
+  returning `std::optional<u64>`. `readFile()` reads the whole file into the module's own buffer and returns its
+  size, so no memory crosses the module boundary; a buffer smaller than the file reads nothing (no partial
+  reads). Failures return nullopt with the reason in `lastError()`; nothing asserts.
+- Only the read-only game mounts `assets:` and `settings:` are allowed, never `user:`, `cache:` or editor
+  mounts: player files go through `SaveService` and `SettingsService`. The calls are the same in Play mode
+  (project folders) and in the player (the packed archives).
+- The module API version is 22.
