@@ -9,10 +9,12 @@
 #include <illusion/ecs/Transform.hpp>
 #include <illusion/ecs/World.hpp>
 #include <illusion/editor/viewport/Visualisers.hpp>
+#include <illusion/physics/CharacterMovement.hpp>
 #include <illusion/physics/PhysicsComponents.hpp>
 #include <illusion/physics/Ragdoll.hpp>
 #include <illusion/platform/FileSystem.hpp>
 #include <illusion/render/DebugDraw.hpp>
+#include <illusion/render/LightAnimation.hpp>
 #include <illusion/render/SceneComponents.hpp>
 
 #include <doctest/doctest.h>
@@ -592,4 +594,64 @@ TEST_CASE("a decal draws its box and an arrow along its projection direction, br
     world.emplace<Inactive>(entity);
     draw.clear();
     CHECK(recordVisualisers(world, draw, options).objects == 0);
+}
+
+TEST_CASE("a character with a CharacterMovement marks the height of its head standing and crouching")
+{
+    World world;
+    const Entity entity = spawn(world, Vec3(2.0f, 0.0f, 0.0f));
+    world.set(entity, CharacterController{});
+    DebugDraw draw(512);
+    VisualiserOptions options = everything();
+    options.kinds = only(&ViewportVisualisers::characters);
+    CHECK(recordVisualisers(world, draw, options).objects == 1);
+    const usize capsuleOnly = draw.lines().size();
+
+    CharacterMovement movement;
+    movement.headHeight = 1.6f;
+    movement.crouchHeadHeight = 0.9f;
+    world.set(entity, movement);
+    draw.clear();
+    CHECK(recordVisualisers(world, draw, options).objects == 1);
+    // A cross of two lines per height.
+    CHECK(draw.lines().size() == capsuleOnly + 4);
+    const bool standing = std::ranges::any_of(draw.lines(), [](const DebugLine& line) {
+        return near(Vec3(line.start), Vec3(2.0f - 0.15f, 1.6f, 0.0f)) &&
+               near(Vec3(line.end), Vec3(2.0f + 0.15f, 1.6f, 0.0f));
+    });
+    CHECK(standing);
+    const bool crouching = std::ranges::any_of(draw.lines(), [](const DebugLine& line) {
+        return near(Vec3(line.start), Vec3(2.0f, 0.9f, -0.15f)) &&
+               near(Vec3(line.end), Vec3(2.0f, 0.9f, 0.15f));
+    });
+    CHECK(crouching);
+}
+
+TEST_CASE("a light with a wobble draws the box it sways in")
+{
+    World world;
+    const Entity entity = spawn(world, Vec3(1.0f, 2.0f, 3.0f));
+    world.set(entity, PointLight{});
+    DebugDraw draw(512);
+    VisualiserOptions options = everything();
+    options.kinds = only(&ViewportVisualisers::lights);
+    CHECK(recordVisualisers(world, draw, options).objects == 1);
+    const usize sphereOnly = draw.lines().size();
+
+    LightAnimator animator;
+    world.set(entity, animator);
+    draw.clear();
+    CHECK(recordVisualisers(world, draw, options).objects == 1);
+    CHECK(draw.lines().size() == sphereOnly);
+
+    animator.wobble = Vec3(0.1f, 0.05f, 0.2f);
+    world.set(entity, animator);
+    draw.clear();
+    CHECK(recordVisualisers(world, draw, options).objects == 1);
+    CHECK(draw.lines().size() == sphereOnly + 12);
+    const bool corner = std::ranges::any_of(draw.lines(), [](const DebugLine& line) {
+        return near(Vec3(line.start), Vec3(1.1f, 2.05f, 3.2f)) ||
+               near(Vec3(line.end), Vec3(1.1f, 2.05f, 3.2f));
+    });
+    CHECK(corner);
 }

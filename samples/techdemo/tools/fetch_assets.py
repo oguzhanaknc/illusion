@@ -1,30 +1,45 @@
 """Downloads the third-party assets of the tech demo: CC0 models and textures from Poly Haven
 (https://polyhaven.com, licence: CC0 1.0, no attribution required).
 
-They are not committed. This script fetches pinned files into `samples/techdemo/assets/external/` (git-ignored),
-checks the size and SHA-256 of every file, makes the RGBA leaf textures the materials use by merging each
-plant's colour and alpha maps, and writes lighter copies of the trees (thin_gltf()). Files already present
-with the right hash are kept. Run it from anywhere, with no packages beyond the Python standard library:
+They are not committed. This script is the tech demo's pack for the shared fetcher (`tools/fetch_assets.py`: size
+and SHA-256 of every file, a download cache outside the repository, a local override folder for your own packs):
+it fetches the pinned files into `samples/techdemo/assets/external/` (git-ignored), makes the RGBA leaf
+textures the materials use by merging each plant's colour and alpha maps, and writes lighter copies of the trees
+(thin_gltf()). Files already present with the right hash are kept. Run it from anywhere, with no packages beyond
+the Python standard library:
 
     python samples/techdemo/tools/fetch_assets.py           # download and prepare
     python samples/techdemo/tools/fetch_assets.py --check   # only verify what is there
+    python samples/techdemo/tools/fetch_assets.py --override D:/my-packs   # D:/my-packs/techdemo/<path> wins
 """
 
 import argparse
-import hashlib
+import importlib.util
 import json
 import math
 import os
 import struct
 import sys
 import tempfile
-import urllib.request
 import zlib
 from array import array
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent / "assets" / "external"
-USER_AGENT = "illusion-fetch-assets/1.0"
+PACK = "techdemo"
+
+
+def load_shared():
+    """The shared fetcher, `tools/fetch_assets.py` of the repository (loaded by path: this file has its name)."""
+    path = Path(__file__).resolve().parents[3] / "tools" / "fetch_assets.py"
+    spec = importlib.util.spec_from_file_location("illusion_fetch_assets", path)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+shared = load_shared()
 
 # (path under assets/external, URL, size in bytes, SHA-256)
 MANIFEST = [
@@ -317,27 +332,6 @@ THINNED = [
 ]
 
 
-def sha256(path):
-    digest = hashlib.sha256()
-    with open(path, "rb") as file:
-        for block in iter(lambda: file.read(1 << 20), b""):
-            digest.update(block)
-    return digest.hexdigest()
-
-
-def download(url, target, size, expected):
-    target.parent.mkdir(parents=True, exist_ok=True)
-    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-    with urllib.request.urlopen(request, timeout=60) as response:
-        data = response.read()
-    if len(data) != size or hashlib.sha256(data).hexdigest() != expected:
-        raise RuntimeError(f"{url}: unexpected content ({len(data)} bytes); the pinned file changed upstream")
-    # Write next to the target and rename, so an interrupted run leaves no half file behind.
-    with tempfile.NamedTemporaryFile(dir=target.parent, delete=False) as temporary:
-        temporary.write(data)
-    os.replace(temporary.name, target)
-
-
 def read_png(path):
     """Decodes a non-interlaced 8- or 16-bit grey, RGB or RGBA PNG to (width, height, channels, rows of
     8-bit values)."""
@@ -620,22 +614,14 @@ def thin_gltf(source, target, rules):
     os.replace(temporary.name, target)
 
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--check", action="store_true", help="only verify the files that are there")
-    arguments = parser.parse_args()
+    shared.add_arguments(parser)
+    arguments = parser.parse_args(argv)
 
-    missing = 0
-    for relative, url, size, expected in MANIFEST:
-        target = ROOT / relative
-        if target.is_file() and target.stat().st_size == size and sha256(target) == expected:
-            continue
-        if arguments.check:
-            print(f"missing or changed: {relative}")
-            missing += 1
-            continue
-        print(f"downloading {relative} ({size / 1e6:.1f} MB)")
-        download(url, target, size, expected)
+    pack = shared.Pack(PACK, ROOT, [shared.Entry(*entry) for entry in MANIFEST])
+    override = arguments.override or shared.default_override_dir()
+    missing = len(shared.fetch_pack(pack, arguments.cache, override, arguments.check))
     if arguments.check:
         for _, _, leaves in LEAF_TEXTURES:
             if not (ROOT / leaves).is_file():

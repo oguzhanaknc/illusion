@@ -86,6 +86,15 @@ the game created are skipped with a warning.
 {"method": "play.keep_changes", "params": {"entities": ["/Player"], "components": ["illusion.Transform"]}}
 ```
 
+## The game's clock, scenes and settings
+
+Three commands of the category Game act on the running game itself, as its modules would through the scripting
+API, and need a session in mode `play`: `game.clock` pauses and slows the game's clock (the pause menu's pause,
+not `play.pause`), `game.load_scene` changes the running scene and waits until the new one is ready, and
+`game.settings` reads and changes the runtime settings (quality, render scale, volumes, window values). None is
+undoable or saved; they end with Stop. A game that pauses itself shows in `game.clock`, and the Inspector shows
+what the game's Components put on screen (see [Scene editing](scene-editing.md#custom-drawers-and-inline-validation)).
+
 ## Testing a game from an agent
 
 An agent drives the running game with three commands:

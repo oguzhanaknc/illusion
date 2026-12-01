@@ -7,10 +7,12 @@
 #include <illusion/ecs/Transform.hpp>
 #include <illusion/ecs/World.hpp>
 #include <illusion/editor/viewport/Visualisers.hpp>
+#include <illusion/physics/CharacterMovement.hpp>
 #include <illusion/physics/PhysicsComponents.hpp>
 #include <illusion/physics/Ragdoll.hpp>
 #include <illusion/render/CinematicEffects.hpp>
 #include <illusion/render/DebugDraw.hpp>
+#include <illusion/render/LightAnimation.hpp>
 #include <illusion/render/SceneComponents.hpp>
 
 #include <algorithm>
@@ -790,6 +792,19 @@ void recordDecal(Recorder& out, const Transform& transform, const Decal& decal, 
     }
 }
 
+// A cross at the height of the head standing and another crouching, where a CharacterMovement puts its head.
+void recordHead(Recorder& out, const Transform& transform, const CharacterMovement& movement, f32 radius,
+                Vec4 color) noexcept
+{
+    const f32 arm = std::max(radius * 0.5f, 0.05f);
+    for (const f32 height : {movement.headHeight, movement.crouchHeadHeight})
+    {
+        const Vec3 at = transform.position + Vec3(0.0f, height, 0.0f);
+        out.line(at - Vec3(arm, 0.0f, 0.0f), at + Vec3(arm, 0.0f, 0.0f), color);
+        out.line(at - Vec3(0.0f, 0.0f, arm), at + Vec3(0.0f, 0.0f, arm), color);
+    }
+}
+
 // The Animator a TwoBoneIk acts on: the one of its own Entity, else its parent's.
 Entity limbOwner(const World& world, Entity entity) noexcept
 {
@@ -821,6 +836,15 @@ VisualiserStats recordVisualisers(World& world, DebugDraw& draw, const Visualise
                 if (wanted(entity))
                 {
                     out.sphere(glm::translate(Mat4(1.0f), transform.position), light.range, colors.light);
+                    if (const LightAnimator* animator = world.tryGet<LightAnimator>(entity))
+                    {
+                        // The box the light sways in around the place it is saved at.
+                        const Vec3 half = glm::abs(animator->wobble);
+                        if (half.x + half.y + half.z > 0.0f)
+                        {
+                            out.box(glm::translate(Mat4(1.0f), transform.position), half, colors.light);
+                        }
+                    }
                     ++stats.objects;
                 }
             });
@@ -888,6 +912,10 @@ VisualiserStats recordVisualisers(World& world, DebugDraw& draw, const Visualise
                     const Vec3 center = transform.position + Vec3(0.0f, character.height * 0.5f, 0.0f);
                     out.capsule(glm::translate(Mat4(1.0f), center), character.radius, halfHeight,
                                 colors.character);
+                    if (const CharacterMovement* movement = world.tryGet<CharacterMovement>(entity))
+                    {
+                        recordHead(out, transform, *movement, character.radius, colors.character);
+                    }
                     ++stats.objects;
                 }
             });

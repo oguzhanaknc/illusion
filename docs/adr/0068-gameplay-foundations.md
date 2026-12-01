@@ -1,6 +1,6 @@
 # 0068. Gameplay foundations: session time, readiness and scene changes owned by GameSession; gameplay helpers as saved Components
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-11-30
 
 ## Context

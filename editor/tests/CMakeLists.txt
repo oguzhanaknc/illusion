@@ -47,6 +47,7 @@ illusion_add_editor_executable(illusion_editor_tests
     mcp/TestMcpBridge.cpp
     mcp/TestMcpProtocol.cpp
     play/TestEditorGamepads.cpp
+    play/TestGameCommands.cpp
     play/TestEditorPhysicsQueries.cpp
     play/TestPlayMode.cpp
     play/TestSavesCommands.cpp
@@ -60,6 +61,7 @@ illusion_add_editor_executable(illusion_editor_tests
     rpc/TestRpcServer.cpp
     rpc/TestRpcTransport.cpp
     shell/TestAnimatorInspector.cpp
+    shell/TestGameplayInspector.cpp
     shell/TestCanvasEdit.cpp
     shell/TestEditorShell.cpp
     shell/TestExportWindow.cpp

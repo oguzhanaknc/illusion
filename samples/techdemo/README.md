@@ -15,7 +15,8 @@ illusion_ctl --launch illusion_editor --editor-arg --headless --editor-arg --no-
 - `assets/external/` (git-ignored): the downloaded Poly Haven assets: firs, young firs, saplings and two
   broad-leaved trees; grass, ferns, bushes, nettles, flowers and weeds; rock faces, boulders, mossy rocks,
   fallen logs, stumps, roots, dry branches and bark; the fire stones, lanterns, an axe; the pine needle litter
-  of the ground. `fetch_assets.py` pins every file by size and SHA-256, merges each plant's colour and alpha
+  of the ground. `fetch_assets.py` is the tech demo's manifest for the shared fetcher `tools/fetch_assets.py` (a
+  download cache outside the repository, `--override` for your own packs); it pins every file by size and SHA-256, merges each plant's colour and alpha
   maps into RGBA leaf textures, and writes lighter copies of the trees (`*_lite.gltf`: fewer,
   larger needle and leaf cards, texture transforms baked into the UVs; the engine's levels of detail thin
   them further with distance). Poly Haven assets are CC0: free for

@@ -24,6 +24,12 @@ python samples/techdemo/tools/fetch_assets.py
 illusion_editor --project samples/techdemo
 ```
 
+The script is the tech demo's pack of the shared fetcher `tools/fetch_assets.py`: a download goes through a cache
+folder outside the repository (`ILLUSION_ASSET_CACHE`, else a folder of your user cache), so a second checkout does
+not download it again, and a file in `$ILLUSION_ASSET_OVERRIDE/techdemo/<path>` (or `--override <folder>`) is used
+instead of the download, for your own copy of a pack. Every download is checked against the pinned size and SHA-256;
+nothing it fetches is committed. `--check` only verifies what is there.
+
 Build the module with **Modules → Build Modules** and press **Play**. Click the Game view to capture the
 mouse (Shift+F1 frees it).
 
@@ -119,7 +125,7 @@ about 30 ms on the GPU of a desktop RTX 4070 SUPER (shadows 12 ms, depth 6 ms, s
 
 Everything but the Poly Haven files is made by scripts with fixed seeds:
 
-- `tools/fetch_assets.py` downloads the pinned Poly Haven files (size and SHA-256 checked), merges each plant's
+- `tools/fetch_assets.py` is the tech demo's manifest for the shared fetcher: it downloads the pinned Poly Haven files (size and SHA-256 checked), merges each plant's
   colour and alpha maps into RGBA leaf textures and writes the lighter trees.
 - `tools/make_assets.py` writes the terrain, neon, logs, the sprites, the sounds and the creature with its
   animation graph and behaviour tree, and provides `terrain_height()`.

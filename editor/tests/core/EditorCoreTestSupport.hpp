@@ -31,6 +31,7 @@
 #include <illusion/platform/FileSystem.hpp>
 #include <illusion/render/Components.hpp>
 #include <illusion/runtime/GameLocalization.hpp>
+#include <illusion/runtime/UserSettingsService.hpp>
 #include <illusion/text/Localization.hpp>
 #include <illusion/ui/UiWorld.hpp>
 
@@ -714,7 +715,7 @@ public:
             return unexpected(std::move(scene).error());
         }
         m_world = std::make_unique<World>();
-        const SceneLoadResult loaded = loadScene(*m_world, *scene);
+        const SceneLoadResult loaded = illusion::loadScene(*m_world, *scene);
         REQUIRE_MESSAGE(loaded.ok(), loaded.error);
         m_ui = std::make_unique<UiWorld>(*m_world);
         m_ui->update(gameUiFrame());
@@ -722,6 +723,9 @@ public:
         m_ai->animation
             .waitIdle(); // the graphs of the Animators, as a GameSession loads them in its first updates
         m_saves.reset();
+        m_clock = editor::PlayClock{};
+        m_scene = editor::PlayScene{};
+        m_settings = std::make_unique<UserSettingsService>(UserSettings{}, UserSettings{});
         decals = editor::PlayDecalPool{};
         decals.capacity = 16;
         decals.alive = 3;
@@ -742,6 +746,7 @@ public:
             m_editor->detachPlayWorld();
             m_ai.reset();
             m_ui.reset();
+            m_settings.reset();
             m_world.reset();
             m_status = editor::PlayStatus{.timeScale = m_status.timeScale};
         }
@@ -824,6 +829,33 @@ public:
         decals.alive = 0;
         return cleared;
     }
+
+    editor::PlayClock gameClock() const override { return m_world ? m_clock : editor::PlayClock{}; }
+
+    void setGameClock(std::optional<bool> paused, std::optional<f32> timeScale) override
+    {
+        if (m_world)
+        {
+            m_clock.paused = paused.value_or(m_clock.paused);
+            m_clock.timeScale = timeScale.value_or(m_clock.timeScale);
+        }
+    }
+
+    /// The scene is ready at once, as in a game whose scene loads in one update.
+    Expected<void, editor::CommandError> loadScene(std::string_view path, bool, bool) override
+    {
+        if (!m_world)
+        {
+            return unexpected(editor::CommandError::make(editor::ErrorKind::PreconditionFailed, "stopped"));
+        }
+        m_scene.current = std::string(path);
+        ++m_scene.readyEvents;
+        return {};
+    }
+
+    editor::PlayScene scene() const override { return m_scene; }
+
+    SettingsService* settings() noexcept override { return m_settings.get(); }
 
     u64 saveEventCount() const override { return m_saves.log.size(); }
 
@@ -976,6 +1008,9 @@ private:
     std::unique_ptr<text::Localization> m_texts;
     editor::PlayStatus m_status;
     FakeSaves m_saves;
+    editor::PlayClock m_clock{};
+    editor::PlayScene m_scene{};
+    std::unique_ptr<UserSettingsService> m_settings;
     std::vector<editor::PlayModuleInfo> m_modules{{"fake", "1.0.0", "", false, 0, {}}};
 };
 

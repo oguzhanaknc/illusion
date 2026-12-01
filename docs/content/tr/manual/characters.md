@@ -122,6 +122,16 @@ Klipler Component ilk görüldüğünde istenir; klibi hâlâ yüklenen bir adı
 adımlar son güncellemenin olaylarındandır. Çalışma zamanı `FootstepsState` adımları sayar ve sonuncusunun
 yüzeyini tutar.
 
+## Editor'de
+
+Bir `CharacterMovement` Component'inin Inspector kartında üç hızı, Entity'nin `CharacterController` kapsülünü
+(hareket birini gerektirir) ve kafanın yüksekliklerini içeren bir **Character** bölümü vardır; Scene view'ın karakter
+kaplaması kapsülün yanında ayakta ve çömelmiş kafa yüksekliğinde birer artı
+çizer. Bir oturum çalışırken değerleri `component.set_field` ile ayarlayın; karakter izler. Bir Collider'ın
+`surface` alanı ve bir Material'in `"surface"` değeri sıradan alanlardır ve kendi komutlarına ihtiyaç duymaz:
+`component.set_field` ya da `material.set` ile ayarlayın. [Oyun saati](runtime.md#oyun-saati) karakteri her şey gibi
+duraklatır; `game.clock` bunu bir ajandan yapar.
+
 ## Nasıl çalışır
 
 `updateCharacterMovement()` ve `updateFootsteps()` World üzerinde düz fonksiyonlardır; `GameSession` onları her

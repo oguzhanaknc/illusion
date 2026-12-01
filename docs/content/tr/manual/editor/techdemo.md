@@ -24,6 +24,12 @@ python samples/techdemo/tools/fetch_assets.py
 illusion_editor --project samples/techdemo
 ```
 
+Script, ortak indirici `tools/fetch_assets.py`'nin tech demo paketidir: bir indirme, deponun dışındaki bir cache
+klasöründen geçer (`ILLUSION_ASSET_CACHE`, yoksa kullanıcı cache'inizdeki bir klasör); böylece ikinci bir checkout onu
+yeniden indirmez ve `$ILLUSION_ASSET_OVERRIDE/techdemo/<path>` içindeki (ya da `--override <klasör>`) bir dosya, bir
+paketin kendi kopyanız için, indirme yerine kullanılır. Her indirme sabitlenmiş boyut ve SHA-256 ile denetlenir;
+indirdiği hiçbir şey commit edilmez. `--check` yalnızca olanı doğrular.
+
 Modülü **Modules → Build Modules** ile derleyin ve **Play**'e basın. Fareyi yakalamak için Game görünümüne
 tıklayın (Shift+F1 serbest bırakır).
 
@@ -122,7 +128,7 @@ GPU'sunda yaklaşık 30 ms sürer (gölgeler 12 ms, derinlik 6 ms, gölgelendirm
 
 Poly Haven dosyaları dışındaki her şeyi sabit seed'lerle script'ler üretir:
 
-- `tools/fetch_assets.py` sabitlenmiş Poly Haven dosyalarını indirir (boyut ve SHA-256 denetlenir), her
+- `tools/fetch_assets.py` ortak indirici için tech demo'nun manifest'idir: sabitlenmiş Poly Haven dosyalarını indirir (boyut ve SHA-256 denetlenir), her
   bitkinin renk ve alfa haritalarını RGBA yaprak dokularında birleştirir ve hafif ağaçları yazar.
 - `tools/make_assets.py` araziyi, neonu, kütükleri, sprite'ları, sesleri ve animasyon grafiği ile davranış
   ağacıyla birlikte yaratığı yazar; `terrain_height()` fonksiyonunu sağlar.

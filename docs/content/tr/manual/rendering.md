@@ -839,6 +839,14 @@ if (state.night != nightShown)
 [Tech demo](editor/techdemo.md) kamp ateşini, neon'unu ve fenerlerini bu şekilde sürer; module'ü yalnızca ateş
 böceklerini ve cırcır böceklerini başlatır ve bir tuşa basılıyken saati hızlandırır.
 
+Editor'de bir `DayNightCycle` Component'inin Inspector kartında, Entity'nin `SkyAtmosphere` Component'inin
+`timeOfDay` değerini ayarlayan bir **Time of day** kaydırıcısı vardır (her sürükleme tek geri alma adımıdır, güneş
+hemen hareket eder) ve bir oturum çalışırken gün mü gece mi olduğunu gösterir. Scene view'ın ışık kaplaması,
+`LightAnimator`'ı bir `wobble` taşıyan bir ışığın çevresine, sallandığı alanı gösteren bir kutu çizer. Kaydırıcılar ve
+alanlar çalışan bir oyunda da değişir: `illusion.SkyAtmosphere` üzerinde `timeOfDay` ile ya da
+`illusion.DayNightCycle` üzerinde `speed` ile `component.set_field`, geceyi test eden bir ajan için güneşi taşır ya
+da saati hızlandırır.
+
 ### Pozlama ve renk derecelendirme
 
 Bir `PostEffects` Component'i (sahne başına bir tane) kameranın ışığı görüntüye nasıl çevirdiğini belirler. O

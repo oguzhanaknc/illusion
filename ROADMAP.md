@@ -1940,7 +1940,7 @@ Correct indirect light indoors and in shadow until ray tracing (M10) is availabl
 - Per-object motion blur from the existing motion vectors; lens effects (lens dirt on bloom, flares)
 - Quality levels in `RenderSettings`; GPU goldens and budgets on lavapipe
 
-## PLAY — Gameplay foundations
+## PLAY — Gameplay foundations ✅
 
 PLAY is designed in ADR 0068 (session time, readiness and scene changes owned by `GameSession`; gameplay
 helpers as saved Components). Seven work packages, in order:
@@ -2162,8 +2162,36 @@ helpers as saved Components). Seven work packages, in order:
   files" in `manual/modules.md` and the scripting API reference (EN/TR).
   Open: a read copies the file through a buffer of the host (one allocation of its size); there is no listing of
   a data directory and no asynchronous read, so large files belong in assets, not data files.
-- PLAY-7 (`mechanic`): The shared asset fetcher, the editor commands and Inspector support for the new
-  Components, the manual pages (EN/TR), `CHANGELOG.md`.
+- ✅ PLAY-7 (`mechanic`): The shared asset fetcher, the editor commands and Inspector support for the new
+  Components, the manual pages (EN/TR), `CHANGELOG.md`. Done: `tools/fetch_assets.py` serves a pack from a
+  manifest on any machine, the editor controls the running game's clock, scenes and settings, and the manual and a
+  tutorial cover PLAY.
+  Done: `tools/fetch_assets.py`, the shared fetcher: a JSON manifest per pack (`pack`, `root`, `files` with `path`,
+  `url`, `size` and `sha256`; `load_manifest()` refuses unsafe paths, http URLs, bad digests and duplicates), a
+  content-addressed cache outside the repository (`--cache`, `ILLUSION_ASSET_CACHE`, else the user's cache
+  directory), a local override folder for the owner's own packs (`--override`, `ILLUSION_ASSET_OVERRIDE`,
+  `<override>/<pack>/<path>`, copied as it is with a warning when it differs from the pin), streamed downloads
+  that appear only when size and SHA-256 match, `--check`, and `fetch_pack()` for samples with more to prepare;
+  `samples/techdemo/tools/fetch_assets.py` is the tech demo's manifest for it (its tests unchanged) and
+  `tools/test_fetch_assets.py` tests the shared tool (CI). The commands `game.clock` (the game's own pause and time
+  scale, apart from `play.pause`), `game.load_scene` (asynchronous: answers when the new scene is ready or fails
+  with the reason) and `game.settings` (every runtime setting of `SettingsService`, validated per field) with
+  `PlayHost::gameClock()`, `setGameClock()`, `loadScene()`, `scene()` (the scene events the session counted) and
+  `settings()`; fuzz, dry-run and generic cases (`FakePlay` implements them), catalog, command reference.
+  Inspector sections (`GameplaySections.cpp`) for `DayNightCycle` (a time-of-day slider that runs
+  `component.set_field` on the `SkyAtmosphere`, in one undo step, and the live phase), `CharacterMovement` (speeds,
+  capsule, head), `MusicTrack` (sections) and `UiAnchor` (target and, in Play mode, where it put its element);
+  Scene view overlays: the heads of a `CharacterMovement` (characters) and the sway box of a `LightAnimator`
+  (lights). Manual (EN/TR): the editor commands in `runtime.md` and `play-mode.md`, the Inspector sections in
+  `scene-editing.md`, notes in the characters, rendering, UI, audio and tech demo pages, the tutorial "A settings
+  menu and a loading screen" (its C++ built by `ExtractCppBlocks` and loaded in `tests/docs/TestTutorials.cpp`).
+  Tests: `editor/tests/play/TestGameCommands.cpp`, `editor/tests/shell/TestGameplayInspector.cpp` (idle frames do
+  not allocate), the visualisers in `TestVisualisers.cpp`.
+  Open: no `music.*` or `mixer.*` commands (a `MusicTrack` and a `MixerSnapshot` are edited with the component
+  commands, and the running music is not shown); the `UiAnchor` target has no line in the Scene view; the
+  Inspector shows no live music section; `game.settings` has no `restoreDefaults` preview in a dry run and does
+  not save; no tutorial shows `CharacterMovement`, the lights or the music; the shared fetcher has no resume
+  for interrupted downloads.
 
 Found by reading the tech demo and showcase modules (2026-11-22): game code there does work that every game
 needs and that belongs in the engine. Each item replaces code in `samples/techdemo/modules/techdemo` and

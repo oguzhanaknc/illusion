@@ -867,6 +867,11 @@ in every update; other hosts call `UiWorld::setCamera()`. The editor's preview o
 anchored elements where the layout puts them. The pointer hits an anchored element where the previous update
 drew it, which is what the player saw.
 
+In the editor, the Inspector card of a `UiAnchor` names the Entity it follows (or says that its offset is a world
+point) and, while a session runs, shows where it put its element (on screen, held at the edge, hidden) and how far the
+target is from the camera. The pointer hits an anchored element where the previous update drew it, so
+`gameui.click` on a marker works as on any other element once the game has updated.
+
 ## Editing in the Game view
 
 While no game runs, the **Game view** is also the canvas editor: it draws the UI at the size the game will

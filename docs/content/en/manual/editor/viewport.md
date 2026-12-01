@@ -105,10 +105,10 @@ Visualisers draw the shape of Components that have no image of their own, as lin
 
 | Visualiser | What it draws |
 | --- | --- |
-| Lights | The range sphere of point lights; the direction of directional lights. |
+| Lights | The range sphere of point lights, and the box a `LightAnimator`'s `wobble` sways them in; the direction of directional lights. |
 | Cameras | The view frustum of every `Camera`, in the aspect of the Game view, and of every `VirtualCamera`; in a play session the live one in yellow and the one a blend comes from in orange, selected or not ([Cameras](../cameras.md#in-the-viewports)). |
 | Colliders | The box, sphere, capsule, cylinder or bounds of every `Collider`; sensors in another colour. |
-| Characters | The capsule of every `CharacterController`. |
+| Characters | The capsule of every `CharacterController`, with a cross at the standing and the crouching head height of a `CharacterMovement` ([Characters](../characters.md#in-the-editor)). |
 | Joints | The anchor and axis of every `Joint`, with its limits and the line to the connected body. |
 | Audio | The minimum and maximum distance spheres and the cones of spatial `AudioSource`s. |
 | Perception | In a play session, the sight cones of the `AiPerception`s, what they see and remember and the noises of the last update; independent of the selection ([AI](../ai.md#the-perception-view)). |

@@ -1,10 +1,10 @@
 #pragma once
 
 /// @file
-/// What the play, module, `saves`, `ai`, `decal`, `input.inject` and `input.read` commands need from the
-/// editor's game runtime: play sessions (ADR 0042) and game modules. The play service of the editor process
-/// (`illusion::editor_play`, PlaySession) implements it and registers with EditorContext::setPlay(); without
-/// one, the commands fail with ErrorKind::Unsupported.
+/// What the play, module, `saves`, `ai`, `decal`, `game`, `input.inject` and `input.read` commands need from
+/// the editor's game runtime: play sessions (ADR 0042) and game modules. The play service of the editor
+/// process (`illusion::editor_play`, PlaySession) implements it and registers with EditorContext::setPlay();
+/// without one, the commands fail with ErrorKind::Unsupported.
 
 #include <illusion/core/Base.hpp>
 #include <illusion/core/Expected.hpp>
@@ -15,6 +15,7 @@
 #include <illusion/save/SaveService.hpp>
 
 #include <array>
+#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -26,6 +27,7 @@ class AiWorld;
 class AnimationWorld;
 class GameSession;
 class UiWorld;
+class SettingsService;
 struct UiEvent;
 struct UiFrame;
 namespace text
@@ -172,6 +174,26 @@ struct PlaySaveEvent
     std::string slot{};                         ///< The slot of the request.
 };
 
+/// The game clock of a play session (ADR 0068): what the game's own pause menu and slow motion change, apart
+/// from the editor's `play.pause` and `play.set_time_scale`.
+struct PlayClock
+{
+    bool paused = false;   ///< Physics, animation, AI and the other game systems stand still.
+    f32 timeScale = 1.0f;  ///< How fast game time runs against real time, 0 to 4.
+    f64 realSeconds = 0.0; ///< Real time the game has run, in seconds.
+};
+
+/// Where the scene changes of a play session stand (`game.load_scene`).
+struct PlayScene
+{
+    std::string current{}; ///< Virtual path of the running scene; empty when it has none on disk.
+    bool ready = true;     ///< Everything the scene needs is loaded.
+    f32 progress = 1.0f;   ///< Loading progress from 0 to 1.
+    u64 readyEvents = 0;   ///< Ready events since the session started.
+    u64 failedEvents = 0;  ///< Failed events since the session started.
+    std::string error{};   ///< Why the last scene change failed, in English; empty when none did.
+};
+
 /// The editor's game runtime: one play session at a time and the loaded game modules. Called on the
 /// editor thread.
 class PlayHost
@@ -281,6 +303,25 @@ public:
 
     /// Retires every decal of the running game's pool; returns how many were alive (0 when stopped).
     virtual u32 clearDecals() = 0;
+
+    /// The game clock of the running session (all defaults when stopped).
+    [[nodiscard]] virtual PlayClock gameClock() const = 0;
+
+    /// Pauses or resumes the running game's clock and sets its time scale (clamped to 0 to 4) from the next
+    /// update on; nullopt leaves a value as it is. Ignored when stopped.
+    virtual void setGameClock(std::optional<bool> paused, std::optional<f32> timeScale) = 0;
+
+    /// Asks the running game to replace its scene with the file at @p path (SceneService::loadScene()). The
+    /// swap happens in a later update. PreconditionFailed when stopped; ValidationFailed with the host's
+    /// reason when the scene cannot be loaded.
+    [[nodiscard]] virtual Expected<void, CommandError> loadScene(std::string_view path, bool keepPersistent,
+                                                                 bool holdCurrent) = 0;
+
+    /// Where the running game's scene changes stand.
+    [[nodiscard]] virtual PlayScene scene() const = 0;
+
+    /// The runtime settings of the running game (GameSession::userSettings()), or nullptr when stopped.
+    [[nodiscard]] virtual SettingsService* settings() noexcept = 0;
 
     /// Number of saved-game events the editor has seen since it started, over all sessions; the next one gets
     /// this index. Events are those of every update the session ran (also steps), so none is missed.

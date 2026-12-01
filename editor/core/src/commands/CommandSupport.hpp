@@ -48,6 +48,7 @@ void registerModuleCommands(CommandRegistry& registry);
 void registerNavCommands(CommandRegistry& registry);
 void registerCameraCommands(CommandRegistry& registry);
 void registerDecalCommands(CommandRegistry& registry);
+void registerGameCommands(CommandRegistry& registry);
 void registerAiCommands(CommandRegistry& registry);
 void registerAnimationCommands(CommandRegistry& registry);
 void registerExportCommands(CommandRegistry& registry);

@@ -118,6 +118,20 @@ Birkaç motor Component'i, ilgisiz alanların kalabalık etmemesi için kartın�
   ve play oturumu olmadan bir ipucu ve yalnızca kayıtlı alanları gösterir
   ([Animasyon](../animation.md#inspectorda)).
 
+- **DayNightCycle** (`illusion.DayNightCycle`) bir **Day and night** bölümü ekler: Entity'nin `SkyAtmosphere`
+  Component'inin `timeOfDay` değerini `component.set_field` ile ayarlayan bir **Time of day** kaydırıcısı (0 ile 24
+  saat; her sürükleme tek geri alma adımıdır ve Scene view güneşi hemen gösterir), günün uzunluğu ve Play modunda
+  gün mü gece mi olduğu, güneşin yüksekliği ve geçen gün sayısı. `SkyAtmosphere` yoksa bir ipucu gösterir.
+- **CharacterMovement** (`illusion.CharacterMovement`) yürüme, koşma ve çömelme hızlarını, Entity'nin
+  `CharacterController` kapsülünü ve kafanın yüksekliklerini içeren bir **Character** bölümü ekler. Scene view'ın
+  karakter kaplaması, ayakta ve çömelmiş iki kafa yüksekliğini birer artıyla işaretler.
+- **MusicTrack** (`illusion.MusicTrack`) **Sections** bölümlerini başlangıç ve bitişleriyle (saniye) ve döngüde olup
+  olmadıklarıyla listeler; bölümü olmayan bir track tüm klibi döngüye alır.
+- **UiAnchor** (`illusion.UiAnchor`) takip ettiği Entity'yi (ya da offset'in bir dünya noktası olduğunu) ve Play
+  modunda elemanını nereye koyduğunu gösterir: ekranda, kenarda tutulmuş ya da gizli; hedefin uzaklığıyla birlikte.
+- **LightAnimator** (`illusion.LightAnimator`) Scene view'ın ışık kaplamasında, ışığın kaydedildiği yerin çevresinde
+  ne kadar sallandığını (`wobble`) gösteren bir kutu çizer.
+
 Bir Component'te yapılandırma sorunu olduğunda, kartının üst kısmında tek tıklamalı düzeltme düğmesi içeren bir uyarı şeridi görünür:
 
 - `requiredComponents` bağımlılığı eksik olan bir Component, eksik Component'i seçimin tamamına eklemek için **Add** düğmesini sunar.

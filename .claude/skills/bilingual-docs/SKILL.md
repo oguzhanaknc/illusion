@@ -35,6 +35,10 @@ The C++ blocks of `tutorials/tetris-by-hand.md` are compiled as a module by the 
 3. New page? Add it to `nav:` in `mkdocs.yml`; add new nav labels to `nav_translations` under `tr`.
 4. Links between pages are relative (`../manual/ecs.md`). Anchors are generated from headings, so a
    Turkish anchor differs from the English one (e.g. `#benchmarklar` vs `#benchmarks`).
+   Never type a Turkish anchor by hand: MkDocs drops the dotless `ı` instead of turning it into `i`
+   (`Veri dosyalarını okuma` becomes `#veri-dosyalarn-okuma`) and strips accents (`ö` to `o`). Compute it:
+   `.venv/Scripts/python -c "from markdown.extensions.toc import slugify; print(slugify('<heading>', '-'))"`,
+   or give the heading an explicit id (`### Başlık {#baslik}`) and link to that.
 5. Run the checks:
 
 ```bash

@@ -298,6 +298,20 @@ illusion_add_module(illusion_tutorial_camera_module SHARED SOURCES ${tutorial_ca
 target_compile_definitions(illusion_tests PRIVATE
     TUTORIAL_CAMERA_MODULE="$<TARGET_FILE:illusion_tutorial_camera_module>")
 add_dependencies(illusion_tests illusion_tutorial_camera_module)
+# The same for "A settings menu and a loading screen".
+set(tutorial_menu_page ${PROJECT_SOURCE_DIR}/docs/content/en/tutorials/settings-menu-and-loading-screen.md)
+set(tutorial_menu_source ${CMAKE_CURRENT_BINARY_DIR}/generated/tutorials/settings_menu.cpp)
+add_custom_command(OUTPUT ${tutorial_menu_source}
+    COMMAND ${CMAKE_COMMAND} -D SOURCE=${tutorial_menu_page} -D OUTPUT=${tutorial_menu_source}
+        -P ${PROJECT_SOURCE_DIR}/cmake/ExtractCppBlocks.cmake
+    DEPENDS ${tutorial_menu_page} ${PROJECT_SOURCE_DIR}/cmake/ExtractCppBlocks.cmake
+    COMMENT "Extracting the code of the A settings menu and a loading screen tutorial"
+    VERBATIM)
+illusion_add_module(illusion_tutorial_menu_module SHARED SOURCES ${tutorial_menu_source}
+    USES audio render runtime ui)
+target_compile_definitions(illusion_tests PRIVATE
+    TUTORIAL_MENU_MODULE="$<TARGET_FILE:illusion_tutorial_menu_module>")
+add_dependencies(illusion_tests illusion_tutorial_menu_module)
 target_compile_definitions(illusion_test_module_v3 PRIVATE TEST_MODULE_WIDE_COUNTER=1)
 target_compile_definitions(illusion_test_module_v5 PRIVATE TEST_MODULE_LAYOUT_V2=1)
 target_compile_definitions(illusion_test_module_v6 PRIVATE TEST_MODULE_WIDE_OPAQUE=1)

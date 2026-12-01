@@ -107,10 +107,10 @@ Görselleştiriciler kendi görüntüsü olmayan Component'lerin biçimini sahne
 
 | Görselleştirici | Çizdiği |
 | --- | --- |
-| Lights | Nokta ışıklarının menzil küresi; yönlü ışıkların yönü. |
+| Lights | Nokta ışıklarının menzil küresi ve bir `LightAnimator`'ın `wobble` değerinin onları salladığı kutu; yönlü ışıkların yönü. |
 | Cameras | Her `Camera`'nın görüş frustum'u, Game görünümünün en-boy oranında, ve her `VirtualCamera`'nınki; bir play oturumunda canlı olan sarı, bir geçişin başladığı turuncu, seçili olsun olmasın ([Kameralar](../cameras.md#viewportlarda)). |
 | Colliders | Her `Collider`'ın kutusu, küresi, kapsülü, silindiri ya da sınırları; sensörler başka bir renkte. |
-| Characters | Her `CharacterController`'ın kapsülü. |
+| Characters | Her `CharacterController`'ın kapsülü; bir `CharacterMovement` için ayakta ve çömelmiş kafa yüksekliğinde birer artı ([Karakterler](../characters.md#editorde)). |
 | Joints | Her `Joint`'in bağlantı noktası ve ekseni, sınırları ve bağlı gövdeye giden çizgiyle. |
 | Audio | Uzamsal `AudioSource`'ların en küçük ve en büyük uzaklık küreleri ve konileri. |
 | Perception | Bir play oturumunda `AiPerception`'ların görüş konileri, gördükleri ve hatırladıkları şeyler ve son update'in gürültüleri; seçimden bağımsızdır ([AI](../ai.md#perception-gorunumu)). |

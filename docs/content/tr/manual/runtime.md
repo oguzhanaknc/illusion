@@ -148,6 +148,15 @@ Duraklatılmış bir update atlanmış değil, sıfır uzunlukta bir adımdır: 
 session, hiç duraklatılmamış olanla aynı durumda biter; yarım zaman ölçeği de oyunu iki update'te tam hızdaki
 bir update kadar ilerletir.
 
+Editor'de `game.clock` komutu çalışan bir Play oturumunun oyun saatini, oyunun kendi duraklatma menüsünün yapacağı
+gibi gösterir ve ayarlar; oturumun tamamını durduran `play.pause` ya da Editor'ün oyuna verdiği kare süresini
+ölçekleyen `play.set_time_scale` değildir. Değişiklik sonraki update'ten itibaren uygulanır, bu yüzden `play.pause`
+ile duraklatılmış bir oturum onu `play.step`'ten sonra gösterir:
+
+```json
+{"method": "game.clock", "params": {"paused": true, "timeScale": 0.5}}
+```
+
 ## Entity'leri bulma
 
 `SceneService::find(name)` o `Name`'e sahip Entity'yi döner (birden fazlaysa en küçük Entity index'li olanı,
@@ -251,6 +260,15 @@ update'e kadar geçerlidir:
 Bir istek, henüz yerine geçmemiş bir öncekinin yerini alır. Bir modülün durumunu tuttuğu Entity'ler (tech
 demo'nun `Tech Demo` Entity'si gibi) de `Persistent` olmalıdır, yoksa değişiklik onları da değiştirir. Başka bir
 sahnenin [kayıtlı oyunu](saved-games.md) uygulanmadan önce o sahneyi aynı yolla yükler.
+
+Editor'de `game.load_scene` bir Play oturumunda aynısını yapar ve yeni sahne hazır olduğunda ya da nedenini söyleyerek
+başarısız olduğunda (okunamayan bir sahne dosyası ya da kalıcı bir Entity'nin id'sine sahip bir Entity) yanıt verir.
+Düzenlenen sahneye dokunulmaz. [Eğitim](../tutorials/settings-menu-and-loading-screen.md) bir yükleme ekranını bu
+olaylar üzerine kurar:
+
+```json
+{"method": "game.load_scene", "params": {"scene": "assets:/scenes/level2.scene", "holdCurrent": true}}
+```
 
 ## Input ve odak
 
@@ -379,6 +397,16 @@ formatında tutar; dosyada olmayan bir alan projenin değerini korur:
 Player dışındaki bir host onu `loadProjectSettings()`'ten sonra `loadUserSettings()` ile okur, oturumun
 uygulamadıklarını `GameSession::userSettings().version()` değiştiğinde uygular ve `saveUserSettings()` ile
 yazar.
+
+Editor'de `game.settings` bir Play oturumunun bu ayarlarını gösterir ve değiştirir (her param isteğe bağlıdır;
+paramsız yalnızca raporlar); böylece bir ajan bir ayar menüsünü ya da bir kalite düzeyini tıklamadan test edebilir:
+
+```json
+{"method": "game.settings", "params": {"quality": "Low", "musicVolume": 0.5}}
+```
+
+Pencere modu ve çözünürlük Play modunda yalnızca kaydedilir ve hiçbir şey saklanmaz.
+[Eğitim](../tutorials/settings-menu-and-loading-screen.md) bir ayar menüsü kurar.
 
 ## Oyuncu (player)
 

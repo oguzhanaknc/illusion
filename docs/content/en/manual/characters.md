@@ -120,6 +120,16 @@ Clips are requested when the Component is first seen; a step whose clip is still
 animation events come from the events of the last update. The runtime `FootstepsState` counts the steps and
 keeps the surface of the last one.
 
+## In the editor
+
+The Inspector card of a `CharacterMovement` has a **Character** section with the three speeds, the capsule of the
+Entity's `CharacterController` (the movement needs one) and the head's heights; the Scene view's character
+overlay draws a cross at the standing and the crouching head height beside the
+capsule. Tune the values with `component.set_field` while a session runs and the character follows. The
+`surface` of a Collider and the `"surface"` of a material are plain fields and need no command of their own: set
+them with `component.set_field` or `material.set`. The [Game clock](runtime.md#the-game-clock) pauses the
+character like everything else; `game.clock` does it from an agent.
+
 ## How it works
 
 `updateCharacterMovement()` and `updateFootsteps()` are plain functions over the World; `GameSession` calls them

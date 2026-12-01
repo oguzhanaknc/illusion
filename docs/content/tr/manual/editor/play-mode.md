@@ -87,6 +87,16 @@ alma adımı olarak kopyalar; oyunun oluşturduğu Entity'ler bir uyarıyla atla
 {"method": "play.keep_changes", "params": {"entities": ["/Player"], "components": ["illusion.Transform"]}}
 ```
 
+## Oyunun saati, sahneleri ve ayarları
+
+Game kategorisindeki üç komut, modüllerin scripting API üzerinden yapacağı gibi, çalışan oyunun kendisi üzerinde
+işler ve `play` modunda bir oturum ister: `game.clock` oyunun saatini duraklatır ve yavaşlatır (`play.pause` değil,
+duraklatma menüsünün duraklatması), `game.load_scene` çalışan sahneyi değiştirir ve yenisi hazır olana kadar bekler,
+`game.settings` runtime ayarlarını (kalite, render ölçeği, ses seviyeleri, pencere değerleri) okur ve değiştirir.
+Hiçbiri geri alınabilir ya da kaydedilir değildir; Stop ile biterler. Kendini duraklatan bir oyun `game.clock`'ta
+görünür ve Inspector oyunun Component'lerinin ekrana koyduklarını gösterir (bkz. [Sahne
+düzenleme](scene-editing.md#ozel-ciziciler-ve-satr-ici-dogrulama)).
+
 ## Bir oyunu ajandan test etmek
 
 Bir ajan çalışan oyunu üç komutla yönetir:
