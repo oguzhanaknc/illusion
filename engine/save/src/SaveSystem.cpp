@@ -35,6 +35,7 @@ struct Request
     u32 gameVersion = 0;
     i64 savedAt = 0;
     std::string world;
+    std::string scene; // Write: the scene the slot names
     bool keepFile = false;
     SaveThumbnail thumbnail;     // Write: the image, empty without one
     std::vector<std::byte> file; // Import: the slot file
@@ -440,7 +441,7 @@ struct SaveSystem::Impl
         Outcome outcome;
         const SaveMetadata metadata{request.title, request.playSeconds, request.gameVersion, request.custom};
         if (Expected<void, SaveError> encoded =
-                encodeSaveFile(metadata, request.savedAt, request.world, encodedBytes);
+                encodeSaveFile(metadata, request.savedAt, request.world, encodedBytes, request.scene);
             !encoded)
         {
             outcome.completion = completion(request, SaveEventType::Failed, encoded.error());
@@ -584,6 +585,7 @@ struct SaveSystem::Impl
                 completion(request, file.state == SaveSlotState::Ok ? SaveEventType::Loaded
                                                                     : SaveEventType::LoadedBackup);
             done.world = std::string(file.world);
+            done.scene = file.metadata.scene;
             outcome.completion = std::move(done);
         }
         else
@@ -684,13 +686,13 @@ i64 SaveSystem::now() const
 }
 
 Expected<u64, SaveError> SaveSystem::write(std::string_view slot, const SaveMetadata& metadata, i64 savedAt,
-                                           std::string world, bool keepFile)
+                                           std::string world, bool keepFile, std::string_view scene)
 {
     if (!isValidSaveSlotName(slot))
     {
         return unexpected(SaveError::InvalidName);
     }
-    if (!isValidSaveMetadata(metadata))
+    if (!isValidSaveMetadata(metadata) || scene.size() > kMaxSaveSceneBytes || !detail::isUtf8(scene))
     {
         return unexpected(SaveError::InvalidValue);
     }
@@ -700,6 +702,7 @@ Expected<u64, SaveError> SaveSystem::write(std::string_view slot, const SaveMeta
     }
     Request request;
     request.type = SaveRequestType::Write;
+    request.scene = std::string(scene);
     request.slot = std::string(slot);
     request.title = std::string(metadata.title);
     request.custom = std::string(metadata.custom);

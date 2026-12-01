@@ -64,8 +64,10 @@ class World;
 /// CameraService; version 14 added AnimationService::setAimTarget(), setAimWeight() and aimAngles(); version
 /// 15 added DecalService; version 16 added CameraService::setFocusDistance(), setFocusTarget() and
 /// setAperture(); version 17 added the game clock (ModuleContext::realDeltaSeconds() and gameDeltaSeconds(),
-/// SceneService::setPaused() and setTimeScale()) and SceneService::find(), findAll() and findTagged().
-inline constexpr u32 kModuleApiVersion = 17;
+/// SceneService::setPaused() and setTimeScale()) and SceneService::find(), findAll() and findTagged();
+/// version 18 added readiness and scene changes (SceneService::isReady(), loadingProgress(), loadScene(),
+/// currentScene() and pollEvents()).
+inline constexpr u32 kModuleApiVersion = 18;
 
 /// What a World attached to a ModuleHost is for.
 enum class WorldRole : u8

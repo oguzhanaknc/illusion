@@ -1548,6 +1548,11 @@ void NavWorld::waitIdle(JobSystem* jobs)
     }
 }
 
+bool NavWorld::isIdle() const noexcept
+{
+    return !m_impl->busy();
+}
+
 bool NavWorld::isReady(u32 agentType) const noexcept
 {
     if (agentType >= kMaxNavAgentTypes)

@@ -32,7 +32,7 @@ struct RuntimeSettingsFile
     std::string_view file;
 };
 
-constexpr std::array<RuntimeSettingsFile, 7> kRuntimeSettings{{
+constexpr std::array<RuntimeSettingsFile, 8> kRuntimeSettings{{
     {"illusion.PhysicsSettings", kPhysicsSettingsFile},
     {"illusion.AudioSettings", kAudioSettingsFile},
     {"illusion.InputSettings", kInputSettingsFile},
@@ -40,6 +40,7 @@ constexpr std::array<RuntimeSettingsFile, 7> kRuntimeSettings{{
     {"illusion.WindowSettings", kWindowSettingsFile},
     {"illusion.SaveSettings", kSaveSettingsFile},
     {"illusion.DecalSettings", kDecalSettingsFile},
+    {"illusion.LoadingSettings", kLoadingSettingsFile},
 }};
 
 // Components whose changes need the physics body rebuilt.
@@ -251,6 +252,7 @@ Expected<void, CommandError> PlaySession::start(const PlayStartOptions& options)
     desc.audioOutput = impl.desc.audioOutput;
     desc.fixedStep = options.fixedStep;
     desc.seed = options.seed;
+    desc.scene = impl.editor.document().path();
     Expected<std::unique_ptr<GameSession>, std::string> game = GameSession::create(desc);
     if (!game)
     {

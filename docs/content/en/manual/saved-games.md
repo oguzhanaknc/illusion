@@ -50,8 +50,15 @@ What a save does not contain:
 
 A load replaces the saved set: an Entity that exists in the World and in the slot gets the saved values, one
 only in the World is destroyed (it was destroyed in the saved game), one only in the slot is created (it was
-spawned in the saved game). The game loads the right level first; which level that is belongs in the
-metadata's `custom` text.
+spawned in the saved game).
+
+Each slot names the scene the game ran when it saved (`SceneService::currentScene()`, the host's
+`GameSessionDesc::scene` or the last [scene change](runtime.md#scene-changes)). Loading a slot of another
+scene loads that scene first, as `SceneService::loadScene()` does (the `Persistent` Entities come along), and
+applies the slot onto it in the first update after the swap; the `Loaded` event comes in the update after
+that. When the scene cannot be loaded, the event is `Failed` with `InvalidScene` and the running scene stays.
+Slots written before scenes were named, and slots of a session without a scene path, apply to the running
+scene.
 
 Saved Components are versioned and migrated like scene files ([Reflection](reflection.md#versions-and-migrations)):
 a renamed field loads, and a Component of a type that the game no longer has is dropped with a warning in the
@@ -131,8 +138,8 @@ for (const illusion::SaveEvent& event : std::span(events).first(count))
 ```
 
 `Failed` carries a `SaveError`: `NotFound` (no slot of that name), `Corrupt`, `NewerVersion`, `TooLarge` (a
-payload above 64 MiB), `IoError` or `InvalidScene`. A failed load changes nothing in the World. `busy()` is true
-while a request has not delivered its event.
+payload above 64 MiB), `IoError` or `InvalidScene` (also when the slot's scene cannot be loaded). A failed load changes nothing in the World.
+`busy()` is true while a request has not delivered its event, also while a load waits for its scene.
 
 ## Entity handles change on load
 

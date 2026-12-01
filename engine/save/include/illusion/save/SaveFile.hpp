@@ -46,6 +46,9 @@ inline constexpr usize kMaxSaveTitleBytes = 128;
 /// Longest SaveMetadata::custom, in bytes.
 inline constexpr usize kMaxSaveCustomBytes = 1024;
 
+/// Longest SaveFileMetadata::scene, in bytes.
+inline constexpr usize kMaxSaveSceneBytes = 1024;
+
 /// Why a save operation failed.
 enum class SaveError : u8
 {
@@ -198,6 +201,9 @@ struct SaveFileMetadata
     std::string custom;        ///< SaveMetadata::custom.
     i64 savedAt = 0;           ///< When the slot was written, in seconds since the Unix epoch (UTC).
     std::string engineVersion; ///< Version of the engine that wrote it, e.g. "0.9.0".
+    /// Virtual path of the scene the game ran when it saved (SceneService::currentScene()); empty when the
+    /// host named none. A load of a slot of another scene loads that scene first (ADR 0068).
+    std::string scene;
 
     /// The game's part, viewing this object's strings.
     [[nodiscard]] SaveMetadata metadata() const noexcept
@@ -214,10 +220,12 @@ struct DecodedSave
 };
 
 /// Writes the slot file of @p metadata, the host's @p savedAt (seconds since the Unix epoch, UTC), the
-/// engine's version and @p world (scene JSON from captureSave()) into @p out (replacing its contents). Fails
-/// with InvalidValue (see isValidSaveMetadata()) or TooLarge (payload above kMaxSavePayloadBytes).
+/// engine's version, the running @p scene (a virtual path; empty for none) and @p world (scene JSON from
+/// captureSave()) into @p out (replacing its contents). Fails with InvalidValue (see isValidSaveMetadata(),
+/// and a scene path longer than kMaxSaveSceneBytes or not UTF-8) or TooLarge (payload above
+/// kMaxSavePayloadBytes).
 Expected<void, SaveError> encodeSaveFile(const SaveMetadata& metadata, i64 savedAt, std::string_view world,
-                                         std::vector<std::byte>& out);
+                                         std::vector<std::byte>& out, std::string_view scene = {});
 
 /// Reads the slot file @p bytes, which may be anything: Corrupt for a wrong magic, size or checksum or an
 /// unreadable metadata section, NewerVersion for a container version above kSaveFormatVersion, TooLarge for a

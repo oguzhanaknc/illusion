@@ -10,6 +10,7 @@
 
 #include <illusion/runtime/SceneService.hpp>
 
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -20,6 +21,14 @@ class GuidGenerator;
 class VirtualFileSystem;
 class World;
 
+/// A scene change asked for with SceneService::loadScene(), taken by the host with
+/// SceneLoaderService::takeSceneRequest().
+struct SceneRequest
+{
+    std::string path;           ///< Virtual path of the scene file.
+    LoadSceneOptions options{}; ///< The options of the call.
+};
+
 /// SceneService that reads scene files from a VirtualFileSystem and loads them into a World with
 /// loadScene(); both must outlive it. Created by the host; a shared module that constructs one fails to
 /// link, since only the host has the library's code (ADR 0041).
@@ -27,8 +36,9 @@ class World;
 /// find(), findAll() and findTagged() look names and tags up in indexes that are rebuilt when
 /// World::componentVersion() of Name or Tags changed since the last lookup: Entities created or destroyed,
 /// the Component added or removed, or values written and announced with World::markChanged(). A lookup
-/// without such a change does not allocate. The clock (setPaused(), setTimeScale()) is only stored here; the
-/// GameSession reads it.
+/// without such a change does not allocate. The clock (setPaused(), setTimeScale()), the scene changes asked
+/// for (loadScene()) and the loading state are only stored here: the GameSession reads the clock and the
+/// requests, changes the scene and sets the loading state and the events through the host functions below.
 
 class SceneLoaderService final : public SceneService
 {
@@ -57,6 +67,27 @@ public:
     [[nodiscard]] Entity find(std::string_view name) const override;
     u32 findAll(std::string_view name, std::span<Entity> found) const override;
     u32 findTagged(std::string_view tag, std::span<Entity> found) const override;
+    [[nodiscard]] bool isReady() const override;
+    [[nodiscard]] f32 loadingProgress() const override;
+    bool loadScene(std::string_view virtualPath, const LoadSceneOptions& options) override;
+    [[nodiscard]] std::string_view currentScene() const override;
+    u32 pollEvents(std::span<SceneEvent> out) override;
+    /// @}
+
+    /// @name Host side of scene changes and loading
+    /// @{
+
+    /// Takes the scene change of the last loadScene() call since the previous take, if there was one.
+    [[nodiscard]] std::optional<SceneRequest> takeSceneRequest();
+    /// Sets the path that currentScene() returns.
+    void setCurrentScene(std::string_view virtualPath);
+    /// Sets what isReady() and loadingProgress() return; @p progress is clamped to [0, 1].
+    void setLoading(bool ready, f32 progress) noexcept;
+    /// Adds an event that pollEvents() returns after the next publishEvents(). Allocates only while the
+    /// events of one publication outgrow those of the earlier ones.
+    void addEvent(SceneEventType type, std::string_view scene, f32 progress, std::string_view error = {});
+    /// Makes the events added since the last call the ones that pollEvents() returns.
+    void publishEvents();
     /// @}
 
     /// True once requestExit() was called.
@@ -68,6 +99,15 @@ private:
     {
         u64 hash = 0;
         Entity entity{};
+    };
+
+    // An event with the strings it views; the elements are reused, so their strings keep their capacity.
+    struct OwnedEvent
+    {
+        SceneEventType type = SceneEventType::Progress;
+        f32 progress = 0.0f;
+        std::string scene;
+        std::string error;
     };
 
     // The index entries with the hash of @p name (or @p tag), after rebuilding the index if it is stale. A
@@ -84,9 +124,17 @@ private:
     std::string m_error;    // why the last instantiate() failed
     mutable std::vector<IndexEntry> m_names;
     mutable std::vector<IndexEntry> m_tags;
-    mutable u64 m_namesVersion = ~u64{0}; // World::componentVersion<Name>() m_names was built at
-    mutable u64 m_tagsVersion = ~u64{0};  // World::componentVersion<Tags>() m_tags was built at
+    mutable u64 m_namesVersion = ~u64{0};  // World::componentVersion<Name>() m_names was built at
+    mutable u64 m_tagsVersion = ~u64{0};   // World::componentVersion<Tags>() m_tags was built at
+    std::optional<SceneRequest> m_request; // the last loadScene() not taken yet
+    std::string m_currentScene;
+    std::vector<OwnedEvent> m_added;     // the first m_addedCount are the events since publishEvents()
+    std::vector<OwnedEvent> m_published; // viewed by m_events
+    std::vector<SceneEvent> m_events;    // what pollEvents() returns
+    usize m_addedCount = 0;
     f32 m_timeScale = 1.0f;
+    f32 m_progress = 1.0f;
+    bool m_ready = true;
     bool m_paused = false;
     bool m_exitRequested = false;
 };

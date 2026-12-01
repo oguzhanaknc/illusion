@@ -11,6 +11,7 @@
 /// desc.files = &files;
 /// desc.modules = &modules;
 /// desc.settings = settings; // loadProjectSettings()
+/// desc.scene = "assets:/scenes/level1.scene";
 /// auto session = illusion::GameSession::create(desc);
 /// if (!session)
 /// {
@@ -118,6 +119,10 @@ struct GameSessionDesc
     /// World.
     bool fixedStep = false;
     u64 seed = 0; ///< Seed of the EntityGuids of Entities created while running (fixedStep).
+    /// Virtual path of the scene file the host loads into world() before start():
+    /// SceneService::currentScene() and the scene saved games name. Empty when the scene is not a file (the
+    /// editor's unsaved scene).
+    std::string scene;
 };
 
 /// One running game: a World with its PhysicsWorld, AudioWorld, InputActions, UiWorld, asset resolvers and
@@ -133,7 +138,31 @@ struct GameSessionDesc
 /// modules get both steps (ModuleContext::realDeltaSeconds(), gameDeltaSeconds()). A paused update is a zero
 /// step, not a skipped one, so fixed-step runs repeat.
 ///
+/// **Readiness** (ADR 0068): after the host's scene and after each scene change, the session is *loading*
+/// until no Collider waits for its cooked mesh (PhysicsAssetResolver), no navmesh for its data, tiles or bake
+/// (NavWorld::isIdle()), no BehaviorAgent for its tree and no Animator for its model or graph (failures count
+/// as done). The first update after a load makes every loader see the scene before it decides; with
+/// GameSessionDesc::fixedStep it waits for them, so a fixed-step session is ready in that update and runs
+/// repeat. While loading and ProjectSettings::loading holdUntilReady is on, the AI, Navigation and Physics
+/// steps do not advance (a zero physics step), so bodies and characters stay where the scene put them;
+/// animation, particles, audio, UI and modules run. SceneService::isReady() and loadingProgress() report it,
+/// with a Progress event per loading update and a Ready event when it ends.
+///
+/// **Scene changes** (ADR 0068): SceneService::loadScene() is taken at the end of the update that asked (or
+/// at the start of the next one for a request made between updates) and its file streams through
+/// GameSessionDesc::streamer (read at the swap without one). At the start of the first update that has it
+/// (with fixedStep the next one, waiting for the streamer), the file replaces every Entity but the Persistent
+/// ones and their descendants in one loadScene() call (a kept Entity whose parent goes becomes a root, kept
+/// roots come after the new ones), the spawned decals are cleared, a Swapped event is made and the new scene
+/// is loading as above. A file that cannot be read or loaded makes a Failed event and changes nothing. With
+/// LoadSceneOptions::holdCurrent the old scene is held as while loading from the request on. Saved games of
+/// another scene (SaveFileMetadata::scene) load it this way first; the slot is applied in the Saves step
+/// after the swap.
+///
 /// Each update() runs, in this order:
+/// 0. **Scene:** a scene change whose file is there swaps in; the loaders sync with a new scene (see
+///    Readiness); the scene events made since the last Modules step become those of
+///    SceneService::pollEvents().
 /// 1. **Input:** the InputActions read keyboardMouse() and the gamepads (Play mode, with the focus). While
 ///    the last update showed a modal canvas (UiWorld::modalActive()) or left a UiTextField with the focus,
 ///    only the `ui.*` actions get input.
@@ -147,9 +176,10 @@ struct GameSessionDesc
 ///    thread, so it is always the next one and fixed-step runs repeat.
 /// 4. **AI:** AiWorld::update() (ADR 0062; with fixedStep it first waits for the navmeshes and the
 ///    behaviour tree loads, NavWorld::waitIdle() and AiWorld::waitIdle()) perceives with line-of-sight
-///    raycasts through physics() and ticks the behaviour trees while started; their moves become the
-///    NavAgents' destinations for the Navigation step.
-/// 5. **Navigation:** NavWorld::update() (ADR 0062) moves the crowd while started. Then, while started,
+///    raycasts through physics() and ticks the behaviour trees while started and not held by readiness; their
+///    moves become the NavAgents' destinations for the Navigation step.
+/// 5. **Navigation:** NavWorld::update() (ADR 0062) moves the crowd while started and not held. Then, while
+/// started,
 ///    a NavAgent whose drive is Character gives its CharacterController the horizontal part of
 ///    NavAgentState::velocity (PhysicsWorld::setCharacterVelocity(), keeping its vertical velocity; none
 ///    while it crosses a NavLink, when navigation moves its Transform), and a NavAgent with a speedParameter
@@ -171,8 +201,8 @@ struct GameSessionDesc
 ///    (PhysicsWorld::startRagdoll()) from the pose and motion of the Animation step, with the profile of
 ///    Ragdoll::profile (loaded by the physics asset resolver) or one made from the skeleton
 ///    (makeRagdollProfile()); one that turned off lets the AnimationWorld blend back to the animation. Then
-///    PhysicsWorld::update(), and the ragdoll poses go to AnimationWorld::setRagdollPose() for the next
-///    Animation step.
+///    PhysicsWorld::update() (a zero step while held by readiness), and the ragdoll poses go to
+///    AnimationWorld::setRagdollPose() for the next Animation step.
 /// 8. **Hierarchy:** updateTransformHierarchy().
 /// 9. **Cameras:** while started, CameraWorld::update() (ADR 0064) moves every CameraBrain's Camera to its
 ///    live VirtualCamera, blending and shaking; spring arms cast spheres through physics() that pass through
@@ -187,6 +217,7 @@ struct GameSessionDesc
 /// 12. **Particles and audio:** ParticleWorld::update() and AudioWorld::update().
 /// 13. **Resolvers:** the physics and render asset resolvers turn asset references into runtime Components;
 ///    the render resolver also resolves the materials of decals() (RenderAssetResolver::resolveDecals()).
+/// 14. **Loading:** the scene changes asked for in this update are taken, and readiness is checked again.
 ///
 /// Modules find the services PhysicsService, AudioService, ParticleService, InputService, SceneService,
 /// UiService (over ui() and localization()), NavService (over navigation()), AiService (over ai()),

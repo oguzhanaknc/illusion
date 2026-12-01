@@ -26,6 +26,7 @@ desc.streamer = &streamer;         // background loads of clips and physics mesh
 desc.renderAssets = &renderAssets; // null when nothing renders (servers, tests)
 desc.gamepads = gamepads.get();
 desc.uiAssets = &uiAssets;         // fonts and images of the UI; null draws solid colours only
+desc.scene = "assets:/scenes/level1.scene"; // the file loaded below: currentScene(), named by saves
 auto session = illusion::GameSession::create(desc);
 if (!session)
 {
@@ -68,19 +69,21 @@ Her `update(deltaSeconds)` şunları çalıştırır:
 
 | Adım | Ne olur |
 | --- | --- |
+| 0. Sahne | Dosyası gelmiş bir [sahne değişikliği](#sahne-degisiklikleri) yerine geçer; bir sahne yüklendikten sonra yükleyiciler onu görür ve [hazır olma](#yukleme-ve-sahne-degisiklikleri) denetlenir; son Modules adımından beri oluşan sahne olayları `SceneService::pollEvents()`'in olayları olur |
 | 1. Input | `InputActions`, `keyboardMouse()`'u ve gamepad'leri okur; son update modal bir canvas gösterdiyse yalnızca `ui.*` action'ları input alır |
 | 2. Modüller | World üzerinde `ModuleHost::update()`; ardından `EntityGuid`'siz oluşturulan Entity'ler bir tane alır |
 | 3. Kayıtlar | `GameSessionDesc::saves` ile: kayıt thread'inin bitirdiği yüklemeler kayıtlı Entity'lerin yerini alır ve biten istekler bir sonraki update'in `SaveService` olayları olur; ardından 2. adımdaki `save`, `load` ve `remove` çağrıları çağrı sırasıyla gönderilir, her `save` World'ü o anda yakalar. `fixedStep` ile önce kayıt thread'ini bekler, böylece sonuçlar her zaman bir sonraki update'te gelir |
-| 4. AI | `AiWorld::update()` (ADR 0062; `fixedStep` ile önce navmesh'leri ve behaviour tree yüklemelerini bekler) oturum başlatılmışken fizik üzerinden görüş ışınlarıyla algılar ve `BehaviorAgent` ağaçlarını tick'ler; hareketleri Navigation adımının `NavAgent` hedefleri olur. `ai()` `AiWorld`'ü host'a verir |
-| 5. Navigasyon | `NavWorld::update()` ([Navigasyon](navigation.md#oyun-oturumunda); `fixedStep` ile önce navmesh bake ve yüklemelerini bekler) oturum başlatılmışken crowd'u hareket ettirir. Ardından, oturum başlatılmışken, `drive`'ı `Character` olan bir `NavAgent` `CharacterController`'ına `NavAgentState::velocity`'nin yatay kısmını verir (`setCharacterVelocity()`, dikey hızı korunur; bir link'i geçerken verilmez) ve `speedParameter`'ı olan bir agent animasyon grafının o Float parametresini kendi hızına ayarlar. `navigation()` `NavWorld`'ü host'a verir |
+| 4. AI | `AiWorld::update()` (ADR 0062; `fixedStep` ile önce navmesh'leri ve behaviour tree yüklemelerini bekler) oturum başlatılmışken ve sahne [yüklenmiyorken](#yukleme-ve-sahne-degisiklikleri) fizik üzerinden görüş ışınlarıyla algılar ve `BehaviorAgent` ağaçlarını tick'ler; hareketleri Navigation adımının `NavAgent` hedefleri olur. `ai()` `AiWorld`'ü host'a verir |
+| 5. Navigasyon | `NavWorld::update()` ([Navigasyon](navigation.md#oyun-oturumunda); `fixedStep` ile önce navmesh bake ve yüklemelerini bekler) oturum başlatılmışken ve sahne yüklenmiyorken crowd'u hareket ettirir. Ardından, oturum başlatılmışken, `drive`'ı `Character` olan bir `NavAgent` `CharacterController`'ına `NavAgentState::velocity`'nin yatay kısmını verir (`setCharacterVelocity()`, dikey hızı korunur; bir link'i geçerken verilmez) ve `speedParameter`'ı olan bir agent animasyon grafının o Float parametresini kendi hızına ayarlar. `navigation()` `NavWorld`'ü host'a verir |
 | 6. Animasyon | `GameSessionDesc::streamer` ile: oturum başlatılmışken önce [foot placement](animation.md#foot-placement) her `FootPlacement`'ın ayaklarının altına ışınlar atar ve zemine değdikleri yeri yazar; `active`'i false olan bir [ragdoll](animation.md#ragdolls) serbest bırakılır; ardından `AnimationWorld::update()` Animator'lara poz verir (spring bone'lar, look-at, IK ve ragdoll harmanlaması her pozun aşamalarıdır) (bkz. [Animasyon](animation.md#animator)); oturum başlatılmışken `time`'ları ve [grafları](animation.md#animasyon-graflar) ilerler. Ardından, oturum başlatılmışken, **root motion**: `AnimationPose`'u `rootTranslation` ya da `rootYaw` taşıyan bir Entity yaw kadar +y etrafında döner; `CharacterController`'ı varsa öteleme bölü adım süresini yatay hızı olarak alır (`setCharacterVelocity()`, dikey hızı korunur, böylece yerçekimi çalışmaya devam eder), yoksa öteleme `Transform`'una eklenir (ebeveyni varsa `LocalTransform`'u da izler); drive'ı `Character` ya da `Transform` olan bir `NavAgent`'a öteleme uygulanmaz; ardından eklemlere bağlı Entity'ler ([socket'ler](animation.md#socketler)) `Transform`'larını hareket etmiş ebeveynlerinden alır, böylece üzerlerindeki kinematik gövdeler bu adımda izler; en son, `active` olan bir `Ragdoll` bu update'in pozundan ve hareketinden başlatılır (aktif bir ragdoll'un root motion'ı ve `CharacterController`'ı askıya alınır). `animation()` pozları renderer'a ve host araçlarına verir |
-| 7. Fizik | `PhysicsWorld::update()`: gövdeler World ile eşitlenir, adım atar ve Transform'larını yazar; ardından çalışan ragdoll'ların pozları `AnimationWorld`'e gider, o da bir sonraki Animation adımında onları harmanlar |
+| 7. Fizik | `PhysicsWorld::update()`: gövdeler World ile eşitlenir, adım atar (sahne yüklenirken sıfır uzunlukta bir adım) ve Transform'larını yazar; ardından çalışan ragdoll'ların pozları `AnimationWorld`'e gider, o da bir sonraki Animation adımında onları harmanlar |
 | 8. Hiyerarşi | `updateTransformHierarchy()`: çocuklar ebeveynlerini izler, `Disabled` `Inactive` olur |
 | 9. Kameralar | Session başlamışken `CameraWorld::update()` (ADR 0064) her `CameraBrain`'in Camera'sını canlı sanal kamerasına taşır, geçiş yapar ve sarsar; spring arm'lar takip hedefinin kendi gövdelerinden geçen küre atışlarını fizik üzerinden yapar, orbit ve arm'lar bakış action'larını okur (Play modu) ve composer, `setUiFrame()`'in en-boy oranına göre kadraj kurar. `cameras()`, `CameraWorld`'ü host'a verir, bkz. [Kameralar](cameras.md) |
 | 10. Decal'ler | Session başlamışken `DecalPool::update()` (ADR 0066), oyun kodunun `DecalService` ile oluşturduğu decal'leri yaşlandırır, söndürür, emekliye ayırır ve bağlı olanları bu update'in Transform'larıyla taşır. `decals()` havuzu host'a verir, host da onu renderer'a `RenderView::decals` olarak verir; bkz. [Decal'ler](decals.md#oyun-kodunun-olusturdugu-decaller) |
 | 11. UI | `UiWorld`, `setUiFrame()`'in karesi için UI Entity'lerini yerleştirir, işaretçiyi ve `ui.navigate`, `ui.submit` ile `ui.cancel` action'larını işler (Play modu) ve çizim listesini kaydeder (`ui()`), bkz. [Oyun UI'ı](ui.md) |
 | 12. Parçacıklar ve ses | `ParticleWorld::update()` ve `AudioWorld::update()`: kaynaklar Entity'lerini izler, dinleyici hareket eder |
 | 13. Çözücüler | Asset referansları runtime Component'lerine dönüşür (`Collider` Mesh'leri, `MeshRenderer` → `RenderMesh`); oluşturulan decal'lerin Material'leri çözülür (`RenderAssetResolver::resolveDecals()`) |
+| 14. Yükleme | Bu update'te istenen sahne değişikliklerinin dosyaları akmaya başlar ve hazır olma yeniden denetlenir |
 
 Oturumun `localization()` nesnesi, `create()`'in okuduğu projenin `assets:/locales/*.json` dosyalarındaki
 string tablolarını tutar: her dosyanın anahtarları ve `en.json`'un İngilizce metni. `UiText::key` orada aranır
@@ -173,6 +176,80 @@ adlandıran oyun kodu `markChanged<Name>()` çağırır (editör komutları ça�
 bulmaz, ama yeni ad onu yalnızca bir sonraki değişiklikten sonra bulur. `hasTag(tags, tag)`
 (`illusion/ecs/Tags.hpp`) tek bir Entity'yi sınar.
 
+## Yükleme ve sahne değişiklikleri
+
+Collider'lar modellerinden pişirilir; navmesh'ler, behaviour tree'ler ve animasyon grafları arka planda yüklenir.
+Bu yüzden bir sahne ilk karelerinde henüz tamamen orada değildir. Host'un sahnesinden ve her sahne
+değişikliğinden sonra session, hiçbir `Collider` pişmiş Mesh'ini, hiçbir `NavMeshSurface` verisini, tile'larını
+ya da bake'ini, hiçbir `BehaviorAgent` ağacını ve hiçbir `Animator` modelini ya da grafını beklemeyene kadar
+**yükleniyor** durumundadır (başarısız olan bir yükleme bitmiş sayılır). Yüklenirken ve proje ayarı
+`holdUntilReady` (`settings:/loading.json`, varsayılan olarak açık) açıkken AI, Navigasyon ve Fizik adımları
+ilerlemez: dinamik gövdeler ve karakterler sahnenin koyduğu yerde kalır, böylece hiçbir şey hâlâ pişen bir
+zeminin içinden düşmez. Animasyon, parçacıklar, ses, UI ve modüller çalışır; böylece bir modül bir yükleme
+ekranı gösterebilir:
+
+```cpp
+illusion::SceneService* scenes = context.service<illusion::SceneService>();
+if (scenes != nullptr && !scenes->isReady())
+{
+    loadingBar.fill = scenes->loadingProgress(); // 0 to 1
+    return;                                      // the game waits too
+}
+```
+
+`isReady()`, bekleyen hiçbir şeyin kalmadığı ilk update'te true olur; `loadingProgress()` biten yüklemelerle
+0'dan büyür ve hazır olunca 1'dir. Bir yüklemeden sonraki ilk update, karar vermeden önce her yükleyicinin
+sahneyi görmesini sağlar; böylece yüklenecek bir şeyi olmayan bir sahne hemen hazırdır. `fixedStep` ile o
+update bunun yerine yüklemeleri bekler (host'un streamer'ı beklediği gibi); böylece fixed-step bir session ilk
+update'inde hazırdır ve çalıştırmalar tekrarlanır. `holdUntilReady` kapalıyken hiçbir şey beklemez, ama
+`isReady()` ve `loadingProgress()` yine de bildirir.
+
+### Sahne değişiklikleri
+
+`SceneService::loadScene(path, options)` çalışan sahneyi başka bir sahne dosyasıyla değiştirir. Yolda bir
+`.scene` dosyası yoksa, nedeni `lastError()`'da olmak üzere false döner; aksi halde dosya eski sahne oynamaya
+devam ederken `AssetStreamer` üzerinden akar ve dosyanın geldiği ilk update'in başında (`fixedStep` ile bir
+sonraki update'te) değişim olur:
+
+1. Kaydedilen `Persistent` etiketini (`illusion/ecs/Persistent.hpp`) taşıyanlar ve onların torunları dışındaki
+   her Entity, yeni sahnenin Entity'leriyle değiştirilir; bu tek bir `loadScene()` çağrısıyla olur ve dosya
+   yüklenemezse hiçbir şeyi değiştirmez. Ebeveyni giden korunmuş bir Entity köke dönüşür; korunmuş kökler yeni
+   sahnenin köklerinden sonra gelir.
+2. Yeni sahnenin Entity'leri dosyadaki id'lerini korur; böylece kayıtlı oyunlar onlara uygulanır. Korunmuş bir
+   Entity'nin id'sine sahip bir Entity içeren dosya başarısız olur.
+3. Oyun kodunun oluşturduğu decal'ler temizlenir, `currentScene()` yeni dosyayı gösterir ve sahne yukarıdaki
+   gibi yüklenir.
+
+```cpp
+// The player, its camera rig and the module's own state Entity carry illusion::Persistent.
+illusion::LoadSceneOptions options;
+options.holdCurrent = true; // the old scene stands still behind the loading screen
+if (!scenes->loadScene("assets:/scenes/level2.scene", options))
+{
+    ILL_LOG_ERROR("Game", "{}", scenes->lastError());
+}
+```
+
+| Seçenek | Varsayılan | Etkisi |
+| --- | --- | --- |
+| `keepPersistent` | true | `Persistent` Entity'ler yeni sahneye taşınır; false onları da değiştirir (ana menüye dönüş) |
+| `holdCurrent` | false | Eski sahne, istekten itibaren yüklenirken olduğu gibi durur |
+
+İstekten yeni sahne hazır olana kadar `isReady()` false'tur (`loadingProgress()` değişime kadar 0'dır).
+`pollEvents(span)`, son update'in modülleri çalıştığından beri olan adımları verir; string'leri bir sonraki
+update'e kadar geçerlidir:
+
+| Olay | Ne zaman |
+| --- | --- |
+| `Progress` | Yüklenen her update'te bir kez, `SceneEvent::progress` ile |
+| `Swapped` | Yeni sahne bu update'in başında eskisinin yerini aldı: değiştirilen Entity'lerin handle'ları ölüdür, yenilerini bulun (korunan Entity'ler kendilerininkini korur) |
+| `Ready` | Sahnenin ihtiyaç duyduğu her şey yüklendi; host'un ilk sahnesi için de gelir |
+| `Failed` | Dosya okunamadı ya da yüklenemedi (`SceneEvent::error` nedenini İngilizce söyler); eski sahne kalır ve hazırdır |
+
+Bir istek, henüz yerine geçmemiş bir öncekinin yerini alır. Bir modülün durumunu tuttuğu Entity'ler (tech
+demo'nun `Tech Demo` Entity'si gibi) de `Persistent` olmalıdır, yoksa değişiklik onları da değiştirir. Başka bir
+sahnenin [kayıtlı oyunu](saved-games.md) uygulanmadan önce o sahneyi aynı yolla yükler.
+
 ## Input ve odak
 
 Oyun, host'un `keyboardMouse()` içine yazdığı klavye ve fareyi görür: oyuncuda pencerenin input'u,
@@ -211,6 +288,7 @@ adını vererek başarısız olur.
 | `settings:/window.json` | `WindowSettings` | `width`, `height` (piksel), `mode` (`Windowed`, `Borderless` veya `Fullscreen`), `resizable` |
 | `settings:/save.json` | `SaveSettings` | `cloud` (slot dosyalarını mağazanın bulutuna yansıtır, varsayılan olarak açık; bkz. [Buluttaki kayıtlı oyunlar](#buluttaki-kaytl-oyunlar)) |
 | `settings:/decals.json` | `DecalSettings` | `capacity` (canlı decal'ler, 1024), `materialCapacity` (decal Material'leri, 64); bkz. [Decal'ler](decals.md#oyun-kodunun-olusturdugu-decaller) |
+| `settings:/loading.json` | `LoadingSettings` | `holdUntilReady` (fizik, AI ve navigasyon sahnenin yüklemelerini bekler, varsayılan olarak açık; bkz. [Yükleme ve sahne değişiklikleri](#yukleme-ve-sahne-degisiklikleri)) |
 
 ```json
 {

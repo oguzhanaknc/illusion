@@ -163,6 +163,12 @@ void callServices(ModuleContext& context)
         static_cast<void>(scenes->find("Player"));
         static_cast<void>(scenes->findAll("Player", entities));
         static_cast<void>(scenes->findTagged("enemy", entities));
+        static_cast<void>(scenes->isReady());
+        static_cast<void>(scenes->loadingProgress());
+        static_cast<void>(scenes->loadScene("game:/missing.scene", {}));
+        static_cast<void>(scenes->currentScene());
+        std::array<SceneEvent, 4> sceneEvents{};
+        static_cast<void>(scenes->pollEvents(sceneEvents));
     }
     if (UiService* ui = context.service<UiService>())
     {

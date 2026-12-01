@@ -419,6 +419,26 @@ void startScenes(SceneService& scenes, Runtime& runtime)
     {
         ILL_LOG_WARN("Showcase", "{} is missing; no lantern will be spawned", kLantern);
     }
+    // The host holds physics, AI and navigation until the scene's colliders, navmeshes, trees and graphs are
+    // there; the Player is Persistent, so it would move into another scene.
+    ILL_LOG_INFO("Showcase", "{}: ready {}, {:.0f} % loaded", scenes.currentScene(), scenes.isReady(),
+                 scenes.loadingProgress() * 100.0f);
+    if (!scenes.loadScene("assets:/scenes/missing.scene", {}))
+    {
+        ILL_LOG_INFO("Showcase", "no second scene: {}", scenes.lastError());
+    }
+}
+
+// Logs the steps of the scene's loading (Progress, Swapped, Ready, Failed).
+void updateScenes(SceneService& scenes)
+{
+    std::array<SceneEvent, 4> events{};
+    const u32 count = std::min<u32>(scenes.pollEvents(events), static_cast<u32>(events.size()));
+    for (const SceneEvent& event : std::span(events).first(count))
+    {
+        ILL_LOG_INFO("Showcase", "scene {}: {} at {:.0f} %", event.scene, sceneEventTypeName(event.type),
+                     event.progress * 100.0f);
+    }
 }
 
 // Tells who plays in which store and counts this run in the cloud save.
@@ -1211,6 +1231,10 @@ void updateModule(ModuleContext& context, f64)
     if (!world.isAlive(self))
     {
         return;
+    }
+    if (scenes != nullptr)
+    {
+        updateScenes(*scenes);
     }
     const u32 spawned =
         spawn(world, physics, scenes, world.get<Runtime>(self), world.get<Stats>(self).frames);

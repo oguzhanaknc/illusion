@@ -2,6 +2,7 @@
 #include <illusion/ecs/EntityGuid.hpp>
 #include <illusion/ecs/Hierarchy.hpp>
 #include <illusion/ecs/Name.hpp>
+#include <illusion/ecs/Persistent.hpp>
 #include <illusion/ecs/Prefab.hpp>
 #include <illusion/ecs/Reflection.hpp>
 #include <illusion/ecs/SceneSerializer.hpp>
@@ -654,6 +655,12 @@ void reflectCoreComponents(ComponentRegistry& registry)
                .icon = "visibility_off",
                .description = "Switches the Entity and its descendants off.",
                .docsAnchor = "manual/ecs.md#disabled-and-inactive"});
+    reflect<Persistent>("illusion.Persistent", 1, registry)
+        .meta({.displayName = "Persistent",
+               .category = "Core",
+               .icon = "luggage",
+               .description = "Keeps the Entity and its descendants when the game loads another scene.",
+               .docsAnchor = "manual/runtime.md#scene-changes"});
     reflect<Wind>("illusion.Wind", 1, registry)
         .meta({.displayName = "Wind",
                .category = "Environment",

@@ -13,6 +13,7 @@
 #include <illusion/save/SaveService.hpp>
 
 #include <memory>
+#include <string_view>
 
 namespace illusion
 {
@@ -21,6 +22,25 @@ class GuidGenerator;
 class SaveSystem;
 class StoreService;
 class World;
+
+/// The scenes of a host as SaveSystemService sees them (GameSession implements it over its SceneService,
+/// ADR 0068): the scene each slot names, and the change of scene before a slot of another scene is applied.
+class SaveScenes : NonCopyable
+{
+public:
+    /// Virtual path of the running scene, written into each slot; empty when it has none on disk.
+    [[nodiscard]] virtual std::string_view currentScene() const = 0;
+    /// Starts replacing the running scene with the scene at @p virtualPath; false when it cannot.
+    virtual bool changeScene(std::string_view virtualPath) = 0;
+    /// True while a scene change asked for has neither swapped in nor failed.
+    [[nodiscard]] virtual bool changingScene() const = 0;
+
+protected:
+    /// Only implementations construct one.
+    SaveScenes() = default;
+    /// Not deleted through this interface.
+    virtual ~SaveScenes() = default;
+};
 
 /// SaveService over a SaveSystem; the SaveSystem must outlive it. GameSession owns one and calls update()
 /// after its Modules step. Created by the host; a shared module that constructs one fails to link, since
@@ -34,7 +54,13 @@ public:
     /// slot is copied with writeCloudFile() and each removed one removed with removeCloudFile(), on the
     /// calling thread, also those that cancel() waits for. Cloud failures (no quota, a corrupt cloud file)
     /// are logged and never become events.
-    explicit SaveSystemService(SaveSystem* system, StoreService* cloud = nullptr);
+    ///
+    /// With @p scenes (which must outlive it), each slot names the running scene, and a load of a slot whose
+    /// scene is another one changes the scene first (SaveScenes::changeScene()): the slot is applied in the
+    /// first update after the new scene swapped in, before it is ready, and becomes Failed (InvalidScene)
+    /// when the scene cannot be loaded.
+    explicit SaveSystemService(SaveSystem* system, StoreService* cloud = nullptr,
+                               SaveScenes* scenes = nullptr);
     ~SaveSystemService() override;
 
     /// @name SaveService
@@ -51,9 +77,10 @@ public:
 
     /// Runs on the World's thread once per update. With @p wait (fixed steps), first waits for the save
     /// thread, so that every result arrives in the update after its request. Then applies the loads that
-    /// finished (applySave()) and makes the finished requests the events of pollEvents(); captures
-    /// (captureSave(), ids from @p guids or GuidGenerator::shared()) and sends the requests made since the
-    /// last call, in call order; and refreshes the slot list.
+    /// waited for their scene and those that finished (applySave()), or asks for their scene and makes the
+    /// finished requests the events of pollEvents(); captures (captureSave(), ids from @p guids or
+    /// GuidGenerator::shared()) and sends the requests made since the last call, in call order; and refreshes
+    /// the slot list.
     void update(World& world, GuidGenerator* guids, bool wait);
 
     /// Drops the requests not sent yet and ignores the results of those already sent: their writes and

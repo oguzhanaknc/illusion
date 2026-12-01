@@ -1,8 +1,9 @@
 #pragma once
 
 /// @file
-/// The scene part of the scripting API: loading scene files into the World a module runs on, finding its
-/// Entities by name and tag, the game clock (pause and time scale, ADR 0068) and ending the game.
+/// The scene part of the scripting API: loading scene files into the World a module runs on, changing scenes
+/// with a loading screen, finding Entities by name and tag, the game clock (pause and time scale, ADR 0068)
+/// and ending the game.
 ///
 /// @code
 /// if (illusion::SceneService* scenes = context.service<illusion::SceneService>())
@@ -16,6 +17,11 @@
 ///     std::array<illusion::Entity, 16> enemies;
 ///     const illusion::u32 total = scenes->findTagged("enemy", enemies); // the first min(total, 16) are set
 ///     scenes->setPaused(true); // the pause menu: physics, animation, AI... stand still
+///     if (!scenes->isReady())
+///     {
+///         showLoadingBar(scenes->loadingProgress()); // colliders and navmeshes still load
+///     }
+///     scenes->loadScene("assets:/scenes/level2.scene", {}); // the Persistent player comes along
 /// }
 /// @endcode
 
@@ -39,10 +45,60 @@ namespace illusion
 /// Largest time scale of SceneService::setTimeScale().
 inline constexpr f32 kMaxTimeScale = 4.0f;
 
-/// Scene files of one Simulation World, its Entities by name and tag, the game clock and the end of the game,
-/// implemented by the host (SceneLoaderService over a World and a VirtualFileSystem) and found by modules
-/// with `context.service<SceneService>()`. The scene is read and its entities are created by host code.
-/// Adding a function changes the module API version.
+/// Options of SceneService::loadScene().
+/// @ingroup scripting_api
+struct LoadSceneOptions
+{
+    /// Entities with the Persistent tag and their descendants move into the new scene; false replaces them
+    /// too.
+    bool keepPersistent = true;
+    /// The running scene stands still from the request on, as while loading, so that a loading screen shows
+    /// over it; false lets it play on until the new scene replaces it.
+    bool holdCurrent = false;
+};
+
+/// What a SceneEvent reports.
+/// @ingroup scripting_api
+enum class SceneEventType : u8
+{
+    Progress, ///< A scene loads; SceneEvent::progress says how far (once per update while it loads).
+    Swapped,  ///< The new scene replaced the old one: Entities that were not Persistent are gone.
+    Ready,    ///< Everything the scene needs is loaded: physics, AI and navigation run.
+    Failed,   ///< The scene could not be loaded (SceneEvent::error says why); the running scene stays.
+};
+
+/// Stable name of @p type, e.g. "Swapped".
+/// @ingroup scripting_api
+[[nodiscard]] constexpr std::string_view sceneEventTypeName(SceneEventType type) noexcept
+{
+    switch (type)
+    {
+    case SceneEventType::Progress:
+        return "Progress";
+    case SceneEventType::Swapped:
+        return "Swapped";
+    case SceneEventType::Ready:
+        return "Ready";
+    case SceneEventType::Failed:
+        return "Failed";
+    }
+    return "Unknown";
+}
+
+/// A step of a scene load, from SceneService::pollEvents().
+/// @ingroup scripting_api
+struct SceneEvent
+{
+    SceneEventType type = SceneEventType::Progress; ///< What happened.
+    std::string_view scene{};                       ///< Virtual path of the scene.
+    f32 progress = 0.0f;                            ///< SceneService::loadingProgress() at the event.
+    std::string_view error{};                       ///< Failed: why, in English, for logs.
+};
+
+/// Scene files of one Simulation World, scene changes and loading, its Entities by name and tag, the game
+/// clock and the end of the game, implemented by the host (SceneLoaderService over a World and a
+/// VirtualFileSystem, driven by GameSession) and found by modules with `context.service<SceneService>()`. The
+/// scene is read and its entities are created by host code. Adding a function changes the module API version.
 /// @ingroup scripting_api
 class SceneService : NonCopyable
 {
@@ -55,7 +111,7 @@ public:
     /// created entities in file order into @p created (as many as fit) and returns how many were created;
     /// nullopt if the file cannot be read or is not a valid scene or prefab, with the reason in lastError().
     virtual std::optional<u32> instantiate(std::string_view virtualPath, std::span<Entity> created) = 0;
-    /// Why the last instantiate() failed (empty after a success); valid until the next call.
+    /// Why the last instantiate() or loadScene() failed (empty after a success); valid until the next call.
     [[nodiscard]] virtual std::string_view lastError() const = 0;
     /// Asks the host to end the game after this update: the player closes, the editor's Play mode stops.
     virtual void requestExit() = 0;
@@ -81,6 +137,27 @@ public:
     /// Writes the Entities whose Tags hold @p tag into @p found in Entity index order (as many as fit) and
     /// returns how many there are; 0 for an empty tag.
     virtual u32 findTagged(std::string_view tag, std::span<Entity> found) const = 0;
+
+    /// True once everything the running scene needs is loaded (or failed): the colliders, navmeshes,
+    /// behaviour trees and animation graphs its Entities name. False from loadScene() until the new scene is
+    /// ready. While it is false and the project setting `holdUntilReady` is on, physics, AI and navigation do
+    /// not run, so bodies and characters stay where the scene put them.
+    [[nodiscard]] virtual bool isReady() const = 0;
+    /// How far the loading is, from 0 to 1, for a loading screen; 1 when isReady().
+    [[nodiscard]] virtual f32 loadingProgress() const = 0;
+    /// Replaces the running scene with the scene file at @p virtualPath: the file streams while the old scene
+    /// runs on (or stands still, LoadSceneOptions::holdCurrent), the swap happens at the start of a later
+    /// update, keeping the Persistent Entities and their descendants, and the new scene is then loading until
+    /// isReady(). The new scene's Entities keep the EntityGuids of the file; loading fails, keeping the old
+    /// scene, when one of them has the id of a kept Entity. Returns false, with the reason in lastError(),
+    /// when there is no `.scene` file at the path; a request replaces one that has not swapped in yet.
+    virtual bool loadScene(std::string_view virtualPath, const LoadSceneOptions& options) = 0;
+    /// Virtual path of the running scene (the one the host started with, or the last loadScene()); empty when
+    /// it has none on disk. Valid until the next update.
+    [[nodiscard]] virtual std::string_view currentScene() const = 0;
+    /// Writes the scene events made since the last update's modules ran, in order, into @p out (as many as
+    /// fit) and returns how many there are. Their strings stay valid until the next update.
+    virtual u32 pollEvents(std::span<SceneEvent> out) = 0;
 
 protected:
     SceneService() = default;

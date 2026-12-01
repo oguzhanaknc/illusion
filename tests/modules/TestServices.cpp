@@ -19,6 +19,7 @@
 #include <doctest/doctest.h>
 
 #include <array>
+#include <optional>
 #include <vector>
 
 using namespace illusion;
@@ -185,6 +186,60 @@ TEST_CASE("SceneLoaderService remembers that a module asked to end the game")
     CHECK(service.exitRequested());
     api.requestExit();
     CHECK(service.exitRequested());
+}
+
+TEST_CASE("SceneLoaderService keeps a module's scene change for the host and publishes the host's events")
+{
+    test::TempDirectory directory;
+    VirtualFileSystem files;
+    REQUIRE(files.mount("game", directory.path, MountAccess::ReadWrite) == FileError::None);
+    REQUIRE(files.writeText("game:/next.scene", "{}") == FileError::None);
+    REQUIRE(files.writeText("game:/notes.txt", "{}") == FileError::None);
+    World world;
+    SceneLoaderService service(world, files);
+    SceneService& api = service;
+    CHECK(api.isReady());
+    CHECK(api.loadingProgress() == 1.0f);
+    CHECK(api.currentScene().empty());
+
+    CHECK_FALSE(api.loadScene("game:/missing.scene", {}));
+    CHECK(api.lastError().find("missing.scene") != std::string_view::npos);
+    CHECK_FALSE(api.loadScene("game:/notes.txt", {}));
+    CHECK(api.lastError().find(".scene") != std::string_view::npos);
+    CHECK_FALSE(service.takeSceneRequest().has_value());
+
+    CHECK(api.loadScene("game:/next.scene", LoadSceneOptions{.keepPersistent = false, .holdCurrent = true}));
+    CHECK(api.lastError().empty());
+    const std::optional<SceneRequest> request = service.takeSceneRequest();
+    REQUIRE(request.has_value());
+    CHECK(request->path == "game:/next.scene");
+    CHECK_FALSE(request->options.keepPersistent);
+    CHECK(request->options.holdCurrent);
+    CHECK_FALSE(service.takeSceneRequest().has_value());
+
+    service.setLoading(false, 1.5f);
+    CHECK_FALSE(api.isReady());
+    CHECK(api.loadingProgress() == 1.0f);
+    service.setCurrentScene("game:/next.scene");
+    CHECK(api.currentScene() == "game:/next.scene");
+
+    // Events reach the module only once the host publishes them, and stay until the next publication.
+    service.addEvent(SceneEventType::Swapped, "game:/next.scene", 0.0f);
+    service.addEvent(SceneEventType::Failed, "game:/other.scene", 0.25f, "cannot read it");
+    std::array<SceneEvent, 1> events{};
+    CHECK(api.pollEvents(events) == 0);
+    service.publishEvents();
+    CHECK(api.pollEvents(events) == 2);
+    CHECK(events[0].type == SceneEventType::Swapped);
+    CHECK(events[0].scene == "game:/next.scene");
+    std::array<SceneEvent, 2> both{};
+    CHECK(api.pollEvents(both) == 2);
+    CHECK(both[1].type == SceneEventType::Failed);
+    CHECK(both[1].progress == 0.25f);
+    CHECK(both[1].error == "cannot read it");
+    CHECK(sceneEventTypeName(both[1].type) == "Failed");
+    service.publishEvents();
+    CHECK(api.pollEvents(both) == 0);
 }
 
 TEST_CASE("SceneLoaderService instantiates prefab files as linked instances and expands scene records")

@@ -40,6 +40,7 @@
     "illusion.NavMeshSurface": 1,
     "illusion.NavObstacle": 1,
     "illusion.ParticleEmitter": 1,
+    "illusion.Persistent": 1,
     "illusion.PointLight": 1,
     "illusion.PostEffects": 2,
     "illusion.ProceduralSky": 1,
@@ -444,6 +445,7 @@
         "illusion.Name": {
           "value": "Player"
         },
+        "illusion.Persistent": {},
         "illusion.Saved": {},
         "illusion.Transform": {
           "position": [0.0, 0.1, 6.0],

@@ -128,6 +128,7 @@ struct SaveCompletion
     SaveError error = SaveError::IoError;             ///< Why, when type is Failed.
     std::string slot;                                 ///< The slot.
     std::string world; ///< Loaded and LoadedBackup: the World section to apply.
+    std::string scene; ///< Loaded and LoadedBackup: the scene the slot names (SaveFileMetadata::scene).
     /// The slot file that was written, when write() asked for it (keepFile); empty otherwise.
     std::vector<std::byte> file;
     /// Import: true when the imported file replaced the local slot.
@@ -178,10 +179,11 @@ public:
     /// the slot @p slot. With SaveSystemDesc::thumbnail the image it returns now is encoded on the save
     /// thread and written as the sidecar `<slot>.png` after the slot file; a failure there is logged and
     /// leaves the slot without image, it does not fail the request. With @p keepFile the completion carries
-    /// the slot file's bytes (for a cloud mirror). Returns the request's ticket, or InvalidName, InvalidValue
-    /// or Unavailable.
+    /// the slot file's bytes (for a cloud mirror). @p scene is the running scene the slot names
+    /// (SaveFileMetadata::scene). Returns the request's ticket, or InvalidName, InvalidValue (also for a
+    /// scene path longer than kMaxSaveSceneBytes) or Unavailable.
     Expected<u64, SaveError> write(std::string_view slot, const SaveMetadata& metadata, i64 savedAt,
-                                   std::string world, bool keepFile = false);
+                                   std::string world, bool keepFile = false, std::string_view scene = {});
 
     /// Queues taking @p file, a slot file from elsewhere (the cloud), as the slot @p slot: when it is valid
     /// and its savedAt is newer than the local slot's (or there is no valid local slot), it replaces the
