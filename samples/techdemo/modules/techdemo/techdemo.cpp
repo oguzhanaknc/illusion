@@ -10,8 +10,8 @@
 //   light flickers and the neon hums all the time.
 // - UI: the HUD and the pause menu are the scene assets:/scenes/ui.scene, instantiated at the start. Escape
 //   (or East) opens and closes the menu: Resume, Save and Load, the master volume, the language (English or
-//   Turkish) and Quit. While it shows, the clock stops and the modal canvas keeps the walker's actions from
-//   the input.
+//   Turkish) and Quit. While it shows, the game is paused (SceneService::setPaused()) and the modal canvas
+//   keeps the walker's actions from the input.
 // - Saved games: the Player, the Sky, the orbs and the lanterns carry illusion.Saved; Save writes them to one
 //   slot and Load (disabled while there is no slot) puts them back. A load makes new entities, so the module
 //   finds the ones it keeps handles of again.
@@ -160,16 +160,10 @@ T* component(World& world, Entity entity) noexcept
     return world.isAlive(entity) ? world.tryGet<T>(entity) : nullptr;
 }
 
-Entity findNamed(World& world, std::string_view name)
+// The Entity named @p name, or null (also without a SceneService).
+Entity findNamed(const SceneService* scenes, std::string_view name)
 {
-    Entity found{};
-    world.query<const Name>().each([&](Entity entity, const Name& entityName) {
-        if (entityName.value == name)
-        {
-            found = entity;
-        }
-    });
-    return found;
+    return scenes != nullptr ? scenes->find(name) : Entity{};
 }
 
 ActionId action(InputService& input, std::string_view name, ActionType type,
@@ -223,15 +217,15 @@ Hud startUi(ModuleContext& context)
 }
 
 // The entities that saved games replace: a load makes new ones, so these handles are looked up again.
-void findSaved(World& world, Player& player)
+void findSaved(const SceneService* scenes, Player& player)
 {
-    player.body = findNamed(world, "Player");
-    player.sky = findNamed(world, "Sky");
+    player.body = findNamed(scenes, "Player");
+    player.sky = findNamed(scenes, "Sky");
     constexpr std::array<std::string_view, 3> kLanterns{"Lantern 0 Light", "Lantern 1 Light",
                                                         "Lantern 2 Light"};
     for (u32 i = 0; i < kLanterns.size(); ++i)
     {
-        player.lanterns[i] = findNamed(world, kLanterns[i]);
+        player.lanterns[i] = findNamed(scenes, kLanterns[i]);
     }
 }
 
@@ -242,21 +236,22 @@ void startModule(ModuleContext& context)
         return;
     }
     World& world = context.world();
+    const SceneService* scenes = context.service<SceneService>();
     Player player;
-    findSaved(world, player);
-    player.eye = findNamed(world, "Eye Point");
-    player.fireLight = findNamed(world, "Fire Light");
+    findSaved(scenes, player);
+    player.eye = findNamed(scenes, "Eye Point");
+    player.fireLight = findNamed(scenes, "Fire Light");
     if (const Transform* fire = component<Transform>(world, player.fireLight))
     {
         player.fireBase = fire->position;
     }
-    player.fireflies = findNamed(world, "Fireflies");
-    player.crickets = findNamed(world, "Crickets");
+    player.fireflies = findNamed(scenes, "Fireflies");
+    player.crickets = findNamed(scenes, "Crickets");
     constexpr std::array<std::string_view, 4> kNeon{"Neon Gate Light", "Neon Hoop 0 Light",
                                                     "Neon Hoop 1 Light", "Neon Hoop 2 Light"};
     for (u32 i = 0; i < kNeon.size(); ++i)
     {
-        player.neonLights[i] = findNamed(world, kNeon[i]);
+        player.neonLights[i] = findNamed(scenes, kNeon[i]);
     }
     if (InputService* input = context.service<InputService>())
     {
@@ -279,7 +274,7 @@ void startModule(ModuleContext& context)
     }
     const Hud hud = startUi(context);
     Creature creature;
-    creature.body = findNamed(world, "Creature");
+    creature.body = findNamed(scenes, "Creature");
     // It waits for the ground like the player; updateCreature() lets it go.
     if (BehaviorAgent* agent = component<BehaviorAgent>(world, creature.body))
     {
@@ -468,7 +463,7 @@ void showMenu(UiService& ui, const AudioService* audio, const SaveService* saves
 }
 
 // The results of the menu's save and load requests.
-void updateSaves(World& world, UiService& ui, SaveService& saves, Hud& hud, Player& player)
+void updateSaves(const SceneService* scenes, UiService& ui, SaveService& saves, Hud& hud, Player& player)
 {
     std::array<SaveEvent, 8> events{};
     const u32 count = std::min<u32>(saves.pollEvents(events), static_cast<u32>(events.size()));
@@ -487,7 +482,7 @@ void updateSaves(World& world, UiService& ui, SaveService& saves, Hud& hud, Play
         case SaveEventType::Loaded:
         case SaveEventType::LoadedBackup:
             // The saved entities are new ones; props that were still waiting for the ground wait again.
-            findSaved(world, player);
+            findSaved(scenes, player);
             player.grounded = false;
             key = event.type == SaveEventType::Loaded ? "techdemo.menu.loaded" : "techdemo.menu.loadedBackup";
             break;
@@ -522,7 +517,7 @@ bool updateUi(ModuleContext& context, Hud& hud, Player& player, f64 deltaSeconds
     SaveService* saves = context.service<SaveService>();
     if (saves != nullptr)
     {
-        updateSaves(context.world(), *ui, *saves, hud, player);
+        updateSaves(context.service<SceneService>(), *ui, *saves, hud, player);
     }
     std::array<UiEvent, 16> events{};
     const u32 count = std::min<u32>(ui->pollEvents(events), static_cast<u32>(events.size()));
@@ -614,8 +609,8 @@ void reportFootsteps(World& world, AiService& ai, const PhysicsService& physics,
     static_cast<void>(ai.reportNoise(noise));
 }
 
-// The creature hunts once the ground exists and while the game runs: the pause menu stops its tree and its
-// navigation, as it stops the clock.
+// The creature hunts once the ground exists and while the game runs: while paused its tree is off and its
+// move dropped, so it decides afresh when the game resumes.
 void updateCreature(ModuleContext& context, const Player& player, Creature& creature, bool paused, f32 dt)
 {
     World& world = context.world();
@@ -675,6 +670,7 @@ void updateCreature(ModuleContext& context, const Player& player, Creature& crea
 
 void updateModule(ModuleContext& context, f64 deltaSeconds)
 {
+    SceneService* scenes = context.service<SceneService>();
     World& world = context.world();
     Entity self{};
     world.query<const Player>().each([&self](Entity entity, const Player&) { self = entity; });
@@ -687,17 +683,22 @@ void updateModule(ModuleContext& context, f64 deltaSeconds)
     Hud hud = stored != nullptr ? *stored : Hud{};
     // Also a copy, for the same reason.
     Player walker = world.get<Player>(self);
-    const bool paused = updateUi(context, hud, walker, deltaSeconds);
+    const bool open = updateUi(context, hud, walker, deltaSeconds);
     if (Hud* written = component<Hud>(world, self))
     {
         *written = hud;
     }
     world.get<Player>(self) = walker;
 
+    // The pause menu pauses the game from the next update on: the session stops physics, animation, AI,
+    // navigation, particles and the sounds of the pausable buses, and the game clock with them.
+    if (scenes != nullptr && scenes->isPaused() != open)
+    {
+        scenes->setPaused(open);
+    }
+    const bool paused = scenes != nullptr ? scenes->isPaused() : open;
     Player& player = world.get<Player>(self);
-    const f32 dt = static_cast<f32>(std::min(deltaSeconds, 0.1));
-    // The pause menu stops the clock; the walker reads no input meanwhile, so it stands still.
-    const f32 clock = paused ? 0.0f : dt;
+    const f32 clock = static_cast<f32>(std::min(context.gameDeltaSeconds(), 0.1));
     player.seconds += clock;
     PhysicsService* physics = context.service<PhysicsService>();
     const InputService* input = context.service<InputService>();
@@ -709,7 +710,7 @@ void updateModule(ModuleContext& context, f64 deltaSeconds)
         releaseProps(world, *physics, position, player);
         if (input != nullptr)
         {
-            updateWalk(*physics, *input, world.get<Player>(self), dt);
+            updateWalk(*physics, *input, world.get<Player>(self), clock);
         }
     }
     Player& current = world.get<Player>(self);
@@ -722,7 +723,7 @@ void updateModule(ModuleContext& context, f64 deltaSeconds)
         // Copies: the alert's visibility changes the structure of the World.
         const Player walking = world.get<Player>(self);
         Creature creature = *kept;
-        updateCreature(context, walking, creature, paused, dt);
+        updateCreature(context, walking, creature, paused, clock);
         world.get<Creature>(self) = creature;
     }
 }

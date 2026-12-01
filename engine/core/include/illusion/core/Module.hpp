@@ -20,9 +20,10 @@
 ///     context.world().create(Piece{});
 /// }
 ///
-/// void updateGame(illusion::ModuleContext& context, illusion::f64 deltaSeconds)
+/// void updateGame(illusion::ModuleContext& context, illusion::f64)
 /// {
-///     context.world().query<Piece>().each([&](Piece& piece) { piece.fall += deltaSeconds; });
+///     const illusion::f64 seconds = context.gameDeltaSeconds(); // 0 while the game is paused
+///     context.world().query<Piece>().each([&](Piece& piece) { piece.fall += seconds; });
 /// }
 ///
 /// constexpr illusion::ModuleApi kTetris = illusion::makeModuleApi(
@@ -62,8 +63,9 @@ class World;
 /// the ANIM-3 ragdolls; version 11 added NavService; version 12 added AiService; version 13 added
 /// CameraService; version 14 added AnimationService::setAimTarget(), setAimWeight() and aimAngles(); version
 /// 15 added DecalService; version 16 added CameraService::setFocusDistance(), setFocusTarget() and
-/// setAperture().
-inline constexpr u32 kModuleApiVersion = 16;
+/// setAperture(); version 17 added the game clock (ModuleContext::realDeltaSeconds() and gameDeltaSeconds(),
+/// SceneService::setPaused() and setTimeScale()) and SceneService::find(), findAll() and findTagged().
+inline constexpr u32 kModuleApiVersion = 17;
 
 /// What a World attached to a ModuleHost is for.
 enum class WorldRole : u8
@@ -177,7 +179,8 @@ struct ModuleApi
     /// module unloads. Not called by a hot reload. Optional.
     void (*stop)(ModuleContext& context) = nullptr;
 
-    /// Called by ModuleHost::update() once per Simulation World. Optional.
+    /// Called by ModuleHost::update() once per Simulation World with the real time since the last update
+    /// (ModuleContext::realDeltaSeconds()). Optional.
     void (*update)(ModuleContext& context, f64 deltaSeconds) = nullptr;
 };
 
@@ -191,20 +194,30 @@ struct ModuleCallbacks
     void (*update)(ModuleContext&, f64) = nullptr; ///< See ModuleApi::update.
 };
 
+/// The clock of one module update (ADR 0068): real time, and game time, which stands still while the game is
+/// paused and runs at its time scale (SceneService::setPaused(), setTimeScale()).
+struct ModuleTime
+{
+    f64 realSeconds = 0.0; ///< Real time since the last update, in seconds.
+    f64 gameSeconds = 0.0; ///< Game time since the last update, in seconds: 0 while paused.
+};
+
 /// What a module sees of its host. Owned by the ModuleHost; valid during the call that receives it.
 /// @ingroup scripting_api
 class ModuleContext
 {
 public:
     /// Creates a context (used by ModuleHost). @p world and @p worldServices are null during load() and
-    /// unload().
+    /// unload(); @p time is the clock of an update() call (zero for the other calls).
     ModuleContext(World* world, WorldRole role, JobSystem& jobs, const ServiceSet* worldServices,
-                  const ServiceSet& hostServices, std::string_view name, bool reloading) noexcept
+                  const ServiceSet& hostServices, std::string_view name, bool reloading,
+                  const ModuleTime& time = ModuleTime()) noexcept
         : m_world(world)
         , m_jobs(&jobs)
         , m_worldServices(worldServices)
         , m_hostServices(&hostServices)
         , m_name(name)
+        , m_time(time)
         , m_role(role)
         , m_reloading(reloading)
     {
@@ -249,12 +262,20 @@ public:
     /// True while load() or unload() runs as part of a hot reload.
     [[nodiscard]] bool isReloading() const noexcept { return m_reloading; }
 
+    /// Real time since the last update, in seconds (the deltaSeconds of update()); for UI, input and menus.
+    [[nodiscard]] f64 realDeltaSeconds() const noexcept { return m_time.realSeconds; }
+
+    /// Game time since the last update, in seconds: 0 while the game is paused, real time times the time
+    /// scale otherwise; for gameplay that stops with the game.
+    [[nodiscard]] f64 gameDeltaSeconds() const noexcept { return m_time.gameSeconds; }
+
 private:
     World* m_world;
     JobSystem* m_jobs;
     const ServiceSet* m_worldServices;
     const ServiceSet* m_hostServices;
     std::string_view m_name;
+    ModuleTime m_time;
     WorldRole m_role;
     bool m_reloading;
 };

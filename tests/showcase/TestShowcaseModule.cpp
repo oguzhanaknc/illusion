@@ -402,6 +402,66 @@ TEST_CASE("the showcase module calls every function of the scripting API on the 
     CHECK_FALSE(saveService.slot("showcase").has_value());
 }
 
+namespace
+{
+
+// A fixed-step game session of the showcase scene without modules (every library World runs on its own) for
+// @p before updates, @p paused updates while the host pauses it and @p after updates; its reflected state at
+// the end. The paused updates must change nothing.
+u64 runPausedShowcase(int before, int paused, int after)
+{
+    reflectAll();
+    VirtualFileSystem files;
+    mountShowcase(files);
+    JobSystem jobs{JobSystemDesc{2, 1024}};
+    AssetStreamer streamer(files, jobs, AssetStreamerDesc{.cacheMount = ""});
+    GameSessionDesc desc;
+    desc.jobs = &jobs;
+    desc.files = &files;
+    desc.streamer = &streamer;
+    desc.audioOutput = AudioOutput::Offline;
+    desc.fixedStep = true;
+    desc.seed = 7;
+    Expected<std::unique_ptr<GameSession>, std::string> created = GameSession::create(desc);
+    REQUIRE(created.hasValue());
+    GameSession& session = **created;
+    loadShowcaseScene(session.world(), files);
+    session.start();
+    const auto step = [&](int count) {
+        for (int i = 0; i < count; ++i)
+        {
+            streamer.waitIdle();
+            session.update(kStep);
+        }
+    };
+    step(before);
+    if (paused > 0)
+    {
+        session.setPaused(true);
+        // The first paused update poses the Animators once more from where the last update left the bodies
+        // and targets (sockets move by a fraction of a millimetre); from then on nothing changes.
+        step(1);
+        const u64 frozen = stateHash(session.world());
+        const f64 time = session.time();
+        step(paused - 1);
+        CHECK(stateHash(session.world()) == frozen);
+        CHECK(session.time() == time);
+        session.setPaused(false);
+    }
+    step(after);
+    return stateHash(session.world());
+}
+
+} // namespace
+
+TEST_CASE("a paused showcase session stands still and ends in the state of one that was never paused")
+{
+    const u64 paused = runPausedShowcase(120, 45, 120);
+    const u64 straight = runPausedShowcase(120, 0, 120);
+    CHECK(paused == straight);
+    CHECK(straight != runPausedShowcase(120, 0, 0));
+}
+
 TEST_CASE("fixed-step showcase sessions with the same input end in the same state after 300 frames")
 {
     const SessionRun first = runSession(true);

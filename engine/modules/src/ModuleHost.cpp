@@ -210,10 +210,11 @@ struct ModuleHost::Impl
     }
 
     // The context of start(), stop() and update() on @p attached.
-    [[nodiscard]] ModuleContext contextFor(const Module& module, Attached& attached) const noexcept
+    [[nodiscard]] ModuleContext contextFor(const Module& module, Attached& attached,
+                                           const ModuleTime& time = {}) const noexcept
     {
         return ModuleContext(attached.world, attached.role, jobs, &attached.services, services,
-                             module.info.name, false);
+                             module.info.name, false, time);
     }
 
     [[nodiscard]] Attached* findWorld(const World& world) noexcept
@@ -294,14 +295,14 @@ struct ModuleHost::Impl
     }
 
     // Runs update() of every module on @p attached, in load order.
-    void updateAll(Attached& attached, f64 deltaSeconds)
+    void updateAll(Attached& attached, const ModuleTime& time)
     {
         for (const std::unique_ptr<Module>& module : modules)
         {
             if (module->api->update != nullptr)
             {
-                ModuleContext context = contextFor(*module, attached);
-                module->api->update(context, deltaSeconds);
+                ModuleContext context = contextFor(*module, attached, time);
+                module->api->update(context, time.realSeconds);
             }
         }
     }
@@ -942,18 +943,23 @@ void ModuleHost::update(f64 deltaSeconds)
     {
         if (attached.role == WorldRole::Simulation)
         {
-            m_impl->updateAll(attached, deltaSeconds);
+            m_impl->updateAll(attached, ModuleTime{.realSeconds = deltaSeconds, .gameSeconds = deltaSeconds});
         }
     }
 }
 
 void ModuleHost::update(World& world, f64 deltaSeconds)
 {
+    update(world, ModuleTime{.realSeconds = deltaSeconds, .gameSeconds = deltaSeconds});
+}
+
+void ModuleHost::update(World& world, const ModuleTime& time)
+{
     ILL_PROFILE_SCOPE();
     Impl::Attached* attached = m_impl->findWorld(world);
     ILL_ASSERT(attached != nullptr && attached->role == WorldRole::Simulation,
                "ModuleHost::update(World&) needs an attached Simulation World");
-    m_impl->updateAll(*attached, deltaSeconds);
+    m_impl->updateAll(*attached, time);
 }
 
 const ModuleInfo* ModuleHost::find(std::string_view name) const noexcept

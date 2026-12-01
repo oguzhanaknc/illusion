@@ -61,6 +61,9 @@ struct AudioSettings
     f32 masterVolume = 1.0f; ///< Linear gain of the whole mix.
     /// Linear gain per bus, in AudioBus order: Sfx, Music, Ambience, Dialogue, Ui.
     std::array<f32, kProjectAudioBuses> busVolumes{1.0f, 1.0f, 1.0f, 1.0f, 1.0f};
+    /// Per bus, in AudioBus order: stops while the game is paused (SceneService::setPaused()); Music and Ui
+    /// keep playing by default.
+    std::array<bool, kProjectAudioBuses> pausableBuses{true, false, true, true, false};
     u32 maxVoices = 128;       ///< Sounds that can play at the same time.
     f32 speedOfSound = 343.3f; ///< In m/s, for the doppler effect.
 };

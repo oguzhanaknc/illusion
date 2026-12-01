@@ -2,9 +2,16 @@
 
 #include <illusion/core/JobSystem.hpp>
 #include <illusion/core/Module.hpp>
+#include <illusion/ecs/Name.hpp>
+#include <illusion/ecs/Tags.hpp>
+#include <illusion/ecs/World.hpp>
 #include <illusion/modules/ModuleHost.hpp>
 #include <illusion/platform/FileSystem.hpp>
 #include <illusion/runtime/GameSession.hpp>
+#include <illusion/runtime/SceneLoaderService.hpp>
+
+#include <array>
+#include <format>
 
 using namespace illusion;
 
@@ -47,4 +54,29 @@ ILL_BENCHMARK("runtime/session-step-empty", 50000.0)
     }
     (*session)->start();
     bench.unit("step").run("GameSession::update", [&] { (*session)->update(1.0 / 60.0); });
+}
+
+// SceneService::find() and findTagged() in a World of 10,000 named Entities, a tenth of them tagged, once the
+// indexes are built: what a module pays to look up an Entity every update.
+ILL_BENCHMARK("runtime/find-entity", 40000.0)
+{
+    World world;
+    for (int i = 0; i < 10000; ++i)
+    {
+        Tags tags;
+        if (i % 10 == 0)
+        {
+            tags.values[0] = "enemy";
+        }
+        world.create(Name{std::format("Entity {}", i)}, tags);
+    }
+    VirtualFileSystem files;
+    SceneLoaderService scenes(world, files);
+    std::array<Entity, 16> found{};
+    u64 sum = 0;
+    bench.unit("lookup").run("find + findTagged", [&] {
+        sum += scenes.find("Entity 7777").index;
+        sum += scenes.findTagged("enemy", found);
+    });
+    ankerl::nanobench::doNotOptimizeAway(sum);
 }

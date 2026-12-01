@@ -6,6 +6,7 @@
 #include <illusion/ecs/Reflection.hpp>
 #include <illusion/ecs/SceneSerializer.hpp>
 #include <illusion/ecs/StructRegistry.hpp>
+#include <illusion/ecs/Tags.hpp>
 #include <illusion/ecs/Transform.hpp>
 #include <illusion/ecs/Wind.hpp>
 
@@ -621,6 +622,14 @@ void reflectCoreComponents(ComponentRegistry& registry)
                .description = "Name of the Entity, shown in the editor.",
                .docsAnchor = "manual/scenes.md#names"})
         .field("value", &Name::value, {.validate = validateEntityName});
+    reflect<Tags>("illusion.Tags", 1, registry)
+        .meta({.displayName = "Tags",
+               .category = "Core",
+               .icon = "sell",
+               .description = "Labels that game code finds the Entity by.",
+               .docsAnchor = "manual/runtime.md#finding-entities"})
+        .field("values", &Tags::values,
+               {.description = "Up to four tags; empty entries are unused.", .validate = validateEntityName});
     reflect<Hierarchy>("illusion.Hierarchy", 1, registry)
         .meta({.displayName = "Hierarchy",
                .category = "Core",

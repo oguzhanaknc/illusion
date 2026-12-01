@@ -66,6 +66,9 @@ void reflectRuntimeStructs(ComponentRegistry& registry)
                {.min = 0.0, .softMax = 2.0, .hint = FieldHint::Slider})
         .field("busVolumes", &AudioSettings::busVolumes,
                {.description = "Per bus: Sfx, Music, Ambience, Dialogue, Ui.", .min = 0.0, .softMax = 2.0})
+        .field(
+            "pausableBuses", &AudioSettings::pausableBuses,
+            {.description = "Per bus: Sfx, Music, Ambience, Dialogue, Ui; stops while the game is paused."})
         .field("maxVoices", &AudioSettings::maxVoices, {.min = 1.0, .max = 4096.0})
         .field("speedOfSound", &AudioSettings::speedOfSound, {.unit = Unit::MetersPerSecond, .min = 1.0});
     reflectStruct<InputSettings>("illusion.InputSettings", 1, structs)

@@ -83,6 +83,9 @@ struct ModuleControl
     i32 starts = 0;
     i32 stops = 0;
     i32 updates = 0;
+    f64 updateSeconds = -1.0;   // deltaSeconds of the last update()
+    f64 realSeconds = -1.0;     // ModuleContext::realDeltaSeconds() of the last update()
+    f64 gameSeconds = -1.0;     // ModuleContext::gameDeltaSeconds() of the last update()
     bool worldInLoad = false;   // ModuleContext::hasWorld() during load() or unload()
     bool simulationOnly = true; // every start(), stop() and update() saw a Simulation World
     i32 tagSum = 0;             // WorldTag::value of the World of each update()

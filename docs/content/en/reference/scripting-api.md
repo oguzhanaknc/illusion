@@ -63,7 +63,7 @@ void update(illusion::ModuleContext& context, illusion::f64)
   work there too.
 - **Cost.** A call is one indirect call; the `services/virtual-call` Benchmark keeps it under 10 ns.
 - **Compatibility.** The interfaces are part of the module ABI: adding or changing a function changes
-  `kModuleApiVersion` (16 since `CameraService::setFocusDistance()`; 15 added `DecalService`; 14 added `AnimationService::setAimTarget()`), and modules must be rebuilt.
+  `kModuleApiVersion` (17 since the game clock and `SceneService::find()`; 16 added `CameraService::setFocusDistance()`; 15 added `DecalService`; 14 added `AnimationService::setAimTarget()`), and modules must be rebuilt.
 
 ## Coverage
 
@@ -133,6 +133,13 @@ same name and type, and nullopt if the name is taken by another type.
 | `instantiate` | Loads a scene file into the World with new EntityGuids; returns the number of entities, or nullopt |
 | `lastError` | Why the last `instantiate` failed |
 | `requestExit` | Asks the host to end the game after this update: the player closes, the editor's Play mode stops |
+| `setPaused`, `isPaused` | Pause or resume the game from the next update on: physics, animation, AI, navigation, particles, cameras, decals and the pausable audio buses stand still; UI, input and modules keep running ([The game clock](../manual/runtime.md#the-game-clock)) |
+| `setTimeScale`, `timeScale` | How fast game time runs against real time, 0 to `kMaxTimeScale` (4); clamped, values that are not finite ignored |
+| `find` | The Entity with a `Name` (the lowest Entity index of several), or a null Entity |
+| `findAll`, `findTagged` | The Entities with a `Name`, or whose `Tags` hold a tag, in Entity index order into a span; returns how many there are ([Finding Entities](../manual/runtime.md#finding-entities)) |
+
+`ModuleContext::realDeltaSeconds()` is the real time since the last update (the `deltaSeconds` argument of
+`update`) and `gameDeltaSeconds()` the game time, 0 while paused and scaled by the time scale.
 
 ## StoreService
 

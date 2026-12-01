@@ -158,6 +158,43 @@ TEST_CASE("master and bus volumes scale the mix and paused buses keep their soun
     CHECK(rms(f.mix(2400), 0, 600, 2400) == doctest::Approx(0.2).epsilon(0.01));
 }
 
+TEST_CASE("a game pause silences the pausable buses, keeps the others playing and leaves bus pauses alone")
+{
+    Fixture f;
+    CHECK(f.audio->isBusPausable(AudioBus::Sfx));
+    CHECK_FALSE(f.audio->isBusPausable(AudioBus::Music));
+    CHECK(f.audio->isBusPausable(AudioBus::Ambience));
+    CHECK(f.audio->isBusPausable(AudioBus::Dialogue));
+    CHECK_FALSE(f.audio->isBusPausable(AudioBus::Ui));
+    const AudioClipHandle clip = f.audio->createClip(constant(0.25f, 480), 1, kRate);
+    AudioPlayParams music;
+    music.bus = AudioBus::Music;
+    music.loop = true;
+    AudioPlayParams effect; // Sfx
+    effect.loop = true;
+    static_cast<void>(f.audio->playOneShot(clip, music));
+    const AudioVoiceHandle sfx = f.audio->playOneShot(clip, effect);
+    CHECK(rms(f.mix(2400), 0, 600, 2400) == doctest::Approx(0.5).epsilon(0.01));
+
+    f.audio->setGamePaused(true);
+    CHECK(f.audio->isGamePaused());
+    CHECK_FALSE(f.audio->isBusPaused(AudioBus::Sfx));
+    CHECK(rms(f.mix(2400), 0, 600, 2400) == doctest::Approx(0.25).epsilon(0.01)); // the music only
+    CHECK(f.audio->isPlaying(sfx));
+
+    f.audio->setBusPausable(AudioBus::Music, true);
+    CHECK(f.audio->isBusPausable(AudioBus::Music));
+    CHECK(peak(f.mix(2400)) == 0.0f);
+
+    // A bus paused by the game stays paused by its own flag after the game resumes.
+    f.audio->setBusPaused(AudioBus::Music, true);
+    f.audio->setGamePaused(false);
+    CHECK_FALSE(f.audio->isGamePaused());
+    CHECK(rms(f.mix(2400), 0, 600, 2400) == doctest::Approx(0.25).epsilon(0.01)); // the effect only
+    f.audio->setBusPaused(AudioBus::Music, false);
+    CHECK(rms(f.mix(2400), 0, 600, 2400) == doctest::Approx(0.5).epsilon(0.01));
+}
+
 TEST_CASE("spatial sounds pan toward the side of the listener they are on")
 {
     Fixture f;

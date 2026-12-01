@@ -125,8 +125,10 @@ add_executable(illusion_tests
     render/TestTextureStreamingPolicy.cpp
     render/TestRendererExtensions.cpp
     runtime/TestCameraRuntime.cpp
+    runtime/TestGameClock.cpp
     runtime/TestGameSession.cpp
     runtime/TestProjectSettings.cpp
+    runtime/TestSceneFinding.cpp
     save/TestSaveCapture.cpp
     save/TestSaveCloud.cpp
     save/TestSaveFile.cpp

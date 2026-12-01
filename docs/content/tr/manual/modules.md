@@ -75,7 +75,11 @@ ve `stop` kullanmayan modüller için bir kısaltmadır.
 
 `ModuleContext`, çağrının World'üne, host'un `JobSystem`'ine ve servislerine erişim verir:
 `context.service<T>()`, World'ün eklenirken aldığı `T` türündeki servisi, yoksa host'un `provide()`'a
-verdiğini, o da yoksa null döndürür.
+verdiğini, o da yoksa null döndürür. Bir `update` çağrısının saatini de taşır (ADR 0068):
+`context.realDeltaSeconds()` son update'ten bu yana geçen gerçek zamandır (`deltaSeconds` argümanı),
+`context.gameDeltaSeconds()` ise oyun zamanıdır: oyun duraklatılmışken 0, zaman ölçeğiyle ölçeklenmiş
+(`SceneService::setPaused()`, `setTimeScale()`; bkz. [Oyun saati](runtime.md#oyun-saati)). Oynanışı oyun
+zamanıyla, menüleri gerçek zamanla ilerletin.
 
 ## Build
 
@@ -159,7 +163,7 @@ aynı şekilde.
 `load()` kütüphaneyi bir gölge dizine kopyalar ve kopyayı yükler; böylece build orijinalin üzerine
 yazabilir. Ardından modülü denetler ve bir sorun varsa bir hata mesajı döndürür:
 
-- modül API sürümü (16; daha eski bir sürüm için derlenmiş modüller yeniden derlenmelidir, sürüm 2 için
+- modül API sürümü (17; daha eski bir sürüm için derlenmiş modüller yeniden derlenmelidir, sürüm 2 için
   derlenmiş olanlar ayrıca World işlerini `start`'a taşımalıdır), engine sürümü (shared modüller tam olarak bu engine'e karşı derlenmiş olmalıdır) ve
   build ayarları (derleyici ve sürümü, Debug veya Release, assert'ler);
 - geçerli ve benzersiz bir ad ile semantik bir sürüm;
@@ -183,7 +187,9 @@ Bir host, modülleri her biri bir rolle eklenmiş istenen sayıda World üzerind
 `attachWorld(world, role, services)` bir World ekler; bir Simulation World'de yüklü her modülü yükleme
 sırasıyla başlatır. `detachWorld(world)` onları en son yükleneni önce olmak üzere durdurur ve World'ün
 Entity'lerine dokunmaz. `update(deltaSeconds)` her Simulation World'ü ekleme sırasıyla, her birinde
-modülleri yükleme sırasıyla ilerletir; `update(world, deltaSeconds)` yalnızca birini ilerletir.
+modülleri yükleme sırasıyla ilerletir; `update(world, deltaSeconds)` yalnızca birini ilerletir,
+`update(world, ModuleTime{real, game})` ise `GameSession`'ın yaptığı gibi birini gerçek zamandan farklı bir oyun
+zamanıyla ilerletir.
 
 Bir modül kaldırıldığında, yüklenemediğinde ya da bir yeniden yüklemede bir türü bıraktığında host, o
 türlerin Component'lerini, kodları gitmeden önce eklenmiş her World'den kaldırır. Bir World'ü yok etmeden

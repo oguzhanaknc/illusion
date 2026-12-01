@@ -87,7 +87,8 @@ string tablolarını tutar: her dosyanın anahtarları ve `en.json`'un İngilizc
 ([Oyun UI'ı](ui.md#literal-and-localized-text)); `ui()`, hostun sahnenin üzerine çizdiği çizim listesini verir.
 
 Ardından `keyboardMouse()`'un basılma ve bırakılma kenarları temizlenir; böylece host bir sonraki karenin
-input'unu basılı tuşların üzerine yazar. `updateCount()` ve `time()` güncellemeleri ve oyun zamanını sayar.
+input'unu basılı tuşların üzerine yazar. `updateCount()` ve `time()` güncellemeleri ve oyun zamanını sayar;
+AI'dan Ses'e kadar olan adımlar [oyun saatiyle](#oyun-saati) çalışır.
 
 ## Modlar ve determinizm
 
@@ -95,12 +96,82 @@ input'unu basılı tuşların üzerine yazar. `updateCount()` ve `time()` günce
 | --- | --- |
 | `GameSessionMode::Play` | Oyunun tamamı |
 | `GameSessionMode::Simulate` | Input ve modül yok: fizik gövdeleri hareket ettirir, oyun kodu çalışmaz |
-| `fixedStep = true` | Her `update()`, geçen zamandan bağımsız olarak tam bir fizik adımı ilerler |
+| `fixedStep = true` | Her `update()`, geçen zamandan bağımsız olarak tam bir fizik adımı ilerler (duraklatılmışken hiç, zaman ölçeğiyle ölçeklenmiş) |
 | `seed` | `fixedStep` ile, çalışırken oluşturulan Entity'ler EntityGuid'lerini bu tohumdan alır; oyun kodunun `SceneService` ile oluşturduğu sahneler ve prefab'lar da |
 
 `fixedStep` ile aynı sahne, input ve tohum aynı World'ü verir: testler 600 adımdan sonra kaydedilen
 sahnenin hash'ini alıp karşılaştırır. Bu, aynı Build ve makinede geçerlidir; platformlar arasında sonuçlar
 farklı olabilir.
+
+## Oyun saati
+
+Her `update()`, oyun kodunun kendisinden önceki update'lerde `SceneService::setPaused()` ve
+`setTimeScale()` ile (ya da host'un `GameSession::setPaused()` ve `setTimeScale()` ile) ayarladığı duraklatmayı
+ve zaman ölçeğini okur; bu yüzden bir değişiklik bir sonraki update'ten itibaren geçerli olur (ADR 0068). Gerçek
+adım `deltaSeconds`'tır (`fixedStep` ile fizik adımı); **oyun adımı** oyun duraklatılmışken ya da zaman ölçeği
+0 iken 0, aksi halde gerçek adım çarpı zaman ölçeğidir (0 ile `kMaxTimeScale`, yani 4 arası).
+
+| Çalıştığı zaman | Adımlar |
+| --- | --- |
+| Oyun zamanı | AI, Navigasyon, Animasyon (Animator saatleri, root motion), Fizik, Kameralar, Decal'ler, rüzgâr, Parçacıklar ve Ses; oyun adımı 0 iken ağaçlar, crowd ve Animator'lar ilerlemez |
+| Gerçek zaman | Input, Modüller ve UI (geçişler, tuş tekrarı) |
+
+Modüller iki adımı da alır: `context.realDeltaSeconds()` (`update`'in `deltaSeconds` argümanı) ve
+`context.gameDeltaSeconds()`. Bir duraklatma menüsü oyunu duraklatır ve kendisini gerçek zamanda canlandırmaya
+devam eder:
+
+```cpp
+void update(illusion::ModuleContext& context, illusion::f64)
+{
+    illusion::SceneService* scenes = context.service<illusion::SceneService>();
+    if (scenes != nullptr && pauseMenuOpened)
+    {
+        scenes->setPaused(true); // from the next update on
+    }
+    const illusion::f64 game = context.gameDeltaSeconds(); // 0 while paused
+    const illusion::f64 real = context.realDeltaSeconds(); // menus, fades, the frame-time readout
+    timer.seconds += game;
+    menuFade.seconds += real;
+}
+```
+
+Oyun duraklatılmışken `AudioWorld::setGamePaused()`, `AudioSettings::pausableBuses`'ın işaretlediği bus'ları
+duraklatır (varsayılan olarak Sfx, Ambience ve Dialogue); Music ve Ui çalmaya devam eder. `setBusPaused()` ile
+duraklatılmış bir bus her durumda duraklatılmış kalır. `time()` oyun zamanını, `realTime()` gerçek zamanı sayar.
+
+Duraklatılmış bir update atlanmış değil, sıfır uzunlukta bir adımdır: `fixedStep` ile bir süre duraklatılmış bir
+session, hiç duraklatılmamış olanla aynı durumda biter; yarım zaman ölçeği de oyunu iki update'te tam hızdaki
+bir update kadar ilerletir.
+
+## Entity'leri bulma
+
+`SceneService::find(name)` o `Name`'e sahip Entity'yi döner (birden fazlaysa en küçük Entity index'li olanı,
+Inactive olanlar dahil; hiçbiri yoksa null bir Entity); `findAll(name, span)` hepsini Entity index sırasıyla
+yazar. Kaydedilen `Tags` Component'i bir Entity'ye en fazla dört etiket verir (`Tags::values`, boş girdiler
+kullanılmaz; bir etiket ad kurallarına uyar) ve `findTagged(tag, span)` onları bulur. İkisi de sığdığı kadar
+Entity yazar ve toplam sayıyı döner:
+
+```cpp
+illusion::SceneService* scenes = context.service<illusion::SceneService>();
+if (scenes == nullptr)
+{
+    return;
+}
+const illusion::Entity player = scenes->find("Player"); // null when there is none
+std::array<illusion::Entity, 32> enemies{};
+const illusion::u32 total = scenes->findTagged("enemy", enemies);
+for (const illusion::Entity enemy : std::span(enemies).first(std::min<illusion::u32>(total, 32)))
+{
+    // ...
+}
+```
+
+Session, adlar ve etiketler için birer index tutar; `Name`'li (ya da `Tags`'li) bir Entity oluşturulduğunda veya
+yok edildiğinde, Component eklendiğinde veya kaldırıldığında ya da `world.markChanged<Name>()` yazılan değerleri
+duyurduğunda yeniden kurulur; bu değişiklikler arasındaki aramalar bellek ayırmaz. Bir Entity'yi yeniden
+adlandıran oyun kodu `markChanged<Name>()` çağırır (editör komutları çağırır); çağırmazsa eski ad Entity'yi artık
+bulmaz, ama yeni ad onu yalnızca bir sonraki değişiklikten sonra bulur. `hasTag(tags, tag)`
+(`illusion/ecs/Tags.hpp`) tek bir Entity'yi sınar.
 
 ## Input ve odak
 
@@ -134,7 +205,7 @@ adını vererek başarısız olur.
 | Dosya | Struct | Alanlar |
 | --- | --- | --- |
 | `settings:/physics.json` | `PhysicsSettings` | `gravity`, `stepSeconds`, `maxStepsPerUpdate`, `layerNames`, `collisionMatrix` |
-| `settings:/audio.json` | `AudioSettings` | `masterVolume`, `busVolumes` (Sfx, Music, Ambience, Dialogue, Ui), `maxVoices`, `speedOfSound` |
+| `settings:/audio.json` | `AudioSettings` | `masterVolume`, `busVolumes` (Sfx, Music, Ambience, Dialogue, Ui), `pausableBuses` (bus başına, oyunla birlikte duraklatılır; [Oyun saati](#oyun-saati)), `maxVoices`, `speedOfSound` |
 | `settings:/input.json` | `InputSettings` | `actions` (bir [input action Asset'i](actions.md#input-action-assetleri)), `gamepadsInBackground` |
 | `settings:/render.json` | `RenderSettings` | `vsync`, `maxFramesPerSecond`, `renderScale`, `quality` (`Low`, `Medium`, `High` veya `Ultra`: sinematik efektlerin örnek sayısı), `depthOfField` (sahnenin [alan derinliğini](rendering.md#depth-of-field) çizer, varsayılan olarak açık), `motionBlur` (sahnenin [hareket bulanıklığını](rendering.md#motion-blur) çizer, varsayılan olarak açık) |
 | `settings:/window.json` | `WindowSettings` | `width`, `height` (piksel), `mode` (`Windowed`, `Borderless` veya `Fullscreen`), `resizable` |

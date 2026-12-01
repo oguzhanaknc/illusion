@@ -75,7 +75,11 @@ its session.
 
 The `ModuleContext` gives access to the World of the call, the host's `JobSystem` and services:
 `context.service<T>()` returns the service of type `T` that the World was attached with, else the one the
-host passed to `provide()`, else null.
+host passed to `provide()`, else null. It also carries the clock of an `update` call (ADR 0068):
+`context.realDeltaSeconds()` is the real time since the last update (the `deltaSeconds` argument) and
+`context.gameDeltaSeconds()` the game time, 0 while the game is paused and scaled by its time scale
+(`SceneService::setPaused()`, `setTimeScale()`; see [The game clock](runtime.md#the-game-clock)). Move gameplay
+by the game time and menus by the real time.
 
 ## Building
 
@@ -156,7 +160,7 @@ player alike.
 `load()` copies the library to a shadow directory and loads the copy, so the build can overwrite the
 original. It then checks the module and returns an error message if anything is wrong:
 
-- the module API version (16; modules built for an older version must be rebuilt, and those built for version
+- the module API version (17; modules built for an older version must be rebuilt, and those built for version
   2 must also move their World work to `start`), the engine version (shared modules must be built against exactly this engine) and the build
   settings (compiler and its version, Debug or Release, asserts);
 - a valid, unique name and a semantic version;
@@ -179,7 +183,8 @@ A host runs modules on any number of Worlds, each attached in a role:
 `attachWorld(world, role, services)` adds a World; on a Simulation World it starts every loaded module in
 load order. `detachWorld(world)` stops them, the last loaded first, and leaves the World's entities alone.
 `update(deltaSeconds)` steps every Simulation World in attach order, the modules in load order within each;
-`update(world, deltaSeconds)` steps one.
+`update(world, deltaSeconds)` steps one, and `update(world, ModuleTime{real, game})` steps one with a game time
+that differs from the real one, as `GameSession` does.
 
 Whenever a module unloads, fails to load or drops a type in a reload, the host removes the Components of
 those types from every attached World before their code goes away. Detach a World before destroying it,

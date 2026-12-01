@@ -171,8 +171,22 @@ public:
     /// Pauses or resumes every sound on @p bus; paused sounds keep their position.
     void setBusPaused(AudioBus bus, bool paused);
 
-    /// True if @p bus is paused.
+    /// True if @p bus is paused by setBusPaused() (the game pause of setGamePaused() is not included).
     [[nodiscard]] bool isBusPaused(AudioBus bus) const noexcept;
+
+    /// Whether @p bus stops while the game is paused (setGamePaused()). Sfx, Ambience and Dialogue are
+    /// pausable at the start; Music and Ui keep playing.
+    void setBusPausable(AudioBus bus, bool pausable);
+
+    /// True if @p bus stops while the game is paused.
+    [[nodiscard]] bool isBusPausable(AudioBus bus) const noexcept;
+
+    /// Pauses or resumes every pausable bus with the game (ADR 0068), apart from setBusPaused(): a bus plays
+    /// while it is neither paused itself nor pausable during a game pause. Paused sounds keep their position.
+    void setGamePaused(bool paused) noexcept;
+
+    /// True while the game is paused (setGamePaused()).
+    [[nodiscard]] bool isGamePaused() const noexcept;
 
     /// Sets the filters of @p bus (cutoffs are clamped below half the mixing rate).
     void setBusFilter(AudioBus bus, const AudioBusFilter& filter);

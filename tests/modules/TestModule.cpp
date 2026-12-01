@@ -156,6 +156,13 @@ void callServices(ModuleContext& context)
         static_cast<void>(scenes->instantiate("game:/level.scene", entities));
         static_cast<void>(scenes->lastError());
         scenes->requestExit();
+        scenes->setPaused(false);
+        static_cast<void>(scenes->isPaused());
+        scenes->setTimeScale(1.0f);
+        static_cast<void>(scenes->timeScale());
+        static_cast<void>(scenes->find("Player"));
+        static_cast<void>(scenes->findAll("Player", entities));
+        static_cast<void>(scenes->findTagged("enemy", entities));
     }
     if (UiService* ui = context.service<UiService>())
     {
@@ -502,7 +509,7 @@ void unloadModule(ModuleContext& context)
     }
 }
 
-void updateModule(ModuleContext& context, f64)
+void updateModule(ModuleContext& context, f64 deltaSeconds)
 {
     test::ModuleControl* service = context.service<test::ModuleControl>();
     if (service == nullptr)
@@ -511,6 +518,9 @@ void updateModule(ModuleContext& context, f64)
     }
     test::ModuleControl& control = *service;
     ++control.updates;
+    control.updateSeconds = deltaSeconds;
+    control.realSeconds = context.realDeltaSeconds();
+    control.gameSeconds = context.gameDeltaSeconds();
     checkWorld(context, control);
     if (const test::WorldTag* tag = context.service<test::WorldTag>())
     {
