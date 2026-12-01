@@ -11,6 +11,7 @@
   "enemies": [
     {
       "name": "soldier",
+      "brain": "soldier",
       "health": 100,
       "headHeight": 1.45,
       "headMultiplier": 2.0,
@@ -20,6 +21,33 @@
       "reactionSeconds": 0.3,
       "cover": {"radius": 15, "minDistance": 6, "maxAngle": 60},
       "weapon": {"damage": 8, "roundsPerMinute": 450, "burst": 3, "spread": 1.2, "range": 60, "aimSeconds": 0.45, "aimHeight": 1.3}
+    },
+    {
+      "name": "mech",
+      "brain": "mech",
+      "health": 600,
+      "headHeight": 2.75,
+      "headMultiplier": 3.0,
+      "bodyMultiplier": 0.25,
+      "rearMultiplier": 2.5,
+      "walkSpeed": 1.2,
+      "runSpeed": 2.0,
+      "turnRate": 90,
+      "reactionSeconds": 0.0,
+      "weapon": {"damage": 14, "roundsPerMinute": 480, "burst": 6, "spread": 1.5, "range": 60, "aimSeconds": 1.2, "aimHeight": 1.2},
+      "mech": {"range": 16, "recoverSeconds": 2.0, "staggerDamage": 150, "staggerSeconds": 1.5, "deathSeconds": 2.5}
+    },
+    {
+      "name": "creature",
+      "brain": "creature",
+      "health": 80,
+      "headHeight": 0.75,
+      "headMultiplier": 1.5,
+      "walkSpeed": 2.5,
+      "runSpeed": 7.0,
+      "turnRate": 540,
+      "reactionSeconds": 0.25,
+      "melee": {"damage": 25, "reach": 1.4, "lungeRange": 4.0, "lungeSpeed": 10, "windupSeconds": 0.4, "lungeSeconds": 0.45, "recoverSeconds": 1.0, "flankRadius": 6, "flankAngle": 70}
     }
   ]
 }

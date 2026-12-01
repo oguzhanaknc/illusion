@@ -1,7 +1,5 @@
 #include "Soldiers.hpp"
 
-#include "Weapons.hpp"
-
 #include <illusion/ai/AiComponents.hpp>
 #include <illusion/ai/AiService.hpp>
 #include <illusion/animation/AnimationService.hpp>
@@ -11,12 +9,9 @@
 #include <illusion/ecs/World.hpp>
 #include <illusion/nav/NavComponents.hpp>
 #include <illusion/nav/NavService.hpp>
-#include <illusion/physics/PhysicsService.hpp>
 #include <illusion/runtime/SceneService.hpp>
 
 #include <algorithm>
-#include <cmath>
-#include <numbers>
 #include <span>
 
 namespace shooter
@@ -27,32 +22,8 @@ using namespace illusion;
 namespace
 {
 
-constexpr u32 kAllLayers = 0xFFFFFFFFu;
 constexpr f32 kCoverReach = 0.75f; // metres from its cover point at which a soldier is in cover
 constexpr f32 kDefaultEye = 1.6f;  // eye height without an AiPerception
-constexpr u32 kMaxActions = 2 * kMaxSoldiers;
-
-f32 flatDistance(const Vec3& a, const Vec3& b) noexcept
-{
-    return glm::length(Vec2(a.x - b.x, a.z - b.z));
-}
-
-// Turns @p transform about +y by at most @p maxTurn radians so that its +z axis points at @p point.
-void face(Transform& transform, const Vec3& point, f32 maxTurn)
-{
-    const Vec2 to(point.x - transform.position.x, point.z - transform.position.z);
-    if (glm::length(to) < 1e-3f)
-    {
-        return;
-    }
-    const Vec3 axis = transform.rotation * Vec3(0.0f, 0.0f, 1.0f);
-    const f32 current = std::atan2(axis.x, axis.z);
-    const f32 wanted = std::atan2(to.x, to.y);
-    constexpr f32 kPi = std::numbers::pi_v<f32>;
-    f32 delta = std::remainder(wanted - current, 2.0f * kPi);
-    delta = std::clamp(delta, -maxTurn, maxTurn);
-    transform.rotation = glm::angleAxis(current + delta, Vec3(0.0f, 1.0f, 0.0f));
-}
 
 void releaseCover(Combat& combat, Soldier& soldier)
 {
@@ -69,7 +40,6 @@ struct Services
     AiService* ai = nullptr;
     NavService* nav = nullptr;
     AnimationService* animation = nullptr;
-    const PhysicsService* physics = nullptr;
 };
 
 void die(World& world, const Services& services, Combat& combat, Entity entity, Soldier& soldier)
@@ -94,51 +64,18 @@ void die(World& world, const Services& services, Combat& combat, Entity entity, 
     ++combat.kills;
 }
 
-// True if the soldier sees @p player now; notes in @p soldier that it saw or heard them.
-bool perceive(const AiService& ai, Entity entity, Entity player, Soldier& soldier)
-{
-    std::array<AiPerceived, kMaxPerceived> perceived{};
-    const u32 count = std::min(ai.perceived(entity, perceived).valueOr(0u), kMaxPerceived);
-    bool sees = false;
-    for (const AiPerceived& entry : std::span(perceived).first(count))
-    {
-        if (entry.entity != player || !entry.current)
-        {
-            continue;
-        }
-        if (entry.sense == AiSense::Sight)
-        {
-            sees = true;
-            soldier.saw = true;
-        }
-        else
-        {
-            soldier.heard = true;
-        }
-    }
-    return sees;
-}
-
 // Fires one shot of the burst from the soldier's eye at the player.
-void fire(ModuleContext& context, const Services& services, const EnemySpec& spec, Entity entity,
-          const Transform& transform, Entity player, const Vec3& playerFeet, Soldier& soldier)
+void fire(ModuleContext& context, const EnemySpec& spec, Entity entity, const Transform& transform,
+          Entity player, const Vec3& playerFeet, Soldier& soldier)
 {
-    const AiPerception* perception = context.world().tryGet<AiPerception>(entity);
-    const Vec3 eye =
-        transform.position + Vec3(0.0f, perception != nullptr ? perception->eyeHeight : kDefaultEye, 0.0f);
+    const Vec3 eye = eyeOf(context, entity, transform, kDefaultEye);
     const Vec3 aim = playerFeet + Vec3(0.0f, spec.weapon.aimHeight, 0.0f);
     if (glm::length(aim - eye) < 1e-3f)
     {
         return;
     }
-    const Vec3 direction = spreadDirection(glm::normalize(aim - eye), spec.weapon.spread, soldier.random);
     ++soldier.shots;
-    const std::optional<RaycastHit> hit =
-        services.physics != nullptr
-            ? services.physics->raycast(eye, direction, spec.weapon.range, kAllLayers, entity)
-            : std::nullopt;
-    if (hit && hit->entity == player &&
-        hurt(context, player, spec.weapon.damage, eye, hit->point).applied > 0.0f)
+    if (shootAt(context, spec.weapon, entity, eye, aim, player, soldier.random))
     {
         ++soldier.hits;
     }
@@ -230,10 +167,10 @@ void updateSoldier(ModuleContext& context, const Services& services, std::span<c
     soldier.staggerLeft = std::max(soldier.staggerLeft - seconds, 0.0f);
 
     // Engaged from the moment it sees the player until its perception forgets them.
-    const bool sees = perceive(ai, entity, player, soldier);
-    const Expected<BlackboardValue, AiError> remembered = ai.value(entity, "target");
-    const bool tracking = remembered.hasValue() && remembered->set && remembered->entity == player;
-    soldier.engaged = targetAlive && (sees || (soldier.engaged && tracking));
+    const Perceived perceived = perceive(ai, entity, player);
+    soldier.saw = soldier.saw || perceived.sees;
+    soldier.heard = soldier.heard || perceived.hears;
+    soldier.engaged = stillEngaged(ai, entity, player, perceived.sees, soldier.engaged, targetAlive);
     static_cast<void>(ai.setBool(entity, "engaged", soldier.engaged));
     if (!soldier.engaged)
     {
@@ -258,7 +195,7 @@ void updateSoldier(ModuleContext& context, const Services& services, std::span<c
     }
     if (soldier.engaged && !moving)
     {
-        face(*transform, playerFeet, spec.turnRate * seconds);
+        turnTowards(*transform, playerFeet, spec.turnRate * seconds);
     }
     if (soldier.shooting)
     {
@@ -268,7 +205,7 @@ void updateSoldier(ModuleContext& context, const Services& services, std::span<c
             soldier.cooldown -= seconds;
             while (soldier.cooldown <= 0.0f && soldier.burstLeft > 0)
             {
-                fire(context, services, spec, entity, *transform, player, playerFeet, soldier);
+                fire(context, spec, entity, *transform, player, playerFeet, soldier);
                 --soldier.burstLeft;
                 soldier.cooldown += spec.weapon.interval;
             }
@@ -309,6 +246,10 @@ void startSoldiers(ModuleContext& context, const Roster& roster, Combat& combat)
     for (u32 kind = 0; kind < roster.count; ++kind)
     {
         const EnemySpec& spec = roster.enemies.at(kind);
+        if (spec.brain != EnemyBrain::Soldier)
+        {
+            continue;
+        }
         std::array<Entity, kMaxSoldiers> found{};
         const u32 count = std::min(scenes->findTagged(spec.label(), found),
                                    kMaxSoldiers - std::min(combat.enemies, kMaxSoldiers));
@@ -330,15 +271,12 @@ void startSoldiers(ModuleContext& context, const Roster& roster, Combat& combat)
     }
 }
 
-void updateSoldiers(ModuleContext& context, const Roster& roster, Combat& combat, Entity player, f32 seconds)
+void updateSoldiers(ModuleContext& context, const Roster& roster, Combat& combat,
+                    std::span<const AiActionRequest> actions, Entity player, f32 seconds)
 {
     const Services services{.ai = context.service<AiService>(),
                             .nav = context.service<NavService>(),
-                            .animation = context.service<AnimationService>(),
-                            .physics = context.service<PhysicsService>()};
-    std::array<AiActionRequest, kMaxActions> actions{};
-    const u32 actionCount =
-        services.ai != nullptr ? std::min(services.ai->pollActions(actions), kMaxActions) : 0;
+                            .animation = context.service<AnimationService>()};
     World& world = context.world();
     std::array<Entity, kMaxSoldiers> soldiers{};
     u32 count = 0;
@@ -351,8 +289,8 @@ void updateSoldiers(ModuleContext& context, const Roster& roster, Combat& combat
         });
     for (const Entity entity : std::span(soldiers).first(count))
     {
-        updateSoldier(context, services, std::span(actions).first(actionCount),
-                      roster.enemies.at(world.get<Soldier>(entity).kind), combat, entity, player, seconds);
+        updateSoldier(context, services, actions, roster.enemies.at(world.get<Soldier>(entity).kind), combat,
+                      entity, player, seconds);
     }
 }
 

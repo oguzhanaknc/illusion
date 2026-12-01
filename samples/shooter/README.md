@@ -3,8 +3,10 @@
 A third-person shooter built only from engine features and the code of its game module (ADR 0069). So far it is
 the player on a greybox test range: walk, sprint, crouch and roll, an over-the-shoulder camera with an aim zoom
 and a shoulder swap, and two weapons with hitscan fire, spread, recoil, ammunition and reload; health, hit
-reactions and death into a ragdoll; and a soldier that patrols, hears shots and footsteps, chases, takes cover
-and shoots back.
+reactions and death into a ragdoll; a soldier that patrols, hears shots and footsteps, chases, takes cover
+and shoots back; a heavy mech with armour, weak points, telegraphed volleys, staggers and a death sequence; a
+fast melee creature that flanks and lunges; and a friendly NPC who gives the mission in subtitled lines. The
+manual page is [Shooter Project](../../docs/content/en/manual/editor/shooter.md).
 
 ```bash
 python samples/shooter/tools/make_assets.py   # regenerate the placeholder assets (committed)
@@ -27,6 +29,7 @@ Controls (keyboard and mouse / gamepad):
 | Reload | R | West (X / Square) |
 | Swap shoulder | Q | Right stick button |
 | Weapons | 1 (rifle), 2 (pistol) | North (Y / Triangle): next weapon |
+| Talk, next line | E | D-pad up |
 
 - `modules/shooter`: the game module. `Player.cpp` makes the input actions (their bindings stay as the player
   rebinds them), writes the `CharacterMovementInput` of the `Player` (sprint, crouch and a roll that holds its
@@ -46,18 +49,41 @@ Controls (keyboard and mouse / gamepad):
   `AiPerception` hears the player's shots (each a noise of the weapon's `noise` metres) and footsteps
   (`Footsteps` on the Player) and sees the Player's `AiStimulus`; the module sets `engaged` once it has seen the
   player, serves the tree's `findCover` and `shoot` actions, turns the soldier to its target, staggers it when
-  hit, and stops its tree and navigation when it dies.
+  hit, and stops its tree and navigation when it dies. The module polls the actions of every enemy's tree once
+  per update and hands them to each kind.
+- `Mechs.cpp` runs every Entity tagged `mech` with `assets/ai/mech.behavior` (reel while staggered, advance until
+  `inRange`, then stand and fire volleys; investigate; hold its post): its `volley` action braces the mech for
+  the weapon's `aimSeconds` (the graph's `charge`), locks where the player stands, fires the burst at that point
+  (`firing`) and recovers; damage taken outside a stagger adds up to `staggerDamage`, which staggers it (the
+  `stagger` trigger) and breaks off the volley; the killing hit plays `dead` (the collapse) and after
+  `deathSeconds` it is a wreck. Its hit zones make a body hit count a quarter and the sensor head and the back
+  count more. `Creatures.cpp` runs every Entity tagged `creature` with `assets/ai/creature.behavior` (hunt:
+  flank, close in until `inReach`, lunge; investigate; prowl): `findFlank` picks a point beside the player
+  (`flankPoint()`, alternating sides), `lunge` crouches (the `lunge` trigger), leaps at the point it locked at
+  the lunge speed through its `NavAgent`, bites once in reach and recovers; it dies into its ragdoll.
+- `Dialogue.cpp` reads `dialogue.json` (`parseDialogue()`) and steps a conversation; `Npc.cpp` shows the
+  `Talk Prompt` near an NPC, starts its conversation on `Interact` (E / D-pad up), shows each line in the
+  `Subtitles` by string table key (`UiService::setTextKey()`) for its seconds, skips a line on `Interact`, ends
+  it when the player walks beyond `leaveRadius`, and makes the NPC look at the player (its `LookAt`), turn to
+  them and play `talk`.
 - `assets/data/weapons.json`: the tuning of the rifle and the pistol (damage, rounds per minute, magazine,
   reserve, reload time, range, the noise of a shot, the aim camera's field of view, spread and recoil in
   degrees), read by
   `parseWeapons()`, whose errors name the JSON path. The module reads it when the game starts through
   `SceneService::fileSize()` and `readFile()`; a broken file is logged and leaves the player unarmed.
 - `assets/data/enemies.json`: the player's health and regeneration and, per kind of enemy (named as the tag of
-  its Entities), its health, head zone, speeds, turn rate, stagger, where it may take cover and its weapon
-  (damage, rounds per minute, burst, spread, range, aim time). The module reads it like `weapons.json`.
+  its Entities), its `brain` (`soldier`, `mech`, `creature`), health, hit zones (head, and the optional armour
+  `bodyMultiplier` and `rearMultiplier`), speeds, turn rate, stagger, and the blocks of its brain: `cover` and
+  `weapon` (damage, rounds per minute, burst, spread, range, aim time) for a soldier; `weapon` and `mech`
+  (range, recovery, stagger damage and time, death sequence) for a mech; `melee` (damage, reach, lunge range,
+  speed and times, flank radius and angle) for a creature. The module reads it like `weapons.json`.
+- `assets/data/dialogue.json`: the talk, leave and look radii and, per NPC (by Entity name), its lines: string
+  table keys of the speaker and the text, and seconds. `assets/locales/en.json` and `tr.json` hold the text (the
+  game's string tables), `assets/fonts` the font of the prompt and the subtitles (Roboto, Apache-2.0).
 - `assets/data/autoplay/*.json`: the scripted input tracks of the tests (`input.inject` params by frame):
   `range.json` (the weapons and the movement), `fight_won.json` and `fight_lost.json` (the fight with the
-  soldier, won and lost).
+  soldier, won and lost), `mech_won.json` and `mech_lost.json`, `creature_won.json` and `creature_lost.json`
+  (the fights with the mech and the creature) and `talk.json` (the conversation with the Guide).
 - `assets/models/player.gltf` and `assets/animations/mannequin.gltf`, made by `make_assets.py` from numbers:
   the player, a figure of boxes skinned to a humanoid skeleton, and a mannequin 12 % taller with Mixamo-style
   joint names that carries the clips `idle`, `walk`, `run`, `crouch_idle`, `crouch_walk`, `roll`, `hold` and
@@ -67,20 +93,31 @@ Controls (keyboard and mouse / gamepad):
 - `assets/models/soldier.gltf` (the player's figure with a helmet and a vest), `assets/animations/soldier.animgraph`
   (locomotion, a crouch behind cover, the aim and reaction layers), `assets/animations/humanoid.ragdoll` (the
   ragdoll of both figures) and `assets/ai/soldier.behavior` (fight, investigate, patrol), all made by
-  `make_assets.py`.
+  `make_assets.py`. So are `assets/models/mech.gltf` (a 3 m walker with cannons, a sensor head and back vents,
+  and its clips `idle`, `walk`, `rest`, `charge`, `fire`, `stagger`, `collapse`, `hit`) with
+  `assets/animations/mech.animgraph` and `assets/ai/mech.behavior`; `assets/models/creature.gltf` (a four-legged
+  hunter with `idle`, `run`, `rest`, `lunge`, `hit`) with `creature.animgraph`, `creature.ragdoll` and
+  `assets/ai/creature.behavior`; and `assets/animations/npc.animgraph` (the mannequin's `rest` and `talk`).
 - `assets/scenes/range.scene`, built by `build.jsonl` (`make_scene.py`): a floor, walls, cover and three
   targets of built-in meshes, two cover points (tagged `cover`), the navmesh of the range
   (`assets/navigation/range.navmesh`, baked by `nav.bake`) and the `Soldier` with its rifle; the `Player`
   (`CharacterController`, `CharacterMovement` without action names, since the module writes its input,
   `Footsteps`, `AiStimulus`), its `Body` (`Animator`, `Aim`, `Ragdoll`, and the `rifle` and `pistol` on the right
   hand through `BoneAttachment`s, named as in `weapons.json`), the `Shoulder Camera` and the `Aim Camera`
-  (virtual cameras on spring arms that follow the `Player`) and the `Camera` with the `CameraBrain`.
+  (virtual cameras on spring arms that follow the `Player`) and the `Camera` with the `CameraBrain`; the `Mech`
+  (tagged `mech`) at its post on a navmesh of agent type 1 (`Mech Navigation`, baked into
+  `assets/navigation/range_mech.navmesh`), the `Creature` (tagged `creature`), the `Guide` (the NPC, with a
+  `LookAt`) and the `Dialogue` canvas (`Talk Prompt` on a `UiAnchor` over the Guide with the `Interact` glyph,
+  `Subtitles` with `Subtitle Speaker` and `Subtitle Line`).
 - `assets/manifest.json`: the pack for the shared fetcher `tools/fetch_assets.py` (a download cache outside the
   repository, `--override` for your own packs), fetched into `assets/external/` (git-ignored). It lists no files
   until the CC0 sources are approved; CI and the tests use only the placeholders.
 - `settings/physics.json` puts characters and ragdolls on layers that do not collide.
-- `editor/tests/play/TestShooter.cpp` tests the weapon, damage and cover rules and runs the module on the range
-  with the autoplay tracks (the targets hit with both weapons, the reload, the movement, the cameras; the
-  soldier hearing, chasing, taking cover, shooting and hitting, the fight won and lost into ragdolls; each the
-  same twice); `tools/test_tools.py` tests both scripts and the data (CI runs it). `shooter_game`
+- `editor/tests/play/TestShooter.cpp` tests the weapon, damage, armour, cover, volley, flank and dialogue rules and
+  runs the module on the range with the autoplay tracks (the targets hit with both weapons, the reload, the
+  movement, the cameras; the soldier hearing, chasing, taking cover, shooting and hitting, the fight won and lost
+  into ragdolls; the mech's volley hitting a player who stands still and missing one who moves, its staggers
+  and its death sequence; the creature's flank, lunge and bites, and its death into its ragdoll; every line of
+  the Guide's conversation in order, skips and walking away; each the same twice); `tools/test_tools.py` tests
+  both scripts and the data (CI runs it). `shooter_game`
   (`samples/CMakeLists.txt`) is the exported game.

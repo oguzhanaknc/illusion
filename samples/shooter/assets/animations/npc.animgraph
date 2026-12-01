@@ -1,0 +1,52 @@
+{
+  "format": "illusion.animgraph",
+  "version": 1,
+  "parameters": [
+    {
+      "name": "talk",
+      "type": "Bool"
+    }
+  ],
+  "layers": [
+    {
+      "name": "base",
+      "entry": "rest",
+      "states": [
+        {
+          "name": "rest",
+          "clip": "assets:/animations/mannequin.gltf#animation/rest"
+        },
+        {
+          "name": "talk",
+          "clip": "assets:/animations/mannequin.gltf#animation/talk"
+        }
+      ],
+      "transitions": [
+        {
+          "from": "rest",
+          "to": "talk",
+          "duration": 0.3,
+          "conditions": [
+            {
+              "parameter": "talk",
+              "compare": "Equal",
+              "value": true
+            }
+          ]
+        },
+        {
+          "from": "talk",
+          "to": "rest",
+          "duration": 0.4,
+          "conditions": [
+            {
+              "parameter": "talk",
+              "compare": "Equal",
+              "value": false
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

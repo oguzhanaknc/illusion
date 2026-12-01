@@ -1,0 +1,21 @@
+{
+  "format": "illusion.locale",
+  "version": 1,
+  "locale": "en",
+  "displayName": "English",
+  "plural": "en",
+  "number": {"decimal": ".", "group": ","},
+  "strings": {
+    "shooter.dialogue.guide": "Vale",
+    "shooter.dialogue.mission.ask": "That’s the job. What am I walking into?",
+    "shooter.dialogue.mission.farewell": "Good luck out there. Come back in one piece.",
+    "shooter.dialogue.mission.greeting": "There you are. Command says you’re the one clearing the outpost.",
+    "shooter.dialogue.mission.mech": "Past the outpost, the facility hides a heavy mech. Rifles bounce off its armour: aim for the sensor head or the vents on its back.",
+    "shooter.dialogue.mission.outpost": "Soldiers hold the walls, and something hunts in the brush. Keep moving and it can’t pin you down.",
+    "shooter.dialogue.mission.understood": "Head or back. Got it.",
+    "shooter.dialogue.mission.volley": "When it braces and raises its cannons, a volley is coming. Get out of the way.",
+    "shooter.dialogue.player": "You",
+    "shooter.dialogue.skip": "Next",
+    "shooter.prompt.talk": "Talk"
+  }
+}

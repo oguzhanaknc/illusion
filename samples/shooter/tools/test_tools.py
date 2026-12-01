@@ -84,7 +84,27 @@ class MakeAssetsTest(unittest.TestCase):
             make_assets.write_soldier_graph(root / "soldier.animgraph")
             make_assets.write_ragdoll(root / "humanoid.ragdoll")
             make_assets.write_soldier_tree(root / "soldier.behavior")
+            make_assets.write_npc_graph(root / "npc.animgraph")
+            make_assets.write_figure(root / "mech.gltf", "mech", 1.0, {n: n for n in make_assets.MECH.names},
+                                     list(make_assets.MECH_CLIPS), rig=make_assets.MECH)
+            make_assets.write_mech_graph(root / "mech.animgraph")
+            make_assets.write_mech_tree(root / "mech.behavior")
+            make_assets.write_figure(root / "creature.gltf", "creature", 1.0,
+                                     {n: n for n in make_assets.CREATURE.names}, list(make_assets.CREATURE_CLIPS),
+                                     rig=make_assets.CREATURE)
+            make_assets.write_creature_graph(root / "creature.animgraph")
+            make_assets.write_ragdoll(root / "creature.ragdoll", make_assets.CREATURE_RAGDOLL_PARTS)
+            make_assets.write_creature_tree(root / "creature.behavior")
             for written, committed in (("player.gltf", "models/player.gltf"), ("player.bin", "models/player.bin"),
+                                       ("mech.gltf", "models/mech.gltf"), ("mech.bin", "models/mech.bin"),
+                                       ("creature.gltf", "models/creature.gltf"),
+                                       ("creature.bin", "models/creature.bin"),
+                                       ("npc.animgraph", "animations/npc.animgraph"),
+                                       ("mech.animgraph", "animations/mech.animgraph"),
+                                       ("creature.animgraph", "animations/creature.animgraph"),
+                                       ("creature.ragdoll", "animations/creature.ragdoll"),
+                                       ("mech.behavior", "ai/mech.behavior"),
+                                       ("creature.behavior", "ai/creature.behavior"),
                                        ("soldier.gltf", "models/soldier.gltf"), ("soldier.bin", "models/soldier.bin"),
                                        ("mannequin.gltf", "animations/mannequin.gltf"),
                                        ("mannequin.bin", "animations/mannequin.bin"),
@@ -108,6 +128,23 @@ class MakeAssetsTest(unittest.TestCase):
         self.assertNotIn("animations", soldier)
         self.assertGreater(len(soldier["accessors"]), 0)
         self.assertEqual([a["name"] for a in mannequin["animations"]], list(make_assets.CLIPS))
+        for path, rig in ((make_assets.MECH_MODEL, make_assets.MECH), (make_assets.CREATURE_MODEL, make_assets.CREATURE)):
+            document = json.loads(asset_path(path).read_text(encoding="utf-8"))
+            buffer = asset_path(path).parent / document["buffers"][0]["uri"]
+            self.assertEqual(buffer.stat().st_size, document["buffers"][0]["byteLength"])
+            self.assertEqual(len(document["skins"][0]["joints"]), len(rig.names))
+            self.assertEqual([a["name"] for a in document["animations"]], list(rig.clips))
+
+    @staticmethod
+    def graph_clips(graph):
+        clips = set()
+        for layer in graph["layers"]:
+            for state in layer["states"]:
+                if "clip" in state:
+                    clips.add(state["clip"])
+                for point in state.get("blend1d", {}).get("points", []):
+                    clips.add(point["clip"])
+        return clips
 
     def test_the_graphs_play_only_clips_the_mannequin_has_and_mask_their_additive_layers_to_the_upper_body(self):
         clips = set()
@@ -116,12 +153,7 @@ class MakeAssetsTest(unittest.TestCase):
                     make_assets.SOLDIER_GRAPH: {"speed", "cover", "aim", "hit"}}
         for path, parameters in expected.items():
             graph = json.loads(asset_path(path).read_text(encoding="utf-8"))
-            for layer in graph["layers"]:
-                for state in layer["states"]:
-                    if "clip" in state:
-                        clips.add(state["clip"])
-                    for point in state.get("blend1d", {}).get("points", []):
-                        clips.add(point["clip"])
+            clips |= self.graph_clips(graph)
             self.assertEqual([layer["name"] for layer in graph["layers"]], ["base", "aim", "reaction"])
             for layer in graph["layers"][1:]:
                 self.assertEqual(layer["blend"], "Additive")
@@ -129,8 +161,54 @@ class MakeAssetsTest(unittest.TestCase):
             self.assertEqual({p["name"] for p in graph["parameters"]}, parameters, path)
             hit = next(p for p in graph["parameters"] if p["name"] == "hit")
             self.assertEqual(hit["type"], "Trigger")
+        npc = json.loads(asset_path(make_assets.NPC_GRAPH).read_text(encoding="utf-8"))
+        self.assertEqual({p["name"] for p in npc["parameters"]}, {"talk"})
+        clips |= self.graph_clips(npc)
         self.assertEqual({clip[len(prefix):] for clip in clips if clip.startswith(prefix)}, set(make_assets.CLIPS))
         self.assertEqual(len(clips), len(make_assets.CLIPS))
+
+    def test_the_mech_and_creature_graphs_play_every_clip_of_their_own_model_and_react_to_hits(self):
+        expected = {make_assets.MECH_GRAPH: (make_assets.MECH_MODEL, make_assets.MECH,
+                                             {"speed", "charge", "firing", "stagger", "dead", "hit"}),
+                    make_assets.CREATURE_GRAPH: (make_assets.CREATURE_MODEL, make_assets.CREATURE,
+                                                 {"speed", "lunge", "hit"})}
+        for path, (model, rig, parameters) in expected.items():
+            graph = json.loads(asset_path(path).read_text(encoding="utf-8"))
+            prefix = f"{model}#animation/"
+            clips = self.graph_clips(graph)
+            self.assertTrue(all(clip.startswith(prefix) for clip in clips), path)
+            self.assertEqual({clip[len(prefix):] for clip in clips}, set(rig.clips), path)
+            self.assertEqual({p["name"] for p in graph["parameters"]}, parameters, path)
+            self.assertEqual([layer["name"] for layer in graph["layers"]], ["base", "reaction"])
+            self.assertIn(graph["layers"][1]["mask"][0]["joint"], rig.names)
+
+    def test_the_rigs_stand_on_the_ground_and_their_clips_are_unit_rotations_of_their_own_joints(self):
+        for rig in (make_assets.MECH, make_assets.CREATURE):
+            for index, (_, parent, _) in enumerate(rig.joints):
+                if parent:
+                    self.assertLess(rig.names.index(parent), index)
+            model = make_assets.model_positions(1.0, rig.joints)
+            lowest = min(model[rig.names.index(joint)][1] + low[1] for joint, low, _ in rig.boxes)
+            self.assertAlmostEqual(lowest, 0.0, places=6)
+            for clip, (_, keys, loops) in rig.clips.items():
+                for k in range(keys + 1):
+                    rotations, _ = rig.pose(clip, k / keys)
+                    self.assertEqual(set(rotations) - set(rig.names), set(), clip)
+                    for rotation in rotations.values():
+                        self.assertAlmostEqual(math.sqrt(sum(c * c for c in rotation)), 1.0, places=6)
+                if loops:
+                    start, end = rig.pose(clip, 0.0), rig.pose(clip, 1.0)
+                    for joint, rotation in start[0].items():
+                        for a, b in zip(rotation, end[0][joint]):
+                            self.assertAlmostEqual(a, b, places=6, msg=f"{clip} {joint}")
+            # The additive reaction layer adds nothing from its single "rest" pose or at the ends of "hit".
+            self.assertEqual(rig.pose("rest", 0.0)[0], {})
+            for u in (0.0, 1.0):
+                for rotation in rig.pose("hit", u)[0].values():
+                    for a, b in zip(rotation, (0.0, 0.0, 0.0, 1.0)):
+                        self.assertAlmostEqual(a, b, places=6)
+        self.assertGreaterEqual(make_assets.model_positions(1.0, make_assets.MECH_JOINTS)[2][1],
+                                make_assets.MECH_HEAD_HEIGHT)
 
     def test_the_hit_clip_starts_and_ends_at_rest_so_the_reaction_layer_adds_only_the_flinch(self):
         for u in (0.0, 1.0):
@@ -173,6 +251,37 @@ class MakeAssetsTest(unittest.TestCase):
         self.assertEqual(keys, {"target", "lastKnown", "engaged", "cover", "patrolA", "patrolB"})
         self.assertEqual([child["name"] for child in tree["root"]["selector"]], ["fight", "investigate", "patrol"])
 
+    def test_the_mech_and_creature_trees_ask_the_module_only_for_the_actions_it_serves(self):
+        expected = {make_assets.MECH_TREE: (["volley"], ["reel", "fight", "investigate", "hold post"]),
+                    make_assets.CREATURE_TREE: (["findFlank", "lunge"], ["hunt", "investigate", "prowl"])}
+        for path, (served, branches) in expected.items():
+            tree = json.loads(asset_path(path).read_text(encoding="utf-8"))
+            actions = []
+
+            def walk(node):
+                if isinstance(node, dict):
+                    if "action" in node:
+                        actions.append(node["action"])
+                    for value in node.values():
+                        walk(value)
+                elif isinstance(node, list):
+                    for value in node:
+                        walk(value)
+
+            walk(tree["root"])
+            self.assertEqual(sorted(set(actions)), served, path)
+            self.assertEqual([child["name"] for child in tree["root"]["selector"]], branches, path)
+            keys = {key["name"] for key in tree["blackboard"]}
+            self.assertTrue({"target", "lastKnown", "engaged"} <= keys, path)
+
+    def test_the_creature_ragdoll_covers_its_body_head_and_legs(self):
+        profile = json.loads(asset_path(make_assets.CREATURE_RAGDOLL).read_text(encoding="utf-8"))
+        joints = [part["joint"] for part in profile["parts"]]
+        self.assertEqual(len(joints), len(set(joints)))
+        self.assertEqual(set(joints) - set(make_assets.CREATURE.names), set())
+        self.assertEqual(joints[0], "body")
+        self.assertEqual(len([j for j in joints if "upper" in j or "lower" in j]), 8)
+
 
 class MakeSceneTest(unittest.TestCase):
     def setUp(self):
@@ -190,7 +299,7 @@ class MakeSceneTest(unittest.TestCase):
         saves = [c for c in make_scene.commands if c["call"].startswith("scene.save")]
         self.assertEqual(saves, [make_scene.commands[-1]])
         self.assertEqual(saves[0]["params"]["path"], make_scene.RANGE_SCENE)
-        paths = set()
+        paths = {f"/{c['params']['name']}" for c in make_scene.commands if c["call"] == "gameui.create"}
         for params in self.created:
             parent = params.get("parent", "")
             if parent:
@@ -201,8 +310,11 @@ class MakeSceneTest(unittest.TestCase):
         names = [params["name"] for params in self.created]
         self.assertEqual(len(names), len(set(names)))
         weapons = json.loads((PROJECT / "assets" / "data" / "weapons.json").read_text(encoding="utf-8"))
-        needed = {"Player", "Body", "Shoulder Camera", "Aim Camera", "Camera"}
+        dialogue = json.loads((PROJECT / "assets" / "data" / "dialogue.json").read_text(encoding="utf-8"))
+        needed = {"Player", "Body", "Shoulder Camera", "Aim Camera", "Camera", "Talk Prompt", "Subtitles",
+                  "Subtitle Speaker", "Subtitle Line"}
         needed |= {weapon["name"] for weapon in weapons["weapons"]}
+        needed |= {conversation["npc"] for conversation in dialogue["conversations"]}
         self.assertEqual(needed - set(names), set())
 
     def tagged(self, tag):
@@ -217,8 +329,14 @@ class MakeSceneTest(unittest.TestCase):
             for soldier in soldiers:
                 components = soldier["components"]
                 for needed in ("illusion.NavAgent", "illusion.AiPerception", "illusion.BehaviorAgent",
-                               "illusion.Animator", "illusion.Ragdoll", "illusion.CharacterController"):
+                               "illusion.Animator", "illusion.CharacterController"):
                     self.assertIn(needed, components)
+                # The mech dies in a sequence of its graph, the others into their ragdoll.
+                self.assertEqual("illusion.Ragdoll" in components, enemy["brain"] != "mech", enemy["name"])
+                agent_type = components["illusion.NavAgent"].get("agentType", 0)
+                surfaces = [p for p in self.created if "illusion.NavMeshSurface" in p["components"] and
+                            p["components"]["illusion.NavMeshSurface"].get("agentType", 0) == agent_type]
+                self.assertEqual(len(surfaces), 1, enemy["name"])
                 perception = components["illusion.AiPerception"]
                 tree = json.loads(asset_path(components["illusion.BehaviorAgent"]["tree"]).read_text(encoding="utf-8"))
                 keys = {key["name"] for key in tree["blackboard"]}
@@ -246,13 +364,34 @@ class MakeSceneTest(unittest.TestCase):
         committed = json.loads((PROJECT / "settings" / "physics.json").read_text(encoding="utf-8"))
         self.assertEqual(committed["value"]["collisionMatrix"], matrix)
 
-    def test_the_navmesh_is_baked_before_the_soldiers_are_made(self):
-        calls = [c["call"] for c in make_scene.commands]
-        bake = calls.index("nav.bake")
-        soldier = next(i for i, c in enumerate(make_scene.commands)
-                       if c["call"] == "entity.create" and c["params"]["name"] == "Soldier")
-        self.assertLess(bake, soldier)
+    def test_the_navmeshes_are_baked_before_the_enemies_are_made(self):
+        bakes = [i for i, c in enumerate(make_scene.commands) if c["call"] == "nav.bake"]
+        self.assertEqual([make_scene.commands[i]["params"]["path"] for i in bakes],
+                         [make_scene.RANGE_NAVMESH, make_scene.MECH_NAVMESH])
+        for name in ("Soldier", "Mech", "Creature"):
+            made = next(i for i, c in enumerate(make_scene.commands)
+                        if c["call"] == "entity.create" and c["params"]["name"] == name)
+            self.assertLess(bakes[0], made)
+        mech = next(i for i, c in enumerate(make_scene.commands)
+                    if c["call"] == "entity.create" and c["params"]["name"] == "Mech")
+        self.assertLess(bakes[1], mech)
         self.assertTrue(asset_path(make_scene.RANGE_NAVMESH).is_file())
+        self.assertTrue(asset_path(make_scene.MECH_NAVMESH).is_file())
+
+    def test_every_text_of_the_scene_and_of_dialogue_json_is_in_both_string_tables(self):
+        english = json.loads((PROJECT / "assets" / "locales" / "en.json").read_text(encoding="utf-8"))["strings"]
+        turkish = json.loads((PROJECT / "assets" / "locales" / "tr.json").read_text(encoding="utf-8"))["strings"]
+        self.assertEqual(set(english), set(turkish))
+        keys = {p["components"]["illusion.UiText"]["key"] for p in self.created
+                if p["components"].get("illusion.UiText", {}).get("key")}
+        dialogue = json.loads((PROJECT / "assets" / "data" / "dialogue.json").read_text(encoding="utf-8"))
+        for conversation in dialogue["conversations"]:
+            for line in conversation["lines"]:
+                keys |= {line["speaker"], line["text"]}
+        self.assertEqual(keys - set(english), set())
+        for key in english:
+            self.assertTrue(key.startswith("shooter."), key)
+            self.assertNotIn("'", english[key], key)
 
     def test_the_targets_are_tagged_and_the_player_moves_by_the_module_not_by_action_names(self):
         tagged = [p["name"] for p in self.created if "target" in p["components"].get("illusion.Tags", {}).get("values", [])]
@@ -271,7 +410,7 @@ class MakeSceneTest(unittest.TestCase):
         materials = {c["params"]["path"] for c in make_scene.commands if c["call"] == "material.create"}
         for params in self.created:
             for component in params["components"].values():
-                for key in ("mesh", "material", "skeleton", "graph", "tree", "profile"):
+                for key in ("mesh", "material", "skeleton", "graph", "tree", "profile", "font"):
                     value = component.get(key)
                     if isinstance(value, str) and value.startswith("assets:/"):
                         if value in materials:
@@ -288,7 +427,9 @@ class DataTest(unittest.TestCase):
 
     def test_the_autoplay_tracks_are_in_frame_order_within_their_steps_and_hold_only_input(self):
         tracks = sorted((PROJECT / "assets" / "data" / "autoplay").glob("*.json"))
-        self.assertEqual([t.name for t in tracks], ["fight_lost.json", "fight_won.json", "range.json"])
+        self.assertEqual([t.name for t in tracks], ["creature_lost.json", "creature_won.json", "fight_lost.json",
+                                                    "fight_won.json", "mech_lost.json", "mech_won.json", "range.json",
+                                                    "talk.json"])
         for path in tracks:
             track = json.loads(path.read_text(encoding="utf-8"))
             self.assertEqual((track["format"], track["version"]), ("shooter.autoplay", 1))

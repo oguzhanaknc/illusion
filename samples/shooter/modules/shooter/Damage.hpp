@@ -13,11 +13,14 @@ namespace shooter
 using illusion::f32;
 using illusion::u32;
 
-/// Where a hit counts more: above @ref headHeight metres over the feet it is a head shot.
+/// How much a hit counts: above @ref headHeight metres over the feet it is a head shot; elsewhere armour
+/// multiplies it by @ref bodyMultiplier, or by @ref rearMultiplier from behind (vents, a back pack).
 struct HitZones
 {
     f32 headHeight = 1.5f;
     f32 headMultiplier = 2.0f;
+    f32 bodyMultiplier = 1.0f;
+    f32 rearMultiplier = 1.0f;
 };
 
 /// The health of the player or an enemy (runtime, "shooter.Health").
@@ -33,6 +36,7 @@ struct Health
     f32 sinceHit = 0.0f;           ///< Seconds since the last hit.
     u32 hits = 0;                  ///< Hits taken.
     u32 headHits = 0;              ///< Of which head shots.
+    u32 rearHits = 0;              ///< Of which hits from behind below the head.
     f32 taken = 0.0f;              ///< Damage taken.
     bool dead = false;
 };
@@ -47,8 +51,8 @@ struct DamageResult
 /// Health from the tuning of one character: full, with its regeneration and hit zones.
 [[nodiscard]] Health makeHealth(f32 max, f32 regenDelay, f32 regenPerSecond, const HitZones& zones) noexcept;
 
-/// The damage multiplier of a hit @p height metres above the feet.
-[[nodiscard]] f32 hitMultiplier(const HitZones& zones, f32 height) noexcept;
+/// The damage multiplier of a hit @p height metres above the feet, @p fromBehind or not.
+[[nodiscard]] f32 hitMultiplier(const HitZones& zones, f32 height, bool fromBehind = false) noexcept;
 
 /// Removes @p amount (not negative) from a living @p health; the hit that empties it kills.
 DamageResult applyDamage(Health& health, f32 amount) noexcept;

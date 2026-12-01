@@ -20,11 +20,14 @@ using data::count;
 using data::firstError;
 using data::kRadiansPerDegree;
 using data::number;
+using data::optionalNumber;
 
 Expected<void, std::string> zones(const JsonValue& object, std::string_view path, HitZones& out)
 {
     return firstError({number(object, path, "headHeight", 0.0f, 5.0f, out.headHeight),
-                       number(object, path, "headMultiplier", 0.0f, 100.0f, out.headMultiplier)});
+                       number(object, path, "headMultiplier", 0.0f, 100.0f, out.headMultiplier),
+                       optionalNumber(object, path, "bodyMultiplier", 0.0f, 100.0f, out.bodyMultiplier),
+                       optionalNumber(object, path, "rearMultiplier", 0.0f, 100.0f, out.rearMultiplier)});
 }
 
 Expected<PlayerSpec, std::string> parsePlayer(const JsonValue& entry)
@@ -47,6 +50,81 @@ Expected<PlayerSpec, std::string> parsePlayer(const JsonValue& entry)
     return spec;
 }
 
+Expected<void, std::string> brain(const JsonValue& entry, const std::string& path, EnemyBrain& out)
+{
+    const std::optional<std::string_view> value = entry.find("brain").asString();
+    constexpr std::array<std::string_view, 3> kNames{"soldier", "mech", "creature"};
+    for (usize i = 0; i < kNames.size(); ++i)
+    {
+        if (value == kNames.at(i))
+        {
+            out = static_cast<EnemyBrain>(i);
+            return {};
+        }
+    }
+    return unexpected(path + "/brain: expected \"soldier\", \"mech\" or \"creature\"");
+}
+
+Expected<void, std::string> cover(const JsonValue& entry, const std::string& path, CoverSpec& out)
+{
+    const JsonValue cover = entry.find("cover");
+    const std::string coverPath = path + "/cover";
+    return firstError({number(cover, coverPath, "radius", 0.0f, 1000.0f, out.radius),
+                       number(cover, coverPath, "minDistance", 0.0f, 1000.0f, out.minDistance),
+                       number(cover, coverPath, "maxAngle", 0.0f, 180.0f, out.maxAngle, kRadiansPerDegree)});
+}
+
+Expected<void, std::string> weapon(const JsonValue& entry, const std::string& path, EnemyWeaponSpec& out)
+{
+    const JsonValue weapon = entry.find("weapon");
+    const std::string weaponPath = path + "/weapon";
+    f32 roundsPerMinute = 0.0f;
+    Expected<void, std::string> read = firstError({
+        number(weapon, weaponPath, "damage", 0.0f, 10000.0f, out.damage),
+        number(weapon, weaponPath, "roundsPerMinute", 1.0f, 6000.0f, roundsPerMinute),
+        count(weapon, weaponPath, "burst", 1, 1000, out.burst),
+        number(weapon, weaponPath, "spread", 0.0f, 45.0f, out.spread, kRadiansPerDegree),
+        number(weapon, weaponPath, "range", 1.0f, 10000.0f, out.range),
+        number(weapon, weaponPath, "aimSeconds", 0.0f, 60.0f, out.aimSeconds),
+        number(weapon, weaponPath, "aimHeight", 0.0f, 5.0f, out.aimHeight),
+    });
+    out.interval = 60.0f / std::max(roundsPerMinute, 1.0f);
+    return read;
+}
+
+Expected<void, std::string> mech(const JsonValue& entry, const std::string& path, MechSpec& out)
+{
+    const JsonValue mech = entry.find("mech");
+    const std::string mechPath = path + "/mech";
+    return firstError({number(mech, mechPath, "range", 1.0f, 1000.0f, out.range),
+                       number(mech, mechPath, "recoverSeconds", 0.0f, 60.0f, out.recoverSeconds),
+                       number(mech, mechPath, "staggerDamage", 1.0f, 10000.0f, out.staggerDamage),
+                       number(mech, mechPath, "staggerSeconds", 0.0f, 60.0f, out.staggerSeconds),
+                       number(mech, mechPath, "deathSeconds", 0.0f, 60.0f, out.deathSeconds)});
+}
+
+Expected<void, std::string> melee(const JsonValue& entry, const std::string& path, MeleeSpec& out)
+{
+    const JsonValue melee = entry.find("melee");
+    const std::string meleePath = path + "/melee";
+    Expected<void, std::string> read = firstError({
+        number(melee, meleePath, "damage", 0.0f, 10000.0f, out.damage),
+        number(melee, meleePath, "reach", 0.1f, 100.0f, out.reach),
+        number(melee, meleePath, "lungeRange", 0.1f, 100.0f, out.lungeRange),
+        number(melee, meleePath, "lungeSpeed", 0.1f, 100.0f, out.lungeSpeed),
+        number(melee, meleePath, "windupSeconds", 0.0f, 60.0f, out.windupSeconds),
+        number(melee, meleePath, "lungeSeconds", 0.01f, 60.0f, out.lungeSeconds),
+        number(melee, meleePath, "recoverSeconds", 0.0f, 60.0f, out.recoverSeconds),
+        number(melee, meleePath, "flankRadius", 0.0f, 1000.0f, out.flankRadius),
+        number(melee, meleePath, "flankAngle", 0.0f, 180.0f, out.flankAngle, kRadiansPerDegree),
+    });
+    if (read && out.reach > out.lungeRange)
+    {
+        return unexpected(meleePath + "/reach: must not be more than lungeRange");
+    }
+    return read;
+}
+
 Expected<EnemySpec, std::string> parseEnemy(const JsonValue& entry, const std::string& path)
 {
     if (!entry.isObject())
@@ -54,41 +132,36 @@ Expected<EnemySpec, std::string> parseEnemy(const JsonValue& entry, const std::s
         return unexpected(path + ": expected an object");
     }
     EnemySpec spec;
-    const JsonValue cover = entry.find("cover");
-    const JsonValue weapon = entry.find("weapon");
-    const std::string coverPath = path + "/cover";
-    const std::string weaponPath = path + "/weapon";
-    f32 roundsPerMinute = 0.0f;
     Expected<void, std::string> read = firstError({
         data::name(entry, path, "name", spec.name),
+        brain(entry, path, spec.brain),
         number(entry, path, "health", 1.0f, 10000.0f, spec.health),
         zones(entry, path, spec.zones),
         number(entry, path, "walkSpeed", 0.0f, 50.0f, spec.walkSpeed),
         number(entry, path, "runSpeed", 0.0f, 50.0f, spec.runSpeed),
         number(entry, path, "turnRate", 0.0f, 3600.0f, spec.turnRate, kRadiansPerDegree),
         number(entry, path, "reactionSeconds", 0.0f, 60.0f, spec.reactionSeconds),
-        number(cover, coverPath, "radius", 0.0f, 1000.0f, spec.cover.radius),
-        number(cover, coverPath, "minDistance", 0.0f, 1000.0f, spec.cover.minDistance),
-        number(cover, coverPath, "maxAngle", 0.0f, 180.0f, spec.cover.maxAngle, kRadiansPerDegree),
-        number(weapon, weaponPath, "damage", 0.0f, 10000.0f, spec.weapon.damage),
-        number(weapon, weaponPath, "roundsPerMinute", 1.0f, 6000.0f, roundsPerMinute),
-        count(weapon, weaponPath, "burst", 1, 1000, spec.weapon.burst),
-        number(weapon, weaponPath, "spread", 0.0f, 45.0f, spec.weapon.spread, kRadiansPerDegree),
-        number(weapon, weaponPath, "range", 1.0f, 10000.0f, spec.weapon.range),
-        number(weapon, weaponPath, "aimSeconds", 0.0f, 60.0f, spec.weapon.aimSeconds),
-        number(weapon, weaponPath, "aimHeight", 0.0f, 5.0f, spec.weapon.aimHeight),
     });
+    if (read)
+    {
+        switch (spec.brain)
+        {
+        case EnemyBrain::Soldier:
+            read = firstError({cover(entry, path, spec.cover), weapon(entry, path, spec.weapon)});
+            break;
+        case EnemyBrain::Mech:
+            read = firstError({weapon(entry, path, spec.weapon), mech(entry, path, spec.mech)});
+            break;
+        case EnemyBrain::Creature:
+            read = melee(entry, path, spec.melee);
+            break;
+        }
+    }
     if (!read)
     {
         return unexpected(std::move(read).error());
     }
-    spec.weapon.interval = 60.0f / roundsPerMinute;
     return spec;
-}
-
-f32 flatDistance(const Vec3& a, const Vec3& b) noexcept
-{
-    return glm::length(Vec2(a.x - b.x, a.z - b.z));
 }
 
 } // namespace
@@ -171,6 +244,79 @@ std::optional<u32> chooseCover(std::span<const CoverPoint> points, u64 taken, co
         }
     }
     return best;
+}
+
+bool withinRange(f32 distance, f32 range, bool wasWithin) noexcept
+{
+    return distance <= range + (wasWithin ? kRangeHysteresis : 0.0f);
+}
+
+void startVolley(const EnemySpec& spec, Volley& volley, const Vec3& aimPoint) noexcept
+{
+    volley.phase = VolleyPhase::Telegraph;
+    volley.left = spec.weapon.aimSeconds;
+    volley.cooldown = 0.0f;
+    volley.shotsLeft = spec.weapon.burst;
+    volley.aimPoint = aimPoint;
+}
+
+u32 stepVolley(const EnemySpec& spec, Volley& volley, f32 seconds) noexcept
+{
+    u32 shots = 0;
+    f32 time = seconds;
+    if (volley.phase == VolleyPhase::Telegraph)
+    {
+        volley.left -= time;
+        if (volley.left > 0.0f)
+        {
+            return 0;
+        }
+        time = -volley.left;
+        volley.phase = VolleyPhase::Firing;
+        volley.cooldown = 0.0f;
+    }
+    if (volley.phase == VolleyPhase::Firing)
+    {
+        volley.cooldown -= time;
+        while (volley.cooldown <= 0.0f && volley.shotsLeft > 0)
+        {
+            ++shots;
+            --volley.shotsLeft;
+            volley.cooldown += spec.weapon.interval;
+        }
+        if (volley.shotsLeft > 0)
+        {
+            return shots;
+        }
+        volley.phase = VolleyPhase::Recover;
+        volley.left = spec.mech.recoverSeconds;
+        return shots;
+    }
+    if (volley.phase == VolleyPhase::Recover)
+    {
+        volley.left -= time;
+        if (volley.left <= 0.0f)
+        {
+            volley.phase = VolleyPhase::Idle;
+            volley.left = 0.0f;
+        }
+    }
+    return shots;
+}
+
+std::optional<Vec3> flankPoint(const MeleeSpec& spec, const Vec3& from, const Vec3& target, f32 side) noexcept
+{
+    const f32 distance = flatDistance(from, target);
+    if (distance <= spec.lungeRange || !(distance > 0.0f))
+    {
+        return std::nullopt;
+    }
+    const Vec2 away = Vec2(from.x - target.x, from.z - target.z) / distance;
+    const f32 angle = side > 0.0f ? spec.flankAngle : -spec.flankAngle;
+    const f32 c = std::cos(angle);
+    const f32 s = std::sin(angle);
+    const Vec2 turned(away.x * c - away.y * s, away.x * s + away.y * c);
+    return Vec3(target.x + turned.x * spec.flankRadius, target.y, target.z + turned.y * spec.flankRadius);
 }
 
 } // namespace shooter

@@ -1,14 +1,19 @@
-// The shooter demo (samples/shooter, ADR 0069): the weapon, damage and enemy rules of its module, and the
-// module itself on the test range in fixed-step Play mode, driven by the scripted input tracks of
+// The shooter demo (samples/shooter, ADR 0069): the weapon, damage, enemy and dialogue rules of its module,
+// and the module itself on the test range in fixed-step Play mode, driven by the scripted input tracks of
 // assets/data/autoplay (range.json: the weapons and the movement; fight_won.json and fight_lost.json: the
-// fight with the soldier). The project holds only the generated placeholder assets; the module reads its
-// tuning from assets:/data/weapons.json and assets:/data/enemies.json.
+// fight with the soldier; mech_*.json and creature_*.json: the fights with the mech and the creature;
+// talk.json: the conversation with the friendly NPC). The project holds only the generated placeholder
+// assets; the module reads its tuning from assets:/data/weapons.json, enemies.json and dialogue.json.
 
 #include "core/EditorCoreTestSupport.hpp"
+#include "shooter/Creatures.hpp"
+#include "shooter/Mechs.hpp"
+#include "shooter/Npc.hpp"
 #include "shooter/Shooter.hpp"
 #include "shooter/Soldiers.hpp"
 
 #include <illusion/ai/AiComponents.hpp>
+#include <illusion/ai/AiWorld.hpp>
 #include <illusion/animation/AnimationComponents.hpp>
 #include <illusion/assets/AssetStreamer.hpp>
 #include <illusion/audio/AudioComponents.hpp>
@@ -25,6 +30,8 @@
 #include <illusion/physics/Ragdoll.hpp>
 #include <illusion/render/Components.hpp>
 #include <illusion/runtime/GameSession.hpp>
+#include <illusion/ui/UiComponents.hpp>
+#include <illusion/ui/UiWidgets.hpp>
 
 #include <cmath>
 #include <filesystem>
@@ -35,6 +42,7 @@
 #include <sstream>
 #include <string>
 #include <string_view>
+#include <vector>
 
 using namespace illusion;
 using namespace illusion::editor;
@@ -206,10 +214,25 @@ namespace
 // How a RangeFixture differs from the committed project.
 struct RangeOptions
 {
-    std::string weapons{}; // replaces weapons.json when not empty
-    std::string enemies{}; // replaces enemies.json when not empty
-    bool soldiers = true;  // false destroys the Soldier before the game starts
+    std::string weapons{};              // replaces weapons.json when not empty
+    std::string enemies{};              // replaces enemies.json when not empty
+    std::string dialogue{};             // replaces dialogue.json when not empty
+    std::vector<std::string> without{}; // entities destroyed before the game starts
 };
+
+// The enemies of the range but @p kept.
+std::vector<std::string> enemiesBut(std::string_view kept)
+{
+    std::vector<std::string> without;
+    for (const std::string_view enemy : {"Soldier", "Mech", "Creature"})
+    {
+        if (enemy != kept)
+        {
+            without.emplace_back(enemy);
+        }
+    }
+    return without;
+}
 
 // The range scene with the shooter module in fixed-step Play mode, in a project with every committed asset
 // and setting of the shooter.
@@ -244,10 +267,15 @@ struct RangeFixture
             std::ofstream(assets / "data" / "enemies.json", std::ios::binary | std::ios::trunc)
                 << options.enemies;
         }
-        ok(editor(), "scene.open", R"({"path":"assets:/scenes/range.scene"})");
-        if (!options.soldiers)
+        if (!options.dialogue.empty())
         {
-            ok(editor(), "entity.destroy", R"({"entities":["/Soldier"]})");
+            std::ofstream(assets / "data" / "dialogue.json", std::ios::binary | std::ios::trunc)
+                << options.dialogue;
+        }
+        ok(editor(), "scene.open", R"({"path":"assets:/scenes/range.scene"})");
+        for (const std::string& name : options.without)
+        {
+            ok(editor(), "entity.destroy", std::format(R"({{"entities":["/{}"]}})", name));
         }
         streamer =
             std::make_unique<AssetStreamer>(editor().files(), jobs, AssetStreamerDesc{.cacheMount = ""});
@@ -324,7 +352,7 @@ f32 flatSpeed(const Vec3& velocity)
 
 RangeRun runRange()
 {
-    RangeFixture f({.soldiers = false});
+    RangeFixture f({.without = enemiesBut("")});
     const JsonDocument track =
         JsonDocument::parse(readText(shooterAssets() / "data" / "autoplay" / "range.json")).value();
     REQUIRE(track.root().find("format").asString() == "shooter.autoplay");
@@ -434,11 +462,13 @@ TEST_CASE(
     CHECK(second.aimPoint == first.aimPoint);
 }
 
-TEST_CASE(
-    "the shooter's module reads its weapons from weapons.json and starts unarmed when the file is broken")
+TEST_CASE("the shooter's module reads its weapons from weapons.json, finds its three enemies and starts "
+          "unarmed when "
+          "the file is broken")
 {
     {
         RangeFixture f;
+        CHECK(f.world().get<shooter::Combat>(f.self).enemies == 3);
         const shooter::Arsenal& arsenal = f.world().get<shooter::Arsenal>(f.self);
         REQUIRE(arsenal.count == 2);
         CHECK(arsenal.weapons[0].label() == "rifle");
@@ -486,7 +516,7 @@ TEST_CASE(
     RangeFixture f;
     const InputActions& actions = f.play->game()->actions();
     for (const std::string_view name :
-         {"Move", "Sprint", "Crouch", "Roll", "Aim", "Fire", "Reload", "Swap Shoulder"})
+         {"Move", "Sprint", "Crouch", "Roll", "Aim", "Fire", "Reload", "Swap Shoulder", "Interact"})
     {
         CAPTURE(name);
         const std::optional<ActionId> action = actions.findAction(name);
@@ -543,15 +573,18 @@ std::string enemiesError(std::string_view json)
 
 } // namespace
 
-TEST_CASE(
-    "the shooter's enemies.json holds the player's health and the soldier's tuning in radians and seconds")
+TEST_CASE("the shooter's enemies.json holds the player's health and the tuning of the soldier, the mech and "
+          "the creature in radians and seconds")
 {
     const shooter::Roster roster = shippedRoster();
     CHECK(roster.player.health == doctest::Approx(100.0));
     CHECK(roster.player.regenDelay == doctest::Approx(5.0));
-    REQUIRE(roster.count == 1);
+    CHECK(roster.player.zones.bodyMultiplier == doctest::Approx(1.0));
+    REQUIRE(roster.count == 3);
     const shooter::EnemySpec& soldier = roster.enemies[0];
     CHECK(soldier.label() == "soldier");
+    CHECK(soldier.brain == shooter::EnemyBrain::Soldier);
+    CHECK(soldier.zones.rearMultiplier == doctest::Approx(1.0));
     CHECK(soldier.health == doctest::Approx(100.0));
     CHECK(soldier.zones.headMultiplier == doctest::Approx(2.0));
     CHECK(soldier.runSpeed > soldier.walkSpeed);
@@ -560,6 +593,27 @@ TEST_CASE(
     CHECK(soldier.weapon.interval == doctest::Approx(60.0 / 450.0));
     CHECK(soldier.weapon.burst == 3);
     CHECK(soldier.weapon.spread == doctest::Approx(1.2 * std::numbers::pi / 180.0));
+
+    const shooter::EnemySpec& mech = roster.enemies[1];
+    CHECK(mech.label() == "mech");
+    CHECK(mech.brain == shooter::EnemyBrain::Mech);
+    // Armoured: a body hit counts a quarter, the sensor head and the vents on its back count more.
+    CHECK(mech.zones.bodyMultiplier < 1.0f);
+    CHECK(mech.zones.headMultiplier > 1.0f);
+    CHECK(mech.zones.rearMultiplier > 1.0f);
+    CHECK(mech.runSpeed < soldier.walkSpeed + 1.0f);
+    CHECK(mech.weapon.burst == 6);
+    CHECK(mech.weapon.aimSeconds == doctest::Approx(1.2));
+    CHECK(mech.mech.range == doctest::Approx(16.0));
+    CHECK(mech.mech.staggerDamage == doctest::Approx(150.0));
+    CHECK(mech.mech.deathSeconds == doctest::Approx(2.5));
+
+    const shooter::EnemySpec& creature = roster.enemies[2];
+    CHECK(creature.label() == "creature");
+    CHECK(creature.brain == shooter::EnemyBrain::Creature);
+    CHECK(creature.runSpeed > 6.0f); // faster than the player sprints
+    CHECK(creature.melee.reach < creature.melee.lungeRange);
+    CHECK(creature.melee.flankAngle == doctest::Approx(70.0 * std::numbers::pi / 180.0));
 }
 
 TEST_CASE("enemies.json problems are reported with the JSON path of the value")
@@ -575,6 +629,16 @@ TEST_CASE("enemies.json problems are reported with the JSON path of the value")
           "/enemies/0/cover/maxAngle: expected a number from 0 to 180");
     CHECK(enemiesError(enemiesWith(R"("name": "soldier")", R"("name": "")")) ==
           "/enemies/0/name: expected a name of 1 to 15 bytes");
+    CHECK(enemiesError(enemiesWith(R"("brain": "mech")", R"("brain": "tank")")) ==
+          "/enemies/1/brain: expected \"soldier\", \"mech\" or \"creature\"");
+    CHECK(enemiesError(enemiesWith(R"("rearMultiplier": 2.5)", R"("rearMultiplier": -1)")) ==
+          "/enemies/1/rearMultiplier: expected a number from 0 to 100");
+    CHECK(enemiesError(enemiesWith(R"("staggerDamage": 150)", R"("staggerDamage": 0)")) ==
+          "/enemies/1/mech/staggerDamage: expected a number from 1 to 10000");
+    CHECK(enemiesError(enemiesWith(R"("reach": 1.4)", R"("reach": 5)")) ==
+          "/enemies/2/melee/reach: must not be more than lungeRange");
+    CHECK(enemiesError(enemiesWith(R"("brain": "creature")", R"("brain": "mech")")) ==
+          "/enemies/2/weapon/damage: expected a number from 0 to 10000");
     CHECK(enemiesError(R"({"format":"shooter.enemies","version":1,"player":{"health":1,"regenDelay":0,)"
                        R"("regenPerSecond":0,"headHeight":1,"headMultiplier":1},"enemies":[]})") ==
           "/enemies: expected an array of 1 to 8 enemies");
@@ -704,7 +768,7 @@ Vec3 hips(const std::span<const Mat4> joints)
 
 FightRun runFight(std::string_view track)
 {
-    RangeFixture f;
+    RangeFixture f({.without = enemiesBut("Soldier")});
     const Entity soldier = f.named("Soldier");
     const Entity body = f.named("Player");
     const Entity model = f.named("Body");
@@ -845,7 +909,7 @@ TEST_CASE(
     "the shooter's soldiers run their tree and perception, and a broken enemies.json leaves them unarmed")
 {
     {
-        RangeFixture f;
+        RangeFixture f({.without = enemiesBut("Soldier")});
         const shooter::Combat& combat = f.world().get<shooter::Combat>(f.self);
         CHECK(combat.enemies == 1);
         CHECK(combat.coverCount == 2);
@@ -870,4 +934,698 @@ TEST_CASE(
     CHECK_FALSE(broken.world().has<shooter::Soldier>(broken.named("Soldier")));
     broken.step(10);
     CHECK(broken.world().get<shooter::Combat>(broken.self).outcome == shooter::Outcome::Fighting);
+}
+
+TEST_CASE("armour counts a body hit less and a hit from behind more, and the head zone counts above both")
+{
+    const shooter::HitZones zones{
+        .headHeight = 2.75f, .headMultiplier = 3.0f, .bodyMultiplier = 0.25f, .rearMultiplier = 2.5f};
+    CHECK(shooter::hitMultiplier(zones, 1.5f) == doctest::Approx(0.25));
+    CHECK(shooter::hitMultiplier(zones, 1.5f, true) == doctest::Approx(2.5));
+    CHECK(shooter::hitMultiplier(zones, 2.8f) == doctest::Approx(3.0));
+    CHECK(shooter::hitMultiplier(zones, 2.8f, true) == doctest::Approx(3.0));
+    CHECK(shooter::hitMultiplier(shooter::HitZones{}, 1.0f, true) == doctest::Approx(1.0));
+}
+
+TEST_CASE("a mech's volley telegraphs, fires its burst at its weapon's rate and recovers before it ends")
+{
+    const shooter::EnemySpec mech = shippedRoster().enemies[1];
+    shooter::Volley volley;
+    const Vec3 locked(1.0f, 1.2f, -3.0f);
+    shooter::startVolley(mech, volley, locked);
+    CHECK(volley.phase == shooter::VolleyPhase::Telegraph);
+    CHECK(volley.aimPoint == locked);
+    constexpr f32 kStep = 1.0f / 60.0f;
+    u32 shots = 0;
+    u32 steps = 0;
+    u32 firstShot = 0;
+    while (volley.phase != shooter::VolleyPhase::Idle && steps < 1000)
+    {
+        const u32 fired = shooter::stepVolley(mech, volley, kStep);
+        ++steps;
+        if (fired > 0 && shots == 0)
+        {
+            firstShot = steps;
+        }
+        shots += fired;
+    }
+    CHECK(shots == mech.weapon.burst);
+    // Nothing leaves before the telegraph ends; the burst takes (burst - 1) intervals; then the recovery.
+    CHECK(static_cast<f32>(firstShot) * kStep == doctest::Approx(mech.weapon.aimSeconds).epsilon(0.02));
+    const f32 total = mech.weapon.aimSeconds +
+                      static_cast<f32>(mech.weapon.burst - 1) * mech.weapon.interval +
+                      mech.mech.recoverSeconds;
+    CHECK(static_cast<f32>(steps) * kStep == doctest::Approx(total).epsilon(0.02));
+    CHECK(shooter::stepVolley(mech, volley, 10.0f) == 0);
+
+    // One long step fires every shot that fits in it.
+    shooter::startVolley(mech, volley, locked);
+    CHECK(shooter::stepVolley(mech, volley, mech.weapon.aimSeconds + mech.weapon.interval * 1.5f) == 2);
+    CHECK(volley.phase == shooter::VolleyPhase::Firing);
+}
+
+TEST_CASE("a creature flanks at its radius and angle on alternating sides, and not when already in reach")
+{
+    const shooter::MeleeSpec melee = shippedRoster().enemies[2].melee;
+    const Vec3 player(0.0f, 0.0f, 0.0f);
+    const Vec3 creature(0.0f, 0.0f, -20.0f);
+    const std::optional<Vec3> one = shooter::flankPoint(melee, creature, player, 1.0f);
+    const std::optional<Vec3> other = shooter::flankPoint(melee, creature, player, -1.0f);
+    REQUIRE(one.has_value());
+    REQUIRE(other.has_value());
+    CHECK(shooter::flatDistance(*one, player) == doctest::Approx(melee.flankRadius));
+    CHECK(angleBetween(*one - player, creature - player) == doctest::Approx(melee.flankAngle));
+    CHECK(angleBetween(*other - player, creature - player) == doctest::Approx(melee.flankAngle));
+    CHECK(one->x * other->x < 0.0f);
+    CHECK(shooter::flankPoint(melee, Vec3(0.0f, 0.0f, -3.0f), player, 1.0f) == std::nullopt);
+
+    CHECK(shooter::withinRange(16.0f, 16.0f, false));
+    CHECK_FALSE(shooter::withinRange(17.0f, 16.0f, false));
+    CHECK(shooter::withinRange(17.0f, 16.0f, true));
+    CHECK_FALSE(shooter::withinRange(16.0f + shooter::kRangeHysteresis + 0.1f, 16.0f, true));
+}
+
+namespace
+{
+
+// What one run of a fight track against the mech saw; frames are -1 until it happened.
+struct MechRun
+{
+    i32 heard = -1;
+    i32 saw = -1;
+    i32 telegraph = -1; // began to charge its first volley
+    i32 firstShot = -1;
+    i32 staggered = -1;
+    i32 died = -1;
+    i32 wrecked = -1;
+    i32 playerDied = -1;
+    std::string chargeState; // its base layer while it charged
+    std::string deadState;   // its base layer once dead
+    Vec3 atTelegraph{0.0f};  // where it stood when it began to charge
+    u32 telegraphs = 0;
+    u32 volleys = 0;
+    u32 shots = 0;
+    u32 hits = 0; // its shots that hit the player
+    u32 hitsByFirstVolley = 0;
+    u32 staggers = 0;
+    u32 headHits = 0;
+    u32 enemyHits = 0; // the player's shots that hurt it
+    f32 health = 0.0f;
+    f32 playerHealth = 0.0f;
+    f32 lowestPlayerHealth = 100.0f;
+    shooter::Outcome outcome = shooter::Outcome::Fighting;
+    Vec3 end{0.0f};
+    Vec3 playerHips{0.0f};
+};
+
+std::string baseState(RangeFixture& f, std::string_view entity)
+{
+    const JsonDocument status =
+        ok(f.editor(), "animation.status", std::format(R"({{"entity":"{}"}})", entity));
+    return std::string(status.root().pointer("/animators/0/layers/0/state").asString().value_or(""));
+}
+
+MechRun runMech(std::string_view track)
+{
+    RangeFixture f({.without = enemiesBut("Mech")});
+    const Entity mech = f.named("Mech");
+    const Entity body = f.named("Player");
+    MechRun run;
+    playTrack(f, track, [&](u32 frame) {
+        const auto at = static_cast<i32>(frame);
+        const shooter::Mech& state = f.world().get<shooter::Mech>(mech);
+        const auto mark = [at](i32& when, bool happened) {
+            if (when < 0 && happened)
+            {
+                when = at;
+            }
+        };
+        mark(run.heard, state.heard);
+        mark(run.saw, state.saw);
+        if (run.telegraph < 0 && state.telegraphs > 0)
+        {
+            run.telegraph = at;
+            run.atTelegraph = f.world().get<Transform>(mech).position;
+        }
+        if (run.chargeState.empty() && run.telegraph >= 0 && at == run.telegraph + 30)
+        {
+            run.chargeState = baseState(f, "/Mech");
+        }
+        mark(run.firstShot, state.shots > 0);
+        if (state.volleys == 0 && state.volley.phase == shooter::VolleyPhase::Recover)
+        {
+            run.hitsByFirstVolley = state.hits;
+        }
+        mark(run.staggered, state.staggers > 0);
+        mark(run.died, state.dead);
+        if (run.deadState.empty() && run.died >= 0 && at == run.died + 30)
+        {
+            run.deadState = baseState(f, "/Mech");
+        }
+        mark(run.wrecked, state.wrecked);
+        const shooter::Health& player = f.world().get<shooter::Health>(body);
+        mark(run.playerDied, player.dead);
+        run.lowestPlayerHealth = std::min(run.lowestPlayerHealth, player.current);
+    });
+    const shooter::Mech& state = f.world().get<shooter::Mech>(mech);
+    const shooter::Health& health = f.world().get<shooter::Health>(mech);
+    run.telegraphs = state.telegraphs;
+    run.volleys = state.volleys;
+    run.shots = state.shots;
+    run.hits = state.hits;
+    run.staggers = state.staggers;
+    run.headHits = health.headHits;
+    run.enemyHits = f.player().enemyHits;
+    run.health = health.current;
+    run.playerHealth = f.world().get<shooter::Health>(body).current;
+    run.outcome = f.world().get<shooter::Combat>(f.self).outcome;
+    run.end = f.world().get<Transform>(mech).position;
+    run.playerHips = hips(f.play->game()->physics().ragdollJoints(f.named("Body")));
+    return run;
+}
+
+void checkSame(const MechRun& first, const MechRun& second)
+{
+    CHECK(second.saw == first.saw);
+    CHECK(second.telegraph == first.telegraph);
+    CHECK(second.firstShot == first.firstShot);
+    CHECK(second.staggered == first.staggered);
+    CHECK(second.died == first.died);
+    CHECK(second.wrecked == first.wrecked);
+    CHECK(second.playerDied == first.playerDied);
+    CHECK(second.shots == first.shots);
+    CHECK(second.hits == first.hits);
+    CHECK(second.enemyHits == first.enemyHits);
+    CHECK(second.lowestPlayerHealth == first.lowestPlayerHealth);
+    CHECK(second.outcome == first.outcome);
+    CHECK(second.end == first.end);
+    CHECK(second.playerHips == first.playerHips);
+}
+
+} // namespace
+
+TEST_CASE("the shooter's mech advances, telegraphs its volleys and kills a player who stands still, the same "
+          "twice")
+{
+    const MechRun first = runMech("mech_lost.json");
+    CAPTURE(first.telegraph);
+    CAPTURE(first.firstShot);
+    CAPTURE(first.playerDied);
+    CHECK(first.heard >= 30);
+    CHECK(first.heard < 40);
+    CHECK(first.saw > first.heard);
+    CHECK(first.telegraph > first.saw);
+    // It stopped in range before it charged.
+    CHECK(glm::length(Vec2(first.atTelegraph.x, first.atTelegraph.z)) <= 16.0f + shooter::kRangeHysteresis);
+    CHECK(first.chargeState == "charge");
+    // The telegraph: 1.2 seconds braced before the first shot.
+    CHECK(first.firstShot - first.telegraph == doctest::Approx(72).epsilon(0.05));
+    CHECK(first.hitsByFirstVolley >= 3);
+    CHECK(first.volleys >= 1);
+    CHECK(first.telegraphs >= 2);
+    CHECK(first.playerDied > first.firstShot);
+    CHECK(first.lowestPlayerHealth == 0.0f);
+    CHECK(first.enemyHits == 0);
+    CHECK(first.health == doctest::Approx(600.0));
+    CHECK(first.outcome == shooter::Outcome::Lost);
+    CHECK(first.playerHips.y < 0.5f);
+
+    const MechRun second = runMech("mech_lost.json");
+    checkSame(first, second);
+}
+
+TEST_CASE("the shooter's mech misses a player who moves out of its telegraphed volley, staggers under head "
+          "shots and collapses into a wreck, the same twice")
+{
+    const MechRun first = runMech("mech_won.json");
+    CAPTURE(first.telegraph);
+    CAPTURE(first.staggered);
+    CAPTURE(first.died);
+    CAPTURE(first.wrecked);
+    // The player strafed out of the first volley while it charged: every shot flew past.
+    CHECK(first.telegraph > 0);
+    CHECK(first.firstShot > first.telegraph);
+    CHECK(first.hitsByFirstVolley == 0);
+    CHECK(first.hits == 0);
+    CHECK(first.lowestPlayerHealth == doctest::Approx(100.0));
+    // Head shots: rifle rounds count three times; the armour would have needed four times as many.
+    CHECK(first.headHits >= 11);
+    CHECK(first.enemyHits == first.headHits);
+    CHECK(first.staggers >= 2);
+    CHECK(first.staggered > first.firstShot);
+    CHECK(first.volleys == 0); // a stagger broke off the recovery of the first volley, and every later one
+    CHECK(first.died > first.staggered);
+    CHECK(first.health == 0.0f);
+    CHECK(first.deadState == "collapse");
+    // The death sequence: the wreck 2.5 seconds after the killing hit.
+    CHECK(first.wrecked - first.died == doctest::Approx(150).epsilon(0.03));
+    CHECK(first.outcome == shooter::Outcome::Won);
+    CHECK(first.playerDied < 0);
+
+    const MechRun second = runMech("mech_won.json");
+    checkSame(first, second);
+}
+
+TEST_CASE("the shooter's mech has its graph, its tree and a navmesh of its own size")
+{
+    RangeFixture f({.without = enemiesBut("Mech")});
+    const Entity mech = f.named("Mech");
+    f.step();
+    const JsonDocument graph =
+        ok(f.editor(), "animation.validate", R"({"path":"assets:/animations/mech.animgraph"})");
+    CHECK(graph.root().find("valid").asBool() == true);
+    CHECK(graph.root().find("layers").asU64() == 2);
+    const JsonDocument status = ok(f.editor(), "ai.status", R"({"entity":"/Mech"})");
+    CHECK(status.root().pointer("/agents/0/loaded").asBool() == true);
+    CHECK(f.world().get<NavAgent>(mech).agentType == 1);
+    const shooter::Health& health = f.world().get<shooter::Health>(mech);
+    CHECK(health.max == doctest::Approx(600.0));
+    CHECK(health.zones.bodyMultiplier == doctest::Approx(0.25));
+    CHECK(f.world().get<shooter::Combat>(f.self).enemies == 1);
+}
+
+namespace
+{
+
+// What one run of a fight track against the creature saw; frames are -1 until it happened.
+struct CreatureRun
+{
+    i32 heard = -1;
+    i32 saw = -1;
+    i32 flanked = -1;
+    i32 windup = -1;
+    i32 leapt = -1;
+    i32 bit = -1;
+    i32 died = -1;
+    i32 playerDied = -1;
+    std::string lungeState; // its base layer during the first windup
+    Vec3 flank{0.0f};       // the first flank point
+    Vec3 atWindup{0.0f};    // where it crouched for the first lunge
+    u32 flanks = 0;
+    u32 lunges = 0;
+    u32 bites = 0;
+    u32 enemyHits = 0;
+    f32 lowestPlayerHealth = 100.0f;
+    f32 health = 0.0f;
+    bool treeOn = true;
+    bool ragdoll = false;
+    shooter::Outcome outcome = shooter::Outcome::Fighting;
+    Vec3 end{0.0f};
+    Vec3 creatureHips{0.0f};
+};
+
+CreatureRun runCreature(std::string_view track)
+{
+    RangeFixture f({.without = enemiesBut("Creature")});
+    const Entity creature = f.named("Creature");
+    const Entity body = f.named("Player");
+    CreatureRun run;
+    playTrack(f, track, [&](u32 frame) {
+        const auto at = static_cast<i32>(frame);
+        const shooter::Creature& state = f.world().get<shooter::Creature>(creature);
+        const auto mark = [at](i32& when, bool happened) {
+            if (when < 0 && happened)
+            {
+                when = at;
+            }
+        };
+        mark(run.heard, state.heard);
+        mark(run.saw, state.saw);
+        if (run.flanked < 0 && state.flanks > 0)
+        {
+            run.flanked = at;
+            const Expected<BlackboardValue, AiError> flank = f.play->game()->ai().value(creature, "flank");
+            run.flank = flank ? flank->vector : Vec3(0.0f);
+        }
+        if (run.windup < 0 && state.phase == shooter::LungePhase::Windup)
+        {
+            run.windup = at;
+            run.atWindup = f.world().get<Transform>(creature).position;
+        }
+        if (run.lungeState.empty() && run.windup >= 0 && at == run.windup + 5)
+        {
+            run.lungeState = baseState(f, "/Creature");
+        }
+        mark(run.leapt, state.lunges > 0);
+        mark(run.bit, state.bites > 0);
+        mark(run.died, state.dead);
+        const shooter::Health& player = f.world().get<shooter::Health>(body);
+        mark(run.playerDied, player.dead);
+        run.lowestPlayerHealth = std::min(run.lowestPlayerHealth, player.current);
+    });
+    const shooter::Creature& state = f.world().get<shooter::Creature>(creature);
+    PhysicsWorld& physics = f.play->game()->physics();
+    run.flanks = state.flanks;
+    run.lunges = state.lunges;
+    run.bites = state.bites;
+    run.enemyHits = f.player().enemyHits;
+    run.health = f.world().get<shooter::Health>(creature).current;
+    run.treeOn = f.world().get<BehaviorAgent>(creature).enabled;
+    run.ragdoll = f.world().get<Ragdoll>(creature).active && physics.hasRagdoll(creature);
+    run.outcome = f.world().get<shooter::Combat>(f.self).outcome;
+    run.end = f.world().get<Transform>(creature).position;
+    run.creatureHips = hips(physics.ragdollJoints(creature));
+    return run;
+}
+
+void checkSame(const CreatureRun& first, const CreatureRun& second)
+{
+    CHECK(second.saw == first.saw);
+    CHECK(second.flanked == first.flanked);
+    CHECK(second.flank == first.flank);
+    CHECK(second.windup == first.windup);
+    CHECK(second.leapt == first.leapt);
+    CHECK(second.bit == first.bit);
+    CHECK(second.died == first.died);
+    CHECK(second.playerDied == first.playerDied);
+    CHECK(second.bites == first.bites);
+    CHECK(second.enemyHits == first.enemyHits);
+    CHECK(second.lowestPlayerHealth == first.lowestPlayerHealth);
+    CHECK(second.outcome == first.outcome);
+    CHECK(second.end == first.end);
+    CHECK(second.creatureHips == first.creatureHips);
+}
+
+} // namespace
+
+TEST_CASE("the shooter's creature runs to the player's flank, closes in and lunges, and bites a player who "
+          "does not fight back to death, the same twice")
+{
+    const CreatureRun first = runCreature("creature_lost.json");
+    CAPTURE(first.flanked);
+    CAPTURE(first.windup);
+    CAPTURE(first.bit);
+    CAPTURE(first.playerDied);
+    CHECK(first.heard >= 30);
+    CHECK(first.heard < 40);
+    CHECK(first.saw > first.heard);
+    CHECK(first.flanked >= first.saw);
+    // The flank point is beside the player, at its radius, not on the line it came along.
+    CHECK(glm::length(Vec2(first.flank.x, first.flank.z)) == doctest::Approx(6.0).epsilon(0.1));
+    CHECK(first.flank.x > 3.0f);
+    CHECK(first.windup > first.flanked);
+    CHECK(glm::length(Vec2(first.atWindup.x, first.atWindup.z)) <= 4.0f);
+    CHECK(first.lungeState == "lunge");
+    CHECK(first.leapt > first.windup);
+    CHECK(first.bit >= first.leapt);
+    CHECK(first.bites >= 4);
+    CHECK(first.lunges >= first.bites);
+    CHECK(first.playerDied > first.bit);
+    CHECK(first.lowestPlayerHealth == 0.0f);
+    CHECK(first.health == doctest::Approx(80.0));
+    CHECK(first.outcome == shooter::Outcome::Lost);
+    CHECK_FALSE(first.ragdoll);
+
+    const CreatureRun second = runCreature("creature_lost.json");
+    checkSame(first, second);
+}
+
+TEST_CASE("the shooter's creature dies into its ragdoll under fire before it leaps, the same twice")
+{
+    const CreatureRun first = runCreature("creature_won.json");
+    CAPTURE(first.windup);
+    CAPTURE(first.died);
+    CHECK(first.flanked > 0);
+    CHECK(first.windup > first.flanked);
+    CHECK(first.died > first.windup);
+    CHECK(first.leapt < 0);
+    CHECK(first.bites == 0);
+    CHECK(first.lowestPlayerHealth == doctest::Approx(100.0));
+    CHECK(first.enemyHits >= 4);
+    CHECK(first.health == 0.0f);
+    CHECK(first.outcome == shooter::Outcome::Won);
+    CHECK_FALSE(first.treeOn);
+    CHECK(first.ragdoll);
+    CHECK(first.creatureHips.y < 0.6f);
+
+    const CreatureRun second = runCreature("creature_won.json");
+    checkSame(first, second);
+}
+
+namespace
+{
+
+shooter::DialogueBook shippedDialogue()
+{
+    Expected<shooter::DialogueBook, std::string> book =
+        shooter::parseDialogue(readText(shooterAssets() / "data" / "dialogue.json"));
+    REQUIRE_MESSAGE(book.hasValue(), (book ? std::string() : book.error()));
+    return *book;
+}
+
+// dialogue.json with @p from replaced by @p to.
+std::string dialogueWith(std::string_view from, std::string_view to)
+{
+    std::string text = readText(shooterAssets() / "data" / "dialogue.json");
+    const usize at = text.find(from);
+    REQUIRE(at != std::string::npos);
+    text.replace(at, from.size(), to);
+    return text;
+}
+
+std::string dialogueError(std::string_view json)
+{
+    const Expected<shooter::DialogueBook, std::string> book = shooter::parseDialogue(json);
+    REQUIRE_FALSE(book.hasValue());
+    return book.error();
+}
+
+} // namespace
+
+TEST_CASE("the shooter's dialogue.json gives the Guide the mission in lines whose text is in the English and "
+          "Turkish string tables")
+{
+    const shooter::DialogueBook book = shippedDialogue();
+    CHECK(book.talkRadius == doctest::Approx(2.5));
+    CHECK(book.leaveRadius > book.talkRadius);
+    REQUIRE(book.count == 1);
+    const shooter::Conversation& mission = book.conversations[0];
+    CHECK(mission.npcName() == "Guide");
+    CHECK(mission.count == 7);
+    const JsonDocument english =
+        JsonDocument::parse(readText(shooterAssets() / "locales" / "en.json")).value();
+    const JsonDocument turkish =
+        JsonDocument::parse(readText(shooterAssets() / "locales" / "tr.json")).value();
+    CHECK(english.root().find("locale").asString() == "en");
+    CHECK(turkish.root().find("locale").asString() == "tr");
+    for (const shooter::DialogueLine& line : std::span(mission.lines).first(mission.count))
+    {
+        for (const std::string_view key :
+             {std::string_view(line.speaker.data()), std::string_view(line.text.data())})
+        {
+            CAPTURE(key);
+            CHECK(shooter::isTextKey(key));
+            CHECK_FALSE(english.root().find("strings").find(key).asString().value_or("").empty());
+            CHECK_FALSE(turkish.root().find("strings").find(key).asString().value_or("").empty());
+        }
+        CHECK(english.root().find("strings").find(line.text.data()).asString() !=
+              turkish.root().find("strings").find(line.text.data()).asString());
+    }
+    for (const std::string_view key : {"shooter.prompt.talk", "shooter.dialogue.skip"})
+    {
+        CHECK_FALSE(english.root().find("strings").find(key).asString().value_or("").empty());
+        CHECK_FALSE(turkish.root().find("strings").find(key).asString().value_or("").empty());
+    }
+}
+
+TEST_CASE("dialogue.json problems are reported with the JSON path of the value")
+{
+    CHECK(dialogueError("{").find("1:") == 0);
+    CHECK(dialogueError(R"({"format":"shooter.dialogue","version":2})") ==
+          "/format: expected \"shooter.dialogue\" version 1");
+    CHECK(dialogueError(dialogueWith(R"("leaveRadius": 6.0)", R"("leaveRadius": 1.0)")) ==
+          "/leaveRadius: must not be less than talkRadius");
+    CHECK(dialogueError(
+              dialogueWith(R"("text": "shooter.dialogue.mission.ask")", R"("text": "That is the job.")")) ==
+          "/conversations/0/lines/1/text: expected a string table key such as \"shooter.dialogue.hello\"");
+    CHECK(dialogueError(dialogueWith(R"("seconds": 3.0)", R"("seconds": 0)")) ==
+          "/conversations/0/lines/0/seconds: expected a number from 0.5 to 60");
+    CHECK(dialogueError(dialogueWith(R"("npc": "Guide")", R"("npc": "")")) ==
+          "/conversations/0/npc: expected a name of 1 to 47 bytes");
+    CHECK(shooter::isTextKey("shooter.dialogue.mission.greeting"));
+    CHECK(shooter::isTextKey("game.hud.Ammo_2"));
+    CHECK_FALSE(shooter::isTextKey("shooter"));
+    CHECK_FALSE(shooter::isTextKey("Shooter.dialogue"));
+    CHECK_FALSE(shooter::isTextKey("shooter..dialogue"));
+    CHECK_FALSE(shooter::isTextKey("shooter.dialogue."));
+    CHECK_FALSE(shooter::isTextKey("shooter.dia logue"));
+}
+
+TEST_CASE(
+    "a conversation shows each line for its time, a skip ends a line at once, and it ends after the last")
+{
+    const shooter::Conversation& mission = shippedDialogue().conversations[0];
+    shooter::LineCursor cursor;
+    CHECK_FALSE(shooter::stepConversation(mission, cursor, 1.0f, true));
+    shooter::startConversation(mission, cursor);
+    CHECK(cursor.active);
+    CHECK(cursor.line == 0);
+    CHECK_FALSE(shooter::stepConversation(mission, cursor, mission.lines[0].seconds - 0.1f, false));
+    CHECK(shooter::stepConversation(mission, cursor, 0.2f, false));
+    CHECK(cursor.line == 1);
+    CHECK(shooter::stepConversation(mission, cursor, 0.0f, true));
+    CHECK(cursor.line == 2);
+    CHECK(cursor.left == doctest::Approx(mission.lines[2].seconds));
+    u32 changes = 0;
+    while (cursor.active && changes < 20)
+    {
+        changes += shooter::stepConversation(mission, cursor, 10.0f, false) ? 1u : 0u;
+    }
+    CHECK(changes == mission.count - 2);
+    CHECK_FALSE(cursor.active);
+    shooter::LineCursor none;
+    shooter::startConversation(shooter::Conversation{}, none);
+    CHECK_FALSE(none.active);
+}
+
+namespace
+{
+
+// What one run of the talk track saw.
+struct TalkRun
+{
+    i32 prompted = -1;                 // the prompt showed
+    i32 started = -1;                  // the subtitles showed
+    i32 ended = -1;                    // the first conversation ended
+    bool promptWhileTalking = false;   // the prompt showed during a conversation
+    bool promptAfter = false;          // the prompt showed again after it
+    std::vector<std::string> lines;    // the line keys of the first conversation, in order
+    std::vector<std::string> speakers; // their speakers
+    std::vector<i32> lineFrames;       // when each line showed
+    std::string talkState;             // the Guide's base layer during the conversation
+    std::string restState;             // and after it
+    f32 lookWeight = 0.0f;             // the Guide's LookAt during the conversation
+    f32 guideYaw = 0.0f;               // how far the Guide turned to the player, in radians
+    shooter::Talk talk{};
+};
+
+TalkRun runTalk()
+{
+    RangeFixture f({.without = enemiesBut("")});
+    const Entity guide = f.named("Guide");
+    const Entity subtitles = f.named("Subtitles");
+    const Entity prompt = f.named("Talk Prompt");
+    const Entity line = f.named("Subtitle Line");
+    const Entity speaker = f.named("Subtitle Speaker");
+    const Quat startRotation = f.world().get<Transform>(guide).rotation;
+    TalkRun run;
+    playTrack(f, "talk.json", [&](u32 frame) {
+        const auto at = static_cast<i32>(frame);
+        const shooter::Talk& talk = f.world().get<shooter::Talk>(f.self);
+        const bool talking = isEnabledInHierarchy(f.world(), subtitles);
+        const bool prompting = isEnabledInHierarchy(f.world(), prompt);
+        if (run.prompted < 0 && prompting)
+        {
+            run.prompted = at;
+        }
+        if (run.started < 0 && talking)
+        {
+            run.started = at;
+        }
+        run.promptWhileTalking = run.promptWhileTalking || (talking && prompting);
+        if (run.ended < 0 && talk.finished > 0)
+        {
+            run.ended = at;
+        }
+        if (run.ended >= 0 && at == run.ended + 30)
+        {
+            run.restState = baseState(f, "/Guide");
+        }
+        if (run.ended < 0 && talking)
+        {
+            if (talk.linesShown > run.lines.size())
+            {
+                run.lines.push_back(f.world().get<UiText>(line).key);
+                run.speakers.push_back(f.world().get<UiText>(speaker).key);
+                run.lineFrames.push_back(at);
+            }
+            if (talk.cursor.line == 2 && run.talkState.empty())
+            {
+                run.talkState = baseState(f, "/Guide");
+                run.lookWeight = f.world().get<LookAt>(guide).weight;
+                run.guideYaw = angleBetween(f.world().get<Transform>(guide).rotation * Vec3(0.0f, 0.0f, 1.0f),
+                                            startRotation * Vec3(0.0f, 0.0f, 1.0f));
+            }
+        }
+        if (run.ended >= 0 && at > run.ended + 5 && at < 1100)
+        {
+            run.promptAfter = run.promptAfter || prompting;
+        }
+    });
+    run.talk = f.world().get<shooter::Talk>(f.self);
+    CHECK_FALSE(isEnabledInHierarchy(f.world(), subtitles));
+    return run;
+}
+
+} // namespace
+
+TEST_CASE(
+    "the shooter's player talks to the Guide: a prompt, every line of the mission in order as subtitles, "
+    "skips, and walking away ends it, the same twice")
+{
+    const shooter::Conversation mission = shippedDialogue().conversations[0];
+    const TalkRun first = runTalk();
+    CAPTURE(first.prompted);
+    CAPTURE(first.started);
+    CAPTURE(first.ended);
+    // A shown prompt over the Guide once the player strafed near; E at frame 80 starts the conversation.
+    CHECK(first.prompted > 20);
+    CHECK(first.prompted < 80);
+    CHECK(first.started == 80);
+    CHECK_FALSE(first.promptWhileTalking);
+    REQUIRE(first.lines.size() == mission.count);
+    for (u32 i = 0; i < mission.count; ++i)
+    {
+        CAPTURE(i);
+        CHECK(first.lines[i] == mission.lines[i].text.data());
+        CHECK(first.speakers[i] == mission.lines[i].speaker.data());
+    }
+    // The first two lines ran their time; E skipped the third and the fourth.
+    CHECK(first.lineFrames[1] - first.lineFrames[0] == doctest::Approx(180).epsilon(0.02));
+    CHECK(first.lineFrames[2] - first.lineFrames[1] == doctest::Approx(150).epsilon(0.02));
+    CHECK(first.lineFrames[3] == 470);
+    CHECK(first.lineFrames[4] == 560);
+    CHECK(first.talk.skips == 2);
+    CHECK(first.talk.finished == 1);
+    CHECK(first.talkState == "talk");
+    CHECK(first.restState == "rest");
+    CHECK(first.lookWeight == doctest::Approx(1.0));
+    CHECK(first.guideYaw > 0.1f);
+    CHECK(first.promptAfter);
+    // Talking again and walking away ends the second conversation early.
+    CHECK(first.talk.leftEarly == 1);
+    CHECK(first.talk.linesShown > mission.count);
+    CHECK_FALSE(first.talk.cursor.active);
+
+    const TalkRun second = runTalk();
+    CHECK(second.prompted == first.prompted);
+    CHECK(second.lineFrames == first.lineFrames);
+    CHECK(second.ended == first.ended);
+    CHECK(second.talk.linesShown == first.talk.linesShown);
+    CHECK(second.guideYaw == first.guideYaw);
+}
+
+TEST_CASE(
+    "the shooter's NPC graph and the dialogue canvas are in the range, and a broken dialogue.json leaves "
+    "the Guide silent")
+{
+    {
+        RangeFixture f({.without = enemiesBut("")});
+        const JsonDocument graph =
+            ok(f.editor(), "animation.validate", R"({"path":"assets:/animations/npc.animgraph"})");
+        CHECK(graph.root().find("valid").asBool() == true);
+        const shooter::Talk& talk = f.world().get<shooter::Talk>(f.self);
+        CHECK(talk.npcs[0] == f.named("Guide"));
+        CHECK(talk.line == f.named("Subtitle Line"));
+        CHECK(f.world().get<UiGlyph>(f.named("Talk Glyph")).action == "Interact");
+        CHECK(f.world().get<UiText>(f.named("Talk Label")).key == "shooter.prompt.talk");
+        CHECK_FALSE(isEnabledInHierarchy(f.world(), f.named("Subtitles")));
+        CHECK_FALSE(isEnabledInHierarchy(f.world(), f.named("Talk Prompt")));
+    }
+    RangeFixture broken(
+        {.dialogue = dialogueWith(R"("seconds": 3.0)", R"("seconds": 0)"), .without = enemiesBut("")});
+    CHECK(broken.world().get<shooter::DialogueBook>(broken.self).count == 0);
+    ok(broken.editor(), "input.inject", R"({"keys":[{"key":"E","down":true}]})");
+    broken.step(5);
+    CHECK(broken.world().get<shooter::Talk>(broken.self).linesShown == 0);
 }

@@ -102,6 +102,7 @@ plugins:
             AI Agents: Yapay Zekâ Ajanları
             Showcase Project: Showcase Projesi
             Tech Demo Project: Teknoloji Demosu Projesi
+            Shooter Project: Shooter Projesi
             Editor Window: Editör Penceresi
             Outliner and Inspector: Outliner ve Inspector
             Scene Viewport: Scene Viewport'u
@@ -191,6 +192,7 @@ nav:
           - AI Agents: manual/editor/ai-agents.md
           - Showcase Project: manual/editor/showcase.md
           - Tech Demo Project: manual/editor/techdemo.md
+          - Shooter Project: manual/editor/shooter.md
   - Guides:
       - Releasing a game: guides/release.md
   - Tutorials:

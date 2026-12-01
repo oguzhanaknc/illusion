@@ -32,6 +32,7 @@ struct PlayerActions
     ActionId weapon1 = 0;
     ActionId weapon2 = 0;
     ActionId nextWeapon = 0;
+    ActionId interact = 0;
 };
 
 /// The player: its entities, view, roll and weapons (runtime, "shooter.Player").

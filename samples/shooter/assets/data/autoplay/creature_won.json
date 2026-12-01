@@ -1,0 +1,16 @@
+{
+  "format": "shooter.autoplay",
+  "version": 1,
+  "comment": "The fight with the creature on the range at 60 fixed steps a second, won: level the view and fire one rifle round, which the creature hears; once it circles to the player's right flank, the player aims down to the right where it will crouch for its lunge and holds the trigger as it closes in, so it dies before it leaps.",
+  "steps": 480,
+  "events": [
+    {"frame": 20, "inject": {"mousePosition": [0, -32]}},
+    {"frame": 30, "inject": {"mouseButtons": [{"button": "Left", "down": true}]}},
+    {"frame": 32, "inject": {"mouseButtons": [{"button": "Left", "down": false}]}},
+    {"frame": 200, "inject": {"mouseButtons": [{"button": "Right", "down": true}]}},
+    {"frame": 210, "inject": {"mousePosition": [878, 220]}},
+    {"frame": 300, "inject": {"mouseButtons": [{"button": "Left", "down": true}]}},
+    {"frame": 360, "inject": {"mouseButtons": [{"button": "Left", "down": false}]}},
+    {"frame": 420, "inject": {"mouseButtons": [{"button": "Right", "down": false}]}}
+  ]
+}

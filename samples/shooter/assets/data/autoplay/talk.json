@@ -1,0 +1,20 @@
+{
+  "format": "shooter.autoplay",
+  "version": 1,
+  "comment": "Talking to the friendly NPC at 60 fixed steps a second: strafe left to the Guide until the talk prompt shows, press E to hear the mission; the first two lines run out, E skips the third and the fourth, the rest run out and the conversation ends. Then E starts it again and the player walks away to the right, which ends it early.",
+  "steps": 1300,
+  "events": [
+    {"frame": 20, "inject": {"keys": [{"key": "A", "down": true}]}},
+    {"frame": 65, "inject": {"keys": [{"key": "A", "down": false}]}},
+    {"frame": 80, "inject": {"keys": [{"key": "E", "down": true}]}},
+    {"frame": 82, "inject": {"keys": [{"key": "E", "down": false}]}},
+    {"frame": 470, "inject": {"keys": [{"key": "E", "down": true}]}},
+    {"frame": 472, "inject": {"keys": [{"key": "E", "down": false}]}},
+    {"frame": 560, "inject": {"keys": [{"key": "E", "down": true}]}},
+    {"frame": 562, "inject": {"keys": [{"key": "E", "down": false}]}},
+    {"frame": 1100, "inject": {"keys": [{"key": "E", "down": true}]}},
+    {"frame": 1102, "inject": {"keys": [{"key": "E", "down": false}]}},
+    {"frame": 1160, "inject": {"keys": [{"key": "D", "down": true}]}},
+    {"frame": 1260, "inject": {"keys": [{"key": "D", "down": false}]}}
+  ]
+}
