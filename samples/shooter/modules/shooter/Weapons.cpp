@@ -1,5 +1,7 @@
 #include "Weapons.hpp"
 
+#include "DataFields.hpp"
+
 #include <illusion/core/Json.hpp>
 
 #include <algorithm>
@@ -15,32 +17,9 @@ using namespace illusion;
 namespace
 {
 
-constexpr f32 kRadiansPerDegree = std::numbers::pi_v<f32> / 180.0f;
-
-// Reads the number @p key of @p object into @p out (scaled by @p scale), within [low, high].
-Expected<void, std::string> number(const JsonValue& object, std::string_view path, std::string_view key,
-                                   f32 low, f32 high, f32& out, f32 scale = 1.0f)
-{
-    const std::optional<f64> value = object.find(key).asF64();
-    if (!value || !(*value >= static_cast<f64>(low)) || !(*value <= static_cast<f64>(high)))
-    {
-        return unexpected(std::format("{}/{}: expected a number from {} to {}", path, key, low, high));
-    }
-    out = static_cast<f32>(*value) * scale;
-    return {};
-}
-
-Expected<void, std::string> count(const JsonValue& object, std::string_view path, std::string_view key,
-                                  u32 low, u32 high, u32& out)
-{
-    const std::optional<u64> value = object.find(key).asU64();
-    if (!value || *value < low || *value > high)
-    {
-        return unexpected(std::format("{}/{}: expected a whole number from {} to {}", path, key, low, high));
-    }
-    out = static_cast<u32>(*value);
-    return {};
-}
+using data::count;
+using data::kRadiansPerDegree;
+using data::number;
 
 Expected<WeaponSpec, std::string> parseWeapon(const JsonValue& entry, const std::string& path)
 {
@@ -49,13 +28,10 @@ Expected<WeaponSpec, std::string> parseWeapon(const JsonValue& entry, const std:
         return unexpected(path + ": expected an object");
     }
     WeaponSpec spec;
-    const std::optional<std::string_view> name = entry.find("name").asString();
-    if (!name || name->empty() || name->size() >= spec.name.size())
+    if (Expected<void, std::string> name = data::name(entry, path, "name", spec.name); !name)
     {
-        return unexpected(
-            std::format("{}/name: expected a name of 1 to {} bytes", path, spec.name.size() - 1));
+        return unexpected(std::move(name).error());
     }
-    std::copy(name->begin(), name->end(), spec.name.begin());
     const std::optional<bool> automatic = entry.find("automatic").asBool();
     if (!automatic)
     {
@@ -75,6 +51,7 @@ Expected<WeaponSpec, std::string> parseWeapon(const JsonValue& entry, const std:
           count(entry, path, "reserve", 0, 100000, spec.reserve),
           number(entry, path, "reloadSeconds", 0.0f, 60.0f, spec.reloadSeconds),
           number(entry, path, "range", 1.0f, 10000.0f, spec.range),
+          number(entry, path, "noise", 0.0f, 1000.0f, spec.noise),
           number(entry, path, "aimFieldOfView", 5.0f, 120.0f, fieldOfView, kRadiansPerDegree),
           number(spread, spreadPath, "hip", 0.0f, 45.0f, spec.hipSpread, kRadiansPerDegree),
           number(spread, spreadPath, "aim", 0.0f, 45.0f, spec.aimSpread, kRadiansPerDegree),

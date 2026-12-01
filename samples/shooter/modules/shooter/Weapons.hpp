@@ -33,6 +33,7 @@ struct WeaponSpec
     u32 reserve = 30; ///< Rounds carried besides the magazine at the start.
     f32 reloadSeconds = 1.5f;
     f32 range = 100.0f;         ///< Metres.
+    f32 noise = 30.0f;          ///< Metres at which AI with hearing 1 hears a shot; 0 is silent.
     f32 aimFieldOfView = 0.8f;  ///< Vertical field of view of the aim camera.
     f32 hipSpread = 0.04f;      ///< Cone half angle when not aiming.
     f32 aimSpread = 0.01f;      ///< Cone half angle when aiming.

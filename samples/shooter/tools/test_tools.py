@@ -78,16 +78,25 @@ class MakeAssetsTest(unittest.TestCase):
             make_assets.write_figure(root / "player.gltf", "player", 1.0, {n: n for n in make_assets.NAMES}, [])
             make_assets.write_figure(root / "mannequin.gltf", "mannequin", make_assets.MANNEQUIN_SCALE,
                                      make_assets.MANNEQUIN_NAMES, list(make_assets.CLIPS))
+            make_assets.write_figure(root / "soldier.gltf", "soldier", 1.0, {n: n for n in make_assets.NAMES}, [],
+                                     make_assets.SOLDIER_BOXES)
             make_assets.write_player_graph(root / "player.animgraph")
+            make_assets.write_soldier_graph(root / "soldier.animgraph")
+            make_assets.write_ragdoll(root / "humanoid.ragdoll")
+            make_assets.write_soldier_tree(root / "soldier.behavior")
             for written, committed in (("player.gltf", "models/player.gltf"), ("player.bin", "models/player.bin"),
+                                       ("soldier.gltf", "models/soldier.gltf"), ("soldier.bin", "models/soldier.bin"),
                                        ("mannequin.gltf", "animations/mannequin.gltf"),
                                        ("mannequin.bin", "animations/mannequin.bin"),
-                                       ("player.animgraph", "animations/player.animgraph")):
+                                       ("player.animgraph", "animations/player.animgraph"),
+                                       ("soldier.animgraph", "animations/soldier.animgraph"),
+                                       ("humanoid.ragdoll", "animations/humanoid.ragdoll"),
+                                       ("soldier.behavior", "ai/soldier.behavior")):
                 self.assertEqual((root / written).read_bytes(), (PROJECT / "assets" / committed).read_bytes(),
                                  f"{committed} is out of date: run tools/make_assets.py")
 
     def test_the_gltf_files_reference_their_buffer_and_only_the_mannequin_has_clips(self):
-        for path in (make_assets.PLAYER_MODEL, make_assets.MANNEQUIN_MODEL):
+        for path in (make_assets.PLAYER_MODEL, make_assets.SOLDIER_MODEL, make_assets.MANNEQUIN_MODEL):
             document = json.loads(asset_path(path).read_text(encoding="utf-8"))
             buffer = asset_path(path).parent / document["buffers"][0]["uri"]
             self.assertEqual(buffer.stat().st_size, document["buffers"][0]["byteLength"])
@@ -95,25 +104,74 @@ class MakeAssetsTest(unittest.TestCase):
         player = json.loads(asset_path(make_assets.PLAYER_MODEL).read_text(encoding="utf-8"))
         mannequin = json.loads(asset_path(make_assets.MANNEQUIN_MODEL).read_text(encoding="utf-8"))
         self.assertNotIn("animations", player)
+        soldier = json.loads(asset_path(make_assets.SOLDIER_MODEL).read_text(encoding="utf-8"))
+        self.assertNotIn("animations", soldier)
+        self.assertGreater(len(soldier["accessors"]), 0)
         self.assertEqual([a["name"] for a in mannequin["animations"]], list(make_assets.CLIPS))
 
-    def test_the_graph_plays_only_clips_the_mannequin_has_and_masks_the_aim_layer_to_the_upper_body(self):
-        graph = json.loads(asset_path(make_assets.PLAYER_GRAPH).read_text(encoding="utf-8"))
+    def test_the_graphs_play_only_clips_the_mannequin_has_and_mask_their_additive_layers_to_the_upper_body(self):
         clips = set()
-        for layer in graph["layers"]:
-            for state in layer["states"]:
-                if "clip" in state:
-                    clips.add(state["clip"])
-                for point in state.get("blend1d", {}).get("points", []):
-                    clips.add(point["clip"])
         prefix = f"{make_assets.MANNEQUIN_MODEL}#animation/"
+        expected = {make_assets.PLAYER_GRAPH: {"speed", "crouch", "roll", "aim", "hit"},
+                    make_assets.SOLDIER_GRAPH: {"speed", "cover", "aim", "hit"}}
+        for path, parameters in expected.items():
+            graph = json.loads(asset_path(path).read_text(encoding="utf-8"))
+            for layer in graph["layers"]:
+                for state in layer["states"]:
+                    if "clip" in state:
+                        clips.add(state["clip"])
+                    for point in state.get("blend1d", {}).get("points", []):
+                        clips.add(point["clip"])
+            self.assertEqual([layer["name"] for layer in graph["layers"]], ["base", "aim", "reaction"])
+            for layer in graph["layers"][1:]:
+                self.assertEqual(layer["blend"], "Additive")
+                self.assertEqual(layer["mask"], [{"joint": "spine", "weight": 1}])
+            self.assertEqual({p["name"] for p in graph["parameters"]}, parameters, path)
+            hit = next(p for p in graph["parameters"] if p["name"] == "hit")
+            self.assertEqual(hit["type"], "Trigger")
         self.assertEqual({clip[len(prefix):] for clip in clips if clip.startswith(prefix)}, set(make_assets.CLIPS))
         self.assertEqual(len(clips), len(make_assets.CLIPS))
-        aim = graph["layers"][1]
-        self.assertEqual(aim["blend"], "Additive")
-        self.assertEqual(aim["mask"], [{"joint": "spine", "weight": 1}])
-        parameters = {p["name"] for p in graph["parameters"]}
-        self.assertEqual(parameters, {"speed", "crouch", "roll", "aim"})
+
+    def test_the_hit_clip_starts_and_ends_at_rest_so_the_reaction_layer_adds_only_the_flinch(self):
+        for u in (0.0, 1.0):
+            rotations, _ = make_assets.pose("hit", u)
+            for joint, rotation in rotations.items():
+                for a, b in zip(rotation, (0.0, 0.0, 0.0, 1.0)):
+                    self.assertAlmostEqual(a, b, places=6, msg=f"{joint} at {u}")
+        middle, _ = make_assets.pose("hit", 0.3)
+        self.assertLess(middle["chest"][0], 0.0)  # knocked back
+
+    def test_the_ragdoll_covers_the_main_bones_of_the_skeleton_and_parts_are_unique(self):
+        profile = json.loads(asset_path(make_assets.RAGDOLL).read_text(encoding="utf-8"))
+        self.assertEqual((profile["format"], profile["version"]), ("illusion.ragdoll", 1))
+        joints = [part["joint"] for part in profile["parts"]]
+        self.assertEqual(len(joints), len(set(joints)))
+        self.assertEqual(set(joints) - set(make_assets.NAMES), set())
+        self.assertEqual(joints[0], "hips")
+        for joint in ("chest", "head", "thigh_l", "shin_r", "upperarm_l", "forearm_r"):
+            self.assertIn(joint, joints)
+        for part in profile["parts"]:
+            self.assertGreater(part["radius"], 0.0)
+
+    def test_the_soldier_tree_asks_the_module_only_for_the_actions_it_serves(self):
+        tree = json.loads(asset_path(make_assets.SOLDIER_TREE).read_text(encoding="utf-8"))
+        actions = []
+
+        def walk(node):
+            if isinstance(node, dict):
+                if "action" in node:
+                    actions.append(node["action"])
+                for value in node.values():
+                    walk(value)
+            elif isinstance(node, list):
+                for value in node:
+                    walk(value)
+
+        walk(tree["root"])
+        self.assertEqual(sorted(set(actions)), ["findCover", "shoot"])
+        keys = {key["name"] for key in tree["blackboard"]}
+        self.assertEqual(keys, {"target", "lastKnown", "engaged", "cover", "patrolA", "patrolB"})
+        self.assertEqual([child["name"] for child in tree["root"]["selector"]], ["fight", "investigate", "patrol"])
 
 
 class MakeSceneTest(unittest.TestCase):
@@ -147,6 +205,55 @@ class MakeSceneTest(unittest.TestCase):
         needed |= {weapon["name"] for weapon in weapons["weapons"]}
         self.assertEqual(needed - set(names), set())
 
+    def tagged(self, tag):
+        return [p for p in self.created if tag in p["components"].get("illusion.Tags", {}).get("values", [])]
+
+    def test_every_enemy_kind_has_entities_tagged_with_its_name_and_the_cover_points_are_tagged(self):
+        enemies = json.loads((PROJECT / "assets" / "data" / "enemies.json").read_text(encoding="utf-8"))
+        self.assertEqual((enemies["format"], enemies["version"]), ("shooter.enemies", 1))
+        for enemy in enemies["enemies"]:
+            soldiers = self.tagged(enemy["name"])
+            self.assertTrue(soldiers, enemy["name"])
+            for soldier in soldiers:
+                components = soldier["components"]
+                for needed in ("illusion.NavAgent", "illusion.AiPerception", "illusion.BehaviorAgent",
+                               "illusion.Animator", "illusion.Ragdoll", "illusion.CharacterController"):
+                    self.assertIn(needed, components)
+                perception = components["illusion.AiPerception"]
+                tree = json.loads(asset_path(components["illusion.BehaviorAgent"]["tree"]).read_text(encoding="utf-8"))
+                keys = {key["name"] for key in tree["blackboard"]}
+                self.assertIn(perception["targetKey"], keys)
+                self.assertIn(perception["positionKey"], keys)
+                for override in components["illusion.BehaviorAgent"]["blackboard"]:
+                    self.assertIn(override["key"], keys)
+        covers = self.tagged("cover")
+        self.assertEqual([p["name"] for p in covers], [f"Cover Point {i}" for i in range(len(make_scene.COVER_POINTS))])
+
+    def test_characters_and_ragdolls_are_on_layers_that_do_not_collide(self):
+        settings = [c["params"] for c in make_scene.commands if c["call"] == "project.settings_set"]
+        self.assertEqual([s["type"] for s in settings], ["illusion.PhysicsSettings"])
+        matrix = settings[0]["value"]["collisionMatrix"]
+        character, ragdoll = make_scene.CHARACTER_LAYER, make_scene.RAGDOLL_LAYER
+        self.assertFalse((matrix[character] >> ragdoll) & 1)
+        self.assertFalse((matrix[ragdoll] >> character) & 1)
+        self.assertTrue((matrix[ragdoll] >> 0) & 1)
+        for params in self.created:
+            components = params["components"]
+            if "illusion.CharacterController" in components:
+                self.assertEqual(components["illusion.CharacterController"]["layer"], character, params["name"])
+            if "illusion.Ragdoll" in components:
+                self.assertEqual(components["illusion.Ragdoll"]["layer"], ragdoll, params["name"])
+        committed = json.loads((PROJECT / "settings" / "physics.json").read_text(encoding="utf-8"))
+        self.assertEqual(committed["value"]["collisionMatrix"], matrix)
+
+    def test_the_navmesh_is_baked_before_the_soldiers_are_made(self):
+        calls = [c["call"] for c in make_scene.commands]
+        bake = calls.index("nav.bake")
+        soldier = next(i for i, c in enumerate(make_scene.commands)
+                       if c["call"] == "entity.create" and c["params"]["name"] == "Soldier")
+        self.assertLess(bake, soldier)
+        self.assertTrue(asset_path(make_scene.RANGE_NAVMESH).is_file())
+
     def test_the_targets_are_tagged_and_the_player_moves_by_the_module_not_by_action_names(self):
         tagged = [p["name"] for p in self.created if "target" in p["components"].get("illusion.Tags", {}).get("values", [])]
         self.assertEqual(tagged, [name for name, _, _ in make_scene.TARGETS])
@@ -164,7 +271,7 @@ class MakeSceneTest(unittest.TestCase):
         materials = {c["params"]["path"] for c in make_scene.commands if c["call"] == "material.create"}
         for params in self.created:
             for component in params["components"].values():
-                for key in ("mesh", "material", "skeleton", "graph"):
+                for key in ("mesh", "material", "skeleton", "graph", "tree", "profile"):
                     value = component.get(key)
                     if isinstance(value, str) and value.startswith("assets:/"):
                         if value in materials:
@@ -179,15 +286,18 @@ class DataTest(unittest.TestCase):
         self.assertEqual(pack.root, (PROJECT / "assets" / "external").resolve())
         self.assertIn("assets/external/", (PROJECT / ".gitignore").read_text(encoding="utf-8").splitlines())
 
-    def test_the_autoplay_track_is_in_frame_order_within_its_steps_and_holds_only_input(self):
-        track = json.loads((PROJECT / "assets" / "data" / "autoplay" / "range.json").read_text(encoding="utf-8"))
-        self.assertEqual((track["format"], track["version"]), ("shooter.autoplay", 1))
-        frames = [event["frame"] for event in track["events"]]
-        self.assertEqual(frames, sorted(frames))
-        self.assertLess(frames[-1], track["steps"])
-        for event in track["events"]:
-            self.assertEqual(set(event), {"frame", "inject"})
-            self.assertTrue(set(event["inject"]) <= {"keys", "mouseButtons", "mousePosition"}, event)
+    def test_the_autoplay_tracks_are_in_frame_order_within_their_steps_and_hold_only_input(self):
+        tracks = sorted((PROJECT / "assets" / "data" / "autoplay").glob("*.json"))
+        self.assertEqual([t.name for t in tracks], ["fight_lost.json", "fight_won.json", "range.json"])
+        for path in tracks:
+            track = json.loads(path.read_text(encoding="utf-8"))
+            self.assertEqual((track["format"], track["version"]), ("shooter.autoplay", 1))
+            frames = [event["frame"] for event in track["events"]]
+            self.assertEqual(frames, sorted(frames), path.name)
+            self.assertLess(frames[-1], track["steps"])
+            for event in track["events"]:
+                self.assertEqual(set(event), {"frame", "inject"})
+                self.assertTrue(set(event["inject"]) <= {"keys", "mouseButtons", "mousePosition"}, event)
 
 
 if __name__ == "__main__":

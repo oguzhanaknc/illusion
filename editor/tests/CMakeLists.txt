@@ -55,6 +55,8 @@ illusion_add_editor_executable(illusion_editor_tests
     play/TestShowcase.cpp
     play/TestTechDemo.cpp
     ${PROJECT_SOURCE_DIR}/samples/shooter/modules/shooter/Weapons.cpp
+    ${PROJECT_SOURCE_DIR}/samples/shooter/modules/shooter/Damage.cpp
+    ${PROJECT_SOURCE_DIR}/samples/shooter/modules/shooter/Enemies.cpp
     play/TestTetris.cpp
     rpc/TestEditorClient.cpp
     rpc/TestRpcApprovals.cpp
@@ -104,12 +106,16 @@ illusion_add_module(illusion_techdemo_module SHARED
 target_compile_definitions(illusion_editor_tests PRIVATE TECHDEMO_MODULE="$<TARGET_FILE:illusion_techdemo_module>")
 add_dependencies(illusion_editor_tests illusion_techdemo_module)
 # The shooter's game module (samples/shooter/modules/shooter), which the play tests run on the test range; the
-# tests read its Components and weapon rules from its sources.
+# tests read its Components and its weapon, damage and enemy rules from its sources.
 illusion_add_module(illusion_shooter_module SHARED
     SOURCES ${PROJECT_SOURCE_DIR}/samples/shooter/modules/shooter/shooter.cpp
             ${PROJECT_SOURCE_DIR}/samples/shooter/modules/shooter/Player.cpp
             ${PROJECT_SOURCE_DIR}/samples/shooter/modules/shooter/Weapons.cpp
-    USES physics animation camera input runtime)
+            ${PROJECT_SOURCE_DIR}/samples/shooter/modules/shooter/Damage.cpp
+            ${PROJECT_SOURCE_DIR}/samples/shooter/modules/shooter/Enemies.cpp
+            ${PROJECT_SOURCE_DIR}/samples/shooter/modules/shooter/Combat.cpp
+            ${PROJECT_SOURCE_DIR}/samples/shooter/modules/shooter/Soldiers.cpp
+    USES physics animation camera input runtime ai nav)
 target_include_directories(illusion_editor_tests PRIVATE ${PROJECT_SOURCE_DIR}/samples/shooter/modules)
 target_compile_definitions(illusion_editor_tests PRIVATE SHOOTER_MODULE="$<TARGET_FILE:illusion_shooter_module>")
 add_dependencies(illusion_editor_tests illusion_shooter_module)

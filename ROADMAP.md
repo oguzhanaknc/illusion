@@ -2255,9 +2255,22 @@ an engine gap found on the way becomes an engine package first:
   The module reads `weapons.json` through `SceneService::fileSize()` and `readFile()` (PLAY-8).
   Open: no gamepad run in the autoplay (bindings and glyphs are tested); the manual page of the shooter is
   SHOOTER-8.
-- SHOOTER-2 (`implementer`): Damage and soldiers. Health, damage, hit reactions, death into ragdoll; the
+- ✅ SHOOTER-2 (`implementer`): Damage and soldiers. Health, damage, hit reactions, death into ragdoll; the
   soldier tree (patrol, hear, chase, take cover at cover points from the level data, shoot); `enemies.json`.
   Done: an autoplay fight on the range is won and lost deterministically.
+  Built: the module (`Damage.cpp`: health, head zone, regeneration; `Enemies.cpp`: `parseEnemies()` with
+  JSON-path errors and `chooseCover()`; `Combat.cpp`: `hurt()` plays the `hit` trigger, the killing hit turns the
+  `Ragdoll` on and hides the `AiStimulus`, the outcome; `Soldiers.cpp`: the `engaged` key, the `findCover` and
+  `shoot` actions, facing, stagger, death; shots are noises of the weapon's `noise` in `weapons.json`), the
+  placeholders (`soldier.gltf`, the `hit` clip, the reaction layer of both graphs, `soldier.animgraph`,
+  `humanoid.ragdoll`, `assets/ai/soldier.behavior`: fight, investigate, patrol), `assets/data/enemies.json`, the
+  range with two cover points (tagged `cover`), the baked `range.navmesh`, the `Soldier`, `Footsteps` and an
+  `AiStimulus` on the Player, and `settings/physics.json` (characters and ragdolls on layers that do not
+  collide), the tracks `fight_won.json` and `fight_lost.json`, and `TestShooter.cpp` (damage, cover and
+  enemies.json rules; the soldier hears, chases, takes cover, shoots and hits, flinches and falls as a ragdoll;
+  the player killed into its ragdoll; each the same twice).
+  Open: impact decals by surface type are SHOOTER-7; the soldier crouches behind cover only in its pose (its
+  capsule stays standing).
 - SHOOTER-3 (`implementer`): The mech and the melee creature; the friendly NPC with subtitled dialogue
   (`dialogue.json`, localised).
 - SHOOTER-4 (`implementer`): Mission 1, the outpost at sunset: objectives, markers, triggers, checkpoints

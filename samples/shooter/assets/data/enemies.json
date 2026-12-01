@@ -1,0 +1,25 @@
+{
+  "format": "shooter.enemies",
+  "version": 1,
+  "player": {
+    "health": 100,
+    "regenDelay": 5.0,
+    "regenPerSecond": 12,
+    "headHeight": 1.5,
+    "headMultiplier": 1.5
+  },
+  "enemies": [
+    {
+      "name": "soldier",
+      "health": 100,
+      "headHeight": 1.45,
+      "headMultiplier": 2.0,
+      "walkSpeed": 1.8,
+      "runSpeed": 4.5,
+      "turnRate": 360,
+      "reactionSeconds": 0.3,
+      "cover": {"radius": 15, "minDistance": 6, "maxAngle": 60},
+      "weapon": {"damage": 8, "roundsPerMinute": 450, "burst": 3, "spread": 1.2, "range": 60, "aimSeconds": 0.45, "aimHeight": 1.3}
+    }
+  ]
+}

@@ -1,5 +1,8 @@
 #include "Player.hpp"
 
+#include "Combat.hpp"
+
+#include <illusion/ai/AiService.hpp>
 #include <illusion/animation/AnimationService.hpp>
 #include <illusion/camera/CameraService.hpp>
 #include <illusion/core/Module.hpp>
@@ -156,10 +159,13 @@ void selectWeapon(World& world, const InputService& input, CameraService* camera
     }
 }
 
-// Reloads and fires the weapon in hand; returns the yaw kick of a shot (radians to the right).
-f32 useWeapon(World& world, const InputService& input, const PhysicsService* physics, const Arsenal& arsenal,
-              Player& player, f32 seconds, bool ready)
+// Reloads and fires the weapon in hand; returns the yaw kick of a shot (radians to the right). A shot is a
+// noise that AI hears; it hurts what has a Health.
+f32 useWeapon(ModuleContext& context, const InputService& input, const Arsenal& arsenal, Player& player,
+              f32 seconds, bool ready)
 {
+    World& world = context.world();
+    const PhysicsService* physics = context.service<PhysicsService>();
     const WeaponSpec& spec = arsenal.weapons.at(player.weapon);
     WeaponState& state = player.weapons.at(player.weapon);
     stepWeapon(spec, state, seconds, player.aiming);
@@ -181,6 +187,14 @@ f32 useWeapon(World& world, const InputService& input, const PhysicsService* phy
         return 0.0f;
     }
     ++player.shots;
+    if (AiService* ai = context.service<AiService>(); ai != nullptr && spec.noise > 0.0f)
+    {
+        const Transform* body = world.tryGet<Transform>(player.body);
+        static_cast<void>(ai->reportNoise({.position = body != nullptr ? body->position : origin,
+                                           .radius = spec.noise,
+                                           .instigator = player.body,
+                                           .team = 0}));
+    }
     player.pitch = std::min(player.pitch + shot->recoilPitch, kMaxPitch);
     player.recoil += shot->recoilPitch;
     const std::optional<RaycastHit> hit =
@@ -194,8 +208,33 @@ f32 useWeapon(World& world, const InputService& input, const PhysicsService* phy
             target->damage += spec.damage;
             ++player.hits;
         }
+        else if (hurt(context, hit->entity, spec.damage, origin, hit->point).applied > 0.0f)
+        {
+            ++player.enemyHits;
+        }
     }
     return shot->recoilYaw;
+}
+
+// A dead player stands still, lowers the weapon and leaves the aim; the Ragdoll of its Body falls.
+void stopDead(World& world, CameraService* cameras, AnimationService* animation, Player& player)
+{
+    if (!world.has<CharacterMovementInput>(player.body))
+    {
+        world.emplace<CharacterMovementInput>(player.body);
+    }
+    world.get<CharacterMovementInput>(player.body) = CharacterMovementInput{};
+    if (player.aiming && cameras != nullptr)
+    {
+        static_cast<void>(cameras->deactivate(player.aimCamera));
+    }
+    player.aiming = false;
+    player.rollLeft = 0.0f;
+    if (animation != nullptr)
+    {
+        static_cast<void>(animation->setBool(player.model, "aim", false));
+        static_cast<void>(animation->setAimWeight(player.model, 0.0f));
+    }
 }
 
 } // namespace
@@ -229,6 +268,11 @@ void updatePlayer(ModuleContext& context, Player& player, const Arsenal* arsenal
     if (arsenal != nullptr && arsenal->count > 0 && player.weaponsReady != arsenal->count)
     {
         armPlayer(world, context.service<SceneService>(), cameras, *arsenal, player);
+    }
+    if (const Health* health = world.tryGet<Health>(player.body); health != nullptr && health->dead)
+    {
+        stopDead(world, cameras, animation, player);
+        return;
     }
     const PlayerActions& actions = player.actions;
     const CharacterMovementState* moved = world.tryGet<CharacterMovementState>(player.body);
@@ -275,8 +319,7 @@ void updatePlayer(ModuleContext& context, Player& player, const Arsenal* arsenal
     if (arsenal != nullptr && player.weaponsReady > 0)
     {
         selectWeapon(world, *input, cameras, *arsenal, player);
-        kick = useWeapon(world, *input, context.service<PhysicsService>(), *arsenal, player, seconds,
-                         !rolling && !sprinting);
+        kick = useWeapon(context, *input, *arsenal, player, seconds, !rolling && !sprinting);
     }
 
     // The body turns with the mouse or the right stick (and the kick); both cameras tilt with the pitch.
