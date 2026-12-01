@@ -175,31 +175,53 @@ at least the near plane, and follows it damped like the stages; a camera that be
 blend between two shots pulls focus: the focus distance blends in dioptres (one over the distance), so a pull
 from 2 m to 8 m is at 3.2 m half way rather than at 5 m; the f-number blends in stops and the shutter angle
 linearly.
+
+A module changes the lens of a shot with `CameraService::setFocusDistance()` (metres, 0.01 to 1,000,000; a focus
+target overrides it), `setFocusTarget()` (an Entity to keep in focus and an offset in metres; a null Entity gives
+the focus distance back) and `setAperture()` (the f-number, 0.7 to 64). They write the saved fields of the
+`VirtualCamera`, so the brain's blend carries them to the `Camera` like any other lens change; a pull between
+two shots is the two shots' focus distances blended, not a call per frame. In the editor, `camera.focus` sets
+`focusDistance` from a distance, a point or an Entity, and the Scene view draws the focus plane of a selected
+camera (see [In the viewports](#in-the-viewports)).
+
+```cpp
+if (illusion::CameraService* cameras = context.service<illusion::CameraService>())
+{
+    static_cast<void>(cameras->setAperture(shoulderCamera, 1.8f));                  // a shallow depth of field
+    static_cast<void>(cameras->setFocusTarget(shoulderCamera, enemy, 0.0f));        // keep the enemy sharp
+    static_cast<void>(cameras->setFocusTarget(shoulderCamera, illusion::Entity{}, 0.0f)); // back to the distance
+    static_cast<void>(cameras->setFocusDistance(shoulderCamera, 4.0f));
+}
+```
+
 ## From a module
 
 A game module finds the `CameraService` with `context.service<illusion::CameraService>()` (`USES camera` in
 `illusion_add_module`). It raises a camera above the others with `activate()` and gives the priority back
 with `deactivate()`, points cameras at targets, turns an orbit or spring arm, swaps the shoulder, zooms by
-the field of view, starts shakes and impulses, and reads the live camera and the blend progress. The
+the field of view, focuses and sets the aperture, starts shakes and impulses, and reads the live camera and the
+blend progress. The
 [scripting API reference](../reference/scripting-api.md#cameraservice) lists every function and its errors.
 
 ## In the editor
 
-Four `camera.*` [Editor commands](../reference/editor-commands.md) look into cameras and drive them, for
+Five `camera.*` [Editor commands](../reference/editor-commands.md) look into cameras and drive them, for
 people (the command palette) and AI agents alike:
 
 | Command | What it does |
 | --- | --- |
 | `camera.list` | The virtual cameras of the scene (up to 200) with `priority`, `enabled`, whether they are `inactive`, the lens in degrees and metres, the body and aim stage (`Follow`, `Orbit`, `SpringArm`, `Dolly` or `None`; `LookAt`, `Composer` or `None`), `noise`, the `follow` and `lookAt` targets and whether a brain shows them now (`live`); the brains with their default blend and number of pair overrides; the number of `CameraImpulse` sources |
-| `camera.status` | What each brain shows in a play session: its `live` camera, the camera it blends `from`, the `progress` of the blend from 0 to 1, the `weight` of the live camera and the `position`, `rotation` (pitch, yaw, roll in degrees) and `fieldOfView` it wrote to the Camera, and how many cameras the last update evaluated |
+| `camera.status` | What each brain shows in a play session: its `live` camera, the camera it blends `from`, the `progress` of the blend from 0 to 1, the `weight` of the live camera and the `position`, `rotation` (pitch, yaw, roll in degrees), `fieldOfView` and lens (`focusDistance`, `fStop`, `shutterAngle` in degrees) it wrote to the Camera, and how many cameras the last update evaluated |
 | `camera.activate` | Gives a camera a `priority` one above every other enabled camera, so that the brain shows it. It edits the saved `VirtualCamera`, so it is undoable and the game starts with that camera live. The camera must be enabled and not `Inactive` |
 | `camera.preview` | Makes the Game views look through a virtual camera (`entity`) or, with `clear`, through the main Camera again |
+| `camera.focus` | Sets the `focusDistance` of a `Camera` (else a `VirtualCamera`) `entity` from exactly one of `target` (an Entity: its distance along the camera's view axis), `point` (a world position) or `distance` (metres). Undoable; the result has the distance before and now and the Component it changed. A point or target behind the camera is refused |
 
 ```json
 {"call": "camera.list", "params": {}}
 {"call": "camera.activate", "params": {"entity": "/Rigs/Shoulder"}}
 {"call": "camera.preview", "params": {"entity": "/Rigs/Shoulder"}}
 {"call": "camera.preview", "params": {"clear": true}}
+{"call": "camera.focus", "params": {"entity": "/Rigs/Shoulder", "target": "/Hero"}}
 {"call": "play.step", "params": {"steps": 30}}
 {"call": "camera.status", "params": {}}
 ```
@@ -220,6 +242,12 @@ on by default) also draws the frustum of every `VirtualCamera`: of the selected 
 in blue at the camera's `Transform` and lens. In a play session the camera a brain shows is always drawn, in
 yellow, at the pose the brain evaluated, with its damping and shake; the camera a blend comes from is drawn in
 orange, so a blend shows as two frusta that trade places. The previewed camera is yellow too.
+
+A selected `Camera` or `VirtualCamera` also draws its **focus plane**: the cross section of its frustum at the
+focus distance in magenta, and in a dimmer tone the nearest and farthest distances that stay sharp (a blur under
+half a pixel of a 1080p image, drawn up to 200 m), so a shot's depth of field can be set by looking. A virtual
+camera draws its own lens, and a live one the lens the brain evaluated. Orthographic cameras never blur and draw
+no plane.
 
 The **Game** view shows the brain's output without further setting: in a play session the brain writes its
 `Camera`, so the Game view is exactly what the player sees, blends included. Outside a play session the

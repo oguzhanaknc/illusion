@@ -9,6 +9,7 @@
 #include <illusion/editor/viewport/Visualisers.hpp>
 #include <illusion/physics/PhysicsComponents.hpp>
 #include <illusion/physics/Ragdoll.hpp>
+#include <illusion/render/CinematicEffects.hpp>
 #include <illusion/render/DebugDraw.hpp>
 #include <illusion/render/SceneComponents.hpp>
 
@@ -37,6 +38,12 @@ constexpr f32 kSunDisc = 0.5f;
 constexpr f32 kSunRay = 2.0f;
 // Joint markers are this fraction of the average bone length.
 constexpr f32 kJointMarker = 0.12f;
+// The circle of confusion that still looks sharp: half a pixel of a 1080p image, as a fraction of its height.
+constexpr f32 kSharpRadius = 0.5f / 1080.0f;
+// The sharp range is drawn to this distance at most (it reaches infinity beyond the hyperfocal distance).
+constexpr f32 kMaxFocusDraw = 200.0f;
+// The sharp range is drawn in the focus plane's colour times this.
+constexpr f32 kSharpRangeDim = 0.5f;
 
 // cos and sin of kSegments + 1 points around the unit circle (the last repeats the first).
 const std::array<Vec2, kSegments + 1>& unitCircle() noexcept
@@ -292,6 +299,56 @@ void recordCamera(Recorder& out, const Transform& transform, const Camera& camer
             out.line(eye, corner, color);
         }
     }
+}
+
+// The focus plane of a perspective @p camera's lens as a rectangle of the frustum's cross section, and the
+// nearest and farthest sharp distances as dimmer ones joined by four lines (ADR 0067).
+void recordFocus(Recorder& out, const Transform& transform, const Camera& camera,
+                 const VisualiserOptions& options) noexcept
+{
+    if (camera.projection == CameraProjection::Orthographic)
+    {
+        return;
+    }
+    const Mat4 matrix = rigidMatrix(transform);
+    const f32 aspect = options.cameraAspect > 0.0f ? options.cameraAspect : 16.0f / 9.0f;
+    const f32 tanHalf = std::tan(camera.fovY * 0.5f);
+    const ThinLens lens = thinLensOf(camera);
+    const FocusRange range = focusRange(lens, kSharpRadius);
+    const Vec4 plane = options.colors.focusPlane;
+    const Vec4 sharp(Vec3(plane) * kSharpRangeDim, plane.w);
+    const auto rectangle = [&](f32 depth, Vec4 color) {
+        const f32 halfHeight = depth * tanHalf;
+        const f32 halfWidth = halfHeight * aspect;
+        const std::array<Vec3, 4> corners = {transformPoint(matrix, Vec3(-halfWidth, -halfHeight, -depth)),
+                                             transformPoint(matrix, Vec3(halfWidth, -halfHeight, -depth)),
+                                             transformPoint(matrix, Vec3(halfWidth, halfHeight, -depth)),
+                                             transformPoint(matrix, Vec3(-halfWidth, halfHeight, -depth))};
+        for (u32 i = 0; i < 4; ++i)
+        {
+            out.line(corners[i], corners[(i + 1) % 4], color);
+        }
+        return corners;
+    };
+    const f32 nearSharp = std::max(range.nearDistance, std::max(camera.nearPlane, 1e-4f));
+    const f32 farSharp = std::min(range.farDistance, kMaxFocusDraw);
+    if (nearSharp < lens.focusDistance)
+    {
+        const std::array<Vec3, 4> nearCorners = rectangle(nearSharp, sharp);
+        if (farSharp > lens.focusDistance)
+        {
+            const std::array<Vec3, 4> farCorners = rectangle(farSharp, sharp);
+            for (u32 i = 0; i < 4; ++i)
+            {
+                out.line(nearCorners[i], farCorners[i], sharp);
+            }
+        }
+    }
+    else if (farSharp > lens.focusDistance)
+    {
+        (void)rectangle(farSharp, sharp);
+    }
+    (void)rectangle(lens.focusDistance, plane);
 }
 
 void recordDirectionalLight(Recorder& out, const Transform& transform, Vec4 color) noexcept
@@ -699,10 +756,16 @@ u32 recordVirtualCameras(Recorder& out, World& world, const VisualiserOptions& o
             Camera lens;
             lens.fovY = pose.fovY;
             lens.nearPlane = pose.nearPlane;
+            lens.focusDistance = pose.lens.focusDistance;
+            lens.fStop = pose.lens.fStop;
             recordCamera(out, placed, lens, options,
                          isLive   ? colors.liveCamera
                          : isFrom ? colors.blendingCamera
                                   : colors.virtualCamera);
+            if (bitSet(options.selection, entity.index) || entity == options.previewCamera)
+            {
+                recordFocus(out, placed, lens, options);
+            }
             ++recorded;
         });
     return recorded;
@@ -777,6 +840,10 @@ VisualiserStats recordVisualisers(World& world, DebugDraw& draw, const Visualise
                 if (wanted(entity))
                 {
                     recordCamera(out, transform, camera, options, colors.camera);
+                    if (bitSet(options.selection, entity.index))
+                    {
+                        recordFocus(out, transform, camera, options);
+                    }
                     ++stats.objects;
                 }
             });

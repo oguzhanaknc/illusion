@@ -3483,6 +3483,144 @@
       "additionalProperties": false
     }
   },
+  "camera.focus": {
+    "version": 1,
+    "permission": "edit",
+    "mode": "edit",
+    "undoable": true,
+    "readOnly": false,
+    "params": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "entity": {
+          "type": "string"
+        },
+        "target": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "point": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "distance": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "dryRun": {
+          "type": "boolean"
+        },
+        "mergeKey": {
+          "type": "string"
+        },
+        "clientToken": {
+          "type": "string"
+        },
+        "expectRevision": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9]+$"
+            },
+            {
+              "type": "integer",
+              "minimum": 0
+            }
+          ]
+        }
+      },
+      "required": ["entity"],
+      "additionalProperties": false
+    },
+    "result": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "entity": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "path": {
+              "type": "string"
+            }
+          },
+          "required": ["id", "name", "path"],
+          "additionalProperties": false
+        },
+        "component": {
+          "type": "string"
+        },
+        "previous": {
+          "type": "number"
+        },
+        "distance": {
+          "type": "number"
+        },
+        "changed": {
+          "type": "boolean"
+        },
+        "_editor": {
+          "type": "object",
+          "properties": {
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "transaction": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "dryRun": {
+              "type": "boolean"
+            },
+            "operations": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "warnings": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": ["revision", "transaction", "dryRun", "operations", "warnings"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["entity", "component", "previous", "distance", "changed", "_editor"],
+      "additionalProperties": false
+    }
+  },
   "camera.list": {
     "version": 1,
     "permission": "read",
@@ -3857,9 +3995,18 @@
               },
               "fieldOfView": {
                 "type": "number"
+              },
+              "focusDistance": {
+                "type": "number"
+              },
+              "fStop": {
+                "type": "number"
+              },
+              "shutterAngle": {
+                "type": "number"
               }
             },
-            "required": ["entity", "live", "from", "blending", "progress", "weight", "position", "rotation", "fieldOfView"],
+            "required": ["entity", "live", "from", "blending", "progress", "weight", "position", "rotation", "fieldOfView", "focusDistance", "fStop", "shutterAngle"],
             "additionalProperties": false
           }
         },
@@ -24831,7 +24978,7 @@
           "properties": {
             "shading": {
               "type": "string",
-              "enum": ["lit", "unlit", "albedo", "normals", "roughness", "metallic", "ambientOcclusion", "shadowCascades", "motionVectors", "levelOfDetail"]
+              "enum": ["lit", "unlit", "albedo", "normals", "roughness", "metallic", "ambientOcclusion", "shadowCascades", "motionVectors", "levelOfDetail", "circleOfConfusion"]
             },
             "wireframe": {
               "type": "boolean"
@@ -25299,7 +25446,7 @@
                 "properties": {
                   "shading": {
                     "type": "string",
-                    "enum": ["lit", "unlit", "albedo", "normals", "roughness", "metallic", "ambientOcclusion", "shadowCascades", "motionVectors", "levelOfDetail"]
+                    "enum": ["lit", "unlit", "albedo", "normals", "roughness", "metallic", "ambientOcclusion", "shadowCascades", "motionVectors", "levelOfDetail", "circleOfConfusion"]
                   },
                   "wireframe": {
                     "type": "boolean"
@@ -26138,7 +26285,7 @@
           "properties": {
             "shading": {
               "type": "string",
-              "enum": ["lit", "unlit", "albedo", "normals", "roughness", "metallic", "ambientOcclusion", "shadowCascades", "motionVectors", "levelOfDetail"]
+              "enum": ["lit", "unlit", "albedo", "normals", "roughness", "metallic", "ambientOcclusion", "shadowCascades", "motionVectors", "levelOfDetail", "circleOfConfusion"]
             },
             "wireframe": {
               "type": "boolean"
@@ -26277,7 +26424,7 @@
           "anyOf": [
             {
               "type": "string",
-              "enum": ["lit", "unlit", "albedo", "normals", "roughness", "metallic", "ambientOcclusion", "shadowCascades", "motionVectors", "levelOfDetail"]
+              "enum": ["lit", "unlit", "albedo", "normals", "roughness", "metallic", "ambientOcclusion", "shadowCascades", "motionVectors", "levelOfDetail", "circleOfConfusion"]
             },
             {
               "type": "null"
@@ -26334,7 +26481,7 @@
           "properties": {
             "shading": {
               "type": "string",
-              "enum": ["lit", "unlit", "albedo", "normals", "roughness", "metallic", "ambientOcclusion", "shadowCascades", "motionVectors", "levelOfDetail"]
+              "enum": ["lit", "unlit", "albedo", "normals", "roughness", "metallic", "ambientOcclusion", "shadowCascades", "motionVectors", "levelOfDetail", "circleOfConfusion"]
             },
             "wireframe": {
               "type": "boolean"
@@ -26693,7 +26840,7 @@
           "properties": {
             "shading": {
               "type": "string",
-              "enum": ["lit", "unlit", "albedo", "normals", "roughness", "metallic", "ambientOcclusion", "shadowCascades", "motionVectors", "levelOfDetail"]
+              "enum": ["lit", "unlit", "albedo", "normals", "roughness", "metallic", "ambientOcclusion", "shadowCascades", "motionVectors", "levelOfDetail", "circleOfConfusion"]
             },
             "wireframe": {
               "type": "boolean"

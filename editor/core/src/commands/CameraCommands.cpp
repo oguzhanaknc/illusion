@@ -1,6 +1,7 @@
 // The camera.* commands (ADR 0064): list the virtual cameras and brains of a World, show what the brains
 // show (camera.status, play sessions), raise a virtual camera above the others (camera.activate, undoable)
-// and preview one in the Game views of the edit World (camera.preview). The stages themselves run in the
+// preview one in the Game views of the edit World (camera.preview) and set the focus distance of a camera
+// (camera.focus, ADR 0067). The stages themselves run in the
 // CameraWorld of a play session; the edit World has none, so its commands read saved fields only.
 
 #include "CommandSupport.hpp"
@@ -8,10 +9,13 @@
 #include <illusion/camera/CameraBlend.hpp>
 #include <illusion/camera/CameraComponents.hpp>
 #include <illusion/ecs/Hierarchy.hpp>
+#include <illusion/ecs/Transform.hpp>
 #include <illusion/ecs/World.hpp>
 #include <illusion/editor/core/ViewState.hpp>
+#include <illusion/render/SceneComponents.hpp>
 
 #include <algorithm>
+#include <cmath>
 #include <limits>
 #include <optional>
 #include <string>
@@ -27,6 +31,8 @@ namespace strings = illusion::editor::strings;
 
 constexpr usize kMaxListedCameras = 200;
 constexpr usize kMaxListedBrains = 50;
+constexpr f32 kMinFocusDistance = 0.01f;  // the least that Camera::focusDistance allows
+constexpr f32 kMaxFocusDistance = 1.0e6f; // metres
 
 std::string_view blendStyleName(CameraBlendStyle style) noexcept
 {
@@ -198,7 +204,10 @@ Expected<CameraStatusResult, CommandError> cameraStatus(CommandContext& context,
                               .weight = state.weight,
                               .position = state.pose.position,
                               .rotation = glm::degrees(glm::eulerAngles(state.pose.rotation)),
-                              .fieldOfView = glm::degrees(state.pose.fovY)});
+                              .fieldOfView = glm::degrees(state.pose.fovY),
+                              .focusDistance = state.pose.lens.focusDistance,
+                              .fStop = state.pose.lens.fStop,
+                              .shutterAngle = glm::degrees(state.pose.lens.shutterAngle)});
     }
     result.live = !result.brains.empty();
     if (!result.live)
@@ -310,6 +319,99 @@ Expected<CameraPreviewResult, CommandError> cameraPreview(CommandContext& contex
     return result;
 }
 
+template <typename T>
+Expected<CameraFocusResult, CommandError> assignFocus(CommandContext& context, Entity entity,
+                                                      std::string_view type, f32 distance)
+{
+    Expected<ComponentId, CommandError> id = context.componentType(type, "/entity");
+    if (!id)
+    {
+        return unexpected(std::move(id).error());
+    }
+    T camera = context.world().get<T>(entity);
+    const f32 previous = camera.focusDistance;
+    camera.focusDistance = distance;
+    Expected<bool, CommandError> changed = context.edit().assignComponent(entity, *id, &camera);
+    if (!changed)
+    {
+        return unexpected(std::move(changed).error());
+    }
+    return CameraFocusResult{.entity = context.summary(entity),
+                             .component = std::string(type),
+                             .previous = previous,
+                             .distance = distance,
+                             .changed = *changed};
+}
+
+Expected<CameraFocusResult, CommandError> cameraFocus(CommandContext& context,
+                                                      const CameraFocusParams& params)
+{
+    const int given = static_cast<int>(params.target.has_value()) +
+                      static_cast<int>(params.point.has_value()) +
+                      static_cast<int>(params.distance.has_value());
+    if (given != 1)
+    {
+        return unexpected(
+            CommandError::invalid("/distance", "give exactly one of target, point and distance"));
+    }
+    Expected<Entity, CommandError> entity = context.entity(params.entity, "/entity");
+    if (!entity)
+    {
+        return unexpected(std::move(entity).error());
+    }
+    World& world = context.world();
+    const bool real = world.has<Camera>(*entity);
+    if (!real && !world.has<VirtualCamera>(*entity))
+    {
+        return unexpected(CommandError::invalid("/entity", "the entity has no illusion.Camera or "
+                                                           "illusion.VirtualCamera"));
+    }
+    Vec3 point{0.0f};
+    if (params.target)
+    {
+        Expected<Entity, CommandError> target = context.entity(*params.target, "/target");
+        if (!target)
+        {
+            return unexpected(std::move(target).error());
+        }
+        const Transform* transform = world.tryGet<Transform>(*target);
+        point = transform != nullptr ? transform->position : Vec3(0.0f);
+    }
+    else if (params.point)
+    {
+        point = *params.point;
+        if (!(std::isfinite(point.x) && std::isfinite(point.y) && std::isfinite(point.z)) ||
+            std::max({std::abs(point.x), std::abs(point.y), std::abs(point.z)}) > kMaxFocusDistance)
+        {
+            return unexpected(CommandError::invalid("/point", "must be finite and within 1,000,000 m"));
+        }
+    }
+    f32 distance = params.distance.value_or(0.0f);
+    if (params.distance)
+    {
+        if (!(distance >= kMinFocusDistance && distance <= kMaxFocusDistance))
+        {
+            return unexpected(CommandError::invalid("/distance", "must be between 0.01 and 1,000,000 m"));
+        }
+    }
+    else
+    {
+        const Transform* transform = world.tryGet<Transform>(*entity);
+        const Transform camera = transform != nullptr ? *transform : Transform{};
+        distance = glm::dot(point - camera.position, camera.rotation * Vec3(0.0f, 0.0f, -1.0f));
+        if (!(distance >= kMinFocusDistance))
+        {
+            return unexpected(
+                CommandError::make(ErrorKind::PreconditionFailed,
+                                   "the " + std::string(params.target ? "target" : "point") +
+                                       " is behind the camera or closer than 0.01 m along its view axis"));
+        }
+        distance = std::min(distance, kMaxFocusDistance);
+    }
+    return real ? assignFocus<Camera>(context, *entity, "illusion.Camera", distance)
+                : assignFocus<VirtualCamera>(context, *entity, "illusion.VirtualCamera", distance);
+}
+
 } // namespace
 
 void registerCameraCommands(CommandRegistry& registry)
@@ -382,6 +484,24 @@ void registerCameraCommands(CommandRegistry& registry)
         .mode = CommandMode::Edit,
         .permission = PermissionClass::Edit,
         .palette = true,
+    });
+    registry.add<&cameraFocus>({
+        .name = "camera.focus",
+        .title = strings::kCommandCameraFocusTitle,
+        .description = strings::kCommandCameraFocusDescription,
+        .agentSummary =
+            "Sets the focus distance of a Camera (else a VirtualCamera) for depth of field, from exactly "
+            "one of: target (an Entity to bring into focus: the distance along the camera's view axis to "
+            "its position), point (a world position, in m) or distance (metres, 0.01 to 1,000,000). The "
+            "result has the distance before and now and the Component it changed. Undoable. A "
+            "VirtualCamera with a focusTarget, or a DepthOfField in ScreenPoint mode, overrides the "
+            "distance while the game runs. Example: {\"entity\": \"/Rigs/Shoulder\", \"target\": "
+            "\"/Hero\"} or {\"entity\": \"/Camera\", \"distance\": 3.5}.",
+        .category = "Camera",
+        .icon = "center_focus_strong",
+        .flags = {.idempotent = true, .undoable = true},
+        .mode = CommandMode::Edit,
+        .permission = PermissionClass::Edit,
     });
 }
 

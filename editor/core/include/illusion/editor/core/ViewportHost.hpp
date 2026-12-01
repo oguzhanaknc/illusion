@@ -38,16 +38,17 @@ enum class ViewportProjection : u8
 /// What a viewport shows (the renderer's diagnostic views).
 enum class ViewportShading : u8
 {
-    Lit,              ///< Physically based shading.
-    Unlit,            ///< Base colour plus emission.
-    Albedo,           ///< Base colour.
-    Normals,          ///< World normals.
-    Roughness,        ///< Material roughness.
-    Metallic,         ///< Material metallic factor.
-    AmbientOcclusion, ///< Material and screen-space occlusion.
-    ShadowCascades,   ///< The shadow cascade of each surface.
-    MotionVectors,    ///< Screen-space velocity.
-    LevelOfDetail,    ///< The level of detail each instance draws.
+    Lit,               ///< Physically based shading.
+    Unlit,             ///< Base colour plus emission.
+    Albedo,            ///< Base colour.
+    Normals,           ///< World normals.
+    Roughness,         ///< Material roughness.
+    Metallic,          ///< Material metallic factor.
+    AmbientOcclusion,  ///< Material and screen-space occlusion.
+    ShadowCascades,    ///< The shadow cascade of each surface.
+    MotionVectors,     ///< Screen-space velocity.
+    LevelOfDetail,     ///< The level of detail each instance draws.
+    CircleOfConfusion, ///< Depth of field blur: near blue, far orange, sharp black.
 };
 
 /// A standard view of `viewport.view`.

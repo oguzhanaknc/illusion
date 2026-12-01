@@ -51,6 +51,8 @@ constexpr std::array kShadings = {
                 "viewport.shading.motion_vectors", R"({"shading":"motionVectors"})"},
     ShadingItem{ViewportShading::LevelOfDetail, s::kViewportShadingLevelOfDetail,
                 "viewport.shading.level_of_detail", R"({"shading":"levelOfDetail"})"},
+    ShadingItem{ViewportShading::CircleOfConfusion, s::kViewportShadingCircleOfConfusion,
+                "viewport.shading.circle_of_confusion", R"({"shading":"circleOfConfusion"})"},
 };
 
 struct ViewItem

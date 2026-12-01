@@ -897,7 +897,7 @@ public:
 };
 
 // Counts the calls of every CameraService function.
-class CountingCamera final : public CountingProxy<CameraService, 12>
+class CountingCamera final : public CountingProxy<CameraService, 15>
 {
 public:
     explicit CountingCamera(CameraService* inner = nullptr) noexcept
@@ -938,6 +938,18 @@ public:
     Void setFieldOfView(Entity e, f32 fovY) override
     {
         return forward<Void>(7, [&](CameraService& s) { return s.setFieldOfView(e, fovY); });
+    }
+    Void setFocusDistance(Entity e, f32 distance) override
+    {
+        return forward<Void>(12, [&](CameraService& s) { return s.setFocusDistance(e, distance); });
+    }
+    Void setFocusTarget(Entity e, Entity target, f32 offset) override
+    {
+        return forward<Void>(13, [&](CameraService& s) { return s.setFocusTarget(e, target, offset); });
+    }
+    Void setAperture(Entity e, f32 fStop) override
+    {
+        return forward<Void>(14, [&](CameraService& s) { return s.setAperture(e, fStop); });
     }
     Void shake(const CameraShake& shake) override
     {

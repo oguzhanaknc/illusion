@@ -175,32 +175,54 @@ en az yakın düzlem kadardır ve hedefi aşamalar gibi sönümlenerek izler; ca
 İki çekim arasındaki geçiş odak çeker: odak uzaklığı dioptri cinsinden (uzaklığın tersi) karışır; böylece 2 m'den
 8 m'ye bir odak çekişi yarı yolda 5 m'de değil 3.2 m'dedir. f-sayısı stop cinsinden, enstantane açısı doğrusal
 karışır.
+
+Bir modül bir çekimin lensini `CameraService::setFocusDistance()` (metre, 0.01 ile 1.000.000; bir focus target
+onu geçersiz kılar), `setFocusTarget()` (netlikte tutulacak bir Entity ve metre cinsinden bir offset; null bir
+Entity odak uzaklığını geri verir) ve `setAperture()` (f-sayısı, 0.7 ile 64) ile değiştirir. Bunlar
+`VirtualCamera`'nın kayıtlı alanlarını yazar; böylece beynin geçişi onları her lens değişikliği gibi
+`Camera`'ya taşır; iki çekim arasındaki bir odak çekişi, karede bir çağrı değil, iki çekimin karışan odak
+uzaklıklarıdır. Editörde `camera.focus`, `focusDistance` değerini bir uzaklıktan, bir noktadan ya da bir
+Entity'den ayarlar ve Scene görünümü seçili bir kameranın odak düzlemini çizer ([Viewport'larda](#viewportlarda)
+bölümüne bakın).
+
+```cpp
+if (illusion::CameraService* cameras = context.service<illusion::CameraService>())
+{
+    static_cast<void>(cameras->setAperture(shoulderCamera, 1.8f));                  // a shallow depth of field
+    static_cast<void>(cameras->setFocusTarget(shoulderCamera, enemy, 0.0f));        // keep the enemy sharp
+    static_cast<void>(cameras->setFocusTarget(shoulderCamera, illusion::Entity{}, 0.0f)); // back to the distance
+    static_cast<void>(cameras->setFocusDistance(shoulderCamera, 4.0f));
+}
+```
+
 ## Bir modülden
 
 Bir oyun modülü `CameraService`'i `context.service<illusion::CameraService>()` ile bulur
 (`illusion_add_module`'de `USES camera`). `activate()` ile bir kamerayı diğerlerinin üstüne çıkarır,
 `deactivate()` ile önceliği geri verir, kameraları hedeflere çevirir, bir orbit'i ya da spring arm'ı
-döndürür, omzu değiştirir, görüş alanıyla zoom yapar, shake'leri ve impulse'ları başlatır, canlı kamerayı
-ve geçişin ilerlemesini okur. [Scripting API referansı](../reference/scripting-api.md#cameraservice) her
+döndürür, omzu değiştirir, görüş alanıyla zoom yapar, odağı ve diyaframı ayarlar, shake'leri ve impulse'ları
+başlatır, canlı kamerayı ve geçişin ilerlemesini okur. [Scripting API referansı](../reference/scripting-api.md#cameraservice) her
 fonksiyonu ve hatalarını listeler.
 
 ## Editörde
 
-Dört `camera.*` [Editor commands](../reference/editor-commands.md) kameraların içine bakar ve onları sürer;
+Beş `camera.*` [Editor commands](../reference/editor-commands.md) kameraların içine bakar ve onları sürer;
 insanlar (command palette) ve AI agent'lar için aynı şekilde:
 
 | Komut | Ne yapar |
 | --- | --- |
 | `camera.list` | Sahnenin sanal kameraları (en fazla 200): `priority`, `enabled`, `inactive` olup olmadıkları, derece ve metre cinsinden lens, gövde ve nişan aşaması (`Follow`, `Orbit`, `SpringArm`, `Dolly` ya da `None`; `LookAt`, `Composer` ya da `None`), `noise`, `follow` ve `lookAt` hedefleri ve bir beynin onları şimdi gösterip göstermediği (`live`); varsayılan geçişleri ve çift geçiş sayılarıyla beyinler; `CameraImpulse` kaynaklarının sayısı |
-| `camera.status` | Bir play oturumunda her beynin gösterdiği: `live` kamerası, geçtiği kamera (`from`), geçişin 0'dan 1'e `progress` değeri, canlı kameranın `weight` değeri ve Camera'ya yazdığı `position`, `rotation` (pitch, yaw, roll, derece) ve `fieldOfView`, ayrıca son update'in kaç kamera değerlendirdiği |
+| `camera.status` | Bir play oturumunda her beynin gösterdiği: `live` kamerası, geçtiği kamera (`from`), geçişin 0'dan 1'e `progress` değeri, canlı kameranın `weight` değeri ve Camera'ya yazdığı `position`, `rotation` (pitch, yaw, roll, derece), `fieldOfView` ve lens (`focusDistance`, `fStop`, derece cinsinden `shutterAngle`), ayrıca son update'in kaç kamera değerlendirdiği |
 | `camera.activate` | Bir kameraya diğer her etkin kameradan bir fazla `priority` verir; böylece beyin onu gösterir. Kaydedilen `VirtualCamera`'yı düzenler; bu yüzden geri alınabilir ve oyun o kamera canlıyken başlar. Kamera etkin olmalı ve `Inactive` olmamalıdır |
 | `camera.preview` | Game görünümlerini bir sanal kameranın (`entity`) içinden baktırır, ya da `clear` ile yeniden ana Camera'dan |
+| `camera.focus` | Bir `Camera`'nın (yoksa `VirtualCamera`'nın) `entity` `focusDistance` değerini `target` (bir Entity: kameranın görüş ekseni boyunca uzaklığı), `point` (bir dünya konumu) ya da `distance` (metre) üçünden tam birinden ayarlar. Geri alınabilir; sonuçta önceki ve şimdiki uzaklık ile değişen Component vardır. Kameranın arkasındaki bir nokta ya da hedef reddedilir |
 
 ```json
 {"call": "camera.list", "params": {}}
 {"call": "camera.activate", "params": {"entity": "/Rigs/Shoulder"}}
 {"call": "camera.preview", "params": {"entity": "/Rigs/Shoulder"}}
 {"call": "camera.preview", "params": {"clear": true}}
+{"call": "camera.focus", "params": {"entity": "/Rigs/Shoulder", "target": "/Hero"}}
 {"call": "play.step", "params": {"steps": 30}}
 {"call": "camera.status", "params": {}}
 ```
@@ -223,6 +245,12 @@ hepsininkini, kameranın `Transform` ve lensinde, mavi renkle. Bir play oturumun
 kamera her zaman, beynin değerlendirdiği pozda, sönümleme ve sarsıntısıyla sarı çizilir; bir geçişin
 başladığı kamera turuncu çizilir; böylece bir geçiş, yer değiştiren iki frustum olarak görünür. Önizlenen
 kamera da sarıdır.
+
+Seçili bir `Camera` ya da `VirtualCamera` ayrıca **odak düzlemini** çizer: frustum'unun odak uzaklığındaki kesitini
+macenta, daha soluk bir tonda da keskin kalan en yakın ve en uzak uzaklıkları (1080p bir görüntünün yarım
+pikselinin altındaki bulanıklık; en çok 200 m'ye kadar çizilir); böylece bir çekimin alan derinliği bakarak
+ayarlanabilir. Bir sanal kamera kendi lensini, canlı olan ise beynin değerlendirdiği lensi çizer. Orthographic
+kameralar hiç bulanıklaşmaz ve düzlem çizmez.
 
 **Game** görünümü beynin çıktısını ek bir ayar olmadan gösterir: bir play oturumunda beyin `Camera`'sına
 yazar; Game görünümü de geçişler dahil oyuncunun gördüğünün aynısıdır. Play oturumunun dışında kameralar

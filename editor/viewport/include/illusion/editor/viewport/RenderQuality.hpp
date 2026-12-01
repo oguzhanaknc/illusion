@@ -21,7 +21,8 @@ inline constexpr u32 kSecondaryShadowResolution = 1024;
 [[nodiscard]] ShadowSettings shadowSettingsOf(const ViewportQuality& quality, ShadowSettings base,
                                               bool secondary) noexcept;
 
-/// @p base with the ambient occlusion, bloom and temporal anti-aliasing of @p quality.
+/// @p base with the ambient occlusion, bloom, temporal anti-aliasing and cinematic effects (quality level,
+/// depth of field and motion blur) of @p quality.
 [[nodiscard]] PostProcessSettings postProcessSettingsOf(const ViewportQuality& quality,
                                                         PostProcessSettings base) noexcept;
 

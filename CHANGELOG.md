@@ -10,6 +10,17 @@ version changes are in the contributor guide ("Versions and releases"). The vers
 
 ### Added
 
+- Cinematic post effects (POST-1 to POST-5, ADR 0067): depth of field from a physical thin lens (`DepthOfField`,
+  `Camera::focusDistance`, `fStop` and `sensorHeight`; gather bokeh with near and far fields, a focus mode that
+  meters a screen point), per-object and camera motion blur from the motion vectors (`MotionBlur`,
+  `Camera::shutterAngle`), lens dirt and screen-space flares (`PostEffects` version 2), the quality levels
+  `RenderQuality` in `settings:/render.json` with the switches `depthOfField` and `motionBlur`, and the lens of
+  virtual cameras (`VirtualCamera` version 2: focus distance, f-number, shutter angle, a focus target kept in
+  focus). Modules focus with `CameraService::setFocusDistance()`, `setFocusTarget()` and `setAperture()`. In the
+  editor: the Rendering panel's **Depth of field**, **Motion blur** and **Effects quality**, the **Circle of
+  confusion** shading mode, the focus plane and sharp range of a selected camera in the Scene view, the command
+  `camera.focus` (undoable) and the lens in `camera.status`. The Rendering, Cameras and scripting API manuals
+  describe them.
 - Decal shaders (DECAL-1): `[Decal("...")]` marks a material shader that writes the decal channels
   `BaseColor`, `Normal`, `ORM` and `Emission`; `ShaderCompiler` compiles it into the passes `decal` and
   `decalEmission`, `Decal.slang` provides the decal helpers and `builtin:/shader/decal` is the standard decal.
@@ -175,7 +186,8 @@ version changes are in the contributor guide ("Versions and releases"). The vers
 
 - The cooked model format is 7 (a rig map per skin and the source skin of each clip) and the import settings
   sidecar is version 3 (`model.skins`): every model imports again once (ANIM-5a).
-- The module API version is 15 (`DecalService` was added; version 14 added `AnimationService::setAimTarget()`,
+- The module API version is 16 (`CameraService::setFocusDistance()`, `setFocusTarget()` and `setAperture()` were
+  added; version 15 added `DecalService`, version 14 added `AnimationService::setAimTarget()`,
   `setAimWeight()` and `aimAngles()`, version 13 added `CameraService`, version 12 added `AiService`, version 11 added `NavService`, version 10 added `AnimationService::setRagdoll()`,
   version 9 `setLookAtTarget()`, `setIkTarget()` and `setIkWeight()`, version 8 `jointTransform()`, version 7
   `AnimationService`, version 6 `UiService`, `SceneService::requestExit()` and `SaveService`, and `UiService`

@@ -106,6 +106,8 @@ RenderDebugView debugViewOf(ViewportShading shading) noexcept
         return RenderDebugView::MotionVectors;
     case ViewportShading::LevelOfDetail:
         return RenderDebugView::LevelOfDetail;
+    case ViewportShading::CircleOfConfusion:
+        return RenderDebugView::CircleOfConfusion;
     }
     return RenderDebugView::Lit;
 }
@@ -336,12 +338,9 @@ struct ViewportService::Impl
         } drawnUi = DrawnUi::None;
         u32 frames = 0;
         RenderStats renderStats;
-        RenderGpuTimings gpuTimings;                       // the newest frame the GPU has finished
-        bool secondary = false;                            // an extra Scene view (reduced shadows)
-        std::optional<ViewportQuality> quality;            // what the renderer was last set to
-        RenderQuality renderQuality = RenderQuality::High; // the cinematic quality it was last set to
-        bool depthOfField = true;                          // the depth of field switch it was last set to
-        bool motionBlur = true;                            // the motion blur switch it was last set to
+        RenderGpuTimings gpuTimings;            // the newest frame the GPU has finished
+        bool secondary = false;                 // an extra Scene view (reduced shadows)
+        std::optional<ViewportQuality> quality; // what the renderer was last set to
         Entity cutCamera{}; // the Camera a Game view showed last, and the cuts of its brain then
         u64 cameraCuts = 0;
         // Hover: the entity under the cursor, read from the ids one pixel at a time.
@@ -793,30 +792,27 @@ struct ViewportService::Impl
         return true;
     }
 
-    // Gives the renderer of @p viewport the user's render quality, and a Game view the cinematic quality and
-    // the depth of field and motion blur switches of @p game, when they changed. Scene views never blur
-    // motion: their flying camera would smear.
-    static void applyQuality(Viewport& viewport, const ViewportQuality& quality, const RenderSettings& game)
+    // Gives the renderer of @p viewport the user's render quality when it changed. The Game view of a running
+    // game takes the cinematic quality and the depth of field and motion blur switches of @p game (the game's
+    // RenderSettings) instead of the preferences'.
+    static void applyQuality(Viewport& viewport, const ViewportQuality& quality, const RenderSettings* game)
     {
-        RenderSettings render = viewport.kind == ViewportKind::Game ? game : RenderSettings{};
-        render.motionBlur = render.motionBlur && viewport.kind == ViewportKind::Game;
-        if (viewport.quality == quality && viewport.renderQuality == render.quality &&
-            viewport.depthOfField == render.depthOfField && viewport.motionBlur == render.motionBlur)
+        ViewportQuality used = quality;
+        if (viewport.kind == ViewportKind::Game && game != nullptr)
+        {
+            used.postQuality = game->quality;
+            used.depthOfField = game->depthOfField;
+            used.motionBlur = game->motionBlur;
+        }
+        if (viewport.quality == used)
         {
             return;
         }
-        viewport.quality = quality;
-        viewport.renderQuality = render.quality;
-        viewport.depthOfField = render.depthOfField;
-        viewport.motionBlur = render.motionBlur;
+        viewport.quality = used;
         SceneRenderer& renderer = *viewport.renderer;
-        renderer.setShadowSettings(shadowSettingsOf(quality, renderer.shadowSettings(), viewport.secondary));
-        PostProcessSettings post = postProcessSettingsOf(quality, renderer.postProcessSettings());
-        post.quality = postQualityOf(render.quality);
-        post.depthOfField = render.depthOfField;
-        post.motionBlur = render.motionBlur;
-        renderer.setPostProcessSettings(post);
-        renderer.setOcclusionCulling(quality.occlusionCulling);
+        renderer.setShadowSettings(shadowSettingsOf(used, renderer.shadowSettings(), viewport.secondary));
+        renderer.setPostProcessSettings(postProcessSettingsOf(used, renderer.postProcessSettings()));
+        renderer.setOcclusionCulling(used.occlusionCulling);
     }
 
     // Recreates the colour target of @p viewport at its settled size; the old one is retired.
@@ -1474,11 +1470,9 @@ struct ViewportService::Impl
         }
         viewport.renderer->setDebugView(debugViewOf(viewport.settings.shading));
         (void)viewport.renderer->setWireframeOverlay(viewport.settings.wireframe);
-        // The Game view of a running game follows the game's RenderSettings (the project's defaults
-        // otherwise).
         const GameSession* running = game();
         applyQuality(viewport, editor.preferences().viewportQuality,
-                     running != nullptr ? running->settings().render : RenderSettings{});
+                     running != nullptr ? &running->settings().render : nullptr);
 
         // Outside Play mode the Game view shows the edit World's UI, laid out for its image. Fonts and images
         // it asks for upload with command lists of their own, so this comes before ours opens.

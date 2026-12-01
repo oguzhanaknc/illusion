@@ -1783,7 +1783,7 @@ Correct indirect light indoors and in shadow until ray tracing (M10) is availabl
   sorted, layered and culled by mask; decal materials on the MAT system; footprints and impacts from game
   code through a pooled `DecalService`
 
-## POST — Cinematic post effects
+## POST — Cinematic post effects ✅
 
 - POST is designed in ADR 0067 (after TAA and before bloom: a gather depth of field at half resolution with
   near and far fields and polygon bokeh, its circle of confusion from a thin lens on `Camera` (focus distance,
@@ -1905,7 +1905,7 @@ Correct indirect light indoors and in shadow until ray tracing (M10) is availabl
   completes it).
   Open: the brief's "Camera without the lens fields" is tested by publishing a lens-less reflection of `Camera`
   in the test and restoring it; the benchmark scene has no focus target.
-- POST-5 (`mechanic`): Scripting API, editor and documentation. `CameraService::setFocusDistance()`,
+- ✅ POST-5 (`mechanic`): Scripting API, editor and documentation. `CameraService::setFocusDistance()`,
   `setFocusTarget()` and `setAperture()` with `CameraWorldService` (module API version raised to the next free),
   called by the showcase module and `tests/modules`; `ViewportQuality::postQuality`, `depthOfField` and `motionBlur`
   in `postProcessSettingsOf()` and the Rendering panel; the `CircleOfConfusion` shading mode in the viewport
@@ -1916,6 +1916,25 @@ Correct indirect light indoors and in shadow until ray tracing (M10) is availabl
   field", "Motion blur" and "Lens effects" completed with "Quality levels", "Lens and focus" in
   `manual/cameras.md`, the scripting API reference, the project settings reference (EN/TR), `CHANGELOG.md`, ADR 0067
   Accepted; `mkdocs build --strict` and docs parity.
+  Done: `CameraService::setFocusDistance()`, `setFocusTarget()` (with an offset) and `setAperture()` with
+  `CameraWorldService`, module API version 16 (`Module.hpp`, the game-modules skill, the manuals, `CHANGELOG.md`),
+  the counting proxy, `tests/modules` (a shared module calls them), `tests/camera/TestCameraService.cpp` (values,
+  errors, a focus target followed by the brain's Camera) and the showcase module; `ViewportQuality::postQuality`,
+  `depthOfField` and `motionBlur` (`motionBlur` off) in `postProcessSettingsOf()` and the Rendering panel (a
+  combo and two checkboxes), the Game view of a running game taking the game's `RenderSettings` and every other
+  viewport the preferences; the shading `circleOfConfusion` in `viewport.set_mode` and the Shading menu;
+  `VisualiserColors::focusPlane` and the focus plane with the sharp range of a selected `Camera` or
+  `VirtualCamera`; the command `camera.focus` (a Camera, else a VirtualCamera; target, point or distance; undoable;
+  refuses what is behind the camera) and the lens in `camera.status`; the command reference, `catalog.json` and the
+  command case lists; ADR 0067 Accepted with an addendum; tests `TestCameraCommands.cpp`, `TestVisualisers.cpp`,
+  `TestRenderQuality.cpp`, `TestEditorUi.cpp`, `TestEditorViewport.cpp` and the viewport GPU tests of the shading
+  mode (hue of the far blur, black when sharp) and of the focus plane; the Rendering, Cameras, Viewport, scripting
+  API and modules manuals (EN/TR).
+  Open: the tech demo has no cutscene camera, so the pulled focus is in the showcase module and rig, not in the
+  tech demo; modules cannot mark a camera cut (`CameraBrainState::cuts` covers brains), so a camera teleported by
+  game code without a brain still blurs one frame; the Game view outside a play session follows the preferences,
+  not the project's `settings:/render.json`; the viewport GPU tests check colours and image differences, not
+  golden images, and were run on the RTX 4070 SUPER only.
 - Depth of field (physically based circle of confusion from focus distance and aperture, bokeh), driven
   by `PostEffects` and by virtual cameras (CAM)
 - Per-object motion blur from the existing motion vectors; lens effects (lens dirt on bloom, flares)

@@ -14,6 +14,10 @@ namespace
 {
 
 constexpr f32 kPi = 3.14159265f;
+constexpr f32 kMinFocusDistance = 0.01f;  // metres; the least Camera::focusDistance allows
+constexpr f32 kMaxFocusDistance = 1.0e6f; // metres
+constexpr f32 kMinFStop = 0.7f;
+constexpr f32 kMaxFStop = 64.0f;
 
 [[nodiscard]] bool exists(const World& world, Entity entity) noexcept
 {
@@ -193,6 +197,56 @@ Expected<void, CameraError> CameraWorldService::setFieldOfView(Entity camera, f3
         return unexpected(CameraError::InvalidArgument);
     }
     virtualCamera->fovY = fovY;
+    return {};
+}
+
+Expected<void, CameraError> CameraWorldService::setFocusDistance(Entity camera, f32 distance)
+{
+    World& world = m_cameras.world();
+    VirtualCamera* virtualCamera = exists(world, camera) ? world.tryGet<VirtualCamera>(camera) : nullptr;
+    if (virtualCamera == nullptr)
+    {
+        return unexpected(CameraError::NoCamera);
+    }
+    if (!(distance >= kMinFocusDistance && distance <= kMaxFocusDistance))
+    {
+        return unexpected(CameraError::InvalidArgument);
+    }
+    virtualCamera->focusDistance = distance;
+    return {};
+}
+
+Expected<void, CameraError> CameraWorldService::setFocusTarget(Entity camera, Entity target, f32 offset)
+{
+    World& world = m_cameras.world();
+    VirtualCamera* virtualCamera = exists(world, camera) ? world.tryGet<VirtualCamera>(camera) : nullptr;
+    if (virtualCamera == nullptr)
+    {
+        return unexpected(CameraError::NoCamera);
+    }
+    if ((!target.isNull() && !world.isAlive(target)) || !std::isfinite(offset) ||
+        std::abs(offset) > kMaxFocusDistance)
+    {
+        return unexpected(CameraError::InvalidArgument);
+    }
+    virtualCamera->focusTarget = target;
+    virtualCamera->focusOffset = offset;
+    return {};
+}
+
+Expected<void, CameraError> CameraWorldService::setAperture(Entity camera, f32 fStop)
+{
+    World& world = m_cameras.world();
+    VirtualCamera* virtualCamera = exists(world, camera) ? world.tryGet<VirtualCamera>(camera) : nullptr;
+    if (virtualCamera == nullptr)
+    {
+        return unexpected(CameraError::NoCamera);
+    }
+    if (!(fStop >= kMinFStop && fStop <= kMaxFStop))
+    {
+        return unexpected(CameraError::InvalidArgument);
+    }
+    virtualCamera->fStop = fStop;
     return {};
 }
 

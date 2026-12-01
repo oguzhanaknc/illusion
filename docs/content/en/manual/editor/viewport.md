@@ -126,7 +126,7 @@ draw calls and the image size in the top left corner.
 
 | Menu | Contents |
 | --- | --- |
-| **Shading** | Lit, Unlit, Albedo, Normals, Roughness, Metallic, Ambient occlusion, Shadow cascades, Motion vectors, Level of detail (each object coloured by the [level of detail](../rendering.md#levels-of-detail) it draws), and the wireframe overlay. |
+| **Shading** | Lit, Unlit, Albedo, Normals, Roughness, Metallic, Ambient occlusion, Shadow cascades, Motion vectors, Level of detail (each object coloured by the [level of detail](../rendering.md#levels-of-detail) it draws), Circle of confusion (the blur of the [depth of field](../rendering.md#depth-of-field): blue in front of the focus, orange behind, black where sharp) and the wireframe overlay. |
 | **Overlays** | The grid, the selection outline, hover, icons, the view cube, the camera preview, stats and the **Visualisers** menu (one item per kind, and Selected or All). The Game view has only the outline, hover and stats. |
 | **View** | Perspective and the orthographic Top, Bottom, Front, Back, Left and Right views around the pivot. |
 | Frame | Frames the selection. |
@@ -144,8 +144,11 @@ released; then the viewport renders at the new size.
 
 The **Rendering** panel (Window → Rendering, or the `profiling` layout) sets the render quality of every
 viewport: shadows (on or off, 1 to 4 cascades, 512 to 4,096 texels per cascade, 5 to 1,000 m), ambient
-occlusion, bloom and its intensity, temporal anti-aliasing and GPU occlusion culling. Extra Scene views keep
-at most two cascades of 1,024 texels. The quality is the `viewportQuality` preference, so it is saved for
+occlusion, bloom and its intensity, temporal anti-aliasing, GPU occlusion culling, and the
+[cinematic effects](../rendering.md#quality-levels): **Depth of field** (on), **Motion blur** (off, since a
+flying camera would smear) and **Effects quality** (Low, Medium, High or Ultra: their sample counts; High). Extra
+Scene views keep at most two cascades of 1,024 texels. A Game view of a running game uses the game's own
+quality, depth of field and motion blur from `settings:/render.json` instead of the last three. The quality is the `viewportQuality` preference, so it is saved for
 the user, and agents change it with `preferences.set`:
 
 ```json

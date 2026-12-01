@@ -12,6 +12,7 @@
 
 #include <illusion/core/Base.hpp>
 #include <illusion/core/Expected.hpp>
+#include <illusion/render/CinematicEffects.hpp>
 
 #include <filesystem>
 #include <span>
@@ -57,6 +58,10 @@ struct ViewportQuality
     f32 bloomIntensity = 0.04f;        ///< Fraction of the image replaced by its blurred copy, 0 to 1.
     bool temporalAntiAliasing = false; ///< Temporal anti-aliasing.
     bool occlusionCulling = true;      ///< GPU occlusion culling of hidden opaque objects.
+    /// Sample counts of the cinematic effects (ADR 0067); a running game's Game view uses the game's own.
+    RenderQuality postQuality = RenderQuality::High;
+    bool depthOfField = true; ///< Draws the scene's DepthOfField.
+    bool motionBlur = false;  ///< Draws the scene's MotionBlur (off: a flying Scene view camera would smear).
 
     /// Member-wise comparison.
     friend bool operator==(const ViewportQuality&, const ViewportQuality&) = default;
