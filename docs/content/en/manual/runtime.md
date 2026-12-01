@@ -84,7 +84,8 @@ there ([Game UI](ui.md#literal-and-localized-text)); `ui()` gives the draw list 
 scene.
 
 Afterwards the pressed and released edges of `keyboardMouse()` are cleared, so the host writes the next
-frame's input on top of the held keys. `updateCount()` and `time()` count the updates and the game time.
+frame's input on top of the held keys. `updateCount()` and `time()` count the updates and the game time;
+the steps from AI to Audio run on the [game clock](#the-game-clock).
 
 ## Modes and determinism
 
@@ -92,11 +93,79 @@ frame's input on top of the held keys. `updateCount()` and `time()` count the up
 | --- | --- |
 | `GameSessionMode::Play` | The whole game |
 | `GameSessionMode::Simulate` | No input and no modules: physics moves bodies, no game code runs |
-| `fixedStep = true` | Each `update()` advances exactly one physics step, whatever time passed |
+| `fixedStep = true` | Each `update()` advances exactly one physics step, whatever time passed (none while paused, scaled by the time scale) |
 | `seed` | With `fixedStep`, Entities created while running get EntityGuids from this seed, including the scenes and prefabs game code instantiates through `SceneService` |
 
 With `fixedStep`, the same scene, input and seed give the same World: tests hash the saved scene after 600
 steps and compare. This holds on one build and machine; results across platforms may differ.
+
+## The game clock
+
+Each `update()` reads the pause and the time scale that game code set through
+`SceneService::setPaused()` and `setTimeScale()` (or the host through `GameSession::setPaused()` and
+`setTimeScale()`) during the updates before it, so a change applies from the next update on (ADR 0068). The
+real step is `deltaSeconds` (the physics step with `fixedStep`); the **game step** is 0 while the game is
+paused or its time scale is 0, and the real step times the time scale (0 to `kMaxTimeScale`, 4) otherwise.
+
+| Runs on | Steps |
+| --- | --- |
+| Game time | AI, Navigation, Animation (Animator clocks, root motion), Physics, Cameras, Decals, the wind, Particles and Audio; while the game step is 0 the trees, the crowd and the Animators do not advance |
+| Real time | Input, Modules and UI (transitions, key repeat) |
+
+Modules get both steps: `context.realDeltaSeconds()` (the `deltaSeconds` argument of `update`) and
+`context.gameDeltaSeconds()`. A pause menu pauses the game and keeps animating itself on real time:
+
+```cpp
+void update(illusion::ModuleContext& context, illusion::f64)
+{
+    illusion::SceneService* scenes = context.service<illusion::SceneService>();
+    if (scenes != nullptr && pauseMenuOpened)
+    {
+        scenes->setPaused(true); // from the next update on
+    }
+    const illusion::f64 game = context.gameDeltaSeconds(); // 0 while paused
+    const illusion::f64 real = context.realDeltaSeconds(); // menus, fades, the frame-time readout
+    timer.seconds += game;
+    menuFade.seconds += real;
+}
+```
+
+While the game is paused, `AudioWorld::setGamePaused()` pauses the buses that `AudioSettings::pausableBuses`
+marks (Sfx, Ambience and Dialogue by default); Music and Ui keep playing. A bus paused with `setBusPaused()`
+stays paused either way. `time()` counts game time, `realTime()` real time.
+
+A paused update is a zero step, not a skipped one: with `fixedStep`, a session paused for some updates ends
+in the same state as one that was never paused, and half the time scale moves the game as far in two updates
+as one update at full speed.
+
+## Finding Entities
+
+`SceneService::find(name)` returns the Entity with that `Name` (the lowest Entity index when several have it,
+Inactive ones included, a null Entity when none has it); `findAll(name, span)` writes all of them in Entity index
+order. The saved `Tags` Component gives an Entity up to four tags (`Tags::values`, empty entries unused; a tag
+follows the rules of names), and `findTagged(tag, span)` finds them. Both write as many Entities as fit and
+return how many there are:
+
+```cpp
+illusion::SceneService* scenes = context.service<illusion::SceneService>();
+if (scenes == nullptr)
+{
+    return;
+}
+const illusion::Entity player = scenes->find("Player"); // null when there is none
+std::array<illusion::Entity, 32> enemies{};
+const illusion::u32 total = scenes->findTagged("enemy", enemies);
+for (const illusion::Entity enemy : std::span(enemies).first(std::min<illusion::u32>(total, 32)))
+{
+    // ...
+}
+```
+
+The session keeps an index of names and one of tags, rebuilt when an Entity with a `Name` (or `Tags`) is
+created or destroyed, the Component is added or removed, or `world.markChanged<Name>()` announces written
+values; lookups between such changes do not allocate. Game code that renames an Entity calls
+`markChanged<Name>()` (editor commands do); without it the old name no longer finds the Entity, but the new one
+does only after the next change. `hasTag(tags, tag)` (`illusion/ecs/Tags.hpp`) tests one Entity.
 
 ## Input and focus
 
@@ -129,7 +198,7 @@ on a file that cannot be read or holds invalid values.
 | File | Struct | Fields |
 | --- | --- | --- |
 | `settings:/physics.json` | `PhysicsSettings` | `gravity`, `stepSeconds`, `maxStepsPerUpdate`, `layerNames`, `collisionMatrix` |
-| `settings:/audio.json` | `AudioSettings` | `masterVolume`, `busVolumes` (Sfx, Music, Ambience, Dialogue, Ui), `maxVoices`, `speedOfSound` |
+| `settings:/audio.json` | `AudioSettings` | `masterVolume`, `busVolumes` (Sfx, Music, Ambience, Dialogue, Ui), `pausableBuses` (per bus, paused with the game; [The game clock](#the-game-clock)), `maxVoices`, `speedOfSound` |
 | `settings:/input.json` | `InputSettings` | `actions` (an [input actions asset](actions.md#input-actions-assets)), `gamepadsInBackground` |
 | `settings:/render.json` | `RenderSettings` | `vsync`, `maxFramesPerSecond`, `renderScale`, `quality` (`Low`, `Medium`, `High` or `Ultra`: the samples of the cinematic effects), `depthOfField` (draw the scene's [depth of field](rendering.md#depth-of-field), on by default), `motionBlur` (draw the scene's [motion blur](rendering.md#motion-blur), on by default) |
 | `settings:/window.json` | `WindowSettings` | `width`, `height` (pixels), `mode` (`Windowed`, `Borderless` or `Fullscreen`), `resizable` |

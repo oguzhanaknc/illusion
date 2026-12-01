@@ -512,6 +512,7 @@ struct GameSession::Impl
         for (u32 bus = 0; bus < kProjectAudioBuses; ++bus)
         {
             audio.setBusVolume(static_cast<AudioBus>(bus), desc.settings.audio.busVolumes[bus]);
+            audio.setBusPausable(static_cast<AudioBus>(bus), desc.settings.audio.pausableBuses[bus]);
         }
     }
 
@@ -737,6 +738,7 @@ struct GameSession::Impl
     std::unordered_set<u64> refusedRagdolls; // could not start; tried again once Ragdoll::active turns off
     u64 updates = 0;
     f64 time = 0.0;
+    f64 realTime = 0.0;
     bool started = false;
     bool focus = true;
 };
@@ -852,13 +854,18 @@ void GameSession::update(f64 deltaSeconds)
 {
     ILL_PROFILE_SCOPE();
     Impl& impl = *m_impl;
-    const f64 step = impl.desc.fixedStep ? impl.desc.settings.physics.stepSeconds : deltaSeconds;
+    const f64 realStep = impl.desc.fixedStep ? impl.desc.settings.physics.stepSeconds : deltaSeconds;
+    // The clock as the last update left it (ADR 0068): a paused update is a zero step, not a skipped one, so
+    // fixed-step runs repeat.
+    const bool frozen = impl.sceneService.isPaused() || !(impl.sceneService.timeScale() > 0.0f);
+    const f64 step = frozen ? 0.0 : realStep * static_cast<f64>(impl.sceneService.timeScale());
+    const bool running = impl.started && !frozen;
     if (impl.desc.mode == GameSessionMode::Play)
     {
         impl.updateInput();
         if (impl.started && impl.desc.modules != nullptr)
         {
-            impl.desc.modules->update(impl.world, step);
+            impl.desc.modules->update(impl.world, ModuleTime{.realSeconds = realStep, .gameSeconds = step});
         }
     }
     assignMissingGuids(impl.world, impl.guids());
@@ -871,9 +878,9 @@ void GameSession::update(f64 deltaSeconds)
         impl.navigation.waitIdle(impl.desc.jobs);
         impl.ai.waitIdle();
     }
-    impl.ai.update(static_cast<f32>(step), impl.desc.jobs, &impl.physics, impl.started);
-    impl.navigation.update(static_cast<f32>(step), impl.desc.jobs, impl.started);
-    if (impl.started)
+    impl.ai.update(static_cast<f32>(step), impl.desc.jobs, &impl.physics, running);
+    impl.navigation.update(static_cast<f32>(step), impl.desc.jobs, running);
+    if (running)
     {
         applyNavigation(impl.world, impl.physics, impl.animationService.get());
     }
@@ -884,7 +891,7 @@ void GameSession::update(f64 deltaSeconds)
             placeFeet(impl.world, impl.physics, step);
         }
         impl.releaseRagdolls();
-        impl.animation->update(static_cast<f32>(step), impl.desc.jobs, impl.started);
+        impl.animation->update(static_cast<f32>(step), impl.desc.jobs, running);
         if (impl.started)
         {
             applyRootMotion(impl.world, impl.physics, impl.animation->frame(), step);
@@ -907,7 +914,7 @@ void GameSession::update(f64 deltaSeconds)
     impl.glyphs.refresh();
     if (impl.desc.mode == GameSessionMode::Play)
     {
-        impl.ui.update(impl.uiFrame, impl.uiInput(step));
+        impl.ui.update(impl.uiFrame, impl.uiInput(realStep));
     }
     else
     {
@@ -918,6 +925,7 @@ void GameSession::update(f64 deltaSeconds)
     // Particles fall with the physics gravity, which game code may change.
     impl.particles.setGravity(impl.physics.gravity());
     impl.particles.update(static_cast<f32>(step), impl.desc.jobs);
+    impl.audio.setGamePaused(frozen);
     impl.audio.update(step);
     if (impl.physicsAssets)
     {
@@ -931,6 +939,7 @@ void GameSession::update(f64 deltaSeconds)
     impl.input.beginFrame();
     ++impl.updates;
     impl.time += step;
+    impl.realTime += realStep;
 }
 
 InputState& GameSession::keyboardMouse() noexcept
@@ -1047,6 +1056,36 @@ u64 GameSession::updateCount() const noexcept
 f64 GameSession::time() const noexcept
 {
     return m_impl->time;
+}
+
+f64 GameSession::realTime() const noexcept
+{
+    return m_impl->realTime;
+}
+
+void GameSession::setPaused(bool paused) noexcept
+{
+    m_impl->sceneService.setPaused(paused);
+}
+
+bool GameSession::isPaused() const noexcept
+{
+    return m_impl->sceneService.isPaused();
+}
+
+void GameSession::setTimeScale(f32 scale) noexcept
+{
+    m_impl->sceneService.setTimeScale(scale);
+}
+
+f32 GameSession::timeScale() const noexcept
+{
+    return m_impl->sceneService.timeScale();
+}
+
+SceneService& GameSession::scenes() noexcept
+{
+    return m_impl->sceneService;
 }
 
 } // namespace illusion

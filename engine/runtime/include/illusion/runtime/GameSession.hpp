@@ -56,6 +56,7 @@ class PhysicsWorld;
 class RenderAssetCache;
 class SaveService;
 class SaveSystem;
+class SceneService;
 class StoreService;
 class UiAssets;
 class UiWorld;
@@ -112,14 +113,27 @@ struct GameSessionDesc
     UiAssets* uiAssets = nullptr;
     AudioOutput audioOutput = AudioOutput::Device; ///< Where the session's sound goes.
     /// Deterministic fixed steps: every update() advances exactly one physics step whatever the time
-    /// passed, and Entities created while running get EntityGuids from a generator seeded with seed. The
-    /// same scene, input and seed then give the same World.
+    /// passed (none while paused; scaled by the time scale), and Entities created while running get
+    /// EntityGuids from a generator seeded with seed. The same scene, input and seed then give the same
+    /// World.
     bool fixedStep = false;
     u64 seed = 0; ///< Seed of the EntityGuids of Entities created while running (fixedStep).
 };
 
 /// One running game: a World with its PhysicsWorld, AudioWorld, InputActions, UiWorld, asset resolvers and
-/// game modules. Each update() runs, in this order:
+/// game modules.
+///
+/// **The game clock** (ADR 0068): each update() reads the pause and time scale that SceneService::setPaused()
+/// and setTimeScale() (or setPaused() and setTimeScale() of the host) left, so a change made during an
+/// update applies from the next one. The real step is @p deltaSeconds (the physics step with
+/// GameSessionDesc::fixedStep); the game step is 0 while paused or at time scale 0, the real step times the
+/// time scale otherwise. The game step drives the AI, Navigation, Animation, Physics, Cameras, Decals,
+/// wind, Particles and Audio steps; while it is 0 the AI, navigation and Animator clocks do not advance and
+/// the pausable audio buses (AudioSettings::pausableBuses) pause. Input, UI and modules run on real time:
+/// modules get both steps (ModuleContext::realDeltaSeconds(), gameDeltaSeconds()). A paused update is a zero
+/// step, not a skipped one, so fixed-step runs repeat.
+///
+/// Each update() runs, in this order:
 /// 1. **Input:** the InputActions read keyboardMouse() and the gamepads (Play mode, with the focus). While
 ///    the last update showed a modal canvas (UiWorld::modalActive()) or left a UiTextField with the focus,
 ///    only the `ui.*` actions get input.
@@ -306,8 +320,26 @@ public:
     /// Number of update() calls so far.
     [[nodiscard]] u64 updateCount() const noexcept;
 
-    /// Game time so far: the sum of the update() steps, in seconds.
+    /// Game time so far: the sum of the game steps of update(), in seconds (it stands still while paused).
     [[nodiscard]] f64 time() const noexcept;
+
+    /// Real time so far: the sum of the update() steps before pause and time scale, in seconds.
+    [[nodiscard]] f64 realTime() const noexcept;
+
+    /// SceneService::setPaused() for the host (a pause key of the player, a test); from the next update on.
+    void setPaused(bool paused) noexcept;
+
+    /// True while the game is paused.
+    [[nodiscard]] bool isPaused() const noexcept;
+
+    /// SceneService::setTimeScale() for the host; from the next update on.
+    void setTimeScale(f32 scale) noexcept;
+
+    /// How fast game time runs against real time.
+    [[nodiscard]] f32 timeScale() const noexcept;
+
+    /// The SceneService the modules see, for host tools (finding Entities by name or tag).
+    [[nodiscard]] SceneService& scenes() noexcept;
 
 private:
     struct Impl;

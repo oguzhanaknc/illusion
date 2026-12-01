@@ -66,7 +66,7 @@ void update(illusion::ModuleContext& context, illusion::f64)
 - **Maliyet.** Bir çağrı tek bir dolaylı çağrıdır; `services/virtual-call` Benchmark'ı onu 10 ns'nin
   altında tutar.
 - **Uyumluluk.** Arayüzler modül ABI'sinin parçasıdır: bir fonksiyon eklemek veya değiştirmek
-  `kModuleApiVersion`'ı değiştirir (`CameraService::setFocusDistance()` ile birlikte 16; 15 `DecalService`'i ekledi; 14 `AnimationService::setAimTarget()`'ı ekledi) ve modüller yeniden Build edilmelidir.
+  `kModuleApiVersion`'ı değiştirir (oyun saati ve `SceneService::find()` ile birlikte 17; 16 `CameraService::setFocusDistance()`'ı ekledi; 15 `DecalService`'i ekledi; 14 `AnimationService::setAimTarget()`'ı ekledi) ve modüller yeniden Build edilmelidir.
 
 ## Kapsam
 
@@ -136,6 +136,13 @@ döner; ad başka bir türce alınmışsa nullopt döner.
 | `instantiate` | Bir sahne dosyasını yeni EntityGuid'lerle World'e yükler; Entity sayısını veya nullopt döner |
 | `lastError` | Son `instantiate`'in neden başarısız olduğu |
 | `requestExit` | Host'tan oyunu bu update'ten sonra bitirmesini ister: player kapanır, editörün Play modu durur |
+| `setPaused`, `isPaused` | Oyunu bir sonraki update'ten itibaren duraklatır ya da sürdürür: fizik, animasyon, AI, navigasyon, parçacıklar, kameralar, decal'ler ve duraklatılabilir ses bus'ları durur; UI, input ve modüller çalışmaya devam eder ([Oyun saati](../manual/runtime.md#oyun-saati)) |
+| `setTimeScale`, `timeScale` | Oyun zamanının gerçek zamana göre ne kadar hızlı aktığı, 0 ile `kMaxTimeScale` (4) arası; sınırlanır, sonlu olmayan değerler yok sayılır |
+| `find` | Bir `Name`'e sahip Entity (birkaçının en küçük Entity index'lisi) ya da null bir Entity |
+| `findAll`, `findTagged` | Bir `Name`'e sahip ya da `Tags`'i bir etiketi taşıyan Entity'leri Entity index sırasıyla bir span'e yazar; toplam sayıyı döner ([Entity'leri bulma](../manual/runtime.md#entityleri-bulma)) |
+
+`ModuleContext::realDeltaSeconds()` son update'ten bu yana geçen gerçek zamandır (`update`'in `deltaSeconds`
+argümanı), `gameDeltaSeconds()` ise oyun zamanıdır: duraklatılmışken 0, zaman ölçeğiyle ölçeklenmiş.
 
 ## StoreService
 

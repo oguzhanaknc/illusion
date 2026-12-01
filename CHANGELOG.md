@@ -10,6 +10,13 @@ version changes are in the contributor guide ("Versions and releases"). The vers
 
 ### Added
 
+- The game clock and finding Entities (PLAY-1, ADR 0068): `SceneService::setPaused()` and `setTimeScale()` (0 to 4)
+  stop or scale physics, animation, AI, navigation, particles, cameras, decals and the pausable audio buses
+  (`AudioSettings::pausableBuses`, Music and UI keep playing) while UI, input and modules run on real time;
+  modules read both steps with `ModuleContext::realDeltaSeconds()` and `gameDeltaSeconds()`, and the host with
+  `GameSession::setPaused()`, `setTimeScale()` and `realTime()`. `SceneService::find()`, `findAll()` and
+  `findTagged()` look Entities up by `Name` and by the new saved `Tags` Component. The tech demo's pause menu
+  pauses the session.
 - Cinematic post effects (POST-1 to POST-5, ADR 0067): depth of field from a physical thin lens (`DepthOfField`,
   `Camera::focusDistance`, `fStop` and `sensorHeight`; gather bokeh with near and far fields, a focus mode that
   meters a screen point), per-object and camera motion blur from the motion vectors (`MotionBlur`,
@@ -186,8 +193,10 @@ version changes are in the contributor guide ("Versions and releases"). The vers
 
 - The cooked model format is 7 (a rig map per skin and the source skin of each clip) and the import settings
   sidecar is version 3 (`model.skins`): every model imports again once (ANIM-5a).
-- The module API version is 16 (`CameraService::setFocusDistance()`, `setFocusTarget()` and `setAperture()` were
-  added; version 15 added `DecalService`, version 14 added `AnimationService::setAimTarget()`,
+- The module API version is 17 (`ModuleContext::realDeltaSeconds()` and `gameDeltaSeconds()`,
+  `SceneService::setPaused()`, `isPaused()`, `setTimeScale()`, `timeScale()`, `find()`, `findAll()` and
+  `findTagged()` were added; version 16 added `CameraService::setFocusDistance()`, `setFocusTarget()` and
+  `setAperture()`, version 15 added `DecalService`, version 14 added `AnimationService::setAimTarget()`,
   `setAimWeight()` and `aimAngles()`, version 13 added `CameraService`, version 12 added `AiService`, version 11 added `NavService`, version 10 added `AnimationService::setRagdoll()`,
   version 9 `setLookAtTarget()`, `setIkTarget()` and `setIkWeight()`, version 8 `jointTransform()`, version 7
   `AnimationService`, version 6 `UiService`, `SceneService::requestExit()` and `SaveService`, and `UiService`

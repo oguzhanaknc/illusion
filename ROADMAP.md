@@ -1944,11 +1944,37 @@ Correct indirect light indoors and in shadow until ray tracing (M10) is availabl
 
 PLAY is designed in ADR 0068 (session time, readiness and scene changes owned by `GameSession`; gameplay
 helpers as saved Components). Seven work packages, in order:
-- PLAY-1 (`implementer`): Session time and finding. The game clock in `GameSession` (`setPaused`,
+- ✅ PLAY-1 (`implementer`): Session time and finding. The game clock in `GameSession` (`setPaused`,
   `setTimeScale`, real and game deltas in `ModuleContext`, pausable audio buses), `SceneService::find`,
   `findAll`, `findTagged` with the `Name` index and a saved `Tags` Component; the tech demo pause menu and
   `findNamed()` replaced. Done: every World stands still while paused and keeps fixed-step determinism, the
   tech demo tests unchanged, no allocation per update.
+  Done: `SceneService::setPaused()`, `isPaused()`, `setTimeScale()` (0 to `kMaxTimeScale` 4, clamped),
+  `timeScale()`, `find()`, `findAll()` and `findTagged()` in `SceneLoaderService` (name and tag indexes rebuilt
+  when `World::componentVersion()` of `Name` or `Tags` changes; a stale entry is never returned);
+  `ModuleTime`, `ModuleContext::realDeltaSeconds()` and `gameDeltaSeconds()` (the `update` argument stays the real
+  time), `ModuleHost::update(World&, const ModuleTime&)`; `GameSession` reads the clock at the start of each
+  update and runs AI, navigation, animation, physics, cameras, decals, wind, particles and audio on the game step
+  (their advance flags off while it is 0), input, modules and UI on the real step, with `setPaused()`,
+  `setTimeScale()`, `realTime()` and `scenes()` for hosts; `AudioWorld::setBusPausable()` and `setGamePaused()`
+  with `AudioSettings::pausableBuses` (Sfx, Ambience, Dialogue); the saved `illusion.Tags` (four tags, the rules
+  of names, `hasTag()`) with Tags on the showcase's props; module API version 17; the tech demo's pause menu
+  pauses the session and its clock, walker and footsteps use the game time, and it and the showcase find their
+  Entities through `SceneService`. Tests: `tests/runtime/TestGameClock.cpp` (a paused session matches one never
+  paused, half and double time scale, clamping, pausable buses), `tests/runtime/TestSceneFinding.cpp` (renames,
+  structural changes, tags, scene round trip, no allocation), a paused showcase session without modules ending
+  in the state of one never paused (`tests/showcase/TestShowcaseModule.cpp`), the module clock in
+  `tests/modules/TestModules.cpp` and the game pause of `AudioWorld`; the tech demo tests and goldens unchanged;
+  the Benchmark `runtime/find-entity` (6.5 µs for a name and 1,000 tagged of 10,000 Entities, budget 40 µs).
+  Manual: "The game clock" and "Finding Entities" in `manual/runtime.md`, the scripting API reference, the
+  modules and tech demo manuals (EN/TR).
+  Open: the first paused update poses the Animators once more from the bodies and targets the last update
+  moved (sockets shift by a fraction of a millimetre once), then everything stands still; the time scale does
+  not change audio pitch; a pause set during an update applies from the next one (the
+  modules' game step and the simulation of one update always agree); the tutorials (`third-person-camera`,
+  `hud-and-pause-menu`) still find Entities and pause by hand; the editor's own Play pause and time scale
+  (`play.pause`) are separate from the game clock; the tech demo still turns its creature's tree off while
+  paused, which its tests check.
 - PLAY-2 (`implementer`): Readiness and scene changes. The loading gate (`isReady`, `loadingProgress`,
   `holdUntilReady`), `loadScene()` with `Persistent` entities, `SceneEvent`s and saved games of another scene
   through the same path; the tech demo's ground raycast and prop flipping removed. Done: bodies never fall

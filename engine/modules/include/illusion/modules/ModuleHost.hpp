@@ -160,11 +160,16 @@ public:
     bool unload(std::string_view name);
 
     /// Calls update() of every module on every Simulation World: World by World in attach order, modules
-    /// in load order (dependencies first).
+    /// in load order (dependencies first). Game and real time are both @p deltaSeconds.
     void update(f64 deltaSeconds);
 
-    /// Calls update() of every module on @p world only, which must be attached as a Simulation World.
+    /// Calls update() of every module on @p world only, which must be attached as a Simulation World; game
+    /// and real time are both @p deltaSeconds.
     void update(World& world, f64 deltaSeconds);
+
+    /// Calls update() of every module on @p world only, which must be attached as a Simulation World, with
+    /// the clock @p time (ModuleContext::realDeltaSeconds() and gameDeltaSeconds()).
+    void update(World& world, const ModuleTime& time);
 
     /// The loaded module @p name, or nullptr.
     [[nodiscard]] const ModuleInfo* find(std::string_view name) const noexcept;

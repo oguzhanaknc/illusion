@@ -291,6 +291,28 @@ TEST_CASE("a shared module loads with the host's services and runs every update"
     CHECK(reflection->fields[0].meta.category == "State");
 }
 
+TEST_CASE("a shared module sees the real and the game time of each update")
+{
+    Fixture f;
+    install(TEST_MODULE_V1, f.library);
+    REQUIRE_FALSE(f.host->load(f.library));
+
+    f.host->update(0.25);
+    CHECK(f.control.updateSeconds == 0.25);
+    CHECK(f.control.realSeconds == 0.25);
+    CHECK(f.control.gameSeconds == 0.25);
+
+    // Paused: the game stands still while real time goes on, and update() gets the real time.
+    f.host->update(f.world, ModuleTime{.realSeconds = 0.5, .gameSeconds = 0.0});
+    CHECK(f.control.updateSeconds == 0.5);
+    CHECK(f.control.realSeconds == 0.5);
+    CHECK(f.control.gameSeconds == 0.0);
+
+    f.host->update(f.world, 0.125);
+    CHECK(f.control.realSeconds == 0.125);
+    CHECK(f.control.gameSeconds == 0.125);
+}
+
 TEST_CASE("types the host uses belong to the host and their Components outlive the module")
 {
     Fixture f;

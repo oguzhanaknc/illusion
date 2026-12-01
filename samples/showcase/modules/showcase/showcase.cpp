@@ -6,8 +6,9 @@
 // (tests/showcase/TestShowcaseModule.cpp).
 //
 // What it does, decided only by the frame number and the input so that fixed-step runs repeat exactly:
-// - start: a floor and a gem from mesh geometry, the Jump and Move actions, a chime made from numbers, the
-//   lamp hum and the music, the mixer settings;
+// - start: finds the entities it drives by name and the props by their tag; a floor and a gem from mesh
+//   geometry, the Jump and Move actions, a chime made from numbers, the lamp hum and the music, the mixer
+//   settings;
 // - update: walks the Player back and forth across the trigger pad until a key or stick moves it (then WASD
 //   or the left stick walks and Space or South jumps), lights the lamp and plays a greeting while the Player
 //   stands on the pad, opens and closes the Door with its hinge motor, pushes the Ball, Crate, Rock and Drum,
@@ -20,8 +21,8 @@
 //   (the events and the slot list may differ between runs, so they only go into showcase.Runtime);
 //   counts its first 120 frames on the HUD (a string table message with a plural), hides and shows the
 //   palette, focuses the Go button for a while, reads the toggle and the slider, counts clicks, and ends the
-//   game when `ui.cancel` (Escape, or East on a gamepad) is pressed; plays the Column's animation graph,
-//   leaning it with a parameter, bowing it with a trigger and calming it again, and counts its "peak"
+//   game, paused, when `ui.cancel` (Escape, or East on a gamepad) is pressed; plays the Column's animation
+//   graph, leaning it with a parameter, bowing it with a trigger and calming it again, and counts its "peak"
 //   events and reads where its "top" joint (the lamp's socket) is; queries the navmesh of the yard, sends
 //   the Nav Walker to a point, reads its status and remaining distance and counts its Arrived events, then
 //   warps it back and stops it; spawns a scorch mark that fades in and out by itself and one that follows
@@ -173,6 +174,10 @@ struct Runtime
     f32 crateStat = 0.0f;        ///< The crate speed stat read back at frame 200.
     bool overlay = false;        ///< The store's overlay covers the game.
     u32 saveEvents = 0;          ///< Saved-game events seen so far.
+    u32 props = 0;               ///< Entities tagged "prop" at the start.
+    u32 labels = 0;              ///< Entities named "Label" at the start.
+    f64 realSeconds = 0.0;       ///< Real time played so far, in seconds.
+    f64 gameSeconds = 0.0;       ///< Game time played so far, in seconds (stands still while paused).
     u32 saveFailures = 0;        ///< Failed saved-game requests seen so far.
     u32 saveSlots = 0;           ///< Saved-game slots at frame 290.
     bool savesBusy = false;      ///< A saved-game request was pending at frame 290.
@@ -250,19 +255,6 @@ constexpr u32 kFallFrame = 200;       // and falls again
 Quat identity() noexcept
 {
     return Quat(1.0f, 0.0f, 0.0f, 0.0f);
-}
-
-// The entity with the name @p name, if any.
-Entity findNamed(World& world, std::string_view name)
-{
-    Entity found{};
-    world.query<const Name>().each([&](Entity entity, const Name& entityName) {
-        if (entityName.value == name)
-        {
-            found = entity;
-        }
-    });
-    return found;
 }
 
 bool loadModule(ModuleContext& context)
@@ -381,8 +373,43 @@ void startAudio(JobSystem& jobs, AudioService& audio, Runtime& runtime)
                  audio.reverb().roomSize);
 }
 
-void startScenes(SceneService& scenes)
+// Finds the entities the module drives by name, and counts the props by their tag.
+void startScenes(SceneService& scenes, Runtime& runtime)
 {
+    runtime.ball = scenes.find("Ball");
+    runtime.player = scenes.find("Player");
+    runtime.crate = scenes.find("Crate");
+    runtime.rock = scenes.find("Rock");
+    runtime.drum = scenes.find("Drum");
+    runtime.door = scenes.find("Door");
+    runtime.radio = scenes.find("Radio");
+    runtime.trigger = scenes.find("Trigger");
+    runtime.lamp = scenes.find("Lamp");
+    runtime.voice = scenes.find("Voice");
+    runtime.drawer = scenes.find("Drawer");
+    runtime.platform = scenes.find("Platform");
+    runtime.sparks = scenes.find("Sparks");
+    runtime.dust = scenes.find("Dust");
+    runtime.column = scenes.find("Column");
+    runtime.strider = scenes.find("Strider");
+    runtime.fallenStrider = scenes.find("Fallen Strider");
+    runtime.smallStrider = scenes.find("Small Strider");
+    runtime.walker = scenes.find("Nav Walker");
+    runtime.aiGuard = scenes.find("AI Guard");
+    runtime.aiSleeper = scenes.find("AI Sleeper");
+    runtime.aiIntruder = scenes.find("AI Intruder");
+    runtime.aiHidden = scenes.find("AI Hidden Intruder");
+    runtime.cameraBrain = scenes.find("Camera Brain");
+    runtime.cameraTarget = scenes.find("Camera Target");
+    runtime.cameraFollow = scenes.find("Follow Camera");
+    runtime.cameraOrbit = scenes.find("Orbit Camera");
+    runtime.cameraShoulder = scenes.find("Shoulder Camera");
+    runtime.cameraShaker = scenes.find("Camera Shaker");
+    std::array<Entity, 8> found{};
+    runtime.props = scenes.findTagged("prop", found);
+    runtime.labels = scenes.findAll("Label", found);
+    ILL_LOG_INFO("Showcase", "{} props, {} labels", runtime.props, runtime.labels);
+
     std::array<Entity, 1> none{};
     if (!scenes.instantiate("assets:/prefabs/missing.prefab", none))
     {
@@ -442,35 +469,11 @@ void startModule(ModuleContext& context)
     }
     World& world = context.world();
     Runtime runtime;
-    runtime.ball = findNamed(world, "Ball");
-    runtime.player = findNamed(world, "Player");
-    runtime.crate = findNamed(world, "Crate");
-    runtime.rock = findNamed(world, "Rock");
-    runtime.drum = findNamed(world, "Drum");
-    runtime.door = findNamed(world, "Door");
-    runtime.radio = findNamed(world, "Radio");
-    runtime.trigger = findNamed(world, "Trigger");
-    runtime.lamp = findNamed(world, "Lamp");
-    runtime.voice = findNamed(world, "Voice");
-    runtime.drawer = findNamed(world, "Drawer");
-    runtime.platform = findNamed(world, "Platform");
-    runtime.sparks = findNamed(world, "Sparks");
-    runtime.dust = findNamed(world, "Dust");
-    runtime.column = findNamed(world, "Column");
-    runtime.strider = findNamed(world, "Strider");
-    runtime.fallenStrider = findNamed(world, "Fallen Strider");
-    runtime.smallStrider = findNamed(world, "Small Strider");
-    runtime.walker = findNamed(world, "Nav Walker");
-    runtime.aiGuard = findNamed(world, "AI Guard");
-    runtime.aiSleeper = findNamed(world, "AI Sleeper");
-    runtime.aiIntruder = findNamed(world, "AI Intruder");
-    runtime.aiHidden = findNamed(world, "AI Hidden Intruder");
-    runtime.cameraBrain = findNamed(world, "Camera Brain");
-    runtime.cameraTarget = findNamed(world, "Camera Target");
-    runtime.cameraFollow = findNamed(world, "Follow Camera");
-    runtime.cameraOrbit = findNamed(world, "Orbit Camera");
-    runtime.cameraShoulder = findNamed(world, "Shoulder Camera");
-    runtime.cameraShaker = findNamed(world, "Camera Shaker");
+    // The scenes come first: they find the entities the other services work on.
+    if (SceneService* scenes = context.service<SceneService>())
+    {
+        startScenes(*scenes, runtime);
+    }
     if (Animator* animator = world.tryGet<Animator>(runtime.column))
     {
         animator->playing = true; // the scene holds it still for the editor
@@ -486,10 +489,6 @@ void startModule(ModuleContext& context)
     if (AudioService* audio = context.service<AudioService>())
     {
         startAudio(context.jobs(), *audio, runtime);
-    }
-    if (SceneService* scenes = context.service<SceneService>())
-    {
-        startScenes(*scenes);
     }
     if (StoreService* store = context.service<StoreService>())
     {
@@ -1158,6 +1157,10 @@ void updateUi(UiService& ui, SceneService* scenes, Runtime& runtime, u32 frame)
         }
         if (event.type == UiEventType::Cancelled && scenes != nullptr)
         {
+            // The game stands still, at its normal speed, until the host ends it.
+            scenes->setPaused(true);
+            scenes->setTimeScale(1.0f);
+            ILL_LOG_INFO("Showcase", "paused: {}, time scale {}", scenes->isPaused(), scenes->timeScale());
             scenes->requestExit();
         }
     }
@@ -1187,7 +1190,7 @@ u32 spawn(World& world, PhysicsService* physics, SceneService* scenes, const Run
     return spawned;
 }
 
-void updateModule(ModuleContext& context, f64 deltaSeconds)
+void updateModule(ModuleContext& context, f64)
 {
     World& world = context.world();
     PhysicsService* physics = context.service<PhysicsService>();
@@ -1214,13 +1217,16 @@ void updateModule(ModuleContext& context, f64 deltaSeconds)
     Stats& stats = world.get<Stats>(self);
     Runtime& runtime = world.get<Runtime>(self);
     stats.spawned += spawned;
+    runtime.realSeconds += context.realDeltaSeconds();
+    runtime.gameSeconds += context.gameDeltaSeconds();
     if (physics != nullptr)
     {
         const Transform* player = world.tryGet<Transform>(runtime.player);
         const Vec3 position = player != nullptr ? player->position : Vec3(0.0f);
         if (input != nullptr && player != nullptr)
         {
-            updatePlayer(*physics, *input, position, runtime, stats, static_cast<f32>(deltaSeconds));
+            updatePlayer(*physics, *input, position, runtime, stats,
+                         static_cast<f32>(context.gameDeltaSeconds()));
         }
         updatePad(world, audio, particles, position, runtime);
         updateBodies(world, *physics, runtime, stats);

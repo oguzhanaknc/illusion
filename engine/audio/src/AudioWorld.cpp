@@ -882,7 +882,10 @@ struct AudioWorld::Impl
         snapshot.listener = listener;
         snapshot.masterVolume = masterVolume;
         snapshot.busVolumes = busVolumes;
-        snapshot.busPaused = busPaused;
+        for (u32 bus = 0; bus < kAudioBusCount; ++bus)
+        {
+            snapshot.busPaused[bus] = busPaused[bus] || (gamePaused && busPausable[bus]);
+        }
         snapshot.busFilters = busFilters;
         snapshot.reverb = reverb;
         std::copy(voices.begin(), voices.end(), snapshot.voices.begin());
@@ -936,6 +939,8 @@ struct AudioWorld::Impl
     f32 masterVolume = 1.0f;
     std::array<f32, kAudioBusCount> busVolumes{};
     std::array<bool, kAudioBusCount> busPaused{};
+    std::array<bool, kAudioBusCount> busPausable{true, false, true, true, false}; // in AudioBus order
+    bool gamePaused = false;
     std::array<AudioBusFilter, kAudioBusCount> busFilters{};
     AudioReverbSettings reverb;
     std::vector<AudioClipHandle> loadingClips;   // clips the streamer is loading
@@ -1163,6 +1168,27 @@ void AudioWorld::setBusPaused(AudioBus bus, bool paused)
 bool AudioWorld::isBusPaused(AudioBus bus) const noexcept
 {
     return m_impl->busPaused[static_cast<u32>(sanitizeBus(bus))];
+}
+
+void AudioWorld::setBusPausable(AudioBus bus, bool pausable)
+{
+    ILL_ASSERT(static_cast<u32>(bus) < kAudioBusCount, "invalid audio bus");
+    m_impl->busPausable[static_cast<u32>(bus)] = pausable;
+}
+
+bool AudioWorld::isBusPausable(AudioBus bus) const noexcept
+{
+    return m_impl->busPausable[static_cast<u32>(sanitizeBus(bus))];
+}
+
+void AudioWorld::setGamePaused(bool paused) noexcept
+{
+    m_impl->gamePaused = paused;
+}
+
+bool AudioWorld::isGamePaused() const noexcept
+{
+    return m_impl->gamePaused;
 }
 
 void AudioWorld::setBusFilter(AudioBus bus, const AudioBusFilter& filter)
