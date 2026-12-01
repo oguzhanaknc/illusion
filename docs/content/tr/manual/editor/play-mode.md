@@ -95,7 +95,7 @@ duraklatma menüsünün duraklatması), `game.load_scene` çalışan sahneyi de�
 `game.settings` runtime ayarlarını (kalite, render ölçeği, ses seviyeleri, pencere değerleri) okur ve değiştirir.
 Hiçbiri geri alınabilir ya da kaydedilir değildir; Stop ile biterler. Kendini duraklatan bir oyun `game.clock`'ta
 görünür ve Inspector oyunun Component'lerinin ekrana koyduklarını gösterir (bkz. [Sahne
-düzenleme](scene-editing.md#ozel-ciziciler-ve-satir-ici-dogrulama)).
+düzenleme](scene-editing.md#ozel-ciziciler-ve-satr-ici-dogrulama)).
 
 ## Bir oyunu ajandan test etmek
 

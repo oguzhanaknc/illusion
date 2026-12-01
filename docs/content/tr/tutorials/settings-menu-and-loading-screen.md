@@ -432,7 +432,7 @@ Ayar dosyası ve sahne değişikliği dışa aktarılmış bir oyunda çalışı
 
 ## Sonraki adımlar
 
-- Her işlev ve sınırları için [Runtime ayarları](../manual/runtime.md#runtime-ayarlari) ve
+- Her işlev ve sınırları için [Runtime ayarları](../manual/runtime.md#runtime-ayarlar) ve
   [Yükleme ve sahne değişiklikleri](../manual/runtime.md#yukleme-ve-sahne-degisiklikleri) bölümlerini okuyun.
 - [Bir HUD ve bir duraklatma menüsü](hud-and-pause-menu.md), bu menünün yanında duracak duraklatma menüsünü kayıtlı
   oyunlarla birlikte gösterir.

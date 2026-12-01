@@ -100,7 +100,7 @@ public:
             m_sent = true;
         }
         const PlayScene scene = play->scene();
-        progress.done = scene.progress;
+        progress.done = static_cast<f64>(scene.progress);
         progress.total = 1.0;
         if (scene.failedEvents > m_failedBefore)
         {
