@@ -2,6 +2,7 @@
 
 #include <illusion/assets/Font.hpp>
 #include <illusion/ecs/Hierarchy.hpp>
+#include <illusion/ecs/Transform.hpp>
 #include <illusion/ecs/World.hpp>
 #include <illusion/platform/FileSystem.hpp>
 #include <illusion/text/Localization.hpp>
@@ -328,6 +329,52 @@ ILL_BENCHMARK("ui/transitions-1000", 500000.0)
     ui.update({{1920, 1080}}, input);
     bench.minEpochIterations(50).unit("update").run("advance and record 1,000 running transitions", [&] {
         ui.update({{1920, 1080}}, input);
+        ankerl::nanobench::doNotOptimizeAway(ui.drawData().vertices.size());
+    });
+}
+
+// 200 name plates anchored to moving Entities, half of them held at the screen edge: every update projects
+// them, writes their states, moves and records them without laying out. Budget set from measurement.
+ILL_BENCHMARK("ui/anchors-200", 200000.0)
+{
+    World world;
+    UiCanvas canvas;
+    canvas.useSafeArea = false;
+    const Entity root = world.create(canvas);
+    constexpr u32 kPlates = 200;
+    std::vector<Entity> targets;
+    targets.reserve(kPlates);
+    for (u32 i = 0; i < kPlates; ++i)
+    {
+        Transform transform;
+        transform.position = Vec3(static_cast<f32>(i % 20) - 10.0f, 1.0f, -5.0f - static_cast<f32>(i / 20));
+        targets.push_back(world.create(transform));
+        UiElement element;
+        element.placement.offsetMax = {80.0f, 12.0f};
+        UiAnchor anchor;
+        anchor.target = targets.back();
+        anchor.offset = Vec3(0.0f, 2.0f, 0.0f);
+        anchor.clampToEdge = (i % 2) == 0;
+        anchor.fadeStart = 10.0f;
+        anchor.fadeEnd = 40.0f;
+        (void)setParent(world, world.create(element, UiImage{}, anchor), root);
+    }
+    HierarchyIndex index;
+    updateTransformHierarchy(world, index);
+    UiWorld ui(world);
+    UiCamera camera;
+    camera.viewProjection = perspectiveReversedZ(1.0f, 16.0f / 9.0f, 0.1f);
+    camera.valid = true;
+    ui.setCamera(camera);
+    ui.update({{1920, 1080}});
+    u32 frame = 0;
+    bench.minEpochIterations(50).unit("update").run("project, move and record 200 anchored plates", [&] {
+        const f32 x = static_cast<f32>(frame++ % 64) * 0.25f - 8.0f;
+        for (const Entity target : targets)
+        {
+            world.get<Transform>(target).position.x = x;
+        }
+        ui.update({{1920, 1080}});
         ankerl::nanobench::doNotOptimizeAway(ui.drawData().vertices.size());
     });
 }

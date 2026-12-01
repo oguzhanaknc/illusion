@@ -3,7 +3,7 @@
 // The mixer: a miniaudio engine owned by the audio thread (internal to illusion::audio).
 //
 // The game thread never touches miniaudio objects after construction. It describes what should play in a
-// MixerSnapshot and publishes it through a lock-free triple buffer; the audio thread applies the newest
+// MixState and publishes it through a lock-free triple buffer; the audio thread applies the newest
 // snapshot at the start of each render() (starting, stopping and updating sounds), mixes, and reports
 // voices that reached their end and the newest snapshot it applied through atomics.
 //
@@ -54,6 +54,13 @@ struct VoiceState
     Vec3 position{0.0f};
     Vec3 velocity{0.0f};
     Vec3 direction{0.0f, 0.0f, -1.0f};
+    u64 fadeInFrames = 0;  // fades in from silence when it starts
+    bool stopping = false; // fades out over fadeOutFrames, then stops and is reported finished
+    u64 fadeOutFrames = 0;
+    bool section = false; // plays the clip's frames [rangeBegin, rangeEnd), looping from loopBegin
+    u64 rangeBegin = 0;
+    u64 rangeEnd = 0; // ~0: the end of the clip
+    u64 loopBegin = 0;
 };
 
 struct ListenerState
@@ -64,7 +71,7 @@ struct ListenerState
     Vec3 velocity{0.0f};
 };
 
-struct MixerSnapshot
+struct MixState
 {
     u64 serial = 0;
     ListenerState listener;
@@ -84,17 +91,17 @@ public:
     explicit SnapshotExchange(u32 voiceCount);
 
     // Game thread: the buffer to fill, then publish() it.
-    [[nodiscard]] MixerSnapshot& back() noexcept { return m_buffers[m_back]; }
+    [[nodiscard]] MixState& back() noexcept { return m_buffers[m_back]; }
     void publish() noexcept;
 
     // Audio thread: the newest snapshot if one was published since the last call, otherwise null.
-    [[nodiscard]] const MixerSnapshot* acquire() noexcept;
+    [[nodiscard]] const MixState* acquire() noexcept;
 
 private:
     static constexpr u32 kIndexMask = 3;
     static constexpr u32 kFresh = 4;
 
-    std::array<MixerSnapshot, 3> m_buffers;
+    std::array<MixState, 3> m_buffers;
     std::atomic<u32> m_middle{2};
     u32 m_back = 0;  // owned by the game thread
     u32 m_front = 1; // owned by the audio thread
@@ -181,6 +188,7 @@ private:
         AudioBus bus = AudioBus::Sfx;
         f32 lowPassCutoff = 0.0f; // in effect; 0 while the filter is bypassed
         bool sending = false;     // output 1 is connected to the reverb
+        bool stopping = false;    // fading out towards its stop
     };
 
     struct Bus
@@ -193,11 +201,12 @@ private:
         f32 volume = 1.0f;
     };
 
-    void apply(const MixerSnapshot& snapshot) noexcept;
+    void apply(const MixState& snapshot) noexcept;
     void start(u32 index, const VoiceState& state) noexcept;
     void stop(Voice& voice) noexcept;
     void update(Voice& voice, const VoiceState& state) noexcept;
     void routeVoice(Voice& voice, const VoiceState& state) noexcept;
+    void fadeOut(Voice& voice, const VoiceState& state) noexcept;
     void routeBus(Bus& bus, const AudioBusFilter& filter) noexcept;
     void applyReverb(const AudioReverbSettings& settings) noexcept;
     void connectReverb(u32 frameCount) noexcept;

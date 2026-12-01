@@ -2113,7 +2113,42 @@ helpers as saved Components). Seven work packages, in order:
   field (`SkyAtmosphere::timeOfDay` is where the clock starts, so a load does not reset it); a light that
   sways must not be saved (the offset would become its place); the editor has no commands or Inspector pickers
   for them (PLAY-7); no tutorial shows them.
-- PLAY-6 (`implementer`): World-space UI anchors and music with mixer snapshots.
+- ✅ PLAY-6 (`implementer`): World-space UI anchors and music with mixer snapshots.
+  Done: the saved `illusion.UiAnchor` (`illusion/ui/UiComponents.hpp`: `target` Entity or none, `offset` in
+  world metres, `clampToEdge` with `edgeMargin`, `fadeStart`/`fadeEnd`) moves its element and descendants each
+  update so that the pivot lands where the camera of `UiWorld::setCamera()` (`UiCamera`; `GameSession` gives it
+  the main camera at the UI frame's aspect) sees the point, after transitions and without laying out again;
+  off screen or behind the camera it is hidden or held at the edge of the canvas area on the ray towards the
+  target, far away it fades; a dead, `Inactive` or Transform-less target or no camera hides it; preview UiWorlds
+  leave it where the layout puts it; the runtime `UiAnchorState` (`position`, `direction`, `distance`,
+  `opacity`, `onScreen`, `clamped`). The saved `illusion.MusicTrack` (`clip`, `sections` of `MusicSection`:
+  `name`, `start`, `end`, `loopStart`, `loop`; `bus`, `volume`, `stream`, `playOnStart`, `startSection`,
+  `fadeIn`) with runtime `MusicPlayback`; `AudioWorld::playMusic()` cross-fades sample by sample on the audio
+  thread (also between sections of one track; the section playing is ignored, so it can be called every frame),
+  `stopMusic()`, `music()` (`MusicStatus`); music waits for a streamed clip, fades out when its track goes and
+  takes any voice. The saved `illusion.MixerSnapshot` (`masterVolume`, `buses` of `MixerBusSettings`: `volume`,
+  `lowPassCutoff`, `highPassCutoff`; `weight`, `blendSeconds`) with runtime `MixerSnapshotState` blends over
+  real time (`AudioWorld::update(gameSeconds, realSeconds)`, `GameSession` passes its real step): volumes
+  linearly and multiplied, cutoffs in octaves, the strongest filter wins, the settings of `setBusVolume()` and
+  `setBusFilter()` stay. `AudioService` gains `playMusic()`, `stopMusic()`, `music()`, `blendSnapshot()` and
+  `snapshotWeight()`: module API version 21. The showcase gets `Music` (plays its `loop` section on start, the
+  module cross-fades to `intro` and stops it), `Underwater Mix` (blended in and partly out) and the HUD's
+  `Target Marker` anchored above the `Camera Target`; scene rebuilt by replay. Tests: `tests/ui/TestUiAnchors.cpp`
+  (projection, following without layout, edge, behind, fade, hidden targets, descendants under a scaled
+  parent, hit test, preview, no allocation, scene round trip), `tests/audio/TestAudioMusic.cpp` (linear
+  cross-fade, repeat, sections and loops decoded and streamed, clamping, section changes, refusals, play on
+  start, stop and destroyed tracks, background loading, snapshot volumes in real time while paused,
+  multiplied and Inactive snapshots, filters in octaves, no allocation, scene round trip), the service in
+  `TestServices.cpp`, the golden `ui-anchors-1280x720.png` (`tests/gpu/TestUiRenderer.cpp`). Benchmarks
+  `ui/anchors-200` (28 µs per update, budget 200 µs) and `audio/music-snapshots` (98 µs per update with a
+  512-frame mix, budget 700 µs). Manual: "World-space anchors" (`ui.md`), "Music" and "Mixer snapshots"
+  (`audio.md`), the step order in `runtime.md`, the scripting API reference, modules and showcase pages (EN/TR).
+  Open: markers are not hidden by geometry in front of them (no occlusion test); the clamp follows the
+  rectangle of the canvas area, not an ellipse; only the main camera projects (no split screen); the pointer
+  hits an anchored element where the previous update drew it; one music track plays at a time, sections
+  change at once rather than on a beat or bar, with no stingers or layers; snapshots change volumes and bus
+  filters only (no reverb or pitch); the editor has no commands or Inspector pickers for them (PLAY-7); no
+  tutorial shows them.
 - PLAY-7 (`mechanic`): The shared asset fetcher, the editor commands and Inspector support for the new
   Components, the manual pages (EN/TR), `CHANGELOG.md`.
 

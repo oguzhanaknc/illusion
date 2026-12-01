@@ -14,7 +14,8 @@
 //   stands on the pad, opens and closes the Door with its hinge motor, pushes the Ball, Crate, Rock and Drum,
 //   slides the drawer, lifts the platform,
 //   grows the Ball, sweeps and casts rays, counts contacts and the Trigger's visitors, spawns a lantern
-//   prefab, chimes where something lands hard and raises dust the first time, bursts sparks when the Player
+//   prefab, chimes where something lands hard and raises dust the first time, cross-fades the music to its
+//   intro and blends the underwater mix in and partly out, bursts sparks when the Player
 //   steps on the pad, stops and restarts the spark fountain, switches to moon gravity for a while, unlocks
 //   achievements, keeps stats and saves the number of runs as a cloud file of the store (or of no store);
 //   writes, removes and then loads a saved-game slot, so the load always fails and the World stays as it is
@@ -98,6 +99,10 @@ struct Runtime
     AudioClipHandle hum{};
     AudioClipHandle music{};
     AudioVoiceHandle humVoice{};
+    Entity musicTrack{}; ///< The MusicTrack "Music".
+    Entity underwater{}; ///< The MixerSnapshot "Underwater Mix".
+    bool musicPlaying = false;
+    f32 underwaterWeight = 0.0f;
     ActionId jump = 0;
     ActionId move = 0;
     Entity ball{};
@@ -385,6 +390,8 @@ void startScenes(SceneService& scenes, Runtime& runtime)
     runtime.drum = scenes.find("Drum");
     runtime.door = scenes.find("Door");
     runtime.radio = scenes.find("Radio");
+    runtime.musicTrack = scenes.find("Music");
+    runtime.underwater = scenes.find("Underwater Mix");
     runtime.trigger = scenes.find("Trigger");
     runtime.lamp = scenes.find("Lamp");
     runtime.voice = scenes.find("Voice");
@@ -762,9 +769,20 @@ void updateAudio(AudioService& audio, Runtime& runtime, u32 frame)
     {
         audio.setBusPaused(AudioBus::Ui, false);
     }
+    if (frame == 60)
+    {
+        // The music cross-fades from its "loop" section to the intro; the underwater mix blends in.
+        static_cast<void>(audio.playMusic(runtime.musicTrack, "intro", 0.5f));
+        static_cast<void>(audio.blendSnapshot(runtime.underwater, 1.0f, 1.0f));
+    }
     if (frame == 200)
     {
         audio.stopVoice(runtime.humVoice);
+    }
+    if (frame == 240)
+    {
+        audio.stopMusic(1.0f);
+        static_cast<void>(audio.blendSnapshot(runtime.underwater, 0.25f, 1.0f));
     }
     if (frame == 270)
     {
@@ -773,6 +791,8 @@ void updateAudio(AudioService& audio, Runtime& runtime, u32 frame)
     runtime.uiPaused = audio.isBusPaused(AudioBus::Ui);
     runtime.humPlaying = audio.isVoicePlaying(runtime.humVoice);
     runtime.radioPlaying = audio.isPlaying(runtime.radio);
+    runtime.musicPlaying = !audio.music().track.isNull();
+    runtime.underwaterWeight = audio.snapshotWeight(runtime.underwater);
 }
 
 // The spark fountain stops at frame 270 and starts again at 290; the dust is cleared at 285.

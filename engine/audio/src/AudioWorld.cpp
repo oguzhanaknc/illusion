@@ -36,6 +36,12 @@ constexpr f32 kMaxPitch = 16.0f;
 constexpr f32 kMinDistance = 0.01f;
 constexpr u32 kMaxRenderFrames = 1u << 20;
 constexpr std::string_view kSupportedFormats = "supported: WAV, FLAC, MP3, Ogg Vorbis";
+// Music takes a voice from any other sound and never loses its own.
+constexpr u32 kMusicPriority = 0xFFFFFFFFu;
+constexpr u64 kWholeClip = ~u64{0};
+// Snapshot cutoffs blend in octaves from these, where a filter is open.
+constexpr f32 kOpenLowPass = 20000.0f;
+constexpr f32 kOpenHighPass = 20.0f;
 
 // Values from game code and scene files are clamped; non-finite values fall back to @p fallback.
 f32 sanitize(f32 value, f32 low, f32 high, f32 fallback) noexcept
@@ -119,6 +125,52 @@ void writePose(detail::VoiceState& state, const Transform& transform) noexcept
     state.direction = transform.rotation * Vec3(0.0f, 0.0f, -1.0f);
 }
 
+u64 framesOf(f32 seconds, u32 rate) noexcept
+{
+    const f64 frames = std::isfinite(seconds) && seconds > 0.0f
+                           ? std::round(static_cast<f64>(seconds) * static_cast<f64>(rate))
+                           : 0.0;
+    return frames < 9.0e18 ? static_cast<u64>(frames) : kWholeClip;
+}
+
+// The frames a section plays of a clip of @p clipFrames frames (0 when unknown): [begin, end) from begin,
+// looping from loopBegin.
+void writeSection(detail::VoiceState& state, const MusicSection& section, u64 clipFrames, u32 rate) noexcept
+{
+    u64 end = framesOf(section.end, rate);
+    if (end == 0 || (clipFrames > 0 && end > clipFrames))
+    {
+        end = clipFrames > 0 ? clipFrames : kWholeClip;
+    }
+    const u64 last = end == kWholeClip ? kWholeClip - 1 : end - 1;
+    const u64 begin = std::min(framesOf(section.start, rate), last);
+    state.section = true;
+    state.rangeBegin = begin;
+    state.rangeEnd = end;
+    state.loopBegin = std::clamp(framesOf(section.loopStart, rate), begin, last);
+    state.loop = section.loop;
+}
+
+// A cutoff of @p cutoff Hz at @p weight, from @p open Hz at weight 0, in octaves; 0 where nothing filters.
+f32 blendCutoff(f32 cutoff, f32 open, f32 weight, bool lowPass) noexcept
+{
+    if (!(weight > 0.0f) || !std::isfinite(cutoff) || !(cutoff > 0.0f) ||
+        (lowPass ? cutoff >= open : cutoff <= open))
+    {
+        return 0.0f;
+    }
+    return std::exp(std::lerp(std::log(open), std::log(cutoff), std::min(weight, 1.0f)));
+}
+
+f32 strongerCutoff(f32 a, f32 b, bool lowPass) noexcept
+{
+    if (a <= 0.0f || b <= 0.0f)
+    {
+        return std::max(a, b);
+    }
+    return lowPass ? std::min(a, b) : std::max(a, b);
+}
+
 AudioReverbSettings sanitizeReverb(const AudioReverbSettings& settings) noexcept
 {
     AudioReverbSettings result;
@@ -152,6 +204,18 @@ struct AudioWorld::Impl
             const detail::ClipData* streamed = asset.get();
             return streamed != nullptr ? *streamed : owned;
         }
+    };
+
+    // The music playMusic() started last.
+    struct MusicSlot
+    {
+        Entity track;
+        u32 section = kNoMusicSection;
+        AudioClipHandle clip;
+        f32 fadeSeconds = 0.0f;
+        bool pending = false; // waits for its clip
+        u32 voice = kNoVoice;
+        u32 serial = 0;
     };
 
     // Game-thread bookkeeping of one voice.
@@ -548,6 +612,13 @@ struct AudioWorld::Impl
             {
                 scratch.push_back(record.owner);
             }
+            if (voice == music.voice && record.serial == music.serial)
+            {
+                // The music starts its section again on the new data.
+                music.voice = kNoVoice;
+                music.pending = true;
+                music.fadeSeconds = 0.0f;
+            }
             releaseVoice(voice);
         }
         Clip& clip = clips[index];
@@ -875,18 +946,218 @@ struct AudioWorld::Impl
         }
     }
 
+    // --- Music ----------------------------------------------------------------------------------------
+
+    [[nodiscard]] bool trackPlayable(Entity track) const
+    {
+        return world.isAlive(track) && world.has<MusicTrack>(track) && !world.has<Inactive>(track);
+    }
+
+    // Fades out the music voice in @p fadeSeconds; the mixer stops it and reports it finished.
+    void fadeOutMusic(f32 fadeSeconds)
+    {
+        if (music.voice != kNoVoice && records[music.voice].serial == music.serial)
+        {
+            detail::VoiceState& state = voices[music.voice];
+            state.stopping = true;
+            state.fadeOutFrames = framesOf(fadeSeconds, mixer->sampleRate());
+        }
+        music = MusicSlot{};
+    }
+
+    bool playMusic(Entity track, std::string_view sectionName, f32 fadeSeconds)
+    {
+        if (!trackPlayable(track))
+        {
+            return false;
+        }
+        const MusicTrack& settings = world.get<MusicTrack>(track);
+        u32 section = kNoMusicSection;
+        if (!settings.sections.empty())
+        {
+            section = 0;
+            if (!sectionName.empty())
+            {
+                const auto found = std::ranges::find(settings.sections, sectionName, &MusicSection::name);
+                if (found == settings.sections.end())
+                {
+                    return false;
+                }
+                section = static_cast<u32>(found - settings.sections.begin());
+            }
+        }
+        if (music.track == track && music.section == section)
+        {
+            return true;
+        }
+        if (settings.clip.empty())
+        {
+            return false;
+        }
+        const AudioClipHandle clip = requestClip(
+            settings.clip.path(), settings.stream ? AudioClipMode::Stream : AudioClipMode::Decode);
+        if (stateOf(clip) == AssetState::Failed)
+        {
+            return false;
+        }
+        const f32 fade = sanitize(fadeSeconds, 0.0f, FLT_MAX, 0.0f);
+        fadeOutMusic(fade);
+        music.track = track;
+        music.section = section;
+        music.clip = clip;
+        music.fadeSeconds = fade;
+        music.pending = true;
+        startMusic();
+        return true;
+    }
+
+    // Starts the pending music once its clip is ready (or gives up when it failed).
+    void startMusic()
+    {
+        if (!music.pending)
+        {
+            return;
+        }
+        const AssetState clipState = stateOf(music.clip);
+        if (clipState == AssetState::Loading)
+        {
+            return;
+        }
+        if (clipState == AssetState::Failed || !trackPlayable(music.track))
+        {
+            music = MusicSlot{};
+            return;
+        }
+        music.pending = false;
+        const u32 voice = allocateVoice(kMusicPriority);
+        if (voice == kNoVoice || !beginVoice(voice, music.clip.index, kNullEntity, kMusicPriority))
+        {
+            music = MusicSlot{};
+            return;
+        }
+        const MusicTrack& settings = world.get<MusicTrack>(music.track);
+        detail::VoiceState& state = voices[voice];
+        writeMusicParams(state, settings);
+        state.loop = true;
+        if (music.section < settings.sections.size())
+        {
+            writeSection(state, settings.sections[music.section], clips[music.clip.index].data().frames,
+                         mixer->sampleRate());
+        }
+        state.fadeInFrames = framesOf(music.fadeSeconds, mixer->sampleRate());
+        music.voice = voice;
+        music.serial = state.serial;
+    }
+
+    static void writeMusicParams(detail::VoiceState& state, const MusicTrack& settings) noexcept
+    {
+        state.bus = sanitizeBus(settings.bus);
+        state.volume = sanitize(settings.volume, 0.0f, FLT_MAX, 0.0f);
+    }
+
+    void updateMusic()
+    {
+        // Tracks seen for the first time play on start; Inactive ones count as new when they come back.
+        scratch.clear();
+        world.query<const MusicPlayback>().without<MusicTrack>().each(
+            [&](Entity entity, const MusicPlayback&) { scratch.push_back(entity); });
+        world.query<const MusicPlayback>().with<MusicTrack, Inactive>().each(
+            [&](Entity entity, const MusicPlayback&) { scratch.push_back(entity); });
+        for (const Entity entity : scratch)
+        {
+            world.remove<MusicPlayback>(entity);
+        }
+        if (!music.track.isNull() && !trackPlayable(music.track))
+        {
+            fadeOutMusic(music.fadeSeconds);
+        }
+        scratch.clear();
+        world.query<const MusicTrack>().without<MusicPlayback, Inactive>().each(
+            [&](Entity entity, const MusicTrack&) { scratch.push_back(entity); });
+        for (const Entity entity : scratch)
+        {
+            world.emplace<MusicPlayback>(entity);
+            const MusicTrack& settings = world.get<MusicTrack>(entity);
+            if (settings.playOnStart)
+            {
+                (void)playMusic(entity, settings.startSection, settings.fadeIn);
+            }
+        }
+        startMusic();
+        if (music.voice != kNoVoice)
+        {
+            if (records[music.voice].serial != music.serial)
+            {
+                music = MusicSlot{}; // a section that does not loop reached its end
+            }
+            else
+            {
+                writeMusicParams(voices[music.voice], world.get<MusicTrack>(music.track));
+            }
+        }
+        world.query<MusicPlayback>().each(
+            [&](Entity entity, MusicPlayback& playback) { playback.current = entity == music.track; });
+    }
+
+    // --- Mixer snapshots ------------------------------------------------------------------------------
+
+    void updateSnapshots(f64 realDeltaSeconds)
+    {
+        scratch.clear();
+        world.query<const MixerSnapshot>().without<MixerSnapshotState>().each(
+            [&](Entity entity, const MixerSnapshot&) { scratch.push_back(entity); });
+        for (const Entity entity : scratch)
+        {
+            const f32 weight = sanitize(world.get<MixerSnapshot>(entity).weight, 0.0f, 1.0f, 0.0f);
+            world.emplace<MixerSnapshotState>(entity, MixerSnapshotState{weight});
+        }
+        const f32 seconds = std::isfinite(realDeltaSeconds) && realDeltaSeconds > 0.0
+                                ? static_cast<f32>(realDeltaSeconds)
+                                : 0.0f;
+        mixMaster = 1.0f;
+        mixVolumes.fill(1.0f);
+        mixFilters = busFilters;
+        world.query<const MixerSnapshot, MixerSnapshotState>().without<Inactive>().each(
+            [&](const MixerSnapshot& snapshot, MixerSnapshotState& state) {
+                const f32 target = sanitize(snapshot.weight, 0.0f, 1.0f, 0.0f);
+                const f32 blend = sanitize(snapshot.blendSeconds, 0.0f, FLT_MAX, 0.0f);
+                const f32 step = blend > 0.0f ? seconds / blend : 1.0f;
+                state.weight = state.weight < target ? std::min(state.weight + step, target)
+                                                     : std::max(state.weight - step, target);
+                const f32 weight = state.weight;
+                if (!(weight > 0.0f))
+                {
+                    return;
+                }
+                mixMaster *= std::lerp(1.0f, sanitize(snapshot.masterVolume, 0.0f, FLT_MAX, 1.0f), weight);
+                for (u32 bus = 0; bus < kAudioBusCount; ++bus)
+                {
+                    const MixerBusSettings& settings = snapshot.buses[bus];
+                    mixVolumes[bus] *=
+                        std::lerp(1.0f, sanitize(settings.volume, 0.0f, FLT_MAX, 1.0f), weight);
+                    AudioBusFilter& filter = mixFilters[bus];
+                    filter.lowPassCutoff =
+                        strongerCutoff(filter.lowPassCutoff,
+                                       blendCutoff(settings.lowPassCutoff, kOpenLowPass, weight, true), true);
+                    filter.highPassCutoff = strongerCutoff(
+                        filter.highPassCutoff,
+                        blendCutoff(settings.highPassCutoff, kOpenHighPass, weight, false), false);
+                }
+            });
+    }
+
     void publish()
     {
-        detail::MixerSnapshot& snapshot = mixer->exchange().back();
+        detail::MixState& snapshot = mixer->exchange().back();
         snapshot.serial = ++published;
         snapshot.listener = listener;
-        snapshot.masterVolume = masterVolume;
-        snapshot.busVolumes = busVolumes;
+        snapshot.masterVolume = masterVolume * mixMaster;
         for (u32 bus = 0; bus < kAudioBusCount; ++bus)
         {
+            snapshot.busVolumes[bus] = busVolumes[bus] * mixVolumes[bus];
             snapshot.busPaused[bus] = busPaused[bus] || (gamePaused && busPausable[bus]);
         }
-        snapshot.busFilters = busFilters;
+        snapshot.busFilters = mixFilters;
         snapshot.reverb = reverb;
         std::copy(voices.begin(), voices.end(), snapshot.voices.begin());
         mixer->exchange().publish();
@@ -942,6 +1213,10 @@ struct AudioWorld::Impl
     std::array<bool, kAudioBusCount> busPausable{true, false, true, true, false}; // in AudioBus order
     bool gamePaused = false;
     std::array<AudioBusFilter, kAudioBusCount> busFilters{};
+    // The master and bus volumes and filters with the MixerSnapshots blended in.
+    f32 mixMaster = 1.0f;
+    std::array<f32, kAudioBusCount> mixVolumes{1.0f, 1.0f, 1.0f, 1.0f, 1.0f};
+    std::array<AudioBusFilter, kAudioBusCount> mixFilters{};
     AudioReverbSettings reverb;
     std::vector<AudioClipHandle> loadingClips;   // clips the streamer is loading
     std::vector<AudioClipHandle> reloadingClips; // streamed clips whose new data is loading
@@ -949,6 +1224,7 @@ struct AudioWorld::Impl
     Subscription reloaded;
     u32 clipReloads = 0;
 
+    MusicSlot music;
     u32 nextSerial = 0;
     u64 nextOrder = 0;
     u64 published = 0;
@@ -977,9 +1253,28 @@ AudioWorld::~AudioWorld()
     {
         impl.world.remove<AudioPlayback>(entity);
     }
+    impl.scratch.clear();
+    impl.world.query<const MusicPlayback>().each(
+        [&](Entity entity, const MusicPlayback&) { impl.scratch.push_back(entity); });
+    for (const Entity entity : impl.scratch)
+    {
+        impl.world.remove<MusicPlayback>(entity);
+    }
+    impl.scratch.clear();
+    impl.world.query<const MixerSnapshotState>().each(
+        [&](Entity entity, const MixerSnapshotState&) { impl.scratch.push_back(entity); });
+    for (const Entity entity : impl.scratch)
+    {
+        impl.world.remove<MixerSnapshotState>(entity);
+    }
 }
 
 void AudioWorld::update(f64 deltaSeconds)
+{
+    update(deltaSeconds, deltaSeconds);
+}
+
+void AudioWorld::update(f64 deltaSeconds, f64 realDeltaSeconds)
 {
     ILL_PROFILE_SCOPE();
     Impl& impl = *m_impl;
@@ -1000,6 +1295,8 @@ void AudioWorld::update(f64 deltaSeconds)
     }
     impl.addNewSources();
     impl.updateSources(deltaSeconds);
+    impl.updateMusic();
+    impl.updateSnapshots(realDeltaSeconds);
     impl.publish();
     impl.freeRetired();
 }
@@ -1136,6 +1433,45 @@ bool AudioWorld::isPlaying(AudioVoiceHandle voice) const
     const Impl& impl = *m_impl;
     return voice.serial != 0 && voice.voice < impl.records.size() &&
            impl.records[voice.voice].serial == voice.serial;
+}
+
+bool AudioWorld::playMusic(Entity track, std::string_view section, f32 fadeSeconds)
+{
+    return m_impl->playMusic(track, section, fadeSeconds);
+}
+
+void AudioWorld::stopMusic(f32 fadeSeconds)
+{
+    m_impl->fadeOutMusic(sanitize(fadeSeconds, 0.0f, FLT_MAX, 0.0f));
+}
+
+MusicStatus AudioWorld::music() const noexcept
+{
+    const Impl::MusicSlot& music = m_impl->music;
+    return MusicStatus{.track = music.track, .section = music.section, .loading = music.pending};
+}
+
+bool AudioWorld::blendSnapshot(Entity snapshot, f32 weight, f32 blendSeconds)
+{
+    Impl& impl = *m_impl;
+    MixerSnapshot* settings =
+        impl.world.isAlive(snapshot) ? impl.world.tryGet<MixerSnapshot>(snapshot) : nullptr;
+    if (settings == nullptr)
+    {
+        return false;
+    }
+    settings->weight = sanitize(weight, 0.0f, 1.0f, 0.0f);
+    settings->blendSeconds = sanitize(blendSeconds, 0.0f, FLT_MAX, 0.0f);
+    impl.world.markChanged<MixerSnapshot>();
+    return true;
+}
+
+f32 AudioWorld::snapshotWeight(Entity snapshot) const
+{
+    const Impl& impl = *m_impl;
+    const MixerSnapshotState* state =
+        impl.world.isAlive(snapshot) ? impl.world.tryGet<MixerSnapshotState>(snapshot) : nullptr;
+    return state != nullptr ? state->weight : 0.0f;
 }
 
 void AudioWorld::setMasterVolume(f32 volume)

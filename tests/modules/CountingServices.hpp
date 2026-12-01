@@ -207,7 +207,7 @@ public:
 };
 
 // Counts the calls of every AudioService function.
-class CountingAudio final : public CountingProxy<AudioService, 22>
+class CountingAudio final : public CountingProxy<AudioService, 27>
 {
 public:
     explicit CountingAudio(AudioService* inner = nullptr) noexcept
@@ -303,6 +303,27 @@ public:
     [[nodiscard]] AudioReverbSettings reverb() const override
     {
         return forward<AudioReverbSettings>(21, [&](AudioService& s) { return s.reverb(); });
+    }
+    bool playMusic(Entity track, std::string_view section, f32 fadeSeconds) override
+    {
+        return forward<bool>(22, [&](AudioService& s) { return s.playMusic(track, section, fadeSeconds); });
+    }
+    void stopMusic(f32 fadeSeconds) override
+    {
+        forward<void>(23, [&](AudioService& s) { s.stopMusic(fadeSeconds); });
+    }
+    [[nodiscard]] MusicStatus music() const override
+    {
+        return forward<MusicStatus>(24, [&](AudioService& s) { return s.music(); });
+    }
+    bool blendSnapshot(Entity snapshot, f32 weight, f32 blendSeconds) override
+    {
+        return forward<bool>(
+            25, [&](AudioService& s) { return s.blendSnapshot(snapshot, weight, blendSeconds); });
+    }
+    [[nodiscard]] f32 snapshotWeight(Entity snapshot) const override
+    {
+        return forward<f32>(26, [&](AudioService& s) { return s.snapshotWeight(snapshot); });
     }
 };
 

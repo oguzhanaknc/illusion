@@ -630,6 +630,67 @@ TEST_CASE("text outlines and drop shadows from the distance field draw over brig
     CHECK(device->validationErrorCount() == 0);
 }
 
+TEST_CASE("objective markers and name plates anchored to world points draw where the camera sees them")
+{
+    auto device = RenderDevice::create(headless());
+    REQUIRE(device != nullptr);
+    {
+        RenderResources resources(*device);
+        auto ring = ReadbackRing::create(*device);
+        REQUIRE(ring != nullptr);
+        auto renderer = UiRenderer::create(*device, resources, srgbDesc());
+        REQUIRE(renderer != nullptr);
+        World world;
+        UiCanvas canvas;
+        canvas.useSafeArea = false;
+        const Entity root = world.create(canvas);
+        const auto plate = [&](Vec3 point, Vec4 tint, bool clamp, f32 fadeEnd) {
+            UiElement element;
+            element.placement.offsetMax = {64.0f, 64.0f};
+            UiImage image;
+            image.tint = tint;
+            UiAnchor anchor;
+            anchor.offset = point;
+            anchor.clampToEdge = clamp;
+            anchor.edgeMargin = 48.0f;
+            anchor.fadeStart = fadeEnd > 0.0f ? 10.0f : 0.0f;
+            anchor.fadeEnd = fadeEnd;
+            const Entity marker = world.create(element, image, anchor);
+            REQUIRE(setParent(world, marker, root).hasValue());
+            UiElement bar;
+            bar.placement.offsetMin = {0.0f, 70.0f};
+            bar.placement.offsetMax = {64.0f, 78.0f};
+            UiImage fill;
+            fill.tint = Vec4(0.1f, 0.9f, 0.2f, 1.0f);
+            REQUIRE(setParent(world, world.create(bar, fill), marker).hasValue());
+        };
+        plate(Vec3(-3.0f, 1.0f, -10.0f), Vec4(1.0f, 0.8f, 0.1f, 1.0f), false, 0.0f); // on screen
+        plate(Vec3(40.0f, -2.0f, -10.0f), Vec4(0.9f, 0.2f, 0.2f, 1.0f), true, 0.0f); // held at the right edge
+        plate(Vec3(-2.0f, 0.0f, 10.0f), Vec4(0.2f, 0.5f, 1.0f, 1.0f), true, 0.0f);   // behind: left edge
+        plate(Vec3(4.0f, 0.0f, -20.0f), Vec4(1.0f, 1.0f, 1.0f, 1.0f), false, 30.0f); // half faded
+        plate(Vec3(0.0f, 30.0f, -10.0f), Vec4(1.0f, 0.0f, 1.0f, 1.0f), false, 0.0f); // off screen: hidden
+        HierarchyIndex index;
+        updateTransformHierarchy(world, index);
+        UiWorld ui(world);
+        const UVec2 size = kSizes[0];
+        UiCamera camera;
+        camera.viewProjection =
+            perspectiveReversedZ(1.0f, static_cast<f32>(size.x) / static_cast<f32>(size.y), 0.1f);
+        camera.valid = true;
+        ui.setCamera(camera);
+        ui.update({size});
+        CHECK(ui.statistics().droppedPrimitives == 0);
+        nvrhi::TextureHandle target = makeTarget(*device, size);
+        bool rendered = false;
+        const std::vector<std::byte> pixels =
+            draw(*device, *ring, *renderer, target, ui.drawData(), &rendered);
+        CHECK(rendered);
+        golden("ui-anchors", size, pixels);
+        device->waitIdle();
+    }
+    CHECK(device->validationErrorCount() == 0);
+}
+
 TEST_CASE("a steady frame of the UI pass allocates only what NVRHI allocates for its barriers")
 {
     // NVRHI allocates the state tracking of each resource a command list touches first, its validation layer

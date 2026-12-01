@@ -6,6 +6,7 @@
 #include <illusion/audio/AudioComponents.hpp>
 #include <illusion/core/Base.hpp>
 #include <illusion/core/Math.hpp>
+#include <illusion/ecs/Entity.hpp>
 
 namespace illusion
 {
@@ -61,6 +62,17 @@ struct AudioBusFilter
 {
     f32 lowPassCutoff = 0.0f;  ///< Removes frequencies above this cutoff in Hz; 0 is off.
     f32 highPassCutoff = 0.0f; ///< Removes frequencies below this cutoff in Hz; 0 is off.
+};
+
+/// MusicStatus::section of a track without sections, and of no music.
+inline constexpr u32 kNoMusicSection = 0xFFFFFFFFu;
+
+/// The music AudioWorld::playMusic() started last.
+struct MusicStatus
+{
+    Entity track{};                ///< The Entity with the MusicTrack; null while no music plays.
+    u32 section = kNoMusicSection; ///< Index in MusicTrack::sections.
+    bool loading = false;          ///< Its clip is still loading; it starts when it is ready.
 };
 
 /// Handle to a sound started with AudioWorld::playOneShot().

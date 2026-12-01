@@ -79,6 +79,17 @@ public:
     /// The reverb settings.
     [[nodiscard]] virtual AudioReverbSettings reverb() const = 0;
 
+    /// Cross-fades to a section of the MusicTrack of @p track; false for no track or an unknown section.
+    virtual bool playMusic(Entity track, std::string_view section, f32 fadeSeconds) = 0;
+    /// Fades out the music.
+    virtual void stopMusic(f32 fadeSeconds) = 0;
+    /// The music started last.
+    [[nodiscard]] virtual MusicStatus music() const = 0;
+    /// Blends the MixerSnapshot of @p snapshot towards @p weight; false without one.
+    virtual bool blendSnapshot(Entity snapshot, f32 weight, f32 blendSeconds) = 0;
+    /// The weight a MixerSnapshot has blended to.
+    [[nodiscard]] virtual f32 snapshotWeight(Entity snapshot) const = 0;
+
 protected:
     AudioService() = default;
     virtual ~AudioService() = default;

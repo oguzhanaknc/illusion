@@ -18,6 +18,7 @@
 #include <illusion/core/AssetRef.hpp>
 #include <illusion/core/Base.hpp>
 #include <illusion/core/Math.hpp>
+#include <illusion/ecs/Entity.hpp>
 #include <illusion/ui/UiDrawList.hpp>
 #include <illusion/ui/UiGeometry.hpp>
 
@@ -192,6 +193,33 @@ struct UiTransitionState
     f32 waited = 0.0f;           ///< Seconds of the delay already spent.
     bool towardsChanged = false; ///< Direction it is moving in.
     bool started = false;        ///< A Shown transition has begun for the current visibility.
+};
+
+/// Places an element over an Entity or a world point each update (reflected as "illusion.UiAnchor"): its
+/// pivot goes where the camera of UiWorld::setCamera() sees the point, for objective markers, name plates,
+/// health bars and damage numbers. Off screen or behind the camera it is hidden, or held at the edge of its
+/// canvas's area with clampToEdge; far away it fades. It moves only how the element is drawn and hit (in its
+/// parent's space, like a UiTransition), not the layout or UiComputedRect.
+struct UiAnchor
+{
+    Entity target{};          ///< The Entity whose Transform it follows; null for the world point offset.
+    Vec3 offset{0.0f};        ///< World-space offset in m from the target (the point itself without one).
+    bool clampToEdge = false; ///< Off screen or behind the camera: held at the edge instead of hidden.
+    f32 edgeMargin = 32.0f; ///< Canvas units between the edge of the canvas area and a held element's pivot.
+    f32 fadeStart = 0.0f;   ///< Distance in m from the camera where it starts to fade out.
+    f32 fadeEnd = 0.0f;     ///< Distance in m where it has faded out; not beyond fadeStart: no fading.
+};
+
+/// Where a UiAnchor put its element (runtime only, written by the UI System).
+struct UiAnchorState
+{
+    Vec2 position{0.0f}; ///< Canvas units of the element's pivot.
+    Vec2 direction{0.0f,
+                   1.0f};  ///< Unit vector from the centre of the canvas area towards the target, y down.
+    f32 distance = 0.0f;   ///< From the camera in m.
+    f32 opacity = 0.0f;    ///< Multiplies the element's opacity: 0 while hidden, else the distance fade.
+    bool onScreen = false; ///< The point is in front of the camera inside the canvas area.
+    bool clamped = false;  ///< Held at the edge.
 };
 
 /// Where the layout put an element this frame (runtime only, written by the UI System).

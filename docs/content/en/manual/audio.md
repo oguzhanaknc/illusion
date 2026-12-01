@@ -251,6 +251,77 @@ Cutoffs are clamped to [10 Hz, 45% of the mixing rate]. The reverb hears each so
 muting or pausing a bus also silences what it sends; the reverb's tail rings on. It runs only while sounds
 feed it and until its tail has died away, and needs a mixing rate of at least 22050 Hz.
 
+## Music
+
+A `MusicTrack` Component holds a piece of music with named sections. One track plays at a time:
+`playMusic()` fades the new section in while the music before it fades out over the same time, so a
+change of track is a cross-fade and a change of section of the same track is one too. The fades run on the
+audio thread sample by sample, so they are smooth whatever the frame rate and mix the same samples in every
+run with `AudioOutput::Offline`.
+
+| Field | Meaning |
+| --- | --- |
+| `clip` | The music (WAV, FLAC, MP3 or Ogg Vorbis) |
+| `sections` | `MusicSection`s: `name`, `start`, `end` (0: the end of the clip), `loopStart` and `loop`, in seconds of the clip |
+| `bus` | Mixer bus (default `Music`) |
+| `volume` | Linear gain; changes take effect at the next update |
+| `stream` | Decode while playing (default on) |
+| `playOnStart` | Play when the `AudioWorld` first sees the Entity, the section `startSection` (empty: the first), fading in over `fadeIn` seconds |
+
+A section plays from `start`; when `loop` is on it repeats from `loopStart` to `end`, so the part between
+`start` and `loopStart` is an intro heard once. A section without `loop` stops at its end, and so does the
+music. A track without sections loops its whole clip. Times past the clip are clamped to it.
+
+```cpp
+// In update(): calm music while exploring, the combat section while enemies see the player.
+if (illusion::AudioService* audio = context.service<illusion::AudioService>())
+{
+    const bool fighting = enemiesAlerted > 0;
+    static_cast<void>(audio->playMusic(score, fighting ? "combat" : "explore", 2.0f));
+    if (audio->music().section == illusion::kNoMusicSection)
+    {
+        // The score is still loading, or nothing plays.
+    }
+}
+```
+
+`playMusic(track, section, fadeSeconds)` returns false and changes nothing for an Entity without a
+`MusicTrack`, an `Inactive` one, an unknown section or a clip that cannot be read; asking for the section
+that already plays changes nothing, so it can be called every frame. A clip that still loads starts when it
+is ready (`music().loading`). `stopMusic(fadeSeconds)` fades out; music whose track is destroyed or becomes
+`Inactive` fades out too. `music()` tells the track and the section index started last, and each seen track
+has a runtime `MusicPlayback` whose `current` is true on that track. Music takes a voice from any other
+sound and never loses its own.
+
+## Mixer snapshots
+
+A `MixerSnapshot` Component is a mix the game blends in and out: the pause menu, underwater, combat. At
+weight 1 it multiplies the master volume by its `masterVolume` and each bus volume by its own, and filters
+the buses; at weight 0 it changes nothing. Between the two, volumes blend linearly and cutoffs in octaves
+from an open filter (20 kHz for a low-pass, 20 Hz for a high-pass). Several snapshots multiply their volumes;
+the lowest low-pass and the highest high-pass win, together with the filters of `setBusFilter()`.
+
+| Field | Meaning |
+| --- | --- |
+| `masterVolume` | Multiplies the master volume |
+| `buses` | One `MixerBusSettings` (`volume`, `lowPassCutoff`, `highPassCutoff`; 0 leaves a filter open) per bus, in `AudioBus` order |
+| `weight` | Target weight in [0, 1]; the scene starts at it |
+| `blendSeconds` | Seconds a change of the whole weight takes; 0 at once |
+
+The weight moves in real time (the second argument of `AudioWorld::update()`, which `GameSession` gives its
+real step), so a pause menu's snapshot blends in while the game is paused. The settings stay as they are:
+`busVolume()` and `busFilter()` return what was set, and only the mix changes. Snapshots of `Inactive`
+entities count as weight 0.
+
+```cpp
+// The pause menu opens: muffle the game in half a second; it closes: back in a second.
+static_cast<void>(audio->blendSnapshot(pauseMix, menuOpen ? 1.0f : 0.0f, menuOpen ? 0.5f : 1.0f));
+const float shown = audio->snapshotWeight(pauseMix); // as blended so far
+```
+
+`blendSnapshot(entity, weight, blendSeconds)` writes the snapshot's `weight` and `blendSeconds`; game code
+may write them on the Component as well. The runtime `MixerSnapshotState` holds the blended weight.
+
 ## Voices and output
 
 `AudioWorldDesc::maxVoices` (128 by default) limits how many sounds play at once. When all voices are in
@@ -276,10 +347,13 @@ offline.render(frames);
 
 ## Scenes and threads
 
-- `reflectAudioComponents()` reflects `AudioSource` (`illusion.AudioSource`) and `AudioListener`
-  (`illusion.AudioListener`) for scene files; `AudioPlayback` is runtime state and is not saved.
+- `reflectAudioComponents()` reflects `AudioSource` (`illusion.AudioSource`), `AudioListener`
+  (`illusion.AudioListener`), `MusicTrack` (`illusion.MusicTrack`) and `MixerSnapshot`
+  (`illusion.MixerSnapshot`) for scene files; `AudioPlayback`, `MusicPlayback` and `MixerSnapshotState` are
+  runtime state and are not saved.
 - `AudioWorld` is not thread-safe: call it from one thread, outside of World queries. The World and the
-  virtual file system must outlive it; destroying it removes the `AudioPlayback` Components.
+  virtual file system must outlive it; destroying it removes the `AudioPlayback`, `MusicPlayback` and
+  `MixerSnapshotState` Components.
 - Starting a streamed clip opens a decoder (an allocation); everything else that runs every frame is
   allocation-free once clips are loaded, including filters and the reverb.
 - Sources of `Inactive` entities (see [Disabled and Inactive](ecs.md#disabled-and-inactive)) stop, and an

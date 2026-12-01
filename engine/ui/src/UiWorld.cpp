@@ -2,6 +2,7 @@
 #include <illusion/core/Memory.hpp>
 #include <illusion/core/Profiler.hpp>
 #include <illusion/ecs/Hierarchy.hpp>
+#include <illusion/ecs/Transform.hpp>
 #include <illusion/ecs/World.hpp>
 #include <illusion/text/Localization.hpp>
 #include <illusion/text/MessageFormat.hpp>
@@ -13,6 +14,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cfloat>
 #include <cmath>
 #include <span>
 #include <string>
@@ -78,6 +80,9 @@ struct Node
     f32 ownOpacity = 1.0f;
     bool hasLocal = false;
     bool transition = false;    // has UiTransition and UiTransitionState
+    bool anchor = false;        // has UiAnchor and UiAnchorState
+    Vec2 anchorPoint{0.0f};     // canvas units where the UiAnchor puts the pivot
+    f32 anchorOpacity = 0.0f;   // UiAnchorState::opacity
     std::string_view keyText{}; // the formatted UiText::key, in the text arena
     bool keyed = false;
     bool element = false; // has UiElement
@@ -98,6 +103,44 @@ struct TransitionSlot
     u32 node = 0;
     bool held = false;
 };
+
+// A node with a UiAnchor and its canvas.
+struct AnchorSlot
+{
+    u32 node = 0;
+    u32 canvas = 0;
+};
+
+// Clip w below which a point counts as behind the camera.
+constexpr f32 kMinClipW = 1e-6f;
+
+// The point where the ray from the centre of @p area along @p direction leaves @p area.
+Vec2 edgePoint(const UiRect& area, Vec2 direction) noexcept
+{
+    const Vec2 centre = (area.min + area.max) * 0.5f;
+    const Vec2 half = glm::max((area.max - area.min) * 0.5f, Vec2(0.0f));
+    f32 t = FLT_MAX;
+    if (direction.x != 0.0f)
+    {
+        t = std::min(t, half.x / std::abs(direction.x));
+    }
+    if (direction.y != 0.0f)
+    {
+        t = std::min(t, half.y / std::abs(direction.y));
+    }
+    return t == FLT_MAX ? centre : centre + direction * t;
+}
+
+bool inside(const UiRect& area, Vec2 point) noexcept
+{
+    return point.x >= area.min.x && point.x <= area.max.x && point.y >= area.min.y && point.y <= area.max.y;
+}
+
+bool sameAnchorState(const UiAnchorState& a, const UiAnchorState& b) noexcept
+{
+    return a.position == b.position && a.direction == b.direction && a.distance == b.distance &&
+           a.opacity == b.opacity && a.onScreen == b.onScreen && a.clamped == b.clamped;
+}
 
 // A clip the recording pushed: subtreeEnd of its node, and whether it is a scroll view.
 struct RecordClip
@@ -142,7 +185,7 @@ struct Content
 constexpr f64 kMaxExactInteger = 9007199254740992.0;
 
 // The Component versions a layout depends on.
-constexpr usize kVersionCount = 16;
+constexpr usize kVersionCount = 17;
 using Versions = std::array<u64, kVersionCount>;
 
 Versions versionsOf(const World& world) noexcept
@@ -154,7 +197,8 @@ Versions versionsOf(const World& world) noexcept
             world.componentVersion<UiInteractable>(), world.componentVersion<UiToggle>(),
             world.componentVersion<UiSlider>(),       world.componentVersion<UiTextArguments>(),
             world.componentVersion<UiTextField>(),    world.componentVersion<UiScrollView>(),
-            world.componentVersion<UiGlyph>(),        world.componentVersion<UiTransition>()};
+            world.componentVersion<UiGlyph>(),        world.componentVersion<UiTransition>(),
+            world.componentVersion<UiAnchor>()};
 }
 
 template <usize... I>
@@ -555,6 +599,7 @@ struct UiWorld::Impl
         hitClips.reserve(usize{desc.maxDepth} + 1);
         events.reserve(desc.maxEvents);
         transitionSlots.reserve(desc.maxElements);
+        anchorSlots.reserve(desc.maxElements);
         startedScratch.reserve(desc.maxElements);
         fieldShadow.reserve(kMaxFieldBytes);
         shownScratch.reserve(kMaxFieldBytes);
@@ -605,6 +650,7 @@ struct UiWorld::Impl
         {
             applyEffects();
         }
+        placeAnchors();
         record(frame);
         statistics.droppedEvents = droppedEvents;
     }
@@ -615,6 +661,7 @@ struct UiWorld::Impl
         nodes.clear();
         canvases.clear();
         transitionSlots.clear();
+        anchorSlots.clear();
         textArena.reset();
         pendingContent = false;
         textEdited = false;
@@ -642,8 +689,13 @@ struct UiWorld::Impl
             const UiRect area =
                 settings.useSafeArea ? canvas.metrics.safeArea : UiRect{Vec2(0.0f), canvas.metrics.size};
             canvas.firstNode = static_cast<u32>(nodes.size());
+            const usize firstAnchor = anchorSlots.size();
             buildNodes(canvas.entity, area);
             canvas.endNode = static_cast<u32>(nodes.size());
+            for (usize a = firstAnchor; a < anchorSlots.size(); ++a)
+            {
+                anchorSlots[a].canvas = c;
+            }
             for (u32 n = canvas.firstNode; n < canvas.endNode; ++n)
             {
                 finishNode(n);
@@ -765,6 +817,116 @@ struct UiWorld::Impl
         transitionsAwake = moving;
     }
 
+    // Where the UiAnchor of @p slot puts its element this update.
+    [[nodiscard]] UiAnchorState anchorStateOf(const AnchorSlot& slot, const UiAnchor& anchor) const
+    {
+        UiAnchorState state;
+        if (!camera.valid)
+        {
+            return state;
+        }
+        Vec3 point = anchor.offset;
+        if (!anchor.target.isNull())
+        {
+            const Transform* transform = world.isAlive(anchor.target) && !world.has<Inactive>(anchor.target)
+                                             ? world.tryGet<Transform>(anchor.target)
+                                             : nullptr;
+            if (transform == nullptr)
+            {
+                return state;
+            }
+            point += transform->position;
+        }
+        const Vec4 clip = camera.viewProjection * Vec4(point, 1.0f);
+        if (!std::isfinite(clip.x) || !std::isfinite(clip.y) || !std::isfinite(clip.w))
+        {
+            return state;
+        }
+        const CanvasEntry& canvas = canvases[slot.canvas];
+        const UiRect area = nodes[canvas.firstNode].rect;
+        const Vec2 centre = (area.min + area.max) * 0.5f;
+        const bool front = clip.w > kMinClipW;
+        Vec2 projected = centre;
+        Vec2 direction(clip.x, -clip.y); // behind the camera: away from the side it is on, y down
+        if (front)
+        {
+            const Vec2 ndc = Vec2(clip.x, clip.y) / clip.w;
+            projected = Vec2((ndc.x * 0.5f + 0.5f) * canvas.metrics.size.x,
+                             (0.5f - ndc.y * 0.5f) * canvas.metrics.size.y);
+            direction = projected - centre;
+        }
+        const f32 length = glm::length(direction);
+        state.direction = length > 0.0f && std::isfinite(length) ? direction / length : Vec2(0.0f, 1.0f);
+        state.distance = glm::length(point - camera.position);
+        state.onScreen = front && inside(area, projected);
+        f32 fade = 1.0f;
+        const f32 fadeStart = finiteOr(anchor.fadeStart, 0.0f);
+        const f32 fadeEnd = finiteOr(anchor.fadeEnd, 0.0f);
+        if (fadeEnd > fadeStart)
+        {
+            fade = std::clamp((fadeEnd - state.distance) / (fadeEnd - fadeStart), 0.0f, 1.0f);
+        }
+        if (!anchor.clampToEdge)
+        {
+            state.position = projected;
+            state.opacity = state.onScreen ? fade : 0.0f;
+            return state;
+        }
+        const f32 margin = std::max(finiteOr(anchor.edgeMargin, 0.0f), 0.0f);
+        UiRect inset{area.min + Vec2(margin), area.max - Vec2(margin)};
+        inset.min = glm::min(inset.min, centre);
+        inset.max = glm::max(inset.max, centre);
+        if (front && inside(inset, projected))
+        {
+            state.position = projected;
+        }
+        else
+        {
+            state.position = edgePoint(inset, state.direction);
+            state.clamped = true;
+        }
+        state.opacity = fade;
+        return state;
+    }
+
+    // Projects the anchored elements and moves them and their descendants.
+    void placeAnchors()
+    {
+        if (anchorSlots.empty())
+        {
+            return;
+        }
+        ILL_PROFILE_SCOPE_N("UiWorld::anchors");
+        bool written = false;
+        for (const AnchorSlot& slot : anchorSlots)
+        {
+            Node& node = nodes[slot.node];
+            const UiAnchor* anchor = world.tryGet<UiAnchor>(node.entity);
+            UiAnchorState* state = world.tryGet<UiAnchorState>(node.entity);
+            if (anchor == nullptr || state == nullptr)
+            {
+                continue;
+            }
+            const UiAnchorState placed = anchorStateOf(slot, *anchor);
+            if (!sameAnchorState(placed, *state))
+            {
+                *state = placed;
+                written = true;
+            }
+            node.anchorPoint = placed.position;
+            node.anchorOpacity = placed.opacity;
+            for (u32 n = slot.node; n < node.subtreeEnd; ++n)
+            {
+                accumulate(n);
+            }
+        }
+        if (written)
+        {
+            world.markChanged<UiAnchorState>();
+        }
+        boundsDirty = true;
+    }
+
     // Accumulates the transforms, opacities and tints of every node again after a transition moved.
     void applyEffects()
     {
@@ -794,6 +956,15 @@ struct UiWorld::Impl
                 }
                 node.transition = true;
                 transitionSlots.push_back({.node = id, .held = false});
+            }
+            if (!desc.preview && world.has<UiAnchor>(entity))
+            {
+                if (!world.has<UiAnchorState>(entity))
+                {
+                    world.emplace<UiAnchorState>(entity);
+                }
+                node.anchor = true;
+                anchorSlots.push_back({.node = id, .canvas = 0});
             }
             node.interactable = world.has<UiInteractable>(entity);
             node.toggle = world.has<UiToggle>(entity);
@@ -972,27 +1143,44 @@ struct UiWorld::Impl
         node.transform = node.hasLocal ? combine(parentTransform, node.local) : parentTransform;
         node.opacity = parentOpacity * node.ownOpacity;
         node.tint = parentTint;
-        if (!node.transition)
+        if (!node.transition && !node.anchor)
         {
             return;
         }
-        const UiTransition* transition = world.tryGet<UiTransition>(node.entity);
-        const UiTransitionState* state = world.tryGet<UiTransitionState>(node.entity);
+        const UiTransition* transition = node.transition ? world.tryGet<UiTransition>(node.entity) : nullptr;
+        const UiTransitionState* state =
+            node.transition ? world.tryGet<UiTransitionState>(node.entity) : nullptr;
         const f32 e =
             transition != nullptr && state != nullptr ? easedProgress(*transition, state->progress) : 0.0f;
-        if (e == 0.0f)
+        if (e == 0.0f && !node.anchor)
         {
             return;
         }
-        // Moved in the parent's space, scaled about the pivot on top of the element's own scale.
         const UiElement& element = world.get<UiElement>(node.entity);
         const Vec2 pivot = node.rect.min + element.pivot * node.rect.size();
-        const Vec2 scale = element.scale * glm::mix(Vec2(1.0f), changedScale(*transition), e);
-        UiTransform2D own = makeUiTransform(pivot, element.rotation, scale);
-        own.translation += changedOffset(*transition) * e;
+        UiTransform2D own = node.hasLocal ? node.local : UiTransform2D{};
+        if (e != 0.0f)
+        {
+            // Moved in the parent's space, scaled about the pivot on top of the element's own scale.
+            const Vec2 scale = element.scale * glm::mix(Vec2(1.0f), changedScale(*transition), e);
+            own = makeUiTransform(pivot, element.rotation, scale);
+            own.translation += changedOffset(*transition) * e;
+            node.opacity =
+                std::clamp(node.opacity * glm::mix(1.0f, changedOpacity(*transition), e), 0.0f, 1.0f);
+            node.tint = parentTint * glm::mix(Vec4(1.0f), changedTint(*transition), e);
+        }
+        if (node.anchor)
+        {
+            // The pivot goes to the anchor's point, which is in canvas units.
+            Vec2 local = node.anchorPoint;
+            if (!untransform(parentTransform, node.anchorPoint, local))
+            {
+                local = pivot;
+            }
+            own.translation += local - pivot;
+            node.opacity *= node.anchorOpacity;
+        }
         node.transform = combine(parentTransform, own);
-        node.opacity = std::clamp(node.opacity * glm::mix(1.0f, changedOpacity(*transition), e), 0.0f, 1.0f);
-        node.tint = parentTint * glm::mix(Vec4(1.0f), changedTint(*transition), e);
     }
 
     [[nodiscard]] Content contentOf(const Node& node, f32 wrapWidth)
@@ -2448,6 +2636,8 @@ struct UiWorld::Impl
     std::vector<HitClip> hitClips;
     std::vector<UiEvent> events;
     std::vector<TransitionSlot> transitionSlots;
+    std::vector<AnchorSlot> anchorSlots;
+    UiCamera camera{};
     std::vector<u8> startedScratch; // UiTransitionState::started of the slots while the layout resets it
     bool transitionsAwake = false;  // a transition may move at the next advance
     bool effectsDirty = false;      // a transition moved: the nodes' transforms are accumulated again
@@ -2514,6 +2704,11 @@ void UiWorld::setLocalization(const text::Localization* localization) noexcept
 void UiWorld::setGlyphs(UiGlyphSource* glyphs) noexcept
 {
     m_impl->glyphs = glyphs;
+}
+
+void UiWorld::setCamera(const UiCamera& camera) noexcept
+{
+    m_impl->camera = camera;
 }
 
 void UiWorld::invalidateLayout() noexcept

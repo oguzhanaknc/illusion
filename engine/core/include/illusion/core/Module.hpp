@@ -67,8 +67,9 @@ class World;
 /// SceneService::setPaused() and setTimeScale()) and SceneService::find(), findAll() and findTagged();
 /// version 18 added readiness and scene changes (SceneService::isReady(), loadingProgress(), loadScene(),
 /// currentScene() and pollEvents()); version 19 added SettingsService; version 20 added the surface types of
-/// Collider, RaycastHit, ShapeCastHit and ContactEvent.
-inline constexpr u32 kModuleApiVersion = 20;
+/// Collider, RaycastHit, ShapeCastHit and ContactEvent; version 21 added AudioService::playMusic(),
+/// stopMusic(), music(), blendSnapshot() and snapshotWeight().
+inline constexpr u32 kModuleApiVersion = 21;
 
 /// What a World attached to a ModuleHost is for.
 enum class WorldRole : u8
