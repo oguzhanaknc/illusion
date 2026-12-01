@@ -1,0 +1,7 @@
+{
+  "pack": "shooter",
+  "root": "external",
+  "licence": "CC0-1.0",
+  "comment": "The CC0 packs that replace the placeholders, pinned by size and SHA-256 and fetched by tools/fetch_assets.py into assets/external (git-ignored). Empty until the owner approves the sources (SHOOTER-8).",
+  "files": []
+}

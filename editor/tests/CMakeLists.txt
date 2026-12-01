@@ -51,8 +51,10 @@ illusion_add_editor_executable(illusion_editor_tests
     play/TestEditorPhysicsQueries.cpp
     play/TestPlayMode.cpp
     play/TestSavesCommands.cpp
+    play/TestShooter.cpp
     play/TestShowcase.cpp
     play/TestTechDemo.cpp
+    ${PROJECT_SOURCE_DIR}/samples/shooter/modules/shooter/Weapons.cpp
     play/TestTetris.cpp
     rpc/TestEditorClient.cpp
     rpc/TestRpcApprovals.cpp
@@ -101,6 +103,16 @@ illusion_add_module(illusion_techdemo_module SHARED
     USES physics audio particles input render runtime ui save ai nav camera)
 target_compile_definitions(illusion_editor_tests PRIVATE TECHDEMO_MODULE="$<TARGET_FILE:illusion_techdemo_module>")
 add_dependencies(illusion_editor_tests illusion_techdemo_module)
+# The shooter's game module (samples/shooter/modules/shooter), which the play tests run on the test range; the
+# tests read its Components and weapon rules from its sources.
+illusion_add_module(illusion_shooter_module SHARED
+    SOURCES ${PROJECT_SOURCE_DIR}/samples/shooter/modules/shooter/shooter.cpp
+            ${PROJECT_SOURCE_DIR}/samples/shooter/modules/shooter/Player.cpp
+            ${PROJECT_SOURCE_DIR}/samples/shooter/modules/shooter/Weapons.cpp
+    USES physics animation camera input runtime)
+target_include_directories(illusion_editor_tests PRIVATE ${PROJECT_SOURCE_DIR}/samples/shooter/modules)
+target_compile_definitions(illusion_editor_tests PRIVATE SHOOTER_MODULE="$<TARGET_FILE:illusion_shooter_module>")
+add_dependencies(illusion_editor_tests illusion_shooter_module)
 # The module build tests run a stand-in for CMake, and one real build with the module SDK of this build tree
 # (ADR 0043; profiling builds have no SDK).
 illusion_add_editor_executable(illusion_fake_cmake FakeCMake.cpp)

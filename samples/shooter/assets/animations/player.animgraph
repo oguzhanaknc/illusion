@@ -1,0 +1,162 @@
+{
+  "format": "illusion.animgraph",
+  "version": 1,
+  "parameters": [
+    {
+      "name": "speed",
+      "type": "Float"
+    },
+    {
+      "name": "crouch",
+      "type": "Bool"
+    },
+    {
+      "name": "roll",
+      "type": "Trigger"
+    },
+    {
+      "name": "aim",
+      "type": "Bool"
+    }
+  ],
+  "layers": [
+    {
+      "name": "base",
+      "entry": "locomotion",
+      "states": [
+        {
+          "name": "locomotion",
+          "blend1d": {
+            "parameter": "speed",
+            "points": [
+              {
+                "value": 0,
+                "clip": "assets:/animations/mannequin.gltf#animation/idle"
+              },
+              {
+                "value": 3.0,
+                "clip": "assets:/animations/mannequin.gltf#animation/walk"
+              },
+              {
+                "value": 6.0,
+                "clip": "assets:/animations/mannequin.gltf#animation/run"
+              }
+            ]
+          }
+        },
+        {
+          "name": "crouch",
+          "blend1d": {
+            "parameter": "speed",
+            "points": [
+              {
+                "value": 0,
+                "clip": "assets:/animations/mannequin.gltf#animation/crouch_idle"
+              },
+              {
+                "value": 1.5,
+                "clip": "assets:/animations/mannequin.gltf#animation/crouch_walk"
+              }
+            ]
+          }
+        },
+        {
+          "name": "roll",
+          "clip": "assets:/animations/mannequin.gltf#animation/roll",
+          "loop": false
+        }
+      ],
+      "transitions": [
+        {
+          "from": "*",
+          "to": "roll",
+          "duration": 0.08,
+          "conditions": [
+            {
+              "parameter": "roll"
+            }
+          ]
+        },
+        {
+          "from": "roll",
+          "to": "locomotion",
+          "duration": 0.12,
+          "exitTime": 0.9
+        },
+        {
+          "from": "locomotion",
+          "to": "crouch",
+          "duration": 0.2,
+          "conditions": [
+            {
+              "parameter": "crouch",
+              "compare": "Equal",
+              "value": true
+            }
+          ]
+        },
+        {
+          "from": "crouch",
+          "to": "locomotion",
+          "duration": 0.2,
+          "conditions": [
+            {
+              "parameter": "crouch",
+              "compare": "Equal",
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "aim",
+      "blend": "Additive",
+      "mask": [
+        {
+          "joint": "spine",
+          "weight": 1
+        }
+      ],
+      "entry": "lowered",
+      "states": [
+        {
+          "name": "lowered",
+          "clip": "assets:/animations/mannequin.gltf#animation/hold",
+          "loop": false
+        },
+        {
+          "name": "raised",
+          "clip": "assets:/animations/mannequin.gltf#animation/aim",
+          "loop": false
+        }
+      ],
+      "transitions": [
+        {
+          "from": "lowered",
+          "to": "raised",
+          "duration": 0.05,
+          "conditions": [
+            {
+              "parameter": "aim",
+              "compare": "Equal",
+              "value": true
+            }
+          ]
+        },
+        {
+          "from": "raised",
+          "to": "lowered",
+          "duration": 0.15,
+          "conditions": [
+            {
+              "parameter": "aim",
+              "compare": "Equal",
+              "value": false
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
