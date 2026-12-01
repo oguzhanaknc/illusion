@@ -70,6 +70,15 @@ void registerAnimationComponents(ComponentRegistry& registry)
         .field("target", &LookAt::target, {.description = "Entity to look at; none uses the point."})
         .field("point", &LookAt::point,
                {.description = "World-space point to look at without a target Entity.", .unit = Unit::Meters})
+        .field("targetJoint", &LookAt::targetJoint,
+               {.description =
+                    "A joint of the target Entity's Animator to look at (its head); empty uses the "
+                    "target's origin."})
+        .field("targetOffset", &LookAt::targetOffset,
+               {.description =
+                    "Offset from the target in the target joint's (or Entity's) space; added to the "
+                    "point without a target.",
+                .unit = Unit::Meters})
         .field("forward", &LookAt::forward, {.description = "The head's forward axis in its own space."})
         .field("maxAngle", &LookAt::maxAngle,
                {.description = "Largest turn from the animated direction.",
@@ -102,6 +111,9 @@ void registerAnimationComponents(ComponentRegistry& registry)
         .field("point", &TwoBoneIk::point,
                {.description = "World-space target without a target Entity, or a point in the target "
                                "joint's space.",
+                .unit = Unit::Meters})
+        .field("targetOffset", &TwoBoneIk::targetOffset,
+               {.description = "Offset from the target Entity in its space; added to the point without one.",
                 .unit = Unit::Meters})
         .field("targetJoint", &TwoBoneIk::targetJoint,
                {.description = "A joint of the same pose that the point moves with (the grip for the off "

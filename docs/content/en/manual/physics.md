@@ -179,7 +179,8 @@ physics.overlap(ball, explosionCenter, identity, inRange);
 
 - Queries take any `Collider` except `Mesh`; its `offset` and `rotation` apply.
 - Sensors are skipped; `ignore` (the last argument of `raycast()`, `shapeCast()` and `overlap()`) skips
-  one Entity's body, for example the player's own character.
+  every body of one Entity (its rigid body, character, ragdoll and hit volumes), for example the player's own
+  character.
 - `shapeCast()` reports the first contact; a shape that starts inside a body hits it at distance 0. An
   overload takes a `scale` after the rotation and scales the shape (offset included) as a body with that
   Transform scale would; it builds the shape for each call, so keep the unscaled one in per-frame code.
@@ -270,6 +271,46 @@ illusion::RigidBody ghost;
 ghost.layer = 1;
 physics.setLayersCollide(1, 0, false); // layer 1 passes through layer 0
 ```
+
+## Hit volumes
+
+`HitVolumes`, next to an [Animator](animation.md), puts query-only capsules on the joints of the character's
+skeleton: nothing collides with them, but raycasts and shape casts whose layer mask has `layer` see them, and
+a hit reports the `bodyPart` of the capsule (and its surface type) in `RaycastHit` and `ShapeCastHit`. Hitscan
+weapons use them for head shots and weak points; a body without hit volumes reports no body part.
+
+```cpp
+// Head shots and weak points by the capsule that was hit, not by the height of the hit.
+illusion::HitVolumes volumes;
+volumes.parts = {{.joint = "hips", .part = "torso", .surface = ""},
+                 {.joint = "head", .part = "head", .surface = "flesh"}};
+illusion::HitVolume vents; // a capsule the ragdoll profile does not have
+vents.joint = "chest";
+vents.part = "weakpoint";
+vents.radius = 0.12f;
+vents.offset = illusion::Vec3(0.0f, 0.2f, -0.25f);
+volumes.volumes.push_back(vents);
+volumes.layer = 3; // "Hitboxes"
+world.emplace<illusion::HitVolumes>(enemy, volumes);
+
+constexpr illusion::u32 shotMask = ~(1u << 1); // everything but the movement capsules on layer 1
+if (const auto hit = physics.raycast(muzzle, aim, 100.0f, shotMask, player))
+{
+    const bool headShot = hit->bodyPart == illusion::BodyPart::fromName("head");
+}
+```
+
+- The capsules are the parts of `profile`, a [`.ragdoll` profile](animation.md#ragdolls) (none takes the
+  Entity's `Ragdoll` profile, else one made from the skeleton), widened by `padding`, plus `volumes`. Turn
+  `fromProfile` off to use only `volumes`.
+- `parts` names the body part and surface type of a joint and of the joints below it, down to the next named
+  one; a capsule of `volumes` may name its own part.
+- Every update, after the animation and the Transform hierarchy, the capsules move to the drawn pose, so the
+  next update's queries hit what the player sees.
+- While the Entity's ragdoll runs, its capsules leave the queries and the ragdoll's parts answer with the same
+  body parts; when it ends, the capsules come back.
+- Put the movement capsules (`CharacterController`) on a layer of their own and leave it out of the shot mask,
+  so that shots between the limbs miss.
 
 ## Scenes and threads
 

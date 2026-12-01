@@ -2,6 +2,7 @@
 
 add_library(illusion_physics STATIC
     src/CharacterMovement.cpp
+    src/HitVolumes.cpp
     src/JoltJobSystem.cpp
     src/PhysicsAssetResolver.cpp
     src/PhysicsComponents.cpp

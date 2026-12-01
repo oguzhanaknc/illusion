@@ -31,6 +31,7 @@
     "illusion.FootPlacement": 1,
     "illusion.Footsteps": 1,
     "illusion.Hierarchy": 1,
+    "illusion.HitVolumes": 1,
     "illusion.Joint": 1,
     "illusion.LightAnimator": 1,
     "illusion.LocalTransform": 1,
@@ -2995,6 +2996,8 @@
           "chainLength": 2,
           "target": "70616f2f48dce01c",
           "point": [-6.0, 1.5, 3.0],
+          "targetJoint": "head",
+          "targetOffset": [0.0, 0.15, 0.05],
           "forward": [0.0, 0.1, 1.0],
           "maxAngle": 1.0,
           "weight": 0.8,
@@ -3022,6 +3025,7 @@
           "joint": "foot_l",
           "target": null,
           "point": [-13.85, 0.08, 17.1],
+          "targetOffset": [0.0, 0.0, 0.0],
           "targetJoint": "",
           "pole": null,
           "polePoint": [0.15, 0.5, 1.0],
@@ -3066,6 +3070,7 @@
           "joint": "foot_r",
           "target": "70616f2f48dce01c",
           "point": [0.0, 0.0, 0.0],
+          "targetOffset": [0.05, -0.1, 0.0],
           "targetJoint": "",
           "pole": "f3f0a4b172d1294b",
           "polePoint": [0.0, 0.0, 1.0],
@@ -3177,6 +3182,7 @@
           "joint": "leftFoot",
           "target": null,
           "point": [0.1, -0.6, 0.15],
+          "targetOffset": [0.0, 0.0, 0.0],
           "targetJoint": "hips",
           "pole": null,
           "polePoint": [0.1, 0.4, 1.0],
@@ -3279,6 +3285,29 @@
           "time": 0.0,
           "loop": true,
           "playing": true
+        },
+        "illusion.HitVolumes": {
+          "profile": "assets:/animations/strider.ragdoll",
+          "fromProfile": false,
+          "padding": 0.02,
+          "parts": [
+            {
+              "joint": "hips",
+              "part": "torso",
+              "surface": "flesh"
+            }
+          ],
+          "volumes": [
+            {
+              "joint": "head",
+              "part": "head",
+              "radius": 0.12,
+              "halfHeight": 0.05,
+              "offset": [0.0, 0.1, 0.0],
+              "rotation": [0.7071068, 0.0, 0.0, 0.7071068]
+            }
+          ],
+          "layer": 3
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/models/strider.gltf#mesh/0",

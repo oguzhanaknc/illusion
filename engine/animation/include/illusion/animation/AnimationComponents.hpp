@@ -58,10 +58,16 @@ struct BoneAttachment
 /// Turns a joint chain of the Entity's Animator towards a target (ADR 0061). Saved.
 struct LookAt
 {
-    std::string joint;              ///< The head joint.
-    u32 chainLength = 1;            ///< Joints that share the turn: the head and up to three ancestors (1-4).
-    Entity target;                  ///< Entity to look at; null uses point.
-    Vec3 point{0.0f};               ///< World-space point to look at when target is null.
+    std::string joint;   ///< The head joint.
+    u32 chainLength = 1; ///< Joints that share the turn: the head and up to three ancestors (1-4).
+    Entity target;       ///< Entity to look at; null uses point.
+    Vec3 point{0.0f};    ///< World-space point to look at when target is null.
+    /// A joint of the target Entity's Animator to look at (another character's head), as posed by the last
+    /// update; empty, or a target without it, uses the target Entity's origin.
+    std::string targetJoint;
+    /// Offset from the target in its space (the target joint's, else the target Entity's); added to point
+    /// without a target.
+    Vec3 targetOffset{0.0f};
     Vec3 forward{0.0f, 0.0f, 1.0f}; ///< The head's forward axis in its own space.
     f32 maxAngle = 1.2217305f;      ///< Largest turn in radians (70°).
     f32 weight = 1.0f;              ///< In [0, 1]; 0 turns the stage off.
@@ -76,6 +82,8 @@ struct TwoBoneIk
     std::string joint; ///< The end joint; its parent and grandparent form the chain.
     Entity target;     ///< Entity whose position is the target; null uses point.
     Vec3 point{0.0f};  ///< World-space target when target and targetJoint are empty.
+    /// Offset from the target Entity in its space; added to point without one.
+    Vec3 targetOffset{0.0f};
     /// A joint of the same pose (after the aim stage) whose space point is in, e.g. the grip of a weapon held
     /// by the other hand; empty uses target or a world-space point (ADR 0065).
     std::string targetJoint;

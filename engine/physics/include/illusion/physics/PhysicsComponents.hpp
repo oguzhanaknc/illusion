@@ -182,9 +182,10 @@ struct PhysicsJoint
 inline constexpr u32 kMaxPhysicsLayers = 16;
 
 /// Reflects RigidBody ("illusion.RigidBody"), Collider ("illusion.Collider"), CharacterController
-/// ("illusion.CharacterController"), Joint ("illusion.Joint"), Ragdoll ("illusion.Ragdoll", Ragdoll.hpp) and
-/// CharacterMovement ("illusion.CharacterMovement", CharacterMovement.hpp) with editor metadata, and the
-/// runtime state PhysicsBody, CharacterBody, PhysicsJoint, CharacterMovementInput and CharacterMovementState
+/// ("illusion.CharacterController"), Joint ("illusion.Joint"), Ragdoll ("illusion.Ragdoll", Ragdoll.hpp),
+/// HitVolumes ("illusion.HitVolumes", HitVolumes.hpp) and CharacterMovement ("illusion.CharacterMovement",
+/// CharacterMovement.hpp) with editor metadata, and the runtime state PhysicsBody, CharacterBody,
+/// PhysicsJoint, CharacterMovementInput and CharacterMovementState
 /// ("illusion.<Name>", TypeMeta::transient).
 void reflectPhysicsComponents(ComponentRegistry& registry = ComponentRegistry::instance());
 

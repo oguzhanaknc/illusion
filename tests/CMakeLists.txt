@@ -109,6 +109,7 @@ add_executable(illusion_tests
     nav/TestNavService.cpp
     nav/TestNavWorld.cpp
     physics/TestCharacterMovement.cpp
+    physics/TestHitVolumes.cpp
     physics/TestPhysicsAssets.cpp
     particles/TestParticles.cpp
     physics/TestPhysicsExtensions.cpp

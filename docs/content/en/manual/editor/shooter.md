@@ -50,7 +50,14 @@ the module serves the actions of the trees and applies the damage.
 - **Guide**: the friendly NPC behind the firing line. Near it, a prompt over its head shows the key of
   *Talk* (a [`UiGlyph`](../ui.md#uiglyph) on a [world-space anchor](../ui.md#world-space-anchors)). The
   conversation shows as subtitles, a line at a time for its time; *Talk* skips a line, and walking away ends
-  it. The Guide [looks at](../animation.md#look-at) a player nearby, turns to you and gestures while it talks.
+  it. The Guide [looks at](../animation.md#look-at) the head of a player nearby (its LookAt aims at the
+  `head` joint of the player's body), turns to you and gestures while it talks.
+
+Shots hit the [hit volumes](../physics.md#hit-volumes) of the characters, capsules on the joints of their
+skeletons that follow the animation: the body part of the capsule that was hit (`head`, `weakpoint` or another
+part) picks the damage multiplier, so a head shot is a shot that hit the head. The enemies' capsules are on the
+layer `Hitboxes` and the player's on `Player hitboxes`; shots skip the layer `Characters` of the movement
+capsules.
 
 ## Data files
 
@@ -59,8 +66,8 @@ is logged with the JSON path of the problem and leaves that part of the game out
 
 - `weapons.json`: the rifle and the pistol (damage, rate, magazine, reload, range, noise, spread, recoil).
 - `enemies.json`: the player's health and, per kind of enemy (named as the tag of its Entities), its `brain`
-  (`soldier`, `mech` or `creature`), health, hit zones (`headHeight`, `headMultiplier`, and the optional armour
-  `bodyMultiplier` and `rearMultiplier`), speeds and turn rate, and the blocks its brain needs: `cover` and
+  (`soldier`, `mech` or `creature`), health, hit zones (`headMultiplier` for the `head` body part, and the optional
+  armour `bodyMultiplier` for other parts and `weakPointMultiplier` for the `weakpoint` part), speeds and turn rate, and the blocks its brain needs: `cover` and
   `weapon` for a soldier; `weapon` (a volley is a burst; `aimSeconds` is the telegraph) and `mech` (`range`,
   `recoverSeconds`, `staggerDamage`, `staggerSeconds`, `deathSeconds`) for a mech; `melee` (`damage`, `reach`,
   `lungeRange`, `lungeSpeed`, `windupSeconds`, `lungeSeconds`, `recoverSeconds`, `flankRadius`, `flankAngle`)

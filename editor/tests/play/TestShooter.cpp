@@ -584,7 +584,7 @@ TEST_CASE("the shooter's enemies.json holds the player's health and the tuning o
     const shooter::EnemySpec& soldier = roster.enemies[0];
     CHECK(soldier.label() == "soldier");
     CHECK(soldier.brain == shooter::EnemyBrain::Soldier);
-    CHECK(soldier.zones.rearMultiplier == doctest::Approx(1.0));
+    CHECK(soldier.zones.weakPointMultiplier == doctest::Approx(1.0));
     CHECK(soldier.health == doctest::Approx(100.0));
     CHECK(soldier.zones.headMultiplier == doctest::Approx(2.0));
     CHECK(soldier.runSpeed > soldier.walkSpeed);
@@ -600,7 +600,7 @@ TEST_CASE("the shooter's enemies.json holds the player's health and the tuning o
     // Armoured: a body hit counts a quarter, the sensor head and the vents on its back count more.
     CHECK(mech.zones.bodyMultiplier < 1.0f);
     CHECK(mech.zones.headMultiplier > 1.0f);
-    CHECK(mech.zones.rearMultiplier > 1.0f);
+    CHECK(mech.zones.weakPointMultiplier > 1.0f);
     CHECK(mech.runSpeed < soldier.walkSpeed + 1.0f);
     CHECK(mech.weapon.burst == 6);
     CHECK(mech.weapon.aimSeconds == doctest::Approx(1.2));
@@ -631,8 +631,8 @@ TEST_CASE("enemies.json problems are reported with the JSON path of the value")
           "/enemies/0/name: expected a name of 1 to 15 bytes");
     CHECK(enemiesError(enemiesWith(R"("brain": "mech")", R"("brain": "tank")")) ==
           "/enemies/1/brain: expected \"soldier\", \"mech\" or \"creature\"");
-    CHECK(enemiesError(enemiesWith(R"("rearMultiplier": 2.5)", R"("rearMultiplier": -1)")) ==
-          "/enemies/1/rearMultiplier: expected a number from 0 to 100");
+    CHECK(enemiesError(enemiesWith(R"("weakPointMultiplier": 2.5)", R"("weakPointMultiplier": -1)")) ==
+          "/enemies/1/weakPointMultiplier: expected a number from 0 to 100");
     CHECK(enemiesError(enemiesWith(R"("staggerDamage": 150)", R"("staggerDamage": 0)")) ==
           "/enemies/1/mech/staggerDamage: expected a number from 1 to 10000");
     CHECK(enemiesError(enemiesWith(R"("reach": 1.4)", R"("reach": 5)")) ==
@@ -640,16 +640,16 @@ TEST_CASE("enemies.json problems are reported with the JSON path of the value")
     CHECK(enemiesError(enemiesWith(R"("brain": "creature")", R"("brain": "mech")")) ==
           "/enemies/2/weapon/damage: expected a number from 0 to 10000");
     CHECK(enemiesError(R"({"format":"shooter.enemies","version":1,"player":{"health":1,"regenDelay":0,)"
-                       R"("regenPerSecond":0,"headHeight":1,"headMultiplier":1},"enemies":[]})") ==
+                       R"("regenPerSecond":0,"headMultiplier":1},"enemies":[]})") ==
           "/enemies: expected an array of 1 to 8 enemies");
 }
 
 TEST_CASE("damage removes health once, the hit that empties it kills, and health comes back after the delay")
 {
-    shooter::Health health =
-        shooter::makeHealth(100.0f, 2.0f, 10.0f, {.headHeight = 1.5f, .headMultiplier = 2.0f});
-    CHECK(shooter::hitMultiplier(health.zones, 1.49f) == doctest::Approx(1.0));
-    CHECK(shooter::hitMultiplier(health.zones, 1.5f) == doctest::Approx(2.0));
+    shooter::Health health = shooter::makeHealth(
+        100.0f, 2.0f, 10.0f, {.headMultiplier = 2.0f, .bodyMultiplier = 1.0f, .weakPointMultiplier = 1.0f});
+    CHECK(shooter::hitMultiplier(health.zones, BodyPart::fromName("torso")) == doctest::Approx(1.0));
+    CHECK(shooter::hitMultiplier(health.zones, shooter::kHeadPart) == doctest::Approx(2.0));
     CHECK(shooter::applyDamage(health, 0.0f).applied == 0.0f);
     CHECK(health.hits == 0);
     const shooter::DamageResult first = shooter::applyDamage(health, 30.0f);
@@ -936,15 +936,15 @@ TEST_CASE(
     CHECK(broken.world().get<shooter::Combat>(broken.self).outcome == shooter::Outcome::Fighting);
 }
 
-TEST_CASE("armour counts a body hit less and a hit from behind more, and the head zone counts above both")
+TEST_CASE("armour counts a body hit less, a weak point more and the head most, by the body part hit")
 {
     const shooter::HitZones zones{
-        .headHeight = 2.75f, .headMultiplier = 3.0f, .bodyMultiplier = 0.25f, .rearMultiplier = 2.5f};
-    CHECK(shooter::hitMultiplier(zones, 1.5f) == doctest::Approx(0.25));
-    CHECK(shooter::hitMultiplier(zones, 1.5f, true) == doctest::Approx(2.5));
-    CHECK(shooter::hitMultiplier(zones, 2.8f) == doctest::Approx(3.0));
-    CHECK(shooter::hitMultiplier(zones, 2.8f, true) == doctest::Approx(3.0));
-    CHECK(shooter::hitMultiplier(shooter::HitZones{}, 1.0f, true) == doctest::Approx(1.0));
+        .headMultiplier = 3.0f, .bodyMultiplier = 0.25f, .weakPointMultiplier = 2.5f};
+    CHECK(shooter::hitMultiplier(zones, BodyPart::fromName("torso")) == doctest::Approx(0.25));
+    CHECK(shooter::hitMultiplier(zones, BodyPart{}) == doctest::Approx(0.25));
+    CHECK(shooter::hitMultiplier(zones, shooter::kWeakPointPart) == doctest::Approx(2.5));
+    CHECK(shooter::hitMultiplier(zones, shooter::kHeadPart) == doctest::Approx(3.0));
+    CHECK(shooter::hitMultiplier(shooter::HitZones{}, shooter::kWeakPointPart) == doctest::Approx(1.0));
 }
 
 TEST_CASE("a mech's volley telegraphs, fires its burst at its weapon's rate and recovers before it ends")
@@ -1496,6 +1496,7 @@ struct TalkRun
     std::string restState;             // and after it
     f32 lookWeight = 0.0f;             // the Guide's LookAt during the conversation
     f32 guideYaw = 0.0f;               // how far the Guide turned to the player, in radians
+    bool looksAtHead = false;          // the Guide's LookAt aims at the head joint of the player's Body
     shooter::Talk talk{};
 };
 
@@ -1553,6 +1554,8 @@ TalkRun runTalk()
         }
     });
     run.talk = f.world().get<shooter::Talk>(f.self);
+    const LookAt& look = f.world().get<LookAt>(guide);
+    run.looksAtHead = look.target == f.named("Body") && look.targetJoint == "head";
     CHECK_FALSE(isEnabledInHierarchy(f.world(), subtitles));
     return run;
 }
@@ -1590,6 +1593,7 @@ TEST_CASE(
     CHECK(first.talkState == "talk");
     CHECK(first.restState == "rest");
     CHECK(first.lookWeight == doctest::Approx(1.0));
+    CHECK(first.looksAtHead);
     CHECK(first.guideYaw > 0.1f);
     CHECK(first.promptAfter);
     // Talking again and walking away ends the second conversation early.

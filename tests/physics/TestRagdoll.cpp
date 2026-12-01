@@ -247,9 +247,11 @@ TEST_CASE("a profile made from the skeleton fits a capsule along each bone and s
     std::array<Aabb, kMaxJoints> storage{};
     REQUIRE(skeleton.joints.size() <= storage.size());
     const std::span<Aabb> bounds(storage.data(), skeleton.joints.size());
+    // Given around each joint; jointBounds are in model space at bind, as loadGltf() makes them.
     const auto box = [&](usize joint, Vec3 low, Vec3 high) {
-        bounds[joint].expand(low);
-        bounds[joint].expand(high);
+        const Vec3 at(glm::inverse(skeleton.joints[joint].inverseBind)[3]);
+        bounds[joint].expand(at + low);
+        bounds[joint].expand(at + high);
     };
     box(0, Vec3(-0.15f, -0.1f, -0.1f), Vec3(0.15f, 0.15f, 0.1f));
     box(1, Vec3(-0.12f, 0.0f, -0.08f), Vec3(0.12f, 0.35f, 0.08f));
@@ -284,6 +286,18 @@ TEST_CASE("a profile made from the skeleton fits a capsule along each bone and s
         CHECK(part.swingLimit > 0.0f);
     }
     CHECK(makeRagdollProfile(skeleton, {}).parts.empty());
+
+    // A leaf joint turned at bind: its capsule is placed and aimed in the joint's space.
+    Skeleton turned = skeleton;
+    const Mat4 headBind = glm::translate(Mat4(1.0f), Vec3(0.0f, 1.47f, 0.0f)) *
+                          glm::mat4_cast(glm::angleAxis(1.5707964f, Vec3(0.0f, 0.0f, 1.0f)));
+    turned.joints[2].inverseBind = glm::inverse(headBind);
+    const RagdollProfile turnedMade = makeRagdollProfile(turned, bounds);
+    REQUIRE(turnedMade.parts.size() == 7);
+    const RagdollPart& turnedHead = turnedMade.parts[2];
+    CHECK(glm::length(Vec3(headBind * Vec4(turnedHead.offset, 1.0f)) - Vec3(0.0f, 1.59f, 0.0f)) < 1e-5f);
+    CHECK(glm::length(Mat3(headBind) * (turnedHead.rotation * Vec3(0.0f, 1.0f, 0.0f)) -
+                      Vec3(0.0f, 1.0f, 0.0f)) < 1e-5f);
 
     // A model in centimetres: the capsules come out in metres.
     Skeleton scaled = skeleton;

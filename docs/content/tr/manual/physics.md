@@ -181,7 +181,8 @@ physics.overlap(ball, explosionCenter, identity, inRange);
 
 - Sorgular `Mesh` dışındaki her `Collider`'ı alır; `offset` ve `rotation` uygulanır.
 - Sensörler atlanır; `ignore` (`raycast()`, `shapeCast()` ve `overlap()`'in son argümanı) bir Entity'nin
-  cismini atlar, örneğin oyuncunun kendi karakterini.
+  bütün cisimlerini (rigid body'si, karakteri, ragdoll'u ve hit volume'ları) atlar, örneğin oyuncunun kendi
+  karakterini.
 - `shapeCast()` ilk teması bildirir; bir cismin içinde başlayan şekil ona 0 mesafede çarpar. Bir overload
   rotasyondan sonra bir `scale` alır ve şekli (offset dahil) o Transform ölçeğine sahip bir cismin ölçekleyeceği
   gibi ölçekler; şekli her çağrıda kurar, bu yüzden her frame çalışan kodda ölçeksiz olanı kullanın.
@@ -274,6 +275,47 @@ illusion::RigidBody ghost;
 ghost.layer = 1;
 physics.setLayersCollide(1, 0, false); // layer 1 passes through layer 0
 ```
+
+## Hit volumes
+
+Bir [Animator](animation.md)'ün yanındaki `HitVolumes`, karakterin iskeletinin joint'lerine yalnızca
+sorguların gördüğü kapsüller koyar: hiçbir şey onlarla çarpışmaz, ama katman maskesinde `layer` olan raycast'ler
+ve shape cast'ler onları görür; bir isabet, `RaycastHit` ve `ShapeCastHit` içinde kapsülün `bodyPart`'ını (ve
+yüzey türünü) bildirir. Anlık isabetli silahlar bunları kafa vuruşları ve zayıf noktalar için kullanır; hit
+volume'u olmayan bir gövde vücut parçası bildirmez.
+
+```cpp
+// Head shots and weak points by the capsule that was hit, not by the height of the hit.
+illusion::HitVolumes volumes;
+volumes.parts = {{.joint = "hips", .part = "torso", .surface = ""},
+                 {.joint = "head", .part = "head", .surface = "flesh"}};
+illusion::HitVolume vents; // a capsule the ragdoll profile does not have
+vents.joint = "chest";
+vents.part = "weakpoint";
+vents.radius = 0.12f;
+vents.offset = illusion::Vec3(0.0f, 0.2f, -0.25f);
+volumes.volumes.push_back(vents);
+volumes.layer = 3; // "Hitboxes"
+world.emplace<illusion::HitVolumes>(enemy, volumes);
+
+constexpr illusion::u32 shotMask = ~(1u << 1); // everything but the movement capsules on layer 1
+if (const auto hit = physics.raycast(muzzle, aim, 100.0f, shotMask, player))
+{
+    const bool headShot = hit->bodyPart == illusion::BodyPart::fromName("head");
+}
+```
+
+- Kapsüller, `profile`'ın, yani bir [`.ragdoll` profilinin](animation.md#ragdolls) parçalarıdır (boşsa
+  Entity'nin `Ragdoll` profili, o da yoksa iskeletten yapılan profil), `padding` kadar genişletilir ve üstüne
+  `volumes` eklenir. Yalnızca `volumes`'u kullanmak için `fromProfile`'ı kapatın.
+- `parts`, bir joint'in ve altındaki joint'lerin, bir sonraki adlandırılmış joint'e kadar, vücut parçasını ve
+  yüzey türünü adlandırır; `volumes` içindeki bir kapsül kendi parçasını adlandırabilir.
+- Her güncellemede, animasyondan ve Transform hiyerarşisinden sonra kapsüller çizilen poza taşınır; böylece
+  sonraki güncellemenin sorguları oyuncunun gördüğüne isabet eder.
+- Entity'nin ragdoll'u çalışırken kapsülleri sorgulardan çıkar ve ragdoll'un parçaları aynı vücut parçalarıyla
+  yanıt verir; ragdoll bitince kapsüller geri gelir.
+- Hareket kapsüllerini (`CharacterController`) kendi katmanlarına koyun ve bu katmanı atış maskesinin dışında
+  bırakın; böylece uzuvların arasından geçen atışlar ıskalar.
 
 ## Sahneler ve thread'ler
 

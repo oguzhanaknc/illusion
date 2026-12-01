@@ -555,6 +555,8 @@ head towards a target after the animation has posed it:
 | `chainLength` | Joints that share the turn: the head and up to three of its ancestors (1 to 4) |
 | `target` | An Entity to look at; none uses `point` |
 | `point` | A world-space point to look at when `target` is none |
+| `targetJoint` | A joint of the target Entity's Animator to look at, as its last update posed it (another character's head); none, or a target without that joint, uses the target's origin |
+| `targetOffset` | An offset from the target in its space (the target joint's, else the target Entity's); without a target Entity it is added to `point` |
 | `forward` | The head's forward axis in its own space (+z by default) |
 | `maxAngle` | The largest turn away from the animated direction, in radians (70° by default) |
 | `weight` | Share of the turn in [0, 1]; 0 turns the look-at off |
@@ -573,6 +575,8 @@ illusion::LookAt look;
 look.joint = "head";
 look.chainLength = 2; // the head and the neck
 look.target = player;
+look.targetJoint = "head";                              // the player's head, as its last update posed it
+look.targetOffset = illusion::Vec3(0.0f, 0.05f, 0.08f); // between the eyes, in the head joint's space
 const illusion::Entity guard = world.create(illusion::Transform{}, animator, look);
 
 // From a module: look at a point instead (this clears the target Entity).
@@ -589,6 +593,7 @@ and grandparent, for example a knee and a hip:
 | `joint` | The end joint; its parent and grandparent form the chain |
 | `target` | An Entity whose position is the target; none uses `point` |
 | `point` | The world-space target when `target` is none; with `targetJoint`, a point in that joint's space |
+| `targetOffset` | An offset from the target Entity in its space; without one it is added to `point` |
 | `targetJoint` | A joint of the same pose, after the aim stage, whose space `point` is in; none uses `target` or a world-space `point` |
 | `pole` | An Entity the middle joint bends towards; none uses `polePoint` |
 | `polePoint` | The pole in the Animator's model space when `pole` is none (+z: knees bend forward) |

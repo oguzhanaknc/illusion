@@ -23,7 +23,6 @@ namespace
 
 constexpr f32 kLeapAcceleration = 80.0f; // m/s² while it leaps
 constexpr f32 kLeapOvershoot = 1.0f;     // metres past the player's feet that the leap aims at
-constexpr f32 kBiteHeight = 1.0f;        // metres above the player's feet that the bite lands
 constexpr f32 kMouthHeight = 0.6f;       // metres above its feet that the bite comes from
 
 // The services one update of the creatures uses; any may be missing.
@@ -166,8 +165,7 @@ void stepLunge(ModuleContext& context, const Services& services, const EnemySpec
         {
             creature.bitten = true;
             const Vec3 mouth = transform.position + Vec3(0.0f, kMouthHeight, 0.0f);
-            if (hurt(context, player, melee.damage, mouth, playerFeet + Vec3(0.0f, kBiteHeight, 0.0f))
-                    .applied > 0.0f)
+            if (hurt(context, player, melee.damage, mouth, BodyPart{}).applied > 0.0f)
             {
                 ++creature.bites;
             }

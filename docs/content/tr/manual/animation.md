@@ -561,6 +561,8 @@ kategorisinde), animasyon pozu yazdıktan sonra bir başı bir hedefe çevirir:
 | `chainLength` | Dönüşü paylaşan eklemler: baş ve en çok üç atası (1 ile 4 arası) |
 | `target` | Bakılacak Entity; yoksa `point` kullanılır |
 | `point` | `target` yokken bakılacak dünya uzayındaki nokta |
+| `targetJoint` | Hedef Entity'nin Animator'ında bakılacak eklem, son güncellemenin pozladığı haliyle (başka bir karakterin başı); boşsa ya da hedefte bu eklem yoksa hedefin orijini kullanılır |
+| `targetOffset` | Hedefin kendi uzayında (hedef eklemin, yoksa hedef Entity'nin) bir kayma; hedef Entity yokken `point`'e eklenir |
 | `forward` | Başın kendi uzayındaki ileri ekseni (varsayılan +z) |
 | `maxAngle` | Animasyondaki yönden en büyük dönüş, radyan cinsinden (varsayılan 70°) |
 | `weight` | Dönüşün [0, 1] aralığındaki payı; 0 look-at'i kapatır |
@@ -579,6 +581,8 @@ illusion::LookAt look;
 look.joint = "head";
 look.chainLength = 2; // the head and the neck
 look.target = player;
+look.targetJoint = "head";                              // the player's head, as its last update posed it
+look.targetOffset = illusion::Vec3(0.0f, 0.05f, 0.08f); // between the eyes, in the head joint's space
 const illusion::Entity guard = world.create(illusion::Transform{}, animator, look);
 
 // From a module: look at a point instead (this clears the target Entity).
@@ -595,6 +599,7 @@ büyük ebeveyniyle, örneğin bir dizle ve bir kalçayla, bir hedefe taşır:
 | `joint` | Uç eklem; ebeveyni ve büyük ebeveyni zinciri oluşturur |
 | `target` | Konumu hedef olan Entity; yoksa `point` kullanılır |
 | `point` | `target` yokken dünya uzayındaki hedef; `targetJoint` varsa o eklemin uzayındaki bir nokta |
+| `targetOffset` | Hedef Entity'nin kendi uzayında bir kayma; hedef Entity yokken `point`'e eklenir |
 | `targetJoint` | Aynı pozun, aim aşamasından sonraki, uzayında `point`'in bulunduğu eklemi; yoksa `target` ya da dünya uzayındaki `point` kullanılır |
 | `pole` | Orta eklemin doğru büküldüğü Entity; yoksa `polePoint` kullanılır |
 | `polePoint` | `pole` yokken Animator'ın model uzayındaki pole (+z: dizler öne bükülür) |

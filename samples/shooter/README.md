@@ -64,19 +64,20 @@ Controls (keyboard and mouse / gamepad):
 - `Dialogue.cpp` reads `dialogue.json` (`parseDialogue()`) and steps a conversation; `Npc.cpp` shows the
   `Talk Prompt` near an NPC, starts its conversation on `Interact` (E / D-pad up), shows each line in the
   `Subtitles` by string table key (`UiService::setTextKey()`) for its seconds, skips a line on `Interact`, ends
-  it when the player walks beyond `leaveRadius`, and makes the NPC look at the player (its `LookAt`), turn to
-  them and play `talk`.
+  it when the player walks beyond `leaveRadius`, and makes the NPC look at the player (its `LookAt` on the head
+  of the player's `Body`), turn to them and play `talk`.
 - `assets/data/weapons.json`: the tuning of the rifle and the pistol (damage, rounds per minute, magazine,
   reserve, reload time, range, the noise of a shot, the aim camera's field of view, spread and recoil in
   degrees), read by
   `parseWeapons()`, whose errors name the JSON path. The module reads it when the game starts through
   `SceneService::fileSize()` and `readFile()`; a broken file is logged and leaves the player unarmed.
 - `assets/data/enemies.json`: the player's health and regeneration and, per kind of enemy (named as the tag of
-  its Entities), its `brain` (`soldier`, `mech`, `creature`), health, hit zones (head, and the optional armour
-  `bodyMultiplier` and `rearMultiplier`), speeds, turn rate, stagger, and the blocks of its brain: `cover` and
-  `weapon` (damage, rounds per minute, burst, spread, range, aim time) for a soldier; `weapon` and `mech`
-  (range, recovery, stagger damage and time, death sequence) for a mech; `melee` (damage, reach, lunge range,
-  speed and times, flank radius and angle) for a creature. The module reads it like `weapons.json`.
+  its Entities), its `brain` (`soldier`, `mech`, `creature`), health, hit zones by the body part a shot hit
+  on its `HitVolumes` (`headMultiplier`, and the optional armour `bodyMultiplier` and `weakPointMultiplier`),
+  speeds, turn rate, stagger, and the blocks of its brain: `cover` and `weapon` (damage, rounds per minute,
+  burst, spread, range, aim time) for a soldier; `weapon` and `mech` (range, recovery, stagger damage and time,
+  death sequence) for a mech; `melee` (damage, reach, lunge range, speed and times, flank radius and angle) for
+  a creature. The module reads it like `weapons.json`.
 - `assets/data/dialogue.json`: the talk, leave and look radii and, per NPC (by Entity name), its lines: string
   table keys of the speaker and the text, and seconds. `assets/locales/en.json` and `tr.json` hold the text (the
   game's string tables), `assets/fonts` the font of the prompt and the subtitles (Roboto, Apache-2.0).
@@ -102,17 +103,20 @@ Controls (keyboard and mouse / gamepad):
   targets of built-in meshes, two cover points (tagged `cover`), the navmesh of the range
   (`assets/navigation/range.navmesh`, baked by `nav.bake`) and the `Soldier` with its rifle; the `Player`
   (`CharacterController`, `CharacterMovement` without action names, since the module writes its input,
-  `Footsteps`, `AiStimulus`), its `Body` (`Animator`, `Aim`, `Ragdoll`, and the `rifle` and `pistol` on the right
-  hand through `BoneAttachment`s, named as in `weapons.json`), the `Shoulder Camera` and the `Aim Camera`
-  (virtual cameras on spring arms that follow the `Player`) and the `Camera` with the `CameraBrain`; the `Mech`
-  (tagged `mech`) at its post on a navmesh of agent type 1 (`Mech Navigation`, baked into
-  `assets/navigation/range_mech.navmesh`), the `Creature` (tagged `creature`), the `Guide` (the NPC, with a
-  `LookAt`) and the `Dialogue` canvas (`Talk Prompt` on a `UiAnchor` over the Guide with the `Interact` glyph,
-  `Subtitles` with `Subtitle Speaker` and `Subtitle Line`).
+  `Footsteps`, `AiStimulus`), its `Body` (`Animator`, `Aim`, `Ragdoll`, `HitVolumes` on the layer
+  `Player hitboxes`, and the `rifle` and `pistol` on the right hand through `BoneAttachment`s, named as in
+  `weapons.json`), the `Shoulder Camera` and the `Aim Camera` (virtual cameras on spring arms that follow the
+  `Player`) and the `Camera` with the `CameraBrain`; the `Mech` (tagged `mech`) at its post on a navmesh of
+  agent type 1 (`Mech Navigation`, baked into `assets/navigation/range_mech.navmesh`), the `Creature` (tagged
+  `creature`), the soldier, the mech and the creature with `HitVolumes` on the layer `Hitboxes` (the mech's vents
+  a `weakpoint` capsule), the `Guide` (the NPC, with a
+  `LookAt` on the head of the player's `Body`) and the `Dialogue` canvas (`Talk Prompt` on a `UiAnchor` over
+  the Guide with the `Interact` glyph, `Subtitles` with `Subtitle Speaker` and `Subtitle Line`).
 - `assets/manifest.json`: the pack for the shared fetcher `tools/fetch_assets.py` (a download cache outside the
   repository, `--override` for your own packs), fetched into `assets/external/` (git-ignored). It lists no files
   until the CC0 sources are approved; CI and the tests use only the placeholders.
-- `settings/physics.json` puts characters and ragdolls on layers that do not collide.
+- `settings/physics.json` puts characters and ragdolls on layers that do not collide, and names the layers of
+  the hit volumes (`Hitboxes` for the enemies, `Player hitboxes`); shots leave out the character layer.
 - `editor/tests/play/TestShooter.cpp` tests the weapon, damage, armour, cover, volley, flank and dialogue rules and
   runs the module on the range with the autoplay tracks (the targets hit with both weapons, the reload, the
   movement, the cameras; the soldier hearing, chasing, taking cover, shooting and hitting, the fight won and lost

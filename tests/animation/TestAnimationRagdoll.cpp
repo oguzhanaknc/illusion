@@ -1,6 +1,7 @@
 // The ragdoll side of animation (ADR 0061): AnimationWorld's blend between the animated and a handed-over
 // ragdoll pose in both directions without jumps, AnimationService::setRagdoll() and its errors, and
-// GameSession starting, suspending and handing over a Jolt ragdoll with a `.ragdoll` profile.
+// GameSession starting, suspending and handing over a Jolt ragdoll with a `.ragdoll` profile, and the
+// skeletal hit volumes it poses and hands to the ragdoll.
 
 #include "TestSupport.hpp"
 #include "assets/AssetTestProject.hpp"
@@ -14,6 +15,7 @@
 #include <illusion/ecs/Reflection.hpp>
 #include <illusion/ecs/Transform.hpp>
 #include <illusion/ecs/World.hpp>
+#include <illusion/physics/HitVolumes.hpp>
 #include <illusion/physics/PhysicsComponents.hpp>
 #include <illusion/physics/PhysicsWorld.hpp>
 #include <illusion/physics/Ragdoll.hpp>
@@ -311,6 +313,67 @@ TEST_CASE("a session starts a ragdoll from its profile, blends it in, suspends t
     s.run(30);
     CHECK(animation.ragdollWeight(slot) == 0.0f);
     CHECK(glm::length(jointPositions(service, entity)[4] - standing) < 0.05f);
+}
+
+TEST_CASE("a session gives HitVolumes capsules that follow the posed Entity and hands them to its ragdoll")
+{
+    constexpr u32 kHitLayer = 3;
+    constexpr u32 kRagdollLayer = 2;
+    constexpr u32 kMask = (1u << kHitLayer) | (1u << kRagdollLayer);
+    Session s;
+    World& world = s.world();
+    Ragdoll ragdoll;
+    ragdoll.profile = AssetRef("game:/body.ragdoll");
+    ragdoll.layer = kRagdollLayer;
+    HitVolumes volumes;
+    volumes.parts = {HitBodyPart{.joint = "hips", .part = "torso", .surface = ""},
+                     HitBodyPart{.joint = "head", .part = "head", .surface = "flesh"}};
+    volumes.layer = kHitLayer;
+    const Entity entity = world.create(Transform{}, bodyAnimator(), ragdoll, volumes);
+    s.session->animation()->waitIdle();
+    s.session->start();
+    s.run(1); // the Ragdoll's profile, which the capsules come from, loads in the background
+    s.streamer.waitIdle();
+    s.run(1);
+    PhysicsWorld& physics = s.session->physics();
+    REQUIRE(physics.hasHitVolumes(entity));
+    const auto shoot = [&](f32 x, f32 height) {
+        return physics.raycast(Vec3(x, height, -5.0f), Vec3(0.0f, 0.0f, 1.0f), 10.0f, kMask);
+    };
+    const auto partAt = [&](f32 x, f32 height) {
+        const std::optional<RaycastHit> hit = shoot(x, height);
+        return hit ? hit->bodyPart : BodyPart{};
+    };
+    // The head joint is 1.5 m up and its capsule 0.12 m above it.
+    const std::optional<RaycastHit> head = shoot(0.0f, 1.62f);
+    REQUIRE(head);
+    CHECK(head->entity == entity);
+    CHECK(head->bodyPart == BodyPart::fromName("head"));
+    CHECK(head->surface == SurfaceType::fromName("flesh"));
+    CHECK(partAt(0.0f, 1.2f) == BodyPart::fromName("torso"));
+
+    // Moved, the capsules are where the next update's queries look.
+    world.get<Transform>(entity).position.x = 2.0f;
+    s.run(1);
+    CHECK_FALSE(shoot(0.0f, 1.62f).has_value());
+    CHECK(partAt(2.0f, 1.62f) == BodyPart::fromName("head"));
+
+    // The ragdoll starts where the pose is and answers with the same body parts.
+    world.get<Ragdoll>(entity).active = true;
+    s.run(1);
+    REQUIRE(physics.hasRagdoll(entity));
+    CHECK(physics.hasHitVolumes(entity));
+    const std::optional<RaycastHit> part = shoot(2.0f, 1.62f);
+    REQUIRE(part);
+    CHECK(part->bodyPart == BodyPart::fromName("head"));
+    CHECK_FALSE(physics.raycast(Vec3(2.0f, 1.62f, -5.0f), Vec3(0.0f, 0.0f, 1.0f), 10.0f, 1u << kHitLayer)
+                    .has_value());
+
+    // Without the Component the capsules go.
+    world.get<Ragdoll>(entity).active = false;
+    world.remove<HitVolumes>(entity);
+    s.run(1);
+    CHECK_FALSE(physics.hasHitVolumes(entity));
 }
 
 TEST_CASE("a session without a readable profile makes one from the skeleton, or leaves the Ragdoll off")

@@ -10,6 +10,15 @@ version changes are in the contributor guide ("Versions and releases"). The vers
 
 ### Added
 
+- Skeletal hit volumes and look-at target joints (SHOOTER-3b, ADR 0061 addendum): the saved `HitVolumes` puts
+  query-only capsules on the joints of an Animator (the parts of a `.ragdoll` profile, widened by `padding`, plus
+  extra `volumes` such as weak points), named by body part and surface type in `parts`; they follow the drawn pose
+  every update, collide with nothing, are seen by queries on their `layer`, and hand over to the ragdoll's parts
+  while it runs. `RaycastHit` and `ShapeCastHit` report the `bodyPart` that was hit (`BodyPart`); the `ignore`
+  Entity of a query skips all its bodies. `LookAt` gains `targetJoint` (a joint of the target's Animator, so a
+  head looks at another character's head) and `targetOffset`, `TwoBoneIk` gains `targetOffset`. Module API
+  version 23. The shooter's head shots and weak points use the hit volumes, and its Guide looks at the player's
+  head.
 - Data files for game modules (PLAY-8, ADR 0068): `SceneService::fileSize()` and `readFile()` read a whole file
   of the read-only game mounts `assets:` and `settings:` into the module's own buffer, the same in Play mode and in
   the player (packed archives); `user:`, `cache:` and editor mounts are refused, a buffer smaller than the file
@@ -268,6 +277,8 @@ version changes are in the contributor guide ("Versions and releases"). The vers
 
 ### Fixed
 
+- `makeRagdollProfile()` places and aims the capsules of leaf joints (a head, a foot) in the joint's space; it
+  used their model-space bounds as joint-space offsets.
 - An asynchronous command started over JSON-RPC or MCP no longer reads a freed permission gate in its later
   frames: `nav.bake` crashed the editor when it set the surface's `data` through a step.
 - The editor without a GPU (`--headless --no-gpu`) now makes disabled Entities and their descendants Inactive

@@ -16,13 +16,13 @@ Health makeHealth(f32 max, f32 regenDelay, f32 regenPerSecond, const HitZones& z
     return health;
 }
 
-f32 hitMultiplier(const HitZones& zones, f32 height, bool fromBehind) noexcept
+f32 hitMultiplier(const HitZones& zones, illusion::BodyPart part) noexcept
 {
-    if (height >= zones.headHeight)
+    if (part == kHeadPart)
     {
         return zones.headMultiplier;
     }
-    return fromBehind ? zones.rearMultiplier : zones.bodyMultiplier;
+    return part == kWeakPointPart ? zones.weakPointMultiplier : zones.bodyMultiplier;
 }
 
 DamageResult applyDamage(Health& health, f32 amount) noexcept

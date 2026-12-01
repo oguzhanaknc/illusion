@@ -45,12 +45,21 @@ struct Combat
 /// The cover points of the level: every Entity tagged "cover" (at most kMaxCoverPoints).
 void findCoverPoints(illusion::ModuleContext& context, Combat& combat);
 
-/// Hits @p target at @p point with @p amount from @p from: nothing without a living Health. The hit's height
-/// above the target's feet picks its zone, and whether it came from behind the target's model its armour; the
-/// target's model plays its "hit" reaction, and the hit that kills turns its Ragdoll on and hides its
-/// AiStimulus.
+/// Physics layers of the range (settings/physics.json): character capsules, the enemies' hit volumes and the
+/// player's.
+inline constexpr u32 kCharacterLayer = 1;
+inline constexpr u32 kHitboxLayer = 3;
+inline constexpr u32 kPlayerHitboxLayer = 4;
+/// What the player's shots and aim see: every layer but the capsules and its own hit volumes.
+inline constexpr u32 kPlayerShotMask = ~((1u << kCharacterLayer) | (1u << kPlayerHitboxLayer));
+/// What enemy shots see: every layer but the capsules (the shooter's own hit volumes are skipped).
+inline constexpr u32 kEnemyShotMask = ~(1u << kCharacterLayer);
+
+/// Hits @p target on @p part (the body part of the hit volume a shot struck; none for a bite) with @p amount
+/// from @p from: nothing without a living Health. The part picks the multiplier of its zones; the target's
+/// model plays its "hit" reaction, and the hit that kills turns its Ragdoll on and hides its AiStimulus.
 DamageResult hurt(illusion::ModuleContext& context, illusion::Entity target, f32 amount,
-                  const illusion::Vec3& from, const illusion::Vec3& point);
+                  const illusion::Vec3& from, illusion::BodyPart part);
 
 /// Advances the fight by @p seconds: health regeneration and the outcome (decided once).
 void updateCombat(illusion::ModuleContext& context, Combat& combat, illusion::Entity player, f32 seconds);

@@ -6,12 +6,14 @@
 #include <illusion/core/JobSystem.hpp>
 #include <illusion/ecs/Transform.hpp>
 #include <illusion/ecs/World.hpp>
+#include <illusion/physics/HitVolumes.hpp>
 #include <illusion/physics/PhysicsAssetResolver.hpp>
 #include <illusion/physics/PhysicsWorld.hpp>
 #include <illusion/physics/Ragdoll.hpp>
 #include <illusion/platform/FileSystem.hpp>
 
 #include <cmath>
+#include <optional>
 #include <string_view>
 #include <vector>
 
@@ -232,5 +234,78 @@ ILL_BENCHMARK("physics/ragdolls-20", 1'000'000.0)
             restart();
         }
         physics.update(1.0 / 60.0);
+    });
+}
+
+// Budget: ns per character whose 12 hit volumes follow a new pose (PhysicsWorld::poseHitVolumes()) with a
+// raycast against them, 100 characters per run; about 1 us on a desktop CPU (MSVC Release).
+ILL_BENCHMARK("physics/hit-volumes-100", 7000.0)
+{
+    constexpr u32 kCharacters = 100;
+    constexpr u32 kHitLayer = 3;
+    struct Bone
+    {
+        std::string_view name;
+        i32 parent;
+        Vec3 translation;
+    };
+    const Bone bones[] = {
+        {"hips", -1, Vec3(0.0f, 1.0f, 0.0f)},       {"spine", 0, Vec3(0.0f, 0.15f, 0.0f)},
+        {"chest", 1, Vec3(0.0f, 0.2f, 0.0f)},       {"head", 2, Vec3(0.0f, 0.3f, 0.0f)},
+        {"arm_l", 2, Vec3(0.2f, 0.2f, 0.0f)},       {"forearm_l", 4, Vec3(0.28f, 0.0f, 0.0f)},
+        {"arm_r", 2, Vec3(-0.2f, 0.2f, 0.0f)},      {"forearm_r", 6, Vec3(-0.28f, 0.0f, 0.0f)},
+        {"thigh_l", 0, Vec3(0.12f, -0.05f, 0.0f)},  {"shin_l", 8, Vec3(0.0f, -0.42f, 0.0f)},
+        {"thigh_r", 0, Vec3(-0.12f, -0.05f, 0.0f)}, {"shin_r", 10, Vec3(0.0f, -0.42f, 0.0f)},
+    };
+    Skeleton skeleton;
+    RagdollProfile profile;
+    std::vector<Mat4> pose;
+    std::vector<Vec3> model;
+    for (const Bone& bone : bones)
+    {
+        const Vec3 position =
+            (bone.parent >= 0 ? model[static_cast<usize>(bone.parent)] : Vec3(0.0f)) + bone.translation;
+        model.push_back(position);
+        SkeletonJoint& joint = skeleton.joints.emplace_back();
+        joint.name = bone.name;
+        joint.parent = bone.parent;
+        joint.translation = bone.translation;
+        joint.inverseBind = glm::translate(Mat4(1.0f), -position);
+        pose.push_back(glm::translate(Mat4(1.0f), position));
+        RagdollPart& part = profile.parts.emplace_back();
+        part.joint = bone.name;
+        part.radius = 0.08f;
+        part.halfHeight = 0.08f;
+    }
+    HitVolumes settings;
+    settings.parts = {HitBodyPart{.joint = "hips", .part = "torso", .surface = ""},
+                      HitBodyPart{.joint = "head", .part = "head", .surface = ""}};
+    settings.layer = kHitLayer;
+    const ResolvedHitVolumes resolved = resolveHitVolumes(settings, profile, skeleton);
+
+    JobSystem jobs;
+    World world;
+    PhysicsWorld physics(world, jobs);
+    std::vector<Entity> entities;
+    std::vector<Mat4> placements;
+    for (u32 i = 0; i < kCharacters; ++i)
+    {
+        placements.push_back(glm::translate(
+            Mat4(1.0f), Vec3(static_cast<f32>(i % 10) * 2.0f, 0.0f, static_cast<f32>(i / 10) * 2.0f)));
+        entities.push_back(world.create(Transform{}, settings));
+        (void)physics.startHitVolumes(entities.back(), kHitLayer, resolved, placements.back(), pose);
+    }
+    physics.update(1.0 / 60.0);
+    f32 time = 0.0f;
+    bench.batch(kCharacters).unit("character").run("pose 100 characters of 12 hit volumes and raycast", [&] {
+        time += 1.0f / 60.0f;
+        const Mat4 sway = glm::rotate(Mat4(1.0f), 0.2f * std::sin(time), Vec3(0.0f, 1.0f, 0.0f));
+        for (u32 i = 0; i < kCharacters; ++i)
+        {
+            physics.poseHitVolumes(entities[i], placements[i] * sway, pose);
+        }
+        const std::optional<RaycastHit> hit =
+            physics.raycast(Vec3(-5.0f, 1.6f, 0.0f), Vec3(1.0f, 0.0f, 0.0f), 50.0f, 1u << kHitLayer);
+        ankerl::nanobench::doNotOptimizeAway(hit);
     });
 }

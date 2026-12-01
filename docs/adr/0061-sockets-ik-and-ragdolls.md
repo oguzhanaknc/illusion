@@ -76,3 +76,44 @@ with or without a graph, and gives each feature a clear owner.
 - `.ragdoll` profiles are optional: generated profiles get every rigged model a ragdoll, authored ones give
   good limits.
 - Adding functions to `AnimationService` raises the module API version: 8 for sockets, 9 for IK.
+
+## Addendum: skeletal hit volumes and look-at target joints (SHOOTER-3b, 2026-12-01)
+
+The shooter (ADR 0069) told head shots and weak points apart by the height of the hit above the feet and by
+the direction of the shot, and pointed an NPC's look-at at the player's feet plus a constant. Both are engine
+gaps, so they are closed here.
+
+- **Hit volumes.** A saved `HitVolumes` (`engine/physics`, `HitVolumes.hpp`) next to the Animator puts
+  query-only capsules on joints: the parts of a `.ragdoll` profile (its own `profile`, else the `Ragdoll`'s,
+  else one made from the skeleton), widened by `padding` (`fromProfile` turns them off), plus extra `volumes`
+  for parts a ragdoll has no body for (a weak point). `parts` names the body part and surface type of a joint
+  and of the joints below it, down to the next named one. `resolveHitVolumes()` turns this into plain capsule
+  data against a skeleton, so the physics side never sees names.
+- **One query body per character.** `PhysicsWorld::startHitVolumes()` builds one kinematic body with a Jolt
+  `MutableCompoundShape` of the capsules on an object layer of its own (`2 * kMaxPhysicsLayers + layer`) in a
+  third broad-phase layer that the simulation never looks at, so nothing collides with it and contacts cost
+  nothing. `poseHitVolumes()` writes the sub-shape transforms in place (no allocation) and updates the
+  broad phase. Queries filter it by `HitVolumes::layer` like any body; the `ignore` Entity of a query skips
+  all its bodies (rigid body, character, ragdoll parts, hit volumes). Separate bodies per capsule were
+  rejected: 12 to 20 bodies per character and a broad-phase update for each.
+- **Body parts in hits.** `RaycastHit` and `ShapeCastHit` gain `bodyPart`, a `BodyPart` (the FNV-1a hash of
+  its name, like `SurfaceType`); the sub-shape of the compound picks the capsule, whose surface type replaces
+  the Entity's when it names one. Plain bodies report no body part. Module API version 23.
+- **When they move.** `GameSession` starts the hit volumes once the skeleton is posed (and the profile
+  loaded) and poses them every update after the Transform hierarchy, at the Entity's world matrix times the
+  model-space joints of that update. Queries made by the next update's modules therefore see the pose that
+  was drawn. `PhysicsWorld::update()` removes them with the Entity, the Component, `Inactive` or a rebuild.
+- **Ragdolls.** While the Entity's ragdoll runs, the hit volume body leaves the broad phase and the ragdoll's
+  parts carry the body part and surface of their joints; when it ends, the capsules come back. Extra `volumes`
+  have no ragdoll part, so a weak point is part of the body around it while the ragdoll runs.
+- **Generated profiles.** `makeRagdollProfile()` placed leaf capsules (a head, a foot) at the centre of their
+  model-space bounds as if it were in joint space. They are now placed and aimed in the joint's space; this
+  mattered once hit volumes used generated profiles (the mech has no `.ragdoll`).
+- **Look-at and IK targets.** `LookAt` gains `targetJoint` (a joint of the target Entity's Animator, as its
+  last update posed it, so a head looks at another character's head) and `targetOffset` (in the target
+  joint's space, else the target Entity's; added to `point` without a target). `TwoBoneIk` gains
+  `targetOffset` (in the target Entity's space, added to `point` without one; its existing `targetJoint` is a
+  joint of the same pose). Reading the other Animator's last pose keeps the stages free of ordering between
+  Animators, at the cost of one update of lag.
+- **Budget.** Posing 100 characters of 12 capsules and one raycast against them stays within the
+  `physics/hit-volumes-100` benchmark.

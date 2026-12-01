@@ -8,6 +8,7 @@
 #include <illusion/ecs/Hierarchy.hpp>
 #include <illusion/ecs/Transform.hpp>
 #include <illusion/ecs/World.hpp>
+#include <illusion/physics/HitVolumes.hpp>
 #include <illusion/physics/PhysicsWorld.hpp>
 #include <illusion/physics/Ragdoll.hpp>
 
@@ -28,6 +29,7 @@
 #include <Jolt/Physics/Collision/Shape/ConvexHullShape.h>
 #include <Jolt/Physics/Collision/Shape/CylinderShape.h>
 #include <Jolt/Physics/Collision/Shape/MeshShape.h>
+#include <Jolt/Physics/Collision/Shape/MutableCompoundShape.h>
 #include <Jolt/Physics/Collision/Shape/RotatedTranslatedShape.h>
 #include <Jolt/Physics/Collision/Shape/SphereShape.h>
 #include <Jolt/Physics/Collision/ShapeCast.h>
@@ -158,40 +160,55 @@ Quat unitRotation(const Mat4& matrix) noexcept
     return length > 0.0f && std::isfinite(length) ? rotation / length : Quat{1.0f, 0.0f, 0.0f, 0.0f};
 }
 
-// Object layer = collision layer * 2 + 1 for moving bodies (kinematic, dynamic), + 0 for static ones.
-// Two broad-phase layers keep static geometry in its own, rarely updated tree.
+// Object layer = collision layer * 2 + 1 for moving bodies (kinematic, dynamic), + 0 for static ones, and
+// kQueryLayers + layer for query-only bodies (hit volumes). Static geometry and query-only bodies each have a
+// broad-phase layer of their own: the first is rarely updated, the second is never looked at by simulation.
 constexpr JPH::BroadPhaseLayer kStaticBroadPhase(0);
 constexpr JPH::BroadPhaseLayer kMovingBroadPhase(1);
+constexpr JPH::BroadPhaseLayer kQueryBroadPhase(2);
+constexpr u32 kQueryLayers = kMaxPhysicsLayers * 2;
 
 JPH::ObjectLayer objectLayer(u32 layer, bool moving) noexcept
 {
     return static_cast<JPH::ObjectLayer>(layer * 2 + (moving ? 1 : 0));
 }
 
+JPH::ObjectLayer queryLayer(u32 layer) noexcept
+{
+    return static_cast<JPH::ObjectLayer>(kQueryLayers + layer);
+}
+
+bool isQueryOnly(JPH::ObjectLayer layer) noexcept
+{
+    return layer >= kQueryLayers;
+}
+
 u32 collisionLayer(JPH::ObjectLayer layer) noexcept
 {
-    return static_cast<u32>(layer) / 2;
+    return isQueryOnly(layer) ? static_cast<u32>(layer) - kQueryLayers : static_cast<u32>(layer) / 2;
 }
 
 bool isMoving(JPH::ObjectLayer layer) noexcept
 {
-    return (layer & 1) != 0;
+    return !isQueryOnly(layer) && (layer & 1) != 0;
 }
 
 class BroadPhaseLayers final : public JPH::BroadPhaseLayerInterface
 {
 public:
-    JPH::uint GetNumBroadPhaseLayers() const override { return 2; }
+    JPH::uint GetNumBroadPhaseLayers() const override { return 3; }
 
     JPH::BroadPhaseLayer GetBroadPhaseLayer(JPH::ObjectLayer layer) const override
     {
-        return isMoving(layer) ? kMovingBroadPhase : kStaticBroadPhase;
+        return isQueryOnly(layer) ? kQueryBroadPhase
+               : isMoving(layer)  ? kMovingBroadPhase
+                                  : kStaticBroadPhase;
     }
 
 #if defined(JPH_EXTERNAL_PROFILE) || defined(JPH_PROFILE_ENABLED)
     const char* GetBroadPhaseLayerName(JPH::BroadPhaseLayer layer) const override
     {
-        return layer == kMovingBroadPhase ? "Moving" : "Static";
+        return layer == kQueryBroadPhase ? "Query" : layer == kMovingBroadPhase ? "Moving" : "Static";
     }
 #endif
 };
@@ -201,7 +218,11 @@ class ObjectVsBroadPhase final : public JPH::ObjectVsBroadPhaseLayerFilter
 public:
     bool ShouldCollide(JPH::ObjectLayer layer, JPH::BroadPhaseLayer broadPhase) const override
     {
-        // Static bodies never look for other static bodies.
+        // Static bodies never look for other static bodies; nothing collides with query-only bodies.
+        if (isQueryOnly(layer) || broadPhase == kQueryBroadPhase)
+        {
+            return false;
+        }
         return isMoving(layer) || broadPhase == kMovingBroadPhase;
     }
 };
@@ -214,7 +235,7 @@ public:
 
     bool ShouldCollide(JPH::ObjectLayer a, JPH::ObjectLayer b) const override
     {
-        if (!isMoving(a) && !isMoving(b))
+        if (isQueryOnly(a) || isQueryOnly(b) || (!isMoving(a) && !isMoving(b)))
         {
             return false;
         }
@@ -248,11 +269,16 @@ SurfaceType colliderSurface(const World& world, Entity entity)
     return collider->surface.empty() ? collider->materialSurface : SurfaceType::fromName(collider->surface);
 }
 
+constexpr u32 kNoHitVolumes = 0xFFFFFFFFu;
+
 struct BodySlot
 {
     JPH::BodyID body;
     Entity entity;
     bool sensor = false;
+    u32 hitVolumes = kNoHitVolumes; // the hit volume record of a query body
+    BodyPart part;                  // a ragdoll part's body part
+    SurfaceType surface;            // a ragdoll part's surface type
 };
 
 class ContactCollector final : public JPH::ContactListener
@@ -372,20 +398,24 @@ private:
     u32 m_dropped = 0;
 };
 
-// Ignores sensors and one optional body in queries.
+// Ignores sensors and the bodies of one optional Entity in queries.
 class SolidBodies final : public JPH::BodyFilter
 {
 public:
-    explicit SolidBodies(JPH::BodyID ignore = {}) noexcept
-        : m_ignore(ignore)
+    explicit SolidBodies(Entity ignore = kNullEntity) noexcept
+        : m_ignore(ignore.isNull() ? 0 : ignore.toBits())
+        , m_ignoring(!ignore.isNull())
     {
     }
 
-    bool ShouldCollide(const JPH::BodyID& body) const override { return body != m_ignore; }
-    bool ShouldCollideLocked(const JPH::Body& body) const override { return !body.IsSensor(); }
+    bool ShouldCollideLocked(const JPH::Body& body) const override
+    {
+        return !body.IsSensor() && !(m_ignoring && body.GetUserData() == m_ignore);
+    }
 
 private:
-    JPH::BodyID m_ignore;
+    u64 m_ignore;
+    bool m_ignoring;
 };
 
 // Collects the Entities of the bodies a shape touches.
@@ -638,11 +668,22 @@ struct PhysicsWorld::Impl
     {
         Entity entity;
         JPH::Ref<JPH::Ragdoll> ragdoll;
+        std::vector<u32> partJoint;         // per part: its skeleton joint
         std::vector<u32> jointPart;         // per skeleton joint: the part (body index) it follows
         std::vector<Mat4> jointOffset;      // per skeleton joint: its transform relative to that part's body
         std::vector<Mat4> joints;           // per skeleton joint: world space after the last update()
         std::vector<Vec3> previousPosition; // per part, for interpolation
         std::vector<Quat> previousRotation;
+    };
+
+    struct HitVolumeRecord
+    {
+        Entity entity;
+        JPH::BodyID body;
+        JPH::Ref<JPH::MutableCompoundShape> shape;
+        std::vector<HitVolumeShape> shapes; // parallel to the compound's sub-shapes
+        std::vector<HitJointPart> joints;   // per skeleton joint, for ragdoll parts
+        bool suspended = false;             // a ragdoll of its Entity runs: out of the queries
     };
 
     struct JointRecord
@@ -743,22 +784,6 @@ struct PhysicsWorld::Impl
         }
         const Character& slot = characters[link->id];
         return slot.entity == entity ? slot.character.GetPtr() : nullptr;
-    }
-
-    // The body that represents @p entity in queries: its rigid body or its character's inner body.
-    [[nodiscard]] JPH::BodyID queryBodyOf(Entity entity) const
-    {
-        if (entity.isNull())
-        {
-            return {};
-        }
-        const JPH::BodyID body = bodyOf(entity);
-        if (!body.IsInvalid())
-        {
-            return body;
-        }
-        const JPH::CharacterVirtual* character = characterOf(entity);
-        return character != nullptr ? character->GetInnerBodyID() : JPH::BodyID();
     }
 
     void destroyCharacter(u32 id)
@@ -879,7 +904,7 @@ struct PhysicsWorld::Impl
             const JPH::BodyID inner = slot.character->GetInnerBodyID();
             if (!inner.IsInvalid())
             {
-                slots[inner.GetIndex()] = BodySlot{inner, entity, false};
+                slots[inner.GetIndex()] = BodySlot{inner, entity, false, kNoHitVolumes, {}, {}};
             }
             link.id = id;
             world.emplace<CharacterBody>(entity, link);
@@ -1440,7 +1465,7 @@ struct PhysicsWorld::Impl
                 const JPH::BodyID id = body->GetID();
                 link.id = id.GetIndexAndSequenceNumber();
                 scratchIds.push_back(id);
-                slots[id.GetIndex()] = BodySlot{id, entity, rigidBody.sensor};
+                slots[id.GetIndex()] = BodySlot{id, entity, rigidBody.sensor, kNoHitVolumes, {}, {}};
                 records.push_back(Record{entity, id});
             }
             world.emplace<PhysicsBody>(entity, link);
@@ -1620,6 +1645,10 @@ struct PhysicsWorld::Impl
         RagdollRecord& record = ragdolls[index];
         record.ragdoll->RemoveFromPhysicsSystem();
         record.ragdoll = nullptr; // destroys the bodies
+        if (HitVolumeRecord* volumes = hitVolumesOf(record.entity))
+        {
+            suspendHitVolumes(*volumes, false);
+        }
         if (world.isAlive(record.entity))
         {
             const CharacterBody* link = world.tryGet<CharacterBody>(record.entity);
@@ -1691,6 +1720,145 @@ struct PhysicsWorld::Impl
         }
     }
 
+    // --- Hit volumes ----------------------------------------------------------------------------------
+
+    [[nodiscard]] HitVolumeRecord* hitVolumesOf(Entity entity) noexcept
+    {
+        const auto found = std::ranges::find(hitVolumes, entity, &HitVolumeRecord::entity);
+        return found != hitVolumes.end() ? &*found : nullptr;
+    }
+
+    [[nodiscard]] const HitVolumeRecord* hitVolumesOf(Entity entity) const noexcept
+    {
+        const auto found = std::ranges::find(hitVolumes, entity, &HitVolumeRecord::entity);
+        return found != hitVolumes.end() ? &*found : nullptr;
+    }
+
+    // Takes the query body out of the broad phase while the Entity's ragdoll answers queries, and back.
+    void suspendHitVolumes(HitVolumeRecord& record, bool suspend)
+    {
+        if (record.suspended == suspend)
+        {
+            return;
+        }
+        record.suspended = suspend;
+        JPH::BodyInterface& bodies = physics.GetBodyInterfaceNoLock();
+        if (suspend)
+        {
+            bodies.RemoveBody(record.body);
+        }
+        else
+        {
+            bodies.AddBody(record.body, JPH::EActivation::DontActivate);
+        }
+    }
+
+    // Gives the parts of @p entity's ragdoll the body parts and surfaces of their joints.
+    void labelRagdoll(Entity entity, const HitVolumeRecord* volumes)
+    {
+        const auto found = std::ranges::find(ragdolls, entity, &RagdollRecord::entity);
+        if (found == ragdolls.end())
+        {
+            return;
+        }
+        for (usize part = 0; part < found->partJoint.size(); ++part)
+        {
+            const u32 joint = found->partJoint[part];
+            const HitJointPart label = volumes != nullptr && joint < volumes->joints.size()
+                                           ? volumes->joints[joint]
+                                           : HitJointPart{};
+            BodySlot& slot = slots[found->ragdoll->GetBodyID(static_cast<int>(part)).GetIndex()];
+            slot.part = label.part;
+            slot.surface = label.surface;
+        }
+    }
+
+    void destroyHitVolumes(usize index)
+    {
+        HitVolumeRecord& record = hitVolumes[index];
+        JPH::BodyInterface& bodies = physics.GetBodyInterfaceNoLock();
+        if (!record.suspended)
+        {
+            bodies.RemoveBody(record.body);
+        }
+        bodies.DestroyBody(record.body);
+        slots[record.body.GetIndex()].hitVolumes = kNoHitVolumes;
+        labelRagdoll(record.entity, nullptr);
+        if (index + 1 != hitVolumes.size())
+        {
+            hitVolumes[index] = std::move(hitVolumes.back());
+            slots[hitVolumes[index].body.GetIndex()].hitVolumes = static_cast<u32>(index);
+        }
+        hitVolumes.pop_back();
+    }
+
+    // Removes the hit volumes whose Entity is gone, Inactive, rebuilt or no longer has HitVolumes.
+    void removeStaleHitVolumes()
+    {
+        for (usize i = 0; i < hitVolumes.size();)
+        {
+            const Entity entity = hitVolumes[i].entity;
+            if (!world.isAlive(entity) || !world.has<HitVolumes>(entity) || world.has<Inactive>(entity) ||
+                isRebuilt(entity))
+            {
+                destroyHitVolumes(i);
+                continue;
+            }
+            ++i;
+        }
+    }
+
+    // Writes the capsules of @p record, placed by @p placement times the model-space @p joints, into its
+    // shape.
+    void placeHitVolumes(HitVolumeRecord& record, const Mat4& placement, std::span<const Mat4> pose)
+    {
+        const usize count = record.shapes.size();
+        hitPositions.resize(count);
+        hitRotations.resize(count);
+        for (usize i = 0; i < count; ++i)
+        {
+            const HitVolumeShape& shape = record.shapes[i];
+            const Mat4 joint = shape.joint < pose.size() ? placement * pose[shape.joint] : placement;
+            hitPositions[i] = toJolt(Vec3(joint * Vec4(shape.offset, 1.0f)));
+            hitRotations[i] = toJolt(glm::normalize(unitRotation(joint) * shape.rotation));
+        }
+        const JPH::Vec3 centre = record.shape->GetCenterOfMass();
+        record.shape->ModifyShapes(0, static_cast<JPH::uint>(count), hitPositions.data(),
+                                   hitRotations.data());
+        physics.GetBodyInterfaceNoLock().NotifyShapeChanged(record.body, centre, false,
+                                                            JPH::EActivation::DontActivate);
+    }
+
+    // The surface type and body part of a query hit on @p body: a hit volume's or a ragdoll part's, else the
+    // Entity's surface (PhysicsWorld::surfaceOf()) and no body part.
+    void describeHit(const JPH::BodyID& body, const JPH::SubShapeID& subShape, Entity entity,
+                     SurfaceType& surface, BodyPart& part) const
+    {
+        const BodySlot& slot = slots[body.GetIndex()];
+        part = {};
+        surface = {};
+        if (slot.body == body && slot.hitVolumes < hitVolumes.size())
+        {
+            const HitVolumeRecord& record = hitVolumes[slot.hitVolumes];
+            JPH::SubShapeID remainder;
+            const JPH::uint index = record.shape->GetSubShapeIndexFromID(subShape, remainder);
+            if (index < record.shapes.size())
+            {
+                part = record.shapes[index].part;
+                surface = record.shapes[index].surface;
+            }
+        }
+        else if (slot.body == body)
+        {
+            part = slot.part;
+            surface = slot.surface;
+        }
+        if (!surface.valid())
+        {
+            surface = colliderSurface(world, entity);
+        }
+    }
+
     World& world;
     PhysicsWorldDesc desc;
     JoltScope jolt;
@@ -1713,6 +1881,9 @@ struct PhysicsWorld::Impl
     std::vector<JointRecord> joints;
     std::vector<u32> freeJoints;
     std::vector<RagdollRecord> ragdolls;
+    std::vector<HitVolumeRecord> hitVolumes;
+    std::vector<JPH::Vec3> hitPositions; // scratch of placeHitVolumes()
+    std::vector<JPH::Quat> hitRotations;
     std::vector<Mat4> scratchMatrices;
     JPH::CollisionGroup::GroupID nextRagdollGroup = 1;
     std::vector<Entity> brokenJoints;
@@ -1755,6 +1926,10 @@ PhysicsWorld::~PhysicsWorld()
     {
         impl.destroyRagdoll(impl.ragdolls.size() - 1);
     }
+    while (!impl.hitVolumes.empty())
+    {
+        impl.destroyHitVolumes(impl.hitVolumes.size() - 1);
+    }
     for (u32 id = 0; id < impl.joints.size(); ++id)
     {
         if (impl.joints[id].constraint != nullptr)
@@ -1788,6 +1963,7 @@ void PhysicsWorld::update(f64 deltaSeconds)
     impl.brokenJoints.clear();
     impl.removeStaleBodies(); // also removes stale joints
     impl.removeStaleCharacters();
+    impl.removeStaleHitVolumes();
     impl.rebuilds.clear();
     impl.createBodies();
     impl.createCharacters();
@@ -2013,7 +2189,7 @@ bool PhysicsWorld::startRagdoll(Entity entity, const Ragdoll& settings, const Ra
     for (usize k = 0; k < picked.size(); ++k)
     {
         const JPH::BodyID id = ragdoll->GetBodyID(static_cast<int>(k));
-        impl.slots[id.GetIndex()] = BodySlot{id, entity, false};
+        impl.slots[id.GetIndex()] = BodySlot{id, entity, false, kNoHitVolumes, {}, {}};
         if (!moving)
         {
             continue;
@@ -2042,6 +2218,11 @@ bool PhysicsWorld::startRagdoll(Entity entity, const Ragdoll& settings, const Ra
     record.entity = entity;
     record.ragdoll = ragdoll;
     record.jointPart = std::move(jointPart);
+    record.partJoint.resize(picked.size());
+    for (usize k = 0; k < picked.size(); ++k)
+    {
+        record.partJoint[k] = picked[k].joint;
+    }
     record.jointOffset.resize(jointCount);
     for (usize j = 0; j < jointCount; ++j)
     {
@@ -2058,6 +2239,11 @@ bool PhysicsWorld::startRagdoll(Entity entity, const Ragdoll& settings, const Ra
     impl.ragdolls.push_back(std::move(record));
     impl.scratchMatrices.reserve(std::max(impl.scratchMatrices.capacity(), picked.size()));
     impl.suspendCharacter(entity);
+    if (Impl::HitVolumeRecord* hitVolumes = impl.hitVolumesOf(entity))
+    {
+        impl.suspendHitVolumes(*hitVolumes, true);
+        impl.labelRagdoll(entity, hitVolumes);
+    }
     return true;
 }
 
@@ -2103,6 +2289,119 @@ bool PhysicsWorld::isRagdollAwake(Entity entity) const
         }
     }
     return false;
+}
+
+bool PhysicsWorld::startHitVolumes(Entity entity, u32 layer, const ResolvedHitVolumes& volumes,
+                                   const Mat4& placement, std::span<const Mat4> joints)
+{
+    ILL_PROFILE_SCOPE();
+    Impl& impl = *m_impl;
+    const bool fits = std::ranges::all_of(
+        volumes.shapes, [&joints](const HitVolumeShape& shape) { return shape.joint < joints.size(); });
+    if (!impl.world.isAlive(entity) || volumes.shapes.empty() || !fits)
+    {
+        ILL_LOG_WARN("Physics", "entity {}: cannot start hit volumes: no capsule fits the pose",
+                     entity.index);
+        return false;
+    }
+    stopHitVolumes(entity);
+
+    JPH::MutableCompoundShapeSettings compound;
+    for (const HitVolumeShape& shape : volumes.shapes)
+    {
+        const Mat4 joint = placement * joints[shape.joint];
+        const Vec3 position(joint * Vec4(shape.offset, 1.0f));
+        const Quat rotation = glm::normalize(unitRotation(joint) * shape.rotation);
+        const f32 radius = std::max(shape.radius, kMinRagdollRadius);
+        JPH::Ref<JPH::Shape> capsule;
+        if (shape.halfHeight > kMinRagdollRadius)
+        {
+            capsule = new JPH::CapsuleShape(shape.halfHeight, radius);
+        }
+        else
+        {
+            capsule = new JPH::SphereShape(radius);
+        }
+        compound.AddShape(toJolt(position), toJolt(rotation), capsule);
+    }
+    const JPH::ShapeSettings::ShapeResult created = compound.Create();
+    if (created.HasError())
+    {
+        ILL_LOG_WARN("Physics", "entity {}: cannot start hit volumes: {}", entity.index,
+                     created.GetError().c_str());
+        return false;
+    }
+    JPH::Ref<JPH::MutableCompoundShape> shape =
+        static_cast<JPH::MutableCompoundShape*>(created.Get().GetPtr());
+    JPH::BodyCreationSettings settings(shape, JPH::RVec3::sZero(), JPH::Quat::sIdentity(),
+                                       JPH::EMotionType::Kinematic,
+                                       queryLayer(std::min(layer, kMaxPhysicsLayers - 1)));
+    settings.mUserData = entity.toBits();
+    JPH::BodyInterface& bodies = impl.physics.GetBodyInterfaceNoLock();
+    JPH::Body* body = bodies.CreateBody(settings);
+    if (body == nullptr)
+    {
+        ILL_LOG_WARN("Physics",
+                     "entity {}: cannot start hit volumes: the maximum number of bodies is reached",
+                     entity.index);
+        return false;
+    }
+    const JPH::BodyID id = body->GetID();
+    Impl::HitVolumeRecord record;
+    record.entity = entity;
+    record.body = id;
+    record.shape = std::move(shape);
+    record.shapes = volumes.shapes;
+    record.joints = volumes.joints;
+    impl.slots[id.GetIndex()] = BodySlot{id, entity, false, static_cast<u32>(impl.hitVolumes.size()), {}, {}};
+    impl.hitVolumes.push_back(std::move(record));
+    impl.hitPositions.reserve(std::max(impl.hitPositions.capacity(), volumes.shapes.size()));
+    impl.hitRotations.reserve(std::max(impl.hitRotations.capacity(), volumes.shapes.size()));
+    if (impl.ragdollOf(entity) != nullptr)
+    {
+        impl.hitVolumes.back().suspended = true;
+        impl.labelRagdoll(entity, &impl.hitVolumes.back());
+    }
+    else
+    {
+        bodies.AddBody(id, JPH::EActivation::DontActivate);
+    }
+    // Each pose invalidates the body's contact cache, which Jolt lists in an array kept until the next
+    // step; notifying every hit volume body now grows that array here instead of in a later pose.
+    for (const Impl::HitVolumeRecord& each : impl.hitVolumes)
+    {
+        bodies.NotifyShapeChanged(each.body, each.shape->GetCenterOfMass(), false,
+                                  JPH::EActivation::DontActivate);
+    }
+    return true;
+}
+
+void PhysicsWorld::poseHitVolumes(Entity entity, const Mat4& placement, std::span<const Mat4> joints)
+{
+    if (Impl::HitVolumeRecord* record = m_impl->hitVolumesOf(entity))
+    {
+        m_impl->placeHitVolumes(*record, placement, joints);
+    }
+}
+
+void PhysicsWorld::stopHitVolumes(Entity entity)
+{
+    Impl& impl = *m_impl;
+    const auto found = std::ranges::find(impl.hitVolumes, entity, &Impl::HitVolumeRecord::entity);
+    if (found != impl.hitVolumes.end())
+    {
+        impl.destroyHitVolumes(static_cast<usize>(found - impl.hitVolumes.begin()));
+    }
+}
+
+bool PhysicsWorld::hasHitVolumes(Entity entity) const
+{
+    return m_impl->hitVolumesOf(entity) != nullptr;
+}
+
+u32 PhysicsWorld::hitVolumeCount() const noexcept
+{
+    return static_cast<u32>(m_impl->hitVolumes.size());
 }
 
 u32 PhysicsWorld::bodyCount() const noexcept
@@ -2378,7 +2677,7 @@ std::optional<RaycastHit> PhysicsWorld::raycast(const Vec3& origin, const Vec3& 
     const JPH::RRayCast ray(toJolt(origin), toJolt(unit * maxDistance));
     JPH::RayCastResult result;
     const LayerMaskFilter layers(layerMask);
-    const SolidBodies solid(m_impl->queryBodyOf(ignore));
+    const SolidBodies solid(ignore);
     if (!m_impl->physics.GetNarrowPhaseQueryNoLock().CastRay(ray, result, {}, layers, solid))
     {
         return std::nullopt;
@@ -2394,7 +2693,7 @@ std::optional<RaycastHit> PhysicsWorld::raycast(const Vec3& origin, const Vec3& 
     hit.point = fromJolt(JPH::Vec3(point));
     hit.normal = fromJolt(lock.GetBody().GetWorldSpaceSurfaceNormal(result.mSubShapeID2, point));
     hit.distance = result.mFraction * maxDistance;
-    hit.surface = surfaceOf(hit.entity);
+    m_impl->describeHit(result.mBodyID, result.mSubShapeID2, hit.entity, hit.surface, hit.bodyPart);
     return hit;
 }
 
@@ -2445,7 +2744,7 @@ std::optional<ShapeCastHit> PhysicsWorld::shapeCast(const Collider& shape, const
     settings.mReturnDeepestPoint = true;
     JPH::ClosestHitCollisionCollector<JPH::CastShapeCollector> collector;
     const LayerMaskFilter layers(layerMask);
-    const SolidBodies solid(m_impl->queryBodyOf(ignore));
+    const SolidBodies solid(ignore);
     m_impl->physics.GetNarrowPhaseQueryNoLock().CastShape(cast, settings, JPH::RVec3::sZero(), collector, {},
                                                           layers, solid);
     if (!collector.HadHit())
@@ -2459,7 +2758,7 @@ std::optional<ShapeCastHit> PhysicsWorld::shapeCast(const Collider& shape, const
     const JPH::Vec3 axis = result.mPenetrationAxis;
     hit.normal = axis.LengthSq() > 0.0f ? fromJolt(-axis.Normalized()) : -displacement / maxDistance;
     hit.distance = result.mFraction * maxDistance;
-    hit.surface = surfaceOf(hit.entity);
+    m_impl->describeHit(result.mBodyID2, result.mSubShapeID2, hit.entity, hit.surface, hit.bodyPart);
     return hit;
 }
 
@@ -2480,7 +2779,7 @@ u32 PhysicsWorld::overlap(const Collider& shape, const Vec3& position, const Qua
     const JPH::CollideShapeSettings settings;
     EntityCollector collector(m_impl->physics.GetBodyInterfaceNoLock(), out);
     const LayerMaskFilter layers(layerMask);
-    const SolidBodies solid(m_impl->queryBodyOf(ignore));
+    const SolidBodies solid(ignore);
     m_impl->physics.GetNarrowPhaseQueryNoLock().CollideShape(
         query.get(), JPH::Vec3::sOne(), QueryShape::transform(shape, position, rotation), settings,
         JPH::RVec3::sZero(), collector, {}, layers, solid);

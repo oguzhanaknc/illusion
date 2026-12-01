@@ -34,7 +34,6 @@ constexpr f32 kMinPitch = -1.0f;
 constexpr f32 kMaxPitch = 0.9f;
 constexpr f32 kSprintForward = 0.5f; // the forward input from which Sprint runs
 constexpr f32 kAimDistance = 100.0f; // where the crosshair points when the centre ray hits nothing
-constexpr u32 kAllLayers = 0xFFFFFFFFu;
 
 Entity findNamed(const SceneService* scenes, std::string_view name)
 {
@@ -201,8 +200,9 @@ f32 useWeapon(ModuleContext& context, const InputService& input, const Arsenal& 
     player.pitch = std::min(player.pitch + shot->recoilPitch, kMaxPitch);
     player.recoil += shot->recoilPitch;
     const std::optional<RaycastHit> hit =
-        physics != nullptr ? physics->raycast(origin, shot->direction, spec.range, kAllLayers, player.body)
-                           : std::nullopt;
+        physics != nullptr
+            ? physics->raycast(origin, shot->direction, spec.range, kPlayerShotMask, player.body)
+            : std::nullopt;
     if (hit)
     {
         if (Target* target = world.isAlive(hit->entity) ? world.tryGet<Target>(hit->entity) : nullptr)
@@ -211,7 +211,7 @@ f32 useWeapon(ModuleContext& context, const InputService& input, const Arsenal& 
             target->damage += spec.damage;
             ++player.hits;
         }
-        else if (hurt(context, hit->entity, spec.damage, origin, hit->point).applied > 0.0f)
+        else if (hurt(context, hit->entity, spec.damage, origin, hit->bodyPart).applied > 0.0f)
         {
             ++player.enemyHits;
         }
@@ -353,7 +353,7 @@ void updatePlayer(ModuleContext& context, Player& player, const Arsenal* arsenal
     {
         const PhysicsService* physics = context.service<PhysicsService>();
         const std::optional<RaycastHit> hit =
-            physics != nullptr ? physics->raycast(origin, forward, kAimDistance, kAllLayers, player.body)
+            physics != nullptr ? physics->raycast(origin, forward, kAimDistance, kPlayerShotMask, player.body)
                                : std::nullopt;
         player.aimPoint = hit ? hit->point : origin + forward * kAimDistance;
     }

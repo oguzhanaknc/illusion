@@ -8,7 +8,7 @@
     {"frame": 30, "inject": {"mouseButtons": [{"button": "Left", "down": true}]}},
     {"frame": 32, "inject": {"mouseButtons": [{"button": "Left", "down": false}]}},
     {"frame": 200, "inject": {"mouseButtons": [{"button": "Right", "down": true}]}},
-    {"frame": 210, "inject": {"mousePosition": [878, 220]}},
+    {"frame": 210, "inject": {"mousePosition": [878, 212]}},
     {"frame": 300, "inject": {"mouseButtons": [{"button": "Left", "down": true}]}},
     {"frame": 360, "inject": {"mouseButtons": [{"button": "Left", "down": false}]}},
     {"frame": 420, "inject": {"mouseButtons": [{"button": "Right", "down": false}]}}
