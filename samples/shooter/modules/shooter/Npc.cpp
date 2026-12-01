@@ -21,7 +21,6 @@ using namespace illusion;
 namespace
 {
 
-constexpr f32 kHeadHeight = 1.6f;   // metres above the player's feet that an NPC looks at
 constexpr f32 kTurnRate = 3.0f;     // rad/s an NPC turns to the player while it talks
 constexpr f32 kLookFadeRate = 3.0f; // LookAt weight per second as the player comes near or goes away
 
@@ -64,7 +63,8 @@ u32 nearestNpc(const World& world, const DialogueBook& book, const Talk& talk, c
     return nearest;
 }
 
-// Every NPC looks at a player nearby; the one talking turns to them and gestures.
+// Every NPC looks at a player nearby (its LookAt aims at the head joint of the player's Body); the one
+// talking turns to them and gestures.
 void animateNpcs(World& world, AnimationService* animation, const DialogueBook& book, const Talk& talk,
                  const Vec3& feet, bool alive, f32 seconds)
 {
@@ -89,10 +89,6 @@ void animateNpcs(World& world, AnimationService* animation, const DialogueBook& 
         }
         if (animation != nullptr)
         {
-            if (looking)
-            {
-                static_cast<void>(animation->setLookAtTarget(npc, feet + Vec3(0.0f, kHeadHeight, 0.0f)));
-            }
             static_cast<void>(animation->setBool(npc, "talk", talking));
         }
     }

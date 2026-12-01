@@ -17,6 +17,7 @@
     "illusion.Collider": 1,
     "illusion.Footsteps": 1,
     "illusion.Hierarchy": 1,
+    "illusion.HitVolumes": 1,
     "illusion.LocalTransform": 1,
     "illusion.LookAt": 1,
     "illusion.MeshRenderer": 1,
@@ -132,6 +133,25 @@
           "parent": "9afcd44d14cf8bfe",
           "order": 0
         },
+        "illusion.HitVolumes": {
+          "profile": "",
+          "fromProfile": true,
+          "padding": 0.0,
+          "parts": [
+            {
+              "joint": "hips",
+              "part": "torso",
+              "surface": ""
+            },
+            {
+              "joint": "head",
+              "part": "head",
+              "surface": ""
+            }
+          ],
+          "volumes": [],
+          "layer": 4
+        },
         "illusion.LocalTransform": {
           "position": [0.0, 0.0, 0.0],
           "rotation": [0.0, 1.0, 0.0, 0.0],
@@ -232,7 +252,7 @@
           "sightRadius": 22.0,
           "sightAngle": 2.0943952,
           "eyeHeight": 1.6,
-          "occluderMask": 4294967295,
+          "occluderMask": 4294967271,
           "hearing": 1.0,
           "memorySeconds": 6.0,
           "detectTeams": 1,
@@ -280,6 +300,25 @@
         "illusion.Hierarchy": {
           "parent": null,
           "order": 1
+        },
+        "illusion.HitVolumes": {
+          "profile": "",
+          "fromProfile": true,
+          "padding": 0.0,
+          "parts": [
+            {
+              "joint": "hips",
+              "part": "torso",
+              "surface": ""
+            },
+            {
+              "joint": "head",
+              "part": "head",
+              "surface": ""
+            }
+          ],
+          "volumes": [],
+          "layer": 3
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/models/soldier.gltf#mesh/0",
@@ -860,7 +899,7 @@
           "sightRadius": 30.0,
           "sightAngle": 2.0943952,
           "eyeHeight": 2.8,
-          "occluderMask": 4294967295,
+          "occluderMask": 4294967271,
           "hearing": 1.0,
           "memorySeconds": 8.0,
           "detectTeams": 1,
@@ -898,6 +937,34 @@
           "maxPushForce": 100.0,
           "gravityFactor": 1.0,
           "layer": 1
+        },
+        "illusion.HitVolumes": {
+          "profile": "",
+          "fromProfile": true,
+          "padding": 0.0,
+          "parts": [
+            {
+              "joint": "pelvis",
+              "part": "torso",
+              "surface": ""
+            },
+            {
+              "joint": "sensor",
+              "part": "head",
+              "surface": ""
+            }
+          ],
+          "volumes": [
+            {
+              "joint": "torso",
+              "part": "weakpoint",
+              "radius": 0.13,
+              "halfHeight": 0.3,
+              "offset": [0.0, 0.6, -0.62],
+              "rotation": [0.0, 0.0, 0.7071068, 0.7071068]
+            }
+          ],
+          "layer": 3
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/models/mech.gltf#mesh/0",
@@ -964,8 +1031,10 @@
         "illusion.LookAt": {
           "joint": "head",
           "chainLength": 2,
-          "target": null,
+          "target": "7476cf8a4baa5dc0",
           "point": [0.0, 0.0, 0.0],
+          "targetJoint": "head",
+          "targetOffset": [0.0, 0.05, 0.08],
           "forward": [0.0, 0.0, 1.0],
           "maxAngle": 1.2,
           "weight": 0.0,
@@ -1282,7 +1351,7 @@
           "sightRadius": 20.0,
           "sightAngle": 2.0943952,
           "eyeHeight": 0.8,
-          "occluderMask": 4294967295,
+          "occluderMask": 4294967271,
           "hearing": 1.2,
           "memorySeconds": 8.0,
           "detectTeams": 1,
@@ -1320,6 +1389,25 @@
           "maxPushForce": 100.0,
           "gravityFactor": 1.0,
           "layer": 1
+        },
+        "illusion.HitVolumes": {
+          "profile": "",
+          "fromProfile": true,
+          "padding": 0.0,
+          "parts": [
+            {
+              "joint": "body",
+              "part": "torso",
+              "surface": ""
+            },
+            {
+              "joint": "head",
+              "part": "head",
+              "surface": ""
+            }
+          ],
+          "volumes": [],
+          "layer": 3
         },
         "illusion.MeshRenderer": {
           "mesh": "assets:/models/creature.gltf#mesh/0",

@@ -219,7 +219,11 @@ struct GameSessionDesc
 ///    (makeRagdollProfile()); one that turned off lets the AnimationWorld blend back to the animation. Then
 ///    PhysicsWorld::update() (a zero step while held by readiness), and the ragdoll poses go to
 ///    AnimationWorld::setRagdollPose() for the next Animation step.
-/// 10. **Hierarchy:** updateTransformHierarchy().
+/// 10. **Hierarchy:** updateTransformHierarchy(). Then (with GameSessionDesc::streamer) the HitVolumes of
+///    posed Animators get their query bodies (PhysicsWorld::startHitVolumes(), with the capsules of
+///    HitVolumes::profile, else the Ragdoll's profile, else one made from the skeleton) and follow the pose
+///    at the Entity's Transform (PhysicsWorld::poseHitVolumes()), so that the next update's queries see the
+///    drawn pose.
 /// 11. **Cameras:** while started, CameraWorld::update() (ADR 0064) moves every CameraBrain's Camera to its
 ///    live VirtualCamera, blending and shaking; spring arms cast spheres through physics() that pass through
 ///    the follow target's own bodies (PhysicsCameraCollision), orbits and arms read their look actions in

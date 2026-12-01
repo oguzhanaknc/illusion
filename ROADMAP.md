@@ -2296,12 +2296,22 @@ an engine gap found on the way becomes an engine package first:
   `LookAt` would remove that); conversations, timed subtitles and skipping are module code, a candidate for an
   engine dialogue package (with voice lines) if a second game needs them; no voice audio and no effects for the
   telegraph, the wreck and the bite yet (SHOOTER-7); the creature flanks only from beyond its lunge range.
-- SHOOTER-3b (`implementer`): Engine gaps found by SHOOTER-2/3, as engine features (ADR 0069: gaps go to the
+- ✅ SHOOTER-3b (`implementer`): Engine gaps found by SHOOTER-2/3, as engine features (ADR 0069: gaps go to the
   engine, not the module): skeletal hit volumes that raycasts see while the ragdoll is off (capsules per joint
   from the ragdoll profile, a surface/body-part id in the hit result), so weak points and headshots use real
   hits instead of hit height; `LookAt` (and `TwoBoneIk`) target offsets or a target joint, so a head can look
   at another character's head; then the shooter module drops its workarounds. A dialogue package (timed
   subtitles, skipping, voice lines) waits until a second game needs it.
+  Done (ADR 0061 addendum): `HitVolumes` (`HitVolumes.hpp`, `resolveHitVolumes()`), one query-only compound
+  body per character on a broad-phase layer of its own (`PhysicsWorld::startHitVolumes()`, `poseHitVolumes()`),
+  posed by `GameSession` after the hierarchy and handed to the ragdoll's parts while it runs; `bodyPart` in
+  `RaycastHit`/`ShapeCastHit`; `LookAt::targetJoint`/`targetOffset`, `TwoBoneIk::targetOffset`; module API 23;
+  leaf capsules of generated ragdoll profiles placed in joint space; `TestHitVolumes.cpp`, the session test in
+  `TestAnimationRagdoll.cpp`, `physics/hit-volumes-100`; showcase values; the shooter's hit zones are body parts
+  (`weakPointMultiplier`), its characters have hit volumes on the layers `Hitboxes` and `Player hitboxes`, shots
+  leave out the character capsules, the Guide's `LookAt` aims at the head joint of the player's `Body`; the
+  soldier's damage is 10 and the creature fight aims a little higher, since thin capsules are hit less often than
+  movement capsules.
 - SHOOTER-4 (`implementer`): Mission 1, the outpost at sunset: objectives, markers, triggers, checkpoints
   through saved games, `missions.json`. Done: autoplay completes the mission.
 - SHOOTER-5 (`implementer`): Mission 2, the facility at night: the mech fight and the extraction; scene

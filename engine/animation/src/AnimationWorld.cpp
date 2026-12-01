@@ -231,6 +231,7 @@ struct Slot
     std::array<u32, kMaxLookChain> lookChain{};
     u32 lookChainLength = 0;
     JointName lookJoint;
+    JointName lookTargetJoint;            // LookAt::targetJoint, in the target's skeleton
     Vec3 lookDirection{0.0f, 0.0f, 1.0f}; // the smoothed model-space direction from the head
     bool lookValid = false;
     // Aim (ADR 0065): the chain parents first, the solve with the target in model space, the graph parameters
@@ -929,6 +930,7 @@ struct AnimationWorld::Impl
         slot.aimSpine = JointName{};
         slot.limbsReported = false;
         slot.lookJoint = JointName{};
+        slot.lookTargetJoint = JointName{};
         slot.pelvisJoint = JointName{};
         slot.springRoot = JointName{};
         slot.springSkeleton = nullptr;
@@ -1206,6 +1208,33 @@ struct AnimationWorld::Impl
         return transform != nullptr ? transform->position : point;
     }
 
+    // The world-space point @p lookAt looks at: the target's joint (as the last update posed it) or origin
+    // moved by the offset in its space, else the point plus the offset.
+    [[nodiscard]] Vec3 lookTargetOf(const LookAt& lookAt, Slot& slot)
+    {
+        const Transform* transform = !lookAt.target.isNull() && world->isAlive(lookAt.target)
+                                         ? world->tryGet<Transform>(lookAt.target)
+                                         : nullptr;
+        if (transform == nullptr)
+        {
+            return lookAt.point + lookAt.targetOffset;
+        }
+        Mat4 space = transform->matrix();
+        const AnimationPose* pose =
+            lookAt.targetJoint.empty() ? nullptr : world->tryGet<AnimationPose>(lookAt.target);
+        const Slot* target = pose != nullptr && pose->slot < slots.size() ? &slots[pose->slot] : nullptr;
+        if (target != nullptr && target->used && target->entity == lookAt.target &&
+            target->skeleton != nullptr && target->jointCount > 0 && target->written != 0 && !target->fresh)
+        {
+            const i32 joint = resolveJoint(slot.lookTargetJoint, lookAt.targetJoint, *target);
+            if (joint >= 0 && static_cast<u32>(joint) < target->jointCount)
+            {
+                space = space * models[target->offset + static_cast<u32>(joint)];
+            }
+        }
+        return Vec3(space * Vec4(lookAt.targetOffset, 1.0f));
+    }
+
     // The look-at and foot placement of @p slot's Animator for this update (limbs come in gatherLimbs()).
     void prepareStages(Entity entity, Slot& slot, f32 seconds, bool advance)
     {
@@ -1236,8 +1265,7 @@ struct AnimationWorld::Impl
                 slot.lookChain[i] = chain[count - 1 - i]; // parents first
             }
             slot.lookChainLength = count;
-            slot.lookSolve.target =
-                Vec3(slot.inverseWorld * Vec4(positionOf(lookAt->target, lookAt->point), 1.0f));
+            slot.lookSolve.target = Vec3(slot.inverseWorld * Vec4(lookTargetOf(*lookAt, slot), 1.0f));
             slot.lookSolve.forward = lookAt->forward;
             slot.lookSolve.maxAngle = lookAt->maxAngle;
             slot.lookSolve.weight = lookAt->weight;
@@ -1533,7 +1561,9 @@ struct AnimationWorld::Impl
         limb.joint = static_cast<u32>(joint);
         limb.foot = -1;
         limb.align = ik.alignToTarget;
-        limb.solve.target = Vec3(slot->inverseWorld * Vec4(positionOf(ik.target, ik.point), 1.0f));
+        const Vec3 reach = target != nullptr ? Vec3(target->matrix() * Vec4(ik.targetOffset, 1.0f))
+                                             : ik.point + ik.targetOffset;
+        limb.solve.target = Vec3(slot->inverseWorld * Vec4(reach, 1.0f));
         limb.solve.pole = ik.pole.isNull()
                               ? ik.polePoint
                               : Vec3(slot->inverseWorld * Vec4(positionOf(ik.pole, Vec3(0.0f)), 1.0f));
@@ -1543,7 +1573,7 @@ struct AnimationWorld::Impl
                                      ? glm::normalize(glm::inverse(slot->worldRotation) * target->rotation)
                                      : Quat{1.0f, 0.0f, 0.0f, 0.0f};
         limb.targetJoint = targetJoint;
-        limb.targetPoint = ik.point;
+        limb.targetPoint = ik.point + ik.targetOffset;
         if (targetJoint >= 0)
         {
             limb.solve.alignEnd = ik.alignToTarget;

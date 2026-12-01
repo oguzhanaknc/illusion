@@ -24,10 +24,10 @@ using data::optionalNumber;
 
 Expected<void, std::string> zones(const JsonValue& object, std::string_view path, HitZones& out)
 {
-    return firstError({number(object, path, "headHeight", 0.0f, 5.0f, out.headHeight),
-                       number(object, path, "headMultiplier", 0.0f, 100.0f, out.headMultiplier),
-                       optionalNumber(object, path, "bodyMultiplier", 0.0f, 100.0f, out.bodyMultiplier),
-                       optionalNumber(object, path, "rearMultiplier", 0.0f, 100.0f, out.rearMultiplier)});
+    return firstError(
+        {number(object, path, "headMultiplier", 0.0f, 100.0f, out.headMultiplier),
+         optionalNumber(object, path, "bodyMultiplier", 0.0f, 100.0f, out.bodyMultiplier),
+         optionalNumber(object, path, "weakPointMultiplier", 0.0f, 100.0f, out.weakPointMultiplier)});
 }
 
 Expected<PlayerSpec, std::string> parsePlayer(const JsonValue& entry)

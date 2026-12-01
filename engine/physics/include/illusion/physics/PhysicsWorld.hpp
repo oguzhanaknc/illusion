@@ -28,6 +28,7 @@ class JobSystem;
 class World;
 struct Ragdoll;
 struct RagdollProfile;
+struct ResolvedHitVolumes;
 struct Skeleton;
 
 /// Creation parameters for PhysicsWorld.
@@ -229,16 +230,46 @@ public:
 
     /// @}
 
+    /// @name Hit volumes
+    /// Query-only capsules on the joints of animated characters (HitVolumes.hpp), started by the host for
+    /// Entities with HitVolumes (GameSession does this). They collide with nothing and are seen only by
+    /// queries whose layer mask has their layer; while the Entity's ragdoll runs they leave the queries and
+    /// its parts report the same body parts. update() removes the hit volumes of an Entity that is destroyed,
+    /// becomes Inactive, loses its HitVolumes or is rebuilt.
+    /// @{
+
+    /// Starts the hit volumes of @p entity: one query body of the capsules of @p volumes on layer
+    /// HitVolumes::layer, placed at @p placement (the Entity's world matrix) times the model-space @p joints.
+    /// Replaces running hit volumes. False, logging why, without capsules, with joints that do not match them
+    /// or when the body limit is reached.
+    bool startHitVolumes(Entity entity, u32 layer, const ResolvedHitVolumes& volumes, const Mat4& placement,
+                         std::span<const Mat4> joints);
+
+    /// Moves the hit volumes of @p entity to @p placement times the model-space @p joints (as many as its
+    /// skeleton has). Does not allocate.
+    void poseHitVolumes(Entity entity, const Mat4& placement, std::span<const Mat4> joints);
+
+    /// Removes the hit volumes of @p entity.
+    void stopHitVolumes(Entity entity);
+
+    /// True while @p entity has hit volumes.
+    [[nodiscard]] bool hasHitVolumes(Entity entity) const;
+
+    /// Number of Entities with hit volumes.
+    [[nodiscard]] u32 hitVolumeCount() const noexcept;
+
+    /// @}
+
     /// Casts a ray from @p origin along @p direction (need not be normalized) up to @p maxDistance and
     /// returns the closest hit on a body whose layer is in @p layerMask (bit i = layer i). Sensors and
-    /// the body of @p ignore are skipped.
+    /// the bodies of @p ignore (its body, character, ragdoll and hit volumes) are skipped.
     [[nodiscard]] std::optional<RaycastHit> raycast(const Vec3& origin, const Vec3& direction,
                                                     f32 maxDistance, u32 layerMask = 0xFFFFFFFFu,
                                                     Entity ignore = kNullEntity) const;
 
     /// Moves @p shape (any shape except Mesh; Collider::offset and rotation apply) from @p position with
     /// @p rotation along @p direction (need not be normalized) up to @p maxDistance and returns the first
-    /// body it touches whose layer is in @p layerMask. Sensors and the body of @p ignore are skipped.
+    /// body it touches whose layer is in @p layerMask. Sensors and the bodies of @p ignore are skipped.
     [[nodiscard]] std::optional<ShapeCastHit> shapeCast(const Collider& shape, const Vec3& position,
                                                         const Quat& rotation, const Vec3& direction,
                                                         f32 maxDistance, u32 layerMask = 0xFFFFFFFFu,

@@ -315,8 +315,13 @@ RagdollProfile makeRagdollProfile(const Skeleton& skeleton, std::span<const Aabb
             const f32 radius = 0.5f * (half.x + half.y + half.z - half[longest]);
             part.radius = std::max(radius, 0.5f * minSize / scale) * scale;
             part.halfHeight = std::max(half[longest] * scale - part.radius, 0.0f);
-            part.offset = bounds.center();
-            part.rotation = fromUp(axis);
+            // The bounds are in model space at bind (MeshData::jointBounds); parts are in the joint's space.
+            const Mat4& inverseBind = skeleton.joints[j].inverseBind;
+            const Vec3 jointAxis = Mat3(inverseBind) * axis;
+            const f32 axisLength = glm::length(jointAxis);
+            part.offset = Vec3(inverseBind * Vec4(bounds.center(), 1.0f));
+            part.rotation =
+                fromUp(axisLength > kEpsilon && std::isfinite(axisLength) ? jointAxis / axisLength : axis);
         }
         profile.parts.push_back(std::move(part));
     }

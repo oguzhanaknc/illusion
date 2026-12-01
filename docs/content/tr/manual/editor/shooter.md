@@ -49,8 +49,14 @@ eylemlerini karşılar ve hasarı uygular.
 - **Rehber**: atış hattının arkasındaki dost NPC. Yanına gelince başının üstünde *Konuş* tuşunu gösteren bir
   ipucu belirir ([dünya uzayı çapası](../ui.md#world-space-anchors) üzerinde bir
   [`UiGlyph`](../ui.md#uiglyph)). Konuşma altyazı olarak, her satır kendi süresince gösterilir; *Konuş* bir
-  satırı atlar, uzaklaşmak konuşmayı bitirir. Rehber yakındaki oyuncuya [bakar](../animation.md#look-at),
-  konuşurken size döner ve el kol hareketi yapar.
+  satırı atlar, uzaklaşmak konuşmayı bitirir. Rehber yakındaki oyuncunun başına [bakar](../animation.md#look-at)
+  (`LookAt`'i oyuncunun gövdesindeki `head` joint'ine nişan alır), konuşurken size döner ve el kol hareketi
+  yapar.
+
+Atışlar karakterlerin [hit volume](../physics.md#hit-volumes)'larına isabet eder: iskeletlerinin joint'leri
+üzerinde, animasyonu izleyen kapsüller. İsabet alan kapsülün vücut parçası (`head`, `weakpoint` ya da başka bir
+parça) hasar çarpanını seçer; yani kafa vuruşu, kafaya isabet eden atıştır. Düşmanların kapsülleri `Hitboxes`,
+oyuncununkiler `Player hitboxes` katmanındadır; atışlar hareket kapsüllerinin `Characters` katmanını atlar.
 
 ## Veri dosyaları
 
@@ -60,8 +66,8 @@ bir dosya, sorunun JSON yoluyla günlüğe yazılır ve oyunun o kısmı dışar
 - `weapons.json`: tüfek ve tabanca (hasar, atış hızı, şarjör, şarjör değiştirme, menzil, gürültü, saçılma,
   geri tepme).
 - `enemies.json`: oyuncunun canı ve her düşman türü için (Entity'lerinin etiketi olarak adlandırılır) `brain`'i
-  (`soldier`, `mech` ya da `creature`), canı, vuruş bölgeleri (`headHeight`, `headMultiplier` ve isteğe bağlı
-  zırh `bodyMultiplier` ile `rearMultiplier`), hızları ve dönüş hızı ve beyninin gerektirdiği bloklar: asker
+  (`soldier`, `mech` ya da `creature`), canı, vuruş bölgeleri (`head` vücut parçası için `headMultiplier` ve isteğe
+  bağlı zırh: diğer parçalar için `bodyMultiplier`, `weakpoint` parçası için `weakPointMultiplier`), hızları ve dönüş hızı ve beyninin gerektirdiği bloklar: asker
   için `cover` ve `weapon`; mech için `weapon` (yaylım bir seridir; `aimSeconds` uyarı süresidir) ve `mech`
   (`range`, `recoverSeconds`, `staggerDamage`, `staggerSeconds`, `deathSeconds`); yaratık için `melee`
   (`damage`, `reach`, `lungeRange`, `lungeSpeed`, `windupSeconds`, `lungeSeconds`, `recoverSeconds`,

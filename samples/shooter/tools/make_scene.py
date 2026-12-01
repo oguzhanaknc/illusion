@@ -14,7 +14,10 @@ patrols on the baked navmesh with its behaviour tree, perception and ragdoll; th
 "creature") prowls on the left. Behind the firing line stands the "Guide", the friendly NPC of
 assets/data/dialogue.json, with the "Dialogue" canvas: the "Talk Prompt" over its head and the "Subtitles".
 Characters are on the physics layer "Characters" and ragdolls on "Ragdolls", which do not collide, so a ragdoll
-falls free of its own character's capsule. Replay the file against a headless editor on this project (see the
+falls free of its own character's capsule. Every character has HitVolumes, the query-only capsules on its joints
+that report the body part a shot hits ("head", "torso", the mech's "weakpoint"): the enemies' on "Hitboxes", the
+player's on "Player hitboxes" (its own shots skip them); weapons do not see the "Characters" capsules, and sight
+is blocked by neither hit volume layer. Replay the file against a headless editor on this project (see the
 README) to build the scene:
 
     python samples/shooter/tools/make_scene.py
@@ -64,6 +67,10 @@ GUIDE_START = (-4.0, 1.0)
 FONT = "assets:/fonts/Roboto-Regular.ttf"
 CHARACTER_LAYER = 1
 RAGDOLL_LAYER = 2
+HITBOX_LAYER = 3
+PLAYER_HITBOX_LAYER = 4
+# AiPerception::occluderMask: every layer but the hit volumes (a shot at the player's capsule meets them first).
+SIGHT_MASK = 0xFFFFFFFF & ~(1 << HITBOX_LAYER) & ~(1 << PLAYER_HITBOX_LAYER)
 LAYERS = 16
 SHOULDER = {"shoulderOffset": [0.45, 1.55, 0.0], "armLength": 2.6, "pitch": -0.1}
 AIM_SHOULDER = {"shoulderOffset": [0.55, 1.6, 0.0], "armLength": 1.1, "pitch": -0.1}
@@ -125,7 +132,8 @@ def collision_matrix():
 def build():
     call("scene.new", {"discardChanges": True})
     call("project.settings_set", {"type": "illusion.PhysicsSettings",
-                                  "value": {"layerNames": ["Default", "Characters", "Ragdolls"] + [""] * (LAYERS - 3),
+                                  "value": {"layerNames": ["Default", "Characters", "Ragdolls", "Hitboxes",
+                                                           "Player hitboxes"] + [""] * (LAYERS - 5),
                                             "collisionMatrix": collision_matrix()}})
     m = {
         "floor": material("Range Floor", {"baseColorFactor": [0.42, 0.43, 0.45, 1.0], "metallicFactor": 0.0,
@@ -184,8 +192,9 @@ def build():
                     "illusion.Aim": {"joint": "hand_r", "forward": [0.0, -1.0, 0.0], "spine": "chest",
                                      "chainLength": 2, "weights": [0.4, 0.6, 0.0, 0.0], "maxYaw": 0.8,
                                      "maxPitch": 1.0, "weight": 0.0, "speed": 8.0},
-                    "illusion.Ragdoll": ragdoll()},
-           parent="/Player")
+                    "illusion.Ragdoll": ragdoll(),
+                    "illusion.HitVolumes": hit_volumes(PLAYER_HITBOX_LAYER)},
+           parent="/Player", capture="body")
     for name, offset in WEAPONS:
         entity(name, {"illusion.Transform": {}, "illusion.LocalTransform": {},
                       "illusion.MeshRenderer": {"mesh": "builtin:/mesh/cube", "material": m["weapon"]},
@@ -218,6 +227,12 @@ def ragdoll():
     return {"profile": RAGDOLL, "active": False, "blendSeconds": 0.2, "mass": 80.0, "layer": RAGDOLL_LAYER}
 
 
+def hit_volumes(layer, head="head", torso="hips", extra=None):
+    """The capsules of the character's ragdoll profile (or its skeleton), its head and the rest its torso."""
+    return {"parts": [{"joint": torso, "part": "torso"}, {"joint": head, "part": "head"}],
+            "volumes": extra or [], "layer": layer}
+
+
 def build_soldiers(m):
     """The cover points, the navmesh of the range (baked into RANGE_NAVMESH) and the soldier with its rifle."""
     for index, (x, z) in enumerate(COVER_POINTS):
@@ -239,10 +254,11 @@ def build_soldiers(m):
                                              "maxAcceleration": 12.0, "turnSpeed": 6.0, "stoppingDistance": 0.2,
                                              "speedParameter": "speed"},
                        "illusion.AiPerception": {"sightRadius": 22.0, "eyeHeight": 1.6, "hearing": 1.0,
-                                                 "memorySeconds": 6.0, "detectTeams": 1, "targetKey": "target",
-                                                 "positionKey": "lastKnown"},
+                                                 "occluderMask": SIGHT_MASK, "memorySeconds": 6.0, "detectTeams": 1,
+                                                 "targetKey": "target", "positionKey": "lastKnown"},
                        "illusion.BehaviorAgent": {"tree": SOLDIER_TREE, "blackboard": patrol},
                        "illusion.Ragdoll": ragdoll(),
+                       "illusion.HitVolumes": hit_volumes(HITBOX_LAYER),
                        "illusion.Tags": {"values": ["soldier", "", "", ""]}})
     entity("Soldier Rifle", {"illusion.Transform": {}, "illusion.LocalTransform": {},
                              "illusion.MeshRenderer": {"mesh": "builtin:/mesh/cube", "material": m["weapon"]},
@@ -268,9 +284,14 @@ def build_mech_and_creature(m):
                                           "maxSpeed": 1.2, "maxAcceleration": 4.0, "turnSpeed": 1.6,
                                           "stoppingDistance": 0.3, "speedParameter": "speed"},
                     "illusion.AiPerception": {"sightRadius": 30.0, "eyeHeight": 2.8, "hearing": 1.0,
-                                              "memorySeconds": 8.0, "detectTeams": 1, "targetKey": "target",
-                                              "positionKey": "lastKnown"},
+                                              "occluderMask": SIGHT_MASK, "memorySeconds": 8.0, "detectTeams": 1,
+                                              "targetKey": "target", "positionKey": "lastKnown"},
                     "illusion.BehaviorAgent": {"tree": MECH_TREE, "blackboard": [{"key": "post", "vector": post}]},
+                    # Capsules made from the skeleton: the sensor is its head; the cooling vents across its back,
+                    # which stand out behind the torso, are its weak point.
+                    "illusion.HitVolumes": hit_volumes(HITBOX_LAYER, head="sensor", torso="pelvis", extra=[
+                        {"joint": "torso", "part": "weakpoint", "radius": 0.13, "halfHeight": 0.3,
+                         "offset": [0.0, 0.6, -0.62], "rotation": [0.0, 0.0, 0.7071068, 0.7071068]}]),
                     "illusion.Tags": {"values": ["mech", "", "", ""]}})
     home = [CREATURE_START[0], 0.0, CREATURE_START[1]]
     entity("Creature", {"illusion.Transform": {"position": home},
@@ -281,11 +302,13 @@ def build_mech_and_creature(m):
                         "illusion.NavAgent": {"radius": 0.4, "height": 1.0, "maxSpeed": 2.5, "maxAcceleration": 20.0,
                                               "turnSpeed": 10.0, "stoppingDistance": 0.2, "speedParameter": "speed"},
                         "illusion.AiPerception": {"sightRadius": 20.0, "eyeHeight": 0.8, "hearing": 1.2,
-                                                  "memorySeconds": 8.0, "detectTeams": 1, "targetKey": "target",
+                                                  "occluderMask": SIGHT_MASK, "memorySeconds": 8.0,
+                                                  "detectTeams": 1, "targetKey": "target",
                                                   "positionKey": "lastKnown"},
                         "illusion.BehaviorAgent": {"tree": CREATURE_TREE, "blackboard": [{"key": "home", "vector": home}]},
                         "illusion.Ragdoll": {"profile": CREATURE_RAGDOLL, "active": False, "blendSeconds": 0.15,
                                              "mass": 60.0, "layer": RAGDOLL_LAYER},
+                        "illusion.HitVolumes": hit_volumes(HITBOX_LAYER, torso="body"),
                         "illusion.Tags": {"values": ["creature", "", "", ""]}})
 
 
@@ -313,8 +336,10 @@ def build_guide(m):
                                             "rotation": yaw_quaternion(math.pi / 2.0)},
                      "illusion.MeshRenderer": {"mesh": f"{PLAYER_MODEL}#mesh/0", "material": m["guide"]},
                      "illusion.Animator": {"skeleton": f"{PLAYER_MODEL}#skin/0", "graph": NPC_GRAPH},
-                     "illusion.LookAt": {"joint": "head", "chainLength": 2, "forward": [0.0, 0.0, 1.0],
-                                         "maxAngle": 1.2, "weight": 0.0, "speed": 4.0},
+                     "illusion.LookAt": {"joint": "head", "chainLength": 2, "target": "${body}",
+                                         "targetJoint": "head", "targetOffset": [0.0, 0.05, 0.08],
+                                         "forward": [0.0, 0.0, 1.0], "maxAngle": 1.2, "weight": 0.0,
+                                         "speed": 4.0},
                      "illusion.CharacterController": {"radius": 0.35, "height": 1.8, "stepHeight": 0.35, "mass": 80,
                                                       "layer": CHARACTER_LAYER}},
            capture="guide")

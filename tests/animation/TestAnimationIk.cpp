@@ -1,8 +1,8 @@
 // Look-at, two-bone IK and foot placement through AnimationWorld and GameSession (ADR 0061): reflection,
-// targets as points and Entities, world-to-model conversion with a turned and scaled Animator, limbs on
-// children, smoothing, feet on a slope and on a step, the pelvis drop and its clamp, easing off without
-// ground, the character's own bodies, the scripting API with its errors, fixed-step determinism and
-// allocation.
+// targets as points, Entities and joints of another Animator with offsets, world-to-model conversion with a
+// turned and scaled Animator, limbs on children, smoothing, feet on a slope and on a step, the pelvis drop
+// and its clamp, easing off without ground, the character's own bodies, the scripting API with its errors,
+// fixed-step determinism and allocation.
 
 #include "TestSupport.hpp"
 #include "assets/AssetTestProject.hpp"
@@ -237,8 +237,11 @@ TEST_CASE(
     CHECK(look->field("maxAngle")->meta.unit == Unit::Radians);
     CHECK(look->field("maxAngle")->meta.displayUnit == Unit::Degrees);
     CHECK(look->field("target")->type == FieldType::Entity);
+    CHECK(look->field("targetJoint")->type == FieldType::String);
+    CHECK(look->field("targetOffset")->meta.unit == Unit::Meters);
     const TypeReflection* ik = registry.reflection(registry.findByStableName("illusion.TwoBoneIk"));
     CHECK(ik->field("pole")->type == FieldType::Entity);
+    CHECK(ik->field("targetOffset")->meta.unit == Unit::Meters);
     const TypeReflection* feet = registry.reflection(registry.findByStableName("illusion.FootPlacement"));
     CHECK(feet->field("maxStep")->meta.unit == Unit::Meters);
     const ComponentId pose = registry.findByStableName("illusion.FootPlacementPose");
@@ -343,6 +346,48 @@ TEST_CASE("TwoBoneIk limbs on the Animator and on a child reach world-space targ
     f.world.get<TwoBoneIk>(entity).weight = 0.0f;
     f.animation.update(0.0f, &f.jobs, false);
     CHECK(near(f.position(entity, "foot_l"), world(Vec3(0.15f, kAnkle, 0.0f))));
+}
+
+TEST_CASE("a LookAt looks at a joint of its target's Animator moved by the target offset")
+{
+    Fixture f;
+    const Transform other = placed(1.2f, Vec3(2.0f, 0.0f, 3.0f));
+    const Entity target = f.world.create(other, legsAnimator());
+    LookAt look = lookAt(Vec3(0.0f));
+    look.target = target;
+    look.targetJoint = "head";
+    look.targetOffset = Vec3(0.0f, 0.12f, 0.3f);
+    const Entity entity = f.world.create(Transform{}, legsAnimator(), look);
+    f.animation.waitIdle();
+    f.animation.update(0.0f, &f.jobs, false); // the target's head was posed by the last update
+    const Vec3 point = Vec3(f.joint(target, "head") * Vec4(look.targetOffset, 1.0f));
+    CHECK(near(point, Vec3(other.matrix() * Vec4(0.0f, 1.5f + 0.12f, 0.3f, 1.0f))));
+    CHECK(angleBetween(f.gaze(entity), point - f.position(entity, "head")) < 2e-3f);
+
+    // A target without that joint is looked at by its origin moved by the offset in its space.
+    f.world.get<LookAt>(entity).targetJoint = "tail";
+    f.animation.update(0.0f, &f.jobs, false);
+    const Vec3 origin = Vec3(other.matrix() * Vec4(look.targetOffset, 1.0f));
+    CHECK(angleBetween(f.gaze(entity), origin - f.position(entity, "head")) < 2e-3f);
+
+    // Without a target Entity the offset moves the point.
+    f.world.get<LookAt>(entity).target = Entity{};
+    f.world.get<LookAt>(entity).point = Vec3(-1.0f, 1.0f, 2.0f);
+    f.animation.update(0.0f, &f.jobs, false);
+    CHECK(angleBetween(f.gaze(entity), Vec3(-1.0f, 1.12f, 2.3f) - f.position(entity, "head")) < 2e-3f);
+}
+
+TEST_CASE("a TwoBoneIk reaches its target Entity moved by the target offset in its space")
+{
+    Fixture f;
+    const Entity goal = f.world.create(placed(1.5707964f, Vec3(0.3f, 0.1f, 0.1f)));
+    TwoBoneIk ik = limb("foot_l");
+    ik.target = goal;
+    ik.targetOffset = Vec3(0.0f, 0.15f, 0.1f);
+    const Entity entity = f.world.create(Transform{}, legsAnimator(), ik);
+    f.animation.waitIdle();
+    // Turned a quarter about +y, the offset's +z becomes +x.
+    CHECK(near(f.position(entity, "foot_l"), Vec3(0.4f, 0.25f, 0.1f), 2e-3f));
 }
 
 TEST_CASE("a pole Entity decides the way the knee bends")

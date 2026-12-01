@@ -33,6 +33,7 @@
 #include <illusion/particles/ParticleWorld.hpp>
 #include <illusion/particles/ParticleWorldService.hpp>
 #include <illusion/physics/CharacterMovement.hpp>
+#include <illusion/physics/HitVolumes.hpp>
 #include <illusion/physics/PhysicsAssetResolver.hpp>
 #include <illusion/physics/PhysicsComponents.hpp>
 #include <illusion/physics/PhysicsWorld.hpp>
@@ -796,6 +797,65 @@ struct GameSession::Impl
             });
     }
 
+    // After the hierarchy: HitVolumes get their query bodies once their skeleton is posed, and every update
+    // they follow the pose at the Entity's final Transform, so that the next update's queries see what is
+    // drawn.
+    void updateHitVolumes()
+    {
+        ILL_PROFILE_SCOPE();
+        hitVolumeStarts.clear();
+        world.query<const HitVolumes, const AnimationPose, const Transform>().without<Inactive>().each(
+            [this](Entity entity, const HitVolumes&, const AnimationPose& pose, const Transform& transform) {
+                if (physics.hasHitVolumes(entity))
+                {
+                    physics.poseHitVolumes(entity, transform.matrix(), animation->jointMatrices(pose.slot));
+                }
+                else if (!refusedHitVolumes.contains(entity.toBits()))
+                {
+                    hitVolumeStarts.push_back(entity);
+                }
+            });
+        for (const Entity entity : hitVolumeStarts)
+        {
+            startHitVolumes(entity);
+        }
+    }
+
+    void startHitVolumes(Entity entity)
+    {
+        const std::optional<u32> slot = animation->findSlot(entity);
+        const Skeleton* skeleton = slot ? animation->skeleton(*slot) : nullptr;
+        if (skeleton == nullptr)
+        {
+            return; // its model loads
+        }
+        const HitVolumes& settings = world.get<HitVolumes>(entity);
+        const Ragdoll* ragdoll = world.tryGet<Ragdoll>(entity);
+        const AssetRef& asset = settings.profile || ragdoll == nullptr ? settings.profile : ragdoll->profile;
+        const RagdollProfile* profile = nullptr;
+        RagdollProfile generated;
+        if (asset && physicsAssets)
+        {
+            bool failed = false;
+            profile = physicsAssets->ragdollProfile(asset, failed);
+            if (profile == nullptr && !failed)
+            {
+                return; // the profile loads
+            }
+        }
+        if (profile == nullptr)
+        {
+            generated = makeRagdollProfile(*skeleton, animation->jointBounds(*slot));
+            profile = &generated;
+        }
+        const Mat4 placement = world.get<Transform>(entity).matrix();
+        if (!physics.startHitVolumes(entity, settings.layer, resolveHitVolumes(settings, *profile, *skeleton),
+                                     placement, animation->jointMatrices(*slot)))
+        {
+            refusedHitVolumes.insert(entity.toBits());
+        }
+    }
+
     // The scenes of the session as the saved games see them.
     class SessionScenes final : public SaveScenes
     {
@@ -989,6 +1049,7 @@ struct GameSession::Impl
         }
         decals.clear();
         refusedRagdolls.clear();
+        refusedHitVolumes.clear();
         return {};
     }
 
@@ -1150,6 +1211,8 @@ struct GameSession::Impl
     std::vector<Mat4> ragdollPose;
     std::vector<Mat4> ragdollPrevious;
     std::unordered_set<u64> refusedRagdolls; // could not start; tried again once Ragdoll::active turns off
+    std::vector<Entity> hitVolumeStarts;
+    std::unordered_set<u64> refusedHitVolumes; // could not start; tried again after a scene change
     SceneChange change;
     std::string sceneText; // a scene file read without a streamer, kept for its capacity
     f32 loadingProgress = 0.0f;
@@ -1351,6 +1414,10 @@ void GameSession::update(f64 deltaSeconds)
         impl.handRagdollPoses();
     }
     updateTransformHierarchy(impl.world, impl.hierarchy, impl.desc.jobs);
+    if (impl.animation)
+    {
+        impl.updateHitVolumes();
+    }
     if (impl.started)
     {
         impl.updateCameras(step);

@@ -25,22 +25,6 @@ using namespace illusion;
 namespace
 {
 
-constexpr u32 kAllLayers = 0xFFFFFFFFu;
-// A hit comes from behind when the direction to the shooter is within 60 degrees of the model's back.
-constexpr f32 kRearCosine = -0.5f;
-
-bool fromBehind(const Transform& model, const Vec3& from)
-{
-    const Vec3 axis = model.rotation * Vec3(0.0f, 0.0f, 1.0f);
-    const Vec2 forward(axis.x, axis.z);
-    const Vec2 toShooter(from.x - model.position.x, from.z - model.position.z);
-    if (glm::length(forward) < 1e-4f || glm::length(toShooter) < 1e-4f)
-    {
-        return false;
-    }
-    return glm::dot(glm::normalize(forward), glm::normalize(toShooter)) < kRearCosine;
-}
-
 } // namespace
 
 void findCoverPoints(ModuleContext& context, Combat& combat)
@@ -70,27 +54,23 @@ void findCoverPoints(ModuleContext& context, Combat& combat)
     }
 }
 
-DamageResult hurt(ModuleContext& context, Entity target, f32 amount, const Vec3& from, const Vec3& point)
+DamageResult hurt(ModuleContext& context, Entity target, f32 amount, const Vec3& from, BodyPart part)
 {
     World& world = context.world();
     Health* health = world.isAlive(target) ? world.tryGet<Health>(target) : nullptr;
-    const Transform* transform = world.isAlive(target) ? world.tryGet<Transform>(target) : nullptr;
     if (health == nullptr || health->dead)
     {
         return {};
     }
-    const Transform* model = world.isAlive(health->model) ? world.tryGet<Transform>(health->model) : nullptr;
-    const f32 height = transform != nullptr ? point.y - transform->position.y : 0.0f;
-    const bool behind = model != nullptr && fromBehind(*model, from);
-    const DamageResult result = applyDamage(*health, amount * hitMultiplier(health->zones, height, behind));
+    const DamageResult result = applyDamage(*health, amount * hitMultiplier(health->zones, part));
     health->lastFrom = from;
-    if (height >= health->zones.headHeight)
+    if (part == kHeadPart)
     {
         ++health->headHits;
     }
-    else if (behind)
+    else if (part == kWeakPointPart)
     {
-        ++health->rearHits;
+        ++health->weakPointHits;
     }
     AnimationService* animation = context.service<AnimationService>();
     if (animation != nullptr && world.isAlive(health->model))
@@ -194,10 +174,13 @@ bool shootAt(ModuleContext& context, const EnemyWeaponSpec& weapon, Entity shoot
     const Vec3 direction = spreadDirection(glm::normalize(aim - eye), weapon.spread, random);
     const PhysicsService* physics = context.service<PhysicsService>();
     const std::optional<RaycastHit> hit =
-        physics != nullptr ? physics->raycast(eye, direction, weapon.range, kAllLayers, shooter)
+        physics != nullptr ? physics->raycast(eye, direction, weapon.range, kEnemyShotMask, shooter)
                            : std::nullopt;
-    return hit && hit->entity == player &&
-           hurt(context, player, weapon.damage, eye, hit->point).applied > 0.0f;
+    // The player's hit volumes are on its Body, the model of its Health.
+    const Health* health = context.world().tryGet<Health>(player);
+    const bool onPlayer =
+        hit && (hit->entity == player || (health != nullptr && hit->entity == health->model));
+    return onPlayer && hurt(context, player, weapon.damage, eye, hit->bodyPart).applied > 0.0f;
 }
 
 } // namespace shooter

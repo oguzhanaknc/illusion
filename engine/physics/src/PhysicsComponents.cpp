@@ -1,4 +1,6 @@
+#include <illusion/ecs/StructRegistry.hpp>
 #include <illusion/physics/CharacterMovement.hpp>
+#include <illusion/physics/HitVolumes.hpp>
 #include <illusion/physics/PhysicsComponents.hpp>
 #include <illusion/physics/Ragdoll.hpp>
 
@@ -118,6 +120,49 @@ void reflectPhysicsComponents(ComponentRegistry& registry)
         .field("mass", &Ragdoll::mass,
                {.description = "Total mass, shared by the parts.", .unit = Unit::Kilograms, .min = 0.0})
         .field("layer", &Ragdoll::layer, {.min = 0.0, .max = kMaxLayer, .hint = FieldHint::Layer});
+
+    reflectStruct<HitBodyPart>("illusion.HitBodyPart", 1, registry.structs())
+        .meta({.displayName = "Body part", .docsAnchor = "manual/physics.md#hit-volumes"})
+        .field("joint", &HitBodyPart::joint,
+               {.description = "A joint; the joints below it share its body part."})
+        .field("part", &HitBodyPart::part, {.description = "Body part reported by queries (head, torso)."})
+        .field("surface", &HitBodyPart::surface,
+               {.description = "Surface type reported by queries; empty takes the Entity's."});
+    reflectStruct<HitVolume>("illusion.HitVolume", 1, registry.structs())
+        .meta({.displayName = "Hit volume", .docsAnchor = "manual/physics.md#hit-volumes"})
+        .field("joint", &HitVolume::joint, {.description = "The joint the capsule moves with."})
+        .field("part", &HitVolume::part, {.description = "Body part; empty takes the joint's."})
+        .field("radius", &HitVolume::radius, {.unit = Unit::Meters, .min = 0.0})
+        .field("halfHeight", &HitVolume::halfHeight,
+               {.description = "Half the cylinder length; 0 is a sphere.", .unit = Unit::Meters, .min = 0.0})
+        .field("offset", &HitVolume::offset,
+               {.description = "Centre in the joint's space.", .unit = Unit::Meters})
+        .field("rotation", &HitVolume::rotation, {.description = "Orientation of the capsule's +y axis."});
+    reflect<HitVolumes>("illusion.HitVolumes", 1, registry)
+        .meta({.displayName = "Hit volumes",
+               .category = "Physics",
+               .icon = "ads_click",
+               .description = "Query-only capsules on the joints of the Animator that report the body part "
+                              "hit by raycasts.",
+               .docsAnchor = "manual/physics.md#hit-volumes",
+               .requiredComponents = kRequiresAnimator})
+        .field("profile", &HitVolumes::profile,
+               {.description =
+                    "A .ragdoll profile of capsules; none takes the Ragdoll's, else one made from the "
+                    "skeleton.",
+                .assetKind = AssetKind::RagdollProfile})
+        .field("fromProfile", &HitVolumes::fromProfile,
+               {.description = "Add a capsule per part of the profile."})
+        .field("padding", &HitVolumes::padding,
+               {.description = "Added to the radius of the profile's capsules.", .unit = Unit::Meters})
+        .field("parts", &HitVolumes::parts,
+               {.description = "Body parts of joints and the joints below them."})
+        .field("volumes", &HitVolumes::volumes, {.description = "Capsules added to the profile's."})
+        .field("layer", &HitVolumes::layer,
+               {.description = "Layer that raycast masks select the capsules by.",
+                .min = 0.0,
+                .max = kMaxLayer,
+                .hint = FieldHint::Layer});
 
     reflectCharacterMovement(registry);
 
