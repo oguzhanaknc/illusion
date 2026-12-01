@@ -39,6 +39,18 @@ inline illusion::Expected<void, std::string> number(const illusion::JsonValue& o
     return {};
 }
 
+/// Reads the number @p key of @p object like number(), or leaves @p out as it is when the key is missing.
+inline illusion::Expected<void, std::string> optionalNumber(const illusion::JsonValue& object,
+                                                            std::string_view path, std::string_view key,
+                                                            f32 low, f32 high, f32& out, f32 scale = 1.0f)
+{
+    if (object.find(key).isAbsent())
+    {
+        return {};
+    }
+    return number(object, path, key, low, high, out, scale);
+}
+
 /// Reads the whole number @p key of @p object into @p out, within [low, high].
 inline illusion::Expected<void, std::string> count(const illusion::JsonValue& object, std::string_view path,
                                                    std::string_view key, u32 low, u32 high, u32& out)

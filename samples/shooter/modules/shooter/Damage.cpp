@@ -16,9 +16,13 @@ Health makeHealth(f32 max, f32 regenDelay, f32 regenPerSecond, const HitZones& z
     return health;
 }
 
-f32 hitMultiplier(const HitZones& zones, f32 height) noexcept
+f32 hitMultiplier(const HitZones& zones, f32 height, bool fromBehind) noexcept
 {
-    return height >= zones.headHeight ? zones.headMultiplier : 1.0f;
+    if (height >= zones.headHeight)
+    {
+        return zones.headMultiplier;
+    }
+    return fromBehind ? zones.rearMultiplier : zones.bodyMultiplier;
 }
 
 DamageResult applyDamage(Health& health, f32 amount) noexcept

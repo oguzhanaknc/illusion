@@ -38,8 +38,10 @@ if(ILLUSION_BUILD_TOOLS)
         SOURCES shooter/modules/shooter/shooter.cpp shooter/modules/shooter/Player.cpp
                 shooter/modules/shooter/Weapons.cpp shooter/modules/shooter/Damage.cpp
                 shooter/modules/shooter/Enemies.cpp shooter/modules/shooter/Combat.cpp
-                shooter/modules/shooter/Soldiers.cpp
-        USES physics animation camera input runtime ai nav)
+                shooter/modules/shooter/Soldiers.cpp shooter/modules/shooter/Mechs.cpp
+                shooter/modules/shooter/Creatures.cpp shooter/modules/shooter/Dialogue.cpp
+                shooter/modules/shooter/Npc.cpp
+        USES physics animation camera input runtime ai nav ui)
     illusion_add_game(shooter_game
         MODULES shooter_game_module
         NAME "Shooter"

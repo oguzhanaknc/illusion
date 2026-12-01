@@ -1,0 +1,22 @@
+{
+  "format": "illusion.locale",
+  "version": 1,
+  "locale": "tr",
+  "displayName": "Türkçe",
+  "plural": "tr",
+  "number": {"decimal": ",", "group": "."},
+  "fallback": "en",
+  "strings": {
+    "shooter.dialogue.guide": "Vale",
+    "shooter.dialogue.mission.ask": "İş bu. Neyle karşılaşacağım?",
+    "shooter.dialogue.mission.farewell": "Bol şans. Sağ salim dön.",
+    "shooter.dialogue.mission.greeting": "Geldin demek. Komuta karakolu temizleyecek kişinin sen olduğunu söylüyor.",
+    "shooter.dialogue.mission.mech": "Karakolun ötesindeki tesiste ağır bir mech saklanıyor. Tüfek mermileri zırhından seker: algılayıcı kafasına ya da sırtındaki soğutma ızgaralarına nişan al.",
+    "shooter.dialogue.mission.outpost": "Surları askerler tutuyor, çalılıkta da bir şey avlanıyor. Hareket etmeyi bırakma, seni köşeye sıkıştıramaz.",
+    "shooter.dialogue.mission.understood": "Kafa ya da sırt. Anladım.",
+    "shooter.dialogue.mission.volley": "Ayaklarını yere basıp toplarını kaldırdığında bir yaylım ateşi geliyor demektir. Yolundan çekil.",
+    "shooter.dialogue.player": "Sen",
+    "shooter.dialogue.skip": "İleri",
+    "shooter.prompt.talk": "Konuş"
+  }
+}

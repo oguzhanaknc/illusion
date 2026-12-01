@@ -1,0 +1,143 @@
+{
+  "format": "illusion.behavior",
+  "version": 1,
+  "blackboard": [
+    {
+      "name": "target",
+      "type": "Entity"
+    },
+    {
+      "name": "lastKnown",
+      "type": "Vector3"
+    },
+    {
+      "name": "engaged",
+      "type": "Bool"
+    },
+    {
+      "name": "inRange",
+      "type": "Bool"
+    },
+    {
+      "name": "staggered",
+      "type": "Bool"
+    },
+    {
+      "name": "post",
+      "type": "Vector3"
+    }
+  ],
+  "root": {
+    "name": "mech",
+    "selector": [
+      {
+        "name": "reel",
+        "guard": {
+          "key": "staggered",
+          "compare": "Equal",
+          "value": true,
+          "abort": "LowerPriority",
+          "child": {
+            "sequence": [
+              {
+                "stop": {}
+              },
+              {
+                "wait": {
+                  "seconds": 30.0
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "name": "fight",
+        "guard": {
+          "key": "engaged",
+          "compare": "Equal",
+          "value": true,
+          "abort": "LowerPriority",
+          "child": {
+            "selector": [
+              {
+                "name": "advance",
+                "guard": {
+                  "key": "inRange",
+                  "compare": "Equal",
+                  "value": false,
+                  "abort": "Self",
+                  "child": {
+                    "moveTo": {
+                      "key": "target",
+                      "acceptance": 1.0
+                    }
+                  }
+                }
+              },
+              {
+                "name": "fire",
+                "sequence": [
+                  {
+                    "stop": {}
+                  },
+                  {
+                    "action": "volley"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "name": "investigate",
+        "guard": {
+          "key": "lastKnown",
+          "compare": "IsSet",
+          "abort": "LowerPriority",
+          "child": {
+            "sequence": [
+              {
+                "moveTo": {
+                  "key": "lastKnown",
+                  "acceptance": 1.5
+                },
+                "name": "chase"
+              },
+              {
+                "name": "look around",
+                "wait": {
+                  "seconds": 2.0,
+                  "deviation": 0.5
+                }
+              },
+              {
+                "setValue": {
+                  "key": "lastKnown",
+                  "value": null
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "name": "hold post",
+        "sequence": [
+          {
+            "moveTo": {
+              "key": "post",
+              "acceptance": 1.0
+            }
+          },
+          {
+            "wait": {
+              "seconds": 2.0
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

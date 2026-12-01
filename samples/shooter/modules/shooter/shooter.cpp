@@ -14,18 +14,29 @@
 //   their graph, head shots count more, and death turns their Ragdoll on. The tuning is
 //   assets:/data/enemies.json, read into the shooter.Roster Component.
 // - Soldiers (Soldiers.cpp): every Entity tagged "soldier" runs assets:/ai/soldier.behavior: it patrols,
-// hears
-//   shots and footsteps and runs to them, and once it sees the player takes cover at a cover point (the
+//   hears shots and footsteps and runs to them, and once it sees the player takes cover at a cover point (the
 //   Entities tagged "cover") and shoots bursts from there. shooter.Combat holds the cover points and the
 //   outcome: won when every enemy is dead, lost when the player is.
+// - Mechs (Mechs.cpp): every Entity tagged "mech" runs assets:/ai/mech.behavior: armoured but for its sensor
+//   head and its back, it advances until in range and fires telegraphed volleys at where the player stood,
+//   staggers once it took enough damage, and dies in a sequence: it collapses, then it is a wreck.
+// - Creatures (Creatures.cpp): every Entity tagged "creature" runs assets:/ai/creature.behavior: fast, it
+//   circles to the player's flank, closes in and lunges with a bite, and dies into its ragdoll.
+// - Friendly NPCs (Npc.cpp): E (or D-pad up) near the NPC that assets:/data/dialogue.json names starts its
+//   conversation, subtitled from the string tables (assets/locales); E skips a line.
 // Hot reload keeps the state in the shooter.Player, shooter.Arsenal, shooter.Target, shooter.Health,
-// shooter.Soldier, shooter.Roster and shooter.Combat Components.
+// shooter.Soldier, shooter.Mech, shooter.Creature, shooter.Roster, shooter.Combat, shooter.DialogueBook and
+// shooter.Talk Components.
 
 #include "Shooter.hpp"
 
+#include "Creatures.hpp"
+#include "Mechs.hpp"
+#include "Npc.hpp"
 #include "Player.hpp"
 #include "Soldiers.hpp"
 
+#include <illusion/ai/AiService.hpp>
 #include <illusion/core/Log.hpp>
 #include <illusion/core/Module.hpp>
 #include <illusion/ecs/Name.hpp>
@@ -46,15 +57,20 @@ namespace
 using namespace illusion;
 using shooter::Arsenal;
 using shooter::Combat;
+using shooter::Creature;
+using shooter::DialogueBook;
 using shooter::Health;
+using shooter::Mech;
 using shooter::Player;
 using shooter::Roster;
 using shooter::Soldier;
+using shooter::Talk;
 using shooter::Target;
 
 constexpr u32 kMaxTargets = 64;
 constexpr std::string_view kWeaponsFile = "assets:/data/weapons.json";
 constexpr std::string_view kEnemiesFile = "assets:/data/enemies.json";
+constexpr std::string_view kDialogueFile = "assets:/data/dialogue.json";
 constexpr u64 kMaxDataBytes = 1u << 20;
 
 // The data file @p path read by @p parse; a file that is missing or that @p parse refuses is logged.
@@ -94,6 +110,10 @@ bool loadModule(ModuleContext& context)
     reflectRuntime<Soldier>("shooter.Soldier", {.displayName = "Shooter soldier"});
     reflectRuntime<Roster>("shooter.Roster", {.displayName = "Shooter roster"});
     reflectRuntime<Combat>("shooter.Combat", {.displayName = "Shooter combat"});
+    reflectRuntime<Mech>("shooter.Mech", {.displayName = "Shooter mech"});
+    reflectRuntime<Creature>("shooter.Creature", {.displayName = "Shooter creature"});
+    reflectRuntime<DialogueBook>("shooter.DialogueBook", {.displayName = "Shooter dialogue"});
+    reflectRuntime<Talk>("shooter.Talk", {.displayName = "Shooter talk"});
     ILL_LOG_INFO("Shooter", "module '{}' {}", context.moduleName(),
                  context.isReloading() ? "reloaded" : "loaded");
     return true;
@@ -108,10 +128,13 @@ void startModule(ModuleContext& context)
     World& world = context.world();
     Arsenal arsenal{};
     Roster roster{};
+    DialogueBook book{};
     if (const SceneService* scenes = context.service<SceneService>())
     {
         arsenal = readData<Arsenal>(*scenes, kWeaponsFile, &shooter::parseWeapons).value_or(Arsenal{});
         roster = readData<Roster>(*scenes, kEnemiesFile, &shooter::parseEnemies).value_or(Roster{});
+        book =
+            readData<DialogueBook>(*scenes, kDialogueFile, &shooter::parseDialogue).value_or(DialogueBook{});
         std::array<Entity, kMaxTargets> targets{};
         const u32 count = std::min(scenes->findTagged("target", targets), kMaxTargets);
         for (const Entity target : std::span(targets).first(count))
@@ -130,7 +153,10 @@ void startModule(ModuleContext& context)
     Combat combat{};
     shooter::findCoverPoints(context, combat);
     shooter::startSoldiers(context, roster, combat);
-    world.create(Name{"Shooter"}, player, arsenal, roster, combat);
+    shooter::startMechs(context, roster, combat);
+    shooter::startCreatures(context, roster, combat);
+    const Talk talk = shooter::startDialogue(context, book);
+    world.create(Name{"Shooter"}, player, arsenal, roster, combat, book, talk);
 }
 
 void updateModule(ModuleContext& context, f64)
@@ -155,15 +181,32 @@ void updateModule(ModuleContext& context, f64)
     world.get<Player>(self) = player;
     const Roster* roster = world.tryGet<Roster>(self);
     const Combat* fight = world.tryGet<Combat>(self);
-    if (roster == nullptr || fight == nullptr)
+    if (roster != nullptr && fight != nullptr)
     {
-        return;
+        // The actions of every enemy's tree, polled once for all of them.
+        std::array<AiActionRequest, shooter::kMaxEnemyActions> requests{};
+        AiService* ai = context.service<AiService>();
+        const u32 count = ai != nullptr ? std::min(ai->pollActions(requests), shooter::kMaxEnemyActions) : 0;
+        const std::span<const AiActionRequest> actions = std::span(requests).first(count);
+        // Copies: hits change the structure of the World (ragdolls turned on).
+        const Roster tuning = *roster;
+        Combat combat = *fight;
+        shooter::updateSoldiers(context, tuning, combat, actions, player.body, seconds);
+        shooter::updateMechs(context, tuning, combat, actions, player.body, seconds);
+        shooter::updateCreatures(context, tuning, combat, actions, player.body, seconds);
+        shooter::updateCombat(context, combat, player.body, seconds);
+        world.get<Combat>(self) = combat;
     }
-    const Roster tuning = *roster;
-    Combat combat = *fight;
-    shooter::updateSoldiers(context, tuning, combat, player.body, seconds);
-    shooter::updateCombat(context, combat, player.body, seconds);
-    world.get<Combat>(self) = combat;
+    const DialogueBook* book = world.tryGet<DialogueBook>(self);
+    const Talk* talking = world.tryGet<Talk>(self);
+    if (book != nullptr && talking != nullptr)
+    {
+        // Copies: showing and hiding the subtitles changes the structure of the World.
+        const DialogueBook lines = *book;
+        Talk talk = *talking;
+        shooter::updateDialogue(context, lines, talk, player, seconds);
+        world.get<Talk>(self) = talk;
+    }
 }
 
 constexpr ModuleApi kShooter =

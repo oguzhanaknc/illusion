@@ -1,0 +1,197 @@
+{
+  "format": "illusion.animgraph",
+  "version": 1,
+  "parameters": [
+    {
+      "name": "speed",
+      "type": "Float"
+    },
+    {
+      "name": "charge",
+      "type": "Bool"
+    },
+    {
+      "name": "firing",
+      "type": "Bool"
+    },
+    {
+      "name": "stagger",
+      "type": "Trigger"
+    },
+    {
+      "name": "dead",
+      "type": "Bool"
+    },
+    {
+      "name": "hit",
+      "type": "Trigger"
+    }
+  ],
+  "layers": [
+    {
+      "name": "base",
+      "entry": "locomotion",
+      "states": [
+        {
+          "name": "locomotion",
+          "blend1d": {
+            "parameter": "speed",
+            "points": [
+              {
+                "value": 0,
+                "clip": "assets:/models/mech.gltf#animation/idle"
+              },
+              {
+                "value": 2.0,
+                "clip": "assets:/models/mech.gltf#animation/walk"
+              }
+            ]
+          }
+        },
+        {
+          "name": "charge",
+          "clip": "assets:/models/mech.gltf#animation/charge",
+          "loop": false
+        },
+        {
+          "name": "fire",
+          "clip": "assets:/models/mech.gltf#animation/fire"
+        },
+        {
+          "name": "stagger",
+          "clip": "assets:/models/mech.gltf#animation/stagger",
+          "loop": false
+        },
+        {
+          "name": "collapse",
+          "clip": "assets:/models/mech.gltf#animation/collapse",
+          "loop": false
+        }
+      ],
+      "transitions": [
+        {
+          "from": "*",
+          "to": "collapse",
+          "duration": 0.15,
+          "conditions": [
+            {
+              "parameter": "dead",
+              "compare": "Equal",
+              "value": true
+            }
+          ]
+        },
+        {
+          "from": "*",
+          "to": "stagger",
+          "duration": 0.08,
+          "conditions": [
+            {
+              "parameter": "stagger"
+            }
+          ]
+        },
+        {
+          "from": "stagger",
+          "to": "locomotion",
+          "duration": 0.2,
+          "exitTime": 0.95
+        },
+        {
+          "from": "locomotion",
+          "to": "charge",
+          "duration": 0.15,
+          "conditions": [
+            {
+              "parameter": "charge",
+              "compare": "Equal",
+              "value": true
+            }
+          ]
+        },
+        {
+          "from": "charge",
+          "to": "fire",
+          "duration": 0.05,
+          "conditions": [
+            {
+              "parameter": "firing",
+              "compare": "Equal",
+              "value": true
+            }
+          ]
+        },
+        {
+          "from": "charge",
+          "to": "locomotion",
+          "duration": 0.2,
+          "conditions": [
+            {
+              "parameter": "charge",
+              "compare": "Equal",
+              "value": false
+            },
+            {
+              "parameter": "firing",
+              "compare": "Equal",
+              "value": false
+            }
+          ]
+        },
+        {
+          "from": "fire",
+          "to": "locomotion",
+          "duration": 0.25,
+          "conditions": [
+            {
+              "parameter": "firing",
+              "compare": "Equal",
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "reaction",
+      "blend": "Additive",
+      "mask": [
+        {
+          "joint": "torso",
+          "weight": 1
+        }
+      ],
+      "entry": "steady",
+      "states": [
+        {
+          "name": "steady",
+          "clip": "assets:/models/mech.gltf#animation/rest",
+          "loop": false
+        },
+        {
+          "name": "flinch",
+          "clip": "assets:/models/mech.gltf#animation/hit",
+          "loop": false
+        }
+      ],
+      "transitions": [
+        {
+          "from": "*",
+          "to": "flinch",
+          "duration": 0.03,
+          "conditions": [
+            {
+              "parameter": "hit"
+            }
+          ]
+        },
+        {
+          "from": "flinch",
+          "to": "steady",
+          "duration": 0.05,
+          "exitTime": 0.95
+        }
+      ]
+    }
+  ]
+}

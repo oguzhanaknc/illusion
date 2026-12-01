@@ -1,0 +1,11 @@
+{
+  "format": "shooter.autoplay",
+  "version": 1,
+  "comment": "The fight with the creature on the range at 60 fixed steps a second, lost: level the view and fire one rifle round, which the creature prowling on the left hears; it runs closer, sees the player, circles to their right flank, closes in and lunges, and bites again and again a player who does not fight back.",
+  "steps": 760,
+  "events": [
+    {"frame": 20, "inject": {"mousePosition": [0, -32]}},
+    {"frame": 30, "inject": {"mouseButtons": [{"button": "Left", "down": true}]}},
+    {"frame": 32, "inject": {"mouseButtons": [{"button": "Left", "down": false}]}}
+  ]
+}

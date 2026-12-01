@@ -2271,8 +2271,37 @@ an engine gap found on the way becomes an engine package first:
   the player killed into its ragdoll; each the same twice).
   Open: impact decals by surface type are SHOOTER-7; the soldier crouches behind cover only in its pose (its
   capsule stays standing).
-- SHOOTER-3 (`implementer`): The mech and the melee creature; the friendly NPC with subtitled dialogue
-  (`dialogue.json`, localised).
+- ✅ SHOOTER-3 (`implementer`): The mech and the melee creature; the friendly NPC with subtitled dialogue
+  (`dialogue.json`, localised). Done: autoplay fights against the mech and the creature, each won and lost the
+  same twice; an autoplay talks to the NPC and sees every line in order.
+  Built: `enemies.json` names each enemy's `brain` (`soldier`, `mech`, `creature`) and its blocks, with optional
+  armour (`bodyMultiplier`, `rearMultiplier`: `hurt()` tells hits from behind the model); the module polls the
+  trees' actions once for all enemies. `Mechs.cpp` (`assets/ai/mech.behavior`: reel, advance until `inRange`,
+  stand and fire, investigate, hold post; the `volley` action of `stepVolley()`: a telegraph of `aimSeconds`
+  braced with the cannons raised, the burst at the point locked when it began, a recovery; staggers after
+  `staggerDamage`; the death sequence: `collapse`, then the wreck after `deathSeconds`), the mech's navmesh of
+  agent type 1; `Creatures.cpp` (`assets/ai/creature.behavior`: hunt, investigate, prowl; `findFlank` with
+  `flankPoint()` on alternating sides, `lunge`: crouch, leap through its `NavAgent` at the lunge speed, one bite
+  in reach, recovery; its ragdoll); `Dialogue.cpp` (`parseDialogue()`, `stepConversation()`) and `Npc.cpp` (the
+  `Talk Prompt` with the `Interact` glyph over the Guide, subtitles by string table key, `Interact` skips a line,
+  walking away ends it, the NPC's `LookAt`, turn and `talk` state); the placeholders of `make_assets.py` (the
+  mech and the creature as rigs of their own with their clips and graphs, `creature.ragdoll`, the mannequin's
+  `rest` and `talk` and `npc.animgraph`), `assets/locales/{en,tr}.json`, `assets/fonts`, the range's `Mech`,
+  `Creature`, `Guide` and `Dialogue` canvas, the tracks `mech_*.json`, `creature_*.json` and `talk.json`,
+  `TestShooter.cpp` (armour, volley, flank, dialogue and string table rules; the fights and the conversation,
+  each twice), the manual page *Shooter Project*.
+  Open: hit zones are heights and the direction of the shot, not volumes on the bones (the engine has no
+  skeletal hitboxes that raycasts see while the ragdoll sleeps); the `LookAt` of an NPC aims at a target
+  Entity's origin, so the module sets the player's head as a point every update (a target offset or joint on
+  `LookAt` would remove that); conversations, timed subtitles and skipping are module code, a candidate for an
+  engine dialogue package (with voice lines) if a second game needs them; no voice audio and no effects for the
+  telegraph, the wreck and the bite yet (SHOOTER-7); the creature flanks only from beyond its lunge range.
+- SHOOTER-3b (`implementer`): Engine gaps found by SHOOTER-2/3, as engine features (ADR 0069: gaps go to the
+  engine, not the module): skeletal hit volumes that raycasts see while the ragdoll is off (capsules per joint
+  from the ragdoll profile, a surface/body-part id in the hit result), so weak points and headshots use real
+  hits instead of hit height; `LookAt` (and `TwoBoneIk`) target offsets or a target joint, so a head can look
+  at another character's head; then the shooter module drops its workarounds. A dialogue package (timed
+  subtitles, skipping, voice lines) waits until a second game needs it.
 - SHOOTER-4 (`implementer`): Mission 1, the outpost at sunset: objectives, markers, triggers, checkpoints
   through saved games, `missions.json`. Done: autoplay completes the mission.
 - SHOOTER-5 (`implementer`): Mission 2, the facility at night: the mech fight and the extraction; scene

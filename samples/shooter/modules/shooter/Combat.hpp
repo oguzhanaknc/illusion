@@ -1,18 +1,22 @@
 #pragma once
 
-// The fight: damage applied to the World (hit reactions, head shots, death into ragdoll), the cover points of
-// the level and the outcome of the fight.
+// The fight: damage applied to the World (hit reactions, head shots, armour, death into ragdoll), the cover
+// points of the level, the outcome of the fight, and what every enemy does alike (perceive the player, turn
+// to it, shoot at it).
 
 #include "Enemies.hpp"
 
+#include <illusion/core/Random.hpp>
 #include <illusion/ecs/Entity.hpp>
 
 #include <array>
 
 namespace illusion
 {
+class AiService;
 class ModuleContext;
-}
+struct Transform;
+} // namespace illusion
 
 namespace shooter
 {
@@ -42,12 +46,42 @@ struct Combat
 void findCoverPoints(illusion::ModuleContext& context, Combat& combat);
 
 /// Hits @p target at @p point with @p amount from @p from: nothing without a living Health. The hit's height
-/// above the target's feet picks its zone; the target's model plays its "hit" reaction, and the hit that
-/// kills turns its Ragdoll on and hides its AiStimulus.
+/// above the target's feet picks its zone, and whether it came from behind the target's model its armour; the
+/// target's model plays its "hit" reaction, and the hit that kills turns its Ragdoll on and hides its
+/// AiStimulus.
 DamageResult hurt(illusion::ModuleContext& context, illusion::Entity target, f32 amount,
                   const illusion::Vec3& from, const illusion::Vec3& point);
 
 /// Advances the fight by @p seconds: health regeneration and the outcome (decided once).
 void updateCombat(illusion::ModuleContext& context, Combat& combat, illusion::Entity player, f32 seconds);
+
+/// What an enemy perceives of the player this update.
+struct Perceived
+{
+    bool sees = false;  ///< Sees the player now.
+    bool hears = false; ///< Hears the player now.
+};
+
+/// What the AiPerception of @p self perceives of @p player now.
+[[nodiscard]] Perceived perceive(const illusion::AiService& ai, illusion::Entity self,
+                                 illusion::Entity player);
+
+/// True from the moment @p self sees a living @p player until its perception forgets them (its "target" key
+/// no longer holds them); @p wasEngaged is the last answer.
+[[nodiscard]] bool stillEngaged(const illusion::AiService& ai, illusion::Entity self, illusion::Entity player,
+                                bool sees, bool wasEngaged, bool playerAlive);
+
+/// Turns @p transform about +y by at most @p maxTurn radians so that its +z axis points at @p point.
+void turnTowards(illusion::Transform& transform, const illusion::Vec3& point, f32 maxTurn);
+
+/// The eye of @p entity: its position raised by its AiPerception's eye height, else by @p fallback metres.
+[[nodiscard]] illusion::Vec3 eyeOf(const illusion::ModuleContext& context, illusion::Entity entity,
+                                   const illusion::Transform& transform, f32 fallback);
+
+/// Fires one hitscan shot of @p weapon from @p eye at @p aim with its spread (from @p random); true if it
+/// hurt @p player.
+bool shootAt(illusion::ModuleContext& context, const EnemyWeaponSpec& weapon, illusion::Entity shooter,
+             const illusion::Vec3& eye, const illusion::Vec3& aim, illusion::Entity player,
+             illusion::Random& random);
 
 } // namespace shooter

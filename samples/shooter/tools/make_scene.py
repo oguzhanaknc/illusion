@@ -9,9 +9,12 @@ the Ragdoll it dies into and the weapons on the right hand), the "Shoulder Camer
 (virtual cameras on spring arms that follow the Player) and the "Camera" (the real Camera that the CameraBrain
 moves). At the far end a "Soldier" (tagged "soldier", as its entry in assets/data/enemies.json is named)
 patrols on the baked navmesh with its behaviour tree, perception and ragdoll; the "Cover Point" entities
-(tagged "cover", their +z axis towards the crate they hide behind) are where soldiers take cover. Characters
-are on the physics layer "Characters" and ragdolls on "Ragdolls", which do not collide, so a ragdoll falls
-free of its own character's capsule. Replay the file against a headless editor on this project (see the
+(tagged "cover", their +z axis towards the crate they hide behind) are where soldiers take cover. Beside it the
+"Mech" (tagged "mech") holds its post on a navmesh of its own (a wider agent), and the "Creature" (tagged
+"creature") prowls on the left. Behind the firing line stands the "Guide", the friendly NPC of
+assets/data/dialogue.json, with the "Dialogue" canvas: the "Talk Prompt" over its head and the "Subtitles".
+Characters are on the physics layer "Characters" and ragdolls on "Ragdolls", which do not collide, so a ragdoll
+falls free of its own character's capsule. Replay the file against a headless editor on this project (see the
 README) to build the scene:
 
     python samples/shooter/tools/make_scene.py
@@ -24,8 +27,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from make_assets import (CROUCH_SPEED, PLAYER_GRAPH, PLAYER_MODEL, RAGDOLL, RUN_SPEED, SOLDIER_GRAPH,  # noqa: E402
-                         SOLDIER_MODEL, SOLDIER_TREE, WALK_SPEED)
+from make_assets import (CREATURE_GRAPH, CREATURE_MODEL, CREATURE_RAGDOLL, CREATURE_TREE,  # noqa: E402
+                         CROUCH_SPEED, MECH_GRAPH, MECH_MODEL, MECH_TREE, NPC_GRAPH, PLAYER_GRAPH, PLAYER_MODEL,
+                         RAGDOLL, RUN_SPEED, SOLDIER_GRAPH, SOLDIER_MODEL, SOLDIER_TREE, WALK_SPEED)
 
 PROJECT = Path(__file__).resolve().parent.parent
 RANGE_SCENE = "assets:/scenes/range.scene"
@@ -48,6 +52,16 @@ SOLDIER_START = (-5.0, -32.0)
 PATROL = [(-6.0, -32.0), (6.0, -32.0)]
 SOLDIER_WALK_SPEED = 1.8  # its patrol speed; the module sets the speeds of assets/data/enemies.json
 RANGE_NAVMESH = "assets:/navigation/range.navmesh"
+# The mech (facing +z, towards the firing line) at its post near the back wall; it walks a navmesh of agent
+# type 1, baked for its size into MECH_NAVMESH.
+MECH_START = (4.0, -35.0)
+MECH_AGENT_TYPE = 1
+MECH_NAVMESH = "assets:/navigation/range_mech.navmesh"
+# The creature (facing +z) prowls around where it starts, left of the soldier.
+CREATURE_START = (-8.0, -30.0)
+# The friendly NPC behind the firing line on the left, facing the player's start (+x).
+GUIDE_START = (-4.0, 1.0)
+FONT = "assets:/fonts/Roboto-Regular.ttf"
 CHARACTER_LAYER = 1
 RAGDOLL_LAYER = 2
 LAYERS = 16
@@ -128,6 +142,12 @@ def build():
                                       "roughnessFactor": 0.35}),
         "soldier": material("Soldier", {"baseColorFactor": [0.32, 0.36, 0.22, 1.0], "metallicFactor": 0.0,
                                         "roughnessFactor": 0.8}),
+        "mech": material("Mech", {"baseColorFactor": [0.36, 0.38, 0.4, 1.0], "metallicFactor": 0.7,
+                                  "roughnessFactor": 0.45}),
+        "creature": material("Creature", {"baseColorFactor": [0.35, 0.16, 0.12, 1.0], "metallicFactor": 0.0,
+                                          "roughnessFactor": 0.65}),
+        "guide": material("Guide", {"baseColorFactor": [0.18, 0.45, 0.42, 1.0], "metallicFactor": 0.0,
+                                    "roughnessFactor": 0.7}),
     }
 
     # --- The range ---------------------------------------------------------------------------------------------
@@ -173,6 +193,8 @@ def build():
                parent="/Player/Body")
 
     build_soldiers(m)
+    build_mech_and_creature(m)
+    build_guide(m)
 
     # --- The cameras -------------------------------------------------------------------------------------------
     entity("Shoulder Camera", {"illusion.Transform": {"position": [0.45, 1.8, 2.6]},
@@ -226,6 +248,104 @@ def build_soldiers(m):
                              "illusion.MeshRenderer": {"mesh": "builtin:/mesh/cube", "material": m["weapon"]},
                              "illusion.BoneAttachment": dict(WEAPONS[0][1], joint="hand_r")},
            parent="/Soldier")
+
+
+def build_mech_and_creature(m):
+    """The mech's navmesh (agent type 1, baked into MECH_NAVMESH), the mech and the creature."""
+    entity("Mech Navigation", {"illusion.Transform": {"position": [0.0, 1.0, -RANGE_LENGTH / 2.0 + 6.0]},
+                               "illusion.NavMeshSurface": {"size": [RANGE_WIDTH - 0.5, 6.0, RANGE_LENGTH + 12.0],
+                                                           "agentType": MECH_AGENT_TYPE, "agentRadius": 1.0,
+                                                           "agentHeight": 3.2, "agentMaxClimb": 0.4,
+                                                           "build": {"cellSize": 0.25}}})
+    call("nav.bake", {"surface": "/Mech Navigation", "path": MECH_NAVMESH})
+    post = [MECH_START[0], 0.0, MECH_START[1]]
+    entity("Mech", {"illusion.Transform": {"position": post},
+                    "illusion.MeshRenderer": {"mesh": f"{MECH_MODEL}#mesh/0", "material": m["mech"]},
+                    "illusion.Animator": {"skeleton": f"{MECH_MODEL}#skin/0", "graph": MECH_GRAPH},
+                    "illusion.CharacterController": {"radius": 0.9, "height": 3.1, "stepHeight": 0.4, "mass": 2000,
+                                                     "layer": CHARACTER_LAYER},
+                    "illusion.NavAgent": {"agentType": MECH_AGENT_TYPE, "radius": 1.0, "height": 3.1,
+                                          "maxSpeed": 1.2, "maxAcceleration": 4.0, "turnSpeed": 1.6,
+                                          "stoppingDistance": 0.3, "speedParameter": "speed"},
+                    "illusion.AiPerception": {"sightRadius": 30.0, "eyeHeight": 2.8, "hearing": 1.0,
+                                              "memorySeconds": 8.0, "detectTeams": 1, "targetKey": "target",
+                                              "positionKey": "lastKnown"},
+                    "illusion.BehaviorAgent": {"tree": MECH_TREE, "blackboard": [{"key": "post", "vector": post}]},
+                    "illusion.Tags": {"values": ["mech", "", "", ""]}})
+    home = [CREATURE_START[0], 0.0, CREATURE_START[1]]
+    entity("Creature", {"illusion.Transform": {"position": home},
+                        "illusion.MeshRenderer": {"mesh": f"{CREATURE_MODEL}#mesh/0", "material": m["creature"]},
+                        "illusion.Animator": {"skeleton": f"{CREATURE_MODEL}#skin/0", "graph": CREATURE_GRAPH},
+                        "illusion.CharacterController": {"radius": 0.4, "height": 1.0, "stepHeight": 0.3, "mass": 60,
+                                                         "layer": CHARACTER_LAYER},
+                        "illusion.NavAgent": {"radius": 0.4, "height": 1.0, "maxSpeed": 2.5, "maxAcceleration": 20.0,
+                                              "turnSpeed": 10.0, "stoppingDistance": 0.2, "speedParameter": "speed"},
+                        "illusion.AiPerception": {"sightRadius": 20.0, "eyeHeight": 0.8, "hearing": 1.2,
+                                                  "memorySeconds": 8.0, "detectTeams": 1, "targetKey": "target",
+                                                  "positionKey": "lastKnown"},
+                        "illusion.BehaviorAgent": {"tree": CREATURE_TREE, "blackboard": [{"key": "home", "vector": home}]},
+                        "illusion.Ragdoll": {"profile": CREATURE_RAGDOLL, "active": False, "blendSeconds": 0.15,
+                                             "mass": 60.0, "layer": RAGDOLL_LAYER},
+                        "illusion.Tags": {"values": ["creature", "", "", ""]}})
+
+
+def placement(anchor_min, anchor_max, offset_min, offset_max):
+    return {"anchorMin": anchor_min, "anchorMax": anchor_max, "offsetMin": offset_min, "offsetMax": offset_max}
+
+
+def text(key, size, colour, align="Center", wrap=False):
+    """A UiText shown by string table key (assets/locales), outlined so that it reads over the range."""
+    return {"key": key, "font": FONT, "size": size, "color": colour, "align": align, "verticalAlign": "Middle",
+            "wrap": wrap, "outlineWidth": 2.0, "outlineColor": [0.01, 0.012, 0.015, 1.0]}
+
+
+def glyph(name, parent):
+    """The label of the Interact binding on the device used last: E, D-pad up."""
+    entity(name, {"illusion.UiElement": {"size": [0, 40]},
+                  "illusion.UiText": dict(text("", 30, [1.0, 0.8, 0.3, 1.0]), text="E"),
+                  "illusion.UiGlyph": {"action": "Interact"}}, parent)
+
+
+def build_guide(m):
+    """The friendly NPC, its talk prompt over its head and the subtitles of its lines (assets/data/dialogue.json);
+    the module hides both elements until they are needed."""
+    entity("Guide", {"illusion.Transform": {"position": [GUIDE_START[0], 0.0, GUIDE_START[1]],
+                                            "rotation": yaw_quaternion(math.pi / 2.0)},
+                     "illusion.MeshRenderer": {"mesh": f"{PLAYER_MODEL}#mesh/0", "material": m["guide"]},
+                     "illusion.Animator": {"skeleton": f"{PLAYER_MODEL}#skin/0", "graph": NPC_GRAPH},
+                     "illusion.LookAt": {"joint": "head", "chainLength": 2, "forward": [0.0, 0.0, 1.0],
+                                         "maxAngle": 1.2, "weight": 0.0, "speed": 4.0},
+                     "illusion.CharacterController": {"radius": 0.35, "height": 1.8, "stepHeight": 0.35, "mass": 80,
+                                                      "layer": CHARACTER_LAYER}},
+           capture="guide")
+    call("gameui.create", {"kind": "canvas", "name": "Dialogue"})
+    call("component.set", {"entity": "/Dialogue", "type": "illusion.UiCanvas", "value": {"order": 5}})
+    entity("Talk Prompt", {"illusion.UiElement": {"placement": placement([0, 0], [0, 0], [0, 0], [220, 48])},
+                           "illusion.UiAnchor": {"target": "${guide}", "offset": [0.0, 2.1, 0.0],
+                                                 "fadeStart": 7.0, "fadeEnd": 9.0},
+                           "illusion.UiStack": {"axis": "Horizontal", "spacing": 10, "crossAlign": "Center"}},
+           "/Dialogue")
+    glyph("Talk Glyph", "/Dialogue/Talk Prompt")
+    entity("Talk Label", {"illusion.UiElement": {"size": [0, 40]},
+                          "illusion.UiText": text("shooter.prompt.talk", 30, [0.94, 0.96, 0.9, 1.0])},
+           "/Dialogue/Talk Prompt")
+    entity("Subtitles", {"illusion.UiElement": {"placement": placement([0.5, 1], [0.5, 1], [-660, -250], [660, -60])},
+                         "illusion.UiImage": {"tint": [0.0, 0.0, 0.0, 0.55]},
+                         "illusion.UiStack": {"spacing": 6, "padding": {"left": 30, "top": 18, "right": 30, "bottom": 18},
+                                              "crossAlign": "Center"}},
+           "/Dialogue")
+    entity("Subtitle Speaker", {"illusion.UiElement": {"size": [1260, 40]},
+                                "illusion.UiText": text("", 30, [1.0, 0.8, 0.45, 1.0])}, "/Dialogue/Subtitles")
+    entity("Subtitle Line", {"illusion.UiElement": {"size": [1260, 84]},
+                             "illusion.UiText": text("", 34, [0.96, 0.97, 0.94, 1.0], wrap=True)},
+           "/Dialogue/Subtitles")
+    entity("Subtitle Hint", {"illusion.UiElement": {"size": [0, 36]},
+                             "illusion.UiStack": {"axis": "Horizontal", "spacing": 8, "crossAlign": "Center"}},
+           "/Dialogue/Subtitles")
+    glyph("Skip Glyph", "/Dialogue/Subtitles/Subtitle Hint")
+    entity("Skip Label", {"illusion.UiElement": {"size": [0, 36]},
+                          "illusion.UiText": text("shooter.dialogue.skip", 26, [0.8, 0.82, 0.78, 1.0])},
+           "/Dialogue/Subtitles/Subtitle Hint")
 
 
 def main():

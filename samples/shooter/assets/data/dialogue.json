@@ -1,0 +1,21 @@
+{
+  "format": "shooter.dialogue",
+  "version": 1,
+  "talkRadius": 2.5,
+  "leaveRadius": 6.0,
+  "lookRadius": 8.0,
+  "conversations": [
+    {
+      "npc": "Guide",
+      "lines": [
+        {"speaker": "shooter.dialogue.guide", "text": "shooter.dialogue.mission.greeting", "seconds": 3.0},
+        {"speaker": "shooter.dialogue.player", "text": "shooter.dialogue.mission.ask", "seconds": 2.5},
+        {"speaker": "shooter.dialogue.guide", "text": "shooter.dialogue.mission.outpost", "seconds": 4.0},
+        {"speaker": "shooter.dialogue.guide", "text": "shooter.dialogue.mission.mech", "seconds": 4.5},
+        {"speaker": "shooter.dialogue.player", "text": "shooter.dialogue.mission.understood", "seconds": 2.0},
+        {"speaker": "shooter.dialogue.guide", "text": "shooter.dialogue.mission.volley", "seconds": 3.5},
+        {"speaker": "shooter.dialogue.guide", "text": "shooter.dialogue.mission.farewell", "seconds": 2.5}
+      ]
+    }
+  ]
+}

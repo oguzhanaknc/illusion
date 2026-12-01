@@ -1,0 +1,106 @@
+{
+  "format": "illusion.animgraph",
+  "version": 1,
+  "parameters": [
+    {
+      "name": "speed",
+      "type": "Float"
+    },
+    {
+      "name": "lunge",
+      "type": "Trigger"
+    },
+    {
+      "name": "hit",
+      "type": "Trigger"
+    }
+  ],
+  "layers": [
+    {
+      "name": "base",
+      "entry": "locomotion",
+      "states": [
+        {
+          "name": "locomotion",
+          "blend1d": {
+            "parameter": "speed",
+            "points": [
+              {
+                "value": 0,
+                "clip": "assets:/models/creature.gltf#animation/idle"
+              },
+              {
+                "value": 7.0,
+                "clip": "assets:/models/creature.gltf#animation/run"
+              }
+            ]
+          }
+        },
+        {
+          "name": "lunge",
+          "clip": "assets:/models/creature.gltf#animation/lunge",
+          "loop": false
+        }
+      ],
+      "transitions": [
+        {
+          "from": "*",
+          "to": "lunge",
+          "duration": 0.05,
+          "conditions": [
+            {
+              "parameter": "lunge"
+            }
+          ]
+        },
+        {
+          "from": "lunge",
+          "to": "locomotion",
+          "duration": 0.15,
+          "exitTime": 0.95
+        }
+      ]
+    },
+    {
+      "name": "reaction",
+      "blend": "Additive",
+      "mask": [
+        {
+          "joint": "chest",
+          "weight": 1
+        }
+      ],
+      "entry": "steady",
+      "states": [
+        {
+          "name": "steady",
+          "clip": "assets:/models/creature.gltf#animation/rest",
+          "loop": false
+        },
+        {
+          "name": "flinch",
+          "clip": "assets:/models/creature.gltf#animation/hit",
+          "loop": false
+        }
+      ],
+      "transitions": [
+        {
+          "from": "*",
+          "to": "flinch",
+          "duration": 0.03,
+          "conditions": [
+            {
+              "parameter": "hit"
+            }
+          ]
+        },
+        {
+          "from": "flinch",
+          "to": "steady",
+          "duration": 0.05,
+          "exitTime": 0.95
+        }
+      ]
+    }
+  ]
+}

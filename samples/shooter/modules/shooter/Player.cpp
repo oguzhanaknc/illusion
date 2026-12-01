@@ -87,6 +87,9 @@ PlayerActions makeActions(InputService& input)
     actions.weapon2 = action(input, "Weapon 2", Button, std::array{InputBinding::key(Key::Num2)});
     actions.nextWeapon =
         action(input, "Next Weapon", Button, std::array{InputBinding::gamepadButton(GamepadButton::North)});
+    actions.interact =
+        action(input, "Interact", Button,
+               std::array{InputBinding::key(Key::E), InputBinding::gamepadButton(GamepadButton::DPadUp)});
     return actions;
 }
 

@@ -7,13 +7,18 @@
 
 #include "Combat.hpp"
 
+#include <illusion/ai/AiService.hpp>
 #include <illusion/core/Random.hpp>
+
+#include <span>
 
 namespace shooter
 {
 
 /// Most soldiers a level holds.
 inline constexpr u32 kMaxSoldiers = 32;
+/// Most actions the behaviour trees of the enemies start or abort in one update.
+inline constexpr u32 kMaxEnemyActions = 64;
 
 /// A soldier's state (runtime, "shooter.Soldier").
 struct Soldier
@@ -39,11 +44,12 @@ struct Soldier
     u32 hits = 0; ///< Shots that hit the player.
 };
 
-/// Makes a Soldier and a Health for every Entity tagged with the name of a kind of @p roster.
+/// Makes a Soldier and a Health for every Entity tagged with the name of a soldier of @p roster.
 void startSoldiers(illusion::ModuleContext& context, const Roster& roster, Combat& combat);
 
-/// One update of every soldier by @p seconds of game time, fighting @p player.
+/// One update of every soldier by @p seconds of game time, fighting @p player; @p actions are those the AI
+/// started or aborted in the last update (AiService::pollActions()).
 void updateSoldiers(illusion::ModuleContext& context, const Roster& roster, Combat& combat,
-                    illusion::Entity player, f32 seconds);
+                    std::span<const illusion::AiActionRequest> actions, illusion::Entity player, f32 seconds);
 
 } // namespace shooter

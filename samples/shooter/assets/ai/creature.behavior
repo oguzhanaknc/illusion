@@ -1,0 +1,142 @@
+{
+  "format": "illusion.behavior",
+  "version": 1,
+  "blackboard": [
+    {
+      "name": "target",
+      "type": "Entity"
+    },
+    {
+      "name": "lastKnown",
+      "type": "Vector3"
+    },
+    {
+      "name": "engaged",
+      "type": "Bool"
+    },
+    {
+      "name": "inReach",
+      "type": "Bool"
+    },
+    {
+      "name": "flank",
+      "type": "Vector3"
+    },
+    {
+      "name": "home",
+      "type": "Vector3"
+    }
+  ],
+  "root": {
+    "name": "creature",
+    "selector": [
+      {
+        "name": "hunt",
+        "guard": {
+          "key": "engaged",
+          "compare": "Equal",
+          "value": true,
+          "abort": "LowerPriority",
+          "child": {
+            "sequence": [
+              {
+                "name": "flank",
+                "selector": [
+                  {
+                    "sequence": [
+                      {
+                        "action": "findFlank"
+                      },
+                      {
+                        "moveTo": {
+                          "key": "flank",
+                          "acceptance": 1.0
+                        },
+                        "name": "circle"
+                      }
+                    ]
+                  },
+                  {
+                    "stop": {}
+                  }
+                ]
+              },
+              {
+                "name": "attack",
+                "selector": [
+                  {
+                    "name": "close in",
+                    "guard": {
+                      "key": "inReach",
+                      "compare": "Equal",
+                      "value": false,
+                      "abort": "Self",
+                      "child": {
+                        "moveTo": {
+                          "key": "target",
+                          "acceptance": 0.5
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "action": "lunge"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "name": "investigate",
+        "guard": {
+          "key": "lastKnown",
+          "compare": "IsSet",
+          "abort": "LowerPriority",
+          "child": {
+            "sequence": [
+              {
+                "moveTo": {
+                  "key": "lastKnown",
+                  "acceptance": 1.5
+                },
+                "name": "chase"
+              },
+              {
+                "name": "look around",
+                "wait": {
+                  "seconds": 2.0,
+                  "deviation": 0.5
+                }
+              },
+              {
+                "setValue": {
+                  "key": "lastKnown",
+                  "value": null
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "name": "prowl",
+        "sequence": [
+          {
+            "wander": {
+              "key": "home",
+              "radius": 5.0
+            }
+          },
+          {
+            "wait": {
+              "seconds": 1.5,
+              "deviation": 0.5
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

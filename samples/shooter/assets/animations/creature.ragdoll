@@ -1,0 +1,164 @@
+{
+  "format": "illusion.ragdoll",
+  "version": 1,
+  "parts": [
+    {
+      "joint": "body",
+      "radius": 0.17,
+      "halfHeight": 0.14,
+      "offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "rotation": [
+        0.7071068,
+        0.0,
+        0.0,
+        0.7071068
+      ]
+    },
+    {
+      "joint": "chest",
+      "radius": 0.19,
+      "halfHeight": 0.08,
+      "offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "rotation": [
+        0.7071068,
+        0.0,
+        0.0,
+        0.7071068
+      ],
+      "swingLimit": 0.5,
+      "twistMin": -0.3,
+      "twistMax": 0.3
+    },
+    {
+      "joint": "head",
+      "radius": 0.11,
+      "halfHeight": 0.08,
+      "offset": [
+        0.0,
+        0.03,
+        0.12
+      ],
+      "rotation": [
+        0.7071068,
+        0.0,
+        0.0,
+        0.7071068
+      ],
+      "swingLimit": 0.6,
+      "twistMin": -0.3,
+      "twistMax": 0.3
+    },
+    {
+      "joint": "front_upper_l",
+      "radius": 0.05,
+      "halfHeight": 0.1,
+      "offset": [
+        0.0,
+        -0.15,
+        0.0
+      ],
+      "swingLimit": 0.9,
+      "twistMin": -0.3,
+      "twistMax": 0.3
+    },
+    {
+      "joint": "front_lower_l",
+      "radius": 0.04,
+      "halfHeight": 0.1,
+      "offset": [
+        0.0,
+        -0.15,
+        0.0
+      ],
+      "swingLimit": 0.9,
+      "twistMin": -0.3,
+      "twistMax": 0.3
+    },
+    {
+      "joint": "hind_upper_l",
+      "radius": 0.05,
+      "halfHeight": 0.1,
+      "offset": [
+        0.0,
+        -0.15,
+        0.0
+      ],
+      "swingLimit": 0.9,
+      "twistMin": -0.3,
+      "twistMax": 0.3
+    },
+    {
+      "joint": "hind_lower_l",
+      "radius": 0.04,
+      "halfHeight": 0.1,
+      "offset": [
+        0.0,
+        -0.15,
+        0.0
+      ],
+      "swingLimit": 0.9,
+      "twistMin": -0.3,
+      "twistMax": 0.3
+    },
+    {
+      "joint": "front_upper_r",
+      "radius": 0.05,
+      "halfHeight": 0.1,
+      "offset": [
+        0.0,
+        -0.15,
+        0.0
+      ],
+      "swingLimit": 0.9,
+      "twistMin": -0.3,
+      "twistMax": 0.3
+    },
+    {
+      "joint": "front_lower_r",
+      "radius": 0.04,
+      "halfHeight": 0.1,
+      "offset": [
+        0.0,
+        -0.15,
+        0.0
+      ],
+      "swingLimit": 0.9,
+      "twistMin": -0.3,
+      "twistMax": 0.3
+    },
+    {
+      "joint": "hind_upper_r",
+      "radius": 0.05,
+      "halfHeight": 0.1,
+      "offset": [
+        0.0,
+        -0.15,
+        0.0
+      ],
+      "swingLimit": 0.9,
+      "twistMin": -0.3,
+      "twistMax": 0.3
+    },
+    {
+      "joint": "hind_lower_r",
+      "radius": 0.04,
+      "halfHeight": 0.1,
+      "offset": [
+        0.0,
+        -0.15,
+        0.0
+      ],
+      "swingLimit": 0.9,
+      "twistMin": -0.3,
+      "twistMax": 0.3
+    }
+  ]
+}
