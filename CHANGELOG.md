@@ -10,6 +10,16 @@ version changes are in the contributor guide ("Versions and releases"). The vers
 
 ### Added
 
+- Characters (PLAY-4, ADR 0068): the saved `CharacterMovement` (`illusion/physics/CharacterMovement.hpp`) walks,
+  runs, crouches, jumps and turns a `CharacterController` from the input actions it names (or from the
+  `CharacterMovementInput` game code writes), with acceleration, air control and a first-person head bob on a
+  child Entity; slopes and steps stay the controller's. Surface types (`SurfaceType`, `illusion/core/SurfaceType.hpp`):
+  `Collider::surface`, or the `"surface"` of the `.material` file of the Entity's `MeshRenderer`, reported by
+  `RaycastHit`, `ShapeCastHit`, `ContactEvent`, `CharacterBody::groundSurface` and `PhysicsWorld::surfaceOf()`;
+  the project lists them in `PhysicsSettings::surfaceTypes`. The saved `Footsteps`
+  (`illusion/runtime/Footsteps.hpp`) steps by stride or by animation events, plays a sound per surface type and
+  reports an AI noise with walk and run radii. `GameSession` runs both in its new Characters step. The tech demo's
+  walker and footstep noises use them.
 - Runtime settings (PLAY-3, ADR 0068): `SettingsService` (`USES runtime`) reads and changes the window mode and
   resolution (with the display's resolutions), vsync, the frame limit, the render scale, the quality level, depth
   of field and motion blur and the volumes while the game runs; an invalid value returns a `SettingsError`. The
@@ -210,7 +220,8 @@ version changes are in the contributor guide ("Versions and releases"). The vers
 
 - The cooked model format is 7 (a rig map per skin and the source skin of each clip) and the import settings
   sidecar is version 3 (`model.skins`): every model imports again once (ANIM-5a).
-- The module API version is 19 (`SettingsService` was added; version 18 added `SceneService::isReady()`,
+- The module API version is 20 (the surface types of `Collider`, `RaycastHit`, `ShapeCastHit` and `ContactEvent`
+  were added; version 19 added `SettingsService`; version 18 added `SceneService::isReady()`,
   `loadingProgress()`, `loadScene()`, `currentScene()` and `pollEvents()`; version 17 added `ModuleContext::realDeltaSeconds()` and `gameDeltaSeconds()`,
   `SceneService::setPaused()`, `isPaused()`, `setTimeScale()`, `timeScale()`, `find()`, `findAll()` and
   `findTagged()`, version 16 added `CameraService::setFocusDistance()`, `setFocusTarget()` and

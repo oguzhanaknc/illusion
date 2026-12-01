@@ -237,6 +237,17 @@ private:
 
 // Entity of each body, indexed by the body's index. Written only between updates, read by contact
 // callbacks during an update.
+// The surface type of @p entity's Collider (PhysicsWorld::surfaceOf()).
+SurfaceType colliderSurface(const World& world, Entity entity)
+{
+    const Collider* collider = world.isAlive(entity) ? world.tryGet<Collider>(entity) : nullptr;
+    if (collider == nullptr)
+    {
+        return {};
+    }
+    return collider->surface.empty() ? collider->materialSurface : SurfaceType::fromName(collider->surface);
+}
+
 struct BodySlot
 {
     JPH::BodyID body;
@@ -320,6 +331,18 @@ public:
                       return x.b.toBits() < y.b.toBits();
                   });
         m_view = std::span<const ContactEvent>(m_events.data(), count);
+    }
+
+    // Writes the surface types of both bodies into the events of the update.
+    template <class SurfaceOf>
+    void assignSurfaces(const SurfaceOf& surfaceOf)
+    {
+        for (u32 i = 0; i < m_view.size(); ++i)
+        {
+            ContactEvent& event = m_events[i];
+            event.surfaceA = surfaceOf(event.a);
+            event.surfaceB = surfaceOf(event.b);
+        }
     }
 
     [[nodiscard]] std::span<const ContactEvent> events() const noexcept { return m_view; }
@@ -1544,6 +1567,7 @@ struct PhysicsWorld::Impl
             const JPH::BodyID ground = character.GetGroundBodyID();
             link.ground =
                 touching && !ground.IsInvalid() ? Entity::fromBits(bodies.GetUserData(ground)) : kNullEntity;
+            link.groundSurface = colliderSurface(world, link.ground);
         });
     }
 
@@ -1796,6 +1820,7 @@ void PhysicsWorld::update(f64 deltaSeconds)
     impl.writeTransforms(static_cast<f32>(impl.timestep.alpha()));
     impl.writeRagdolls(static_cast<f32>(impl.timestep.alpha()));
     impl.contacts.finish();
+    impl.contacts.assignSurfaces([this](Entity entity) { return surfaceOf(entity); });
     std::sort(impl.brokenJoints.begin(), impl.brokenJoints.end(),
               [](Entity a, Entity b) { return a.toBits() < b.toBits(); });
 }
@@ -2369,6 +2394,7 @@ std::optional<RaycastHit> PhysicsWorld::raycast(const Vec3& origin, const Vec3& 
     hit.point = fromJolt(JPH::Vec3(point));
     hit.normal = fromJolt(lock.GetBody().GetWorldSpaceSurfaceNormal(result.mSubShapeID2, point));
     hit.distance = result.mFraction * maxDistance;
+    hit.surface = surfaceOf(hit.entity);
     return hit;
 }
 
@@ -2433,7 +2459,13 @@ std::optional<ShapeCastHit> PhysicsWorld::shapeCast(const Collider& shape, const
     const JPH::Vec3 axis = result.mPenetrationAxis;
     hit.normal = axis.LengthSq() > 0.0f ? fromJolt(-axis.Normalized()) : -displacement / maxDistance;
     hit.distance = result.mFraction * maxDistance;
+    hit.surface = surfaceOf(hit.entity);
     return hit;
+}
+
+SurfaceType PhysicsWorld::surfaceOf(Entity entity) const
+{
+    return colliderSurface(m_impl->world, entity);
 }
 
 u32 PhysicsWorld::overlap(const Collider& shape, const Vec3& position, const Quat& rotation,

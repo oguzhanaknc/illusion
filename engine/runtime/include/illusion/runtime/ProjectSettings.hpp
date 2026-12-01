@@ -25,6 +25,7 @@
 #include <array>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace illusion
 {
@@ -53,6 +54,9 @@ struct PhysicsSettings
         all.fill((1u << kProjectPhysicsLayers) - 1u);
         return all;
     }();
+    /// Names of the surface types (SurfaceType.hpp), for editors: Collider::surface, materials and Footsteps
+    /// name one of them.
+    std::vector<std::string> surfaceTypes{"concrete", "dirt", "grass", "metal", "wood", "water", "flesh"};
 };
 
 /// Audio of the game (`settings:/audio.json`, type "illusion.AudioSettings").

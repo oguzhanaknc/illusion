@@ -17,6 +17,7 @@
 #include <illusion/physics/PhysicsComponents.hpp>
 #include <illusion/platform/FileSystem.hpp>
 #include <illusion/render/Components.hpp>
+#include <illusion/runtime/Footsteps.hpp>
 #include <illusion/save/SaveComponents.hpp>
 #include <illusion/ui/UiWorld.hpp>
 
@@ -50,6 +51,7 @@ void reflectEngine()
     reflectAssetStructs();
     registerUiComponents();
     registerSaveComponents();
+    registerFootstepsComponents();
 }
 
 std::vector<const TypeReflection*> engineComponents()

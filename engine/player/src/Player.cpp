@@ -39,6 +39,7 @@
 #include <illusion/render/Swapchain.hpp>
 #include <illusion/render/UiRenderAssets.hpp>
 #include <illusion/render/UiRenderer.hpp>
+#include <illusion/runtime/Footsteps.hpp>
 #include <illusion/runtime/GameSession.hpp>
 #include <illusion/runtime/ProjectSettings.hpp>
 #include <illusion/runtime/UserSettings.hpp>
@@ -169,6 +170,7 @@ void reflectEngineTypes()
     reflectRenderComponents();
     registerUiComponents();
     registerSaveComponents();
+    registerFootstepsComponents();
     reflectRuntimeStructs();
 }
 

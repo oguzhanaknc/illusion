@@ -25,7 +25,8 @@
 /// (`""`: no image). Version 1 files have neither and read as they are. What the names and types must be
 /// depends on the shader, so resolveMaterialParameters() checks them once the shader is compiled; names it
 /// does not declare are errors, parameters the file leaves out take the shader's defaults. The optional
-/// "receiveDecals" (default true) set to false keeps decals off the material's surfaces (ADR 0066).
+/// "receiveDecals" (default true) set to false keeps decals off the material's surfaces (ADR 0066). The
+/// optional "surface" names the surface type (ADR 0068) that physics reports for Colliders drawn with it.
 
 #include <illusion/assets/AssetStreamer.hpp>
 #include <illusion/assets/Model.hpp>
@@ -87,6 +88,9 @@ struct MaterialAsset
     JsonText parameters{"{}"};
     /// Decals land on its surfaces (ADR 0066); written to the file only when false.
     bool receiveDecals = true;
+    /// Surface type (SurfaceType.hpp) of the Colliders of Entities drawn with it whose own Collider::surface
+    /// is empty (ADR 0068); written to the file only when set.
+    std::string surface{};
 };
 
 /// A numeric or boolean shader parameter of a material, by name.

@@ -268,7 +268,7 @@ def build():
     entity("Player", {"illusion.Saved": {},
                       "illusion.Transform": {"position": ground(PLAYER_START[0], PLAYER_START[1], -0.05)},
                       "illusion.CharacterController": {"radius": 0.35, "height": 1.8, "stepHeight": 0.4,
-                                                       "mass": 75, "maxPushForce": 400, "gravityFactor": 1.4}})
+                                                       "mass": 75, "maxPushForce": 400, "gravityFactor": 2.4}})
     entity("Eye", {"illusion.Transform": {"position": [PLAYER_START[0], 1.7, PLAYER_START[1]]},
                    "illusion.Camera": {"fovY": 1.15, "nearPlane": 0.05, "exposure": 1.0},
                    "illusion.AudioListener": {}})
@@ -747,6 +747,9 @@ def build_ui():
 DEN = (-6.0, -6.0)  # where the creature lives, at the edge of the clearing behind the campfire
 CREATURE_NAVMESH = "assets:/navigation/clearing.navmesh"
 FIRE_AREA = 1  # the area type of the ground around the campfire
+EYE_HEIGHT = 1.65  # the walker's eye above its feet
+WALK_SPEED = 3.2  # m/s; Shift runs at RUN_SPEED
+RUN_SPEED = 6.5
 FIRE_COST = 25.0  # how much the creature would rather walk around the fire than over it
 
 
@@ -785,13 +788,25 @@ def build_creature():
 
 
 def build_first_person():
-    """The walker's view, added to the forest scene last so that the ids of everything else stay: the module
-    moves the Eye Point to the player's head, the First Person virtual camera follows it (no damping) and the
-    CameraBrain of the Eye, the real Camera, shows it with a cut."""
+    """The walker, added to the forest scene last so that the ids of everything else stay: the Player's
+    CharacterMovement walks it with the module's actions (at once, steering fully in the air, as the module did
+    by hand) and bobs its child the Eye Point, its Footsteps make the noises the creature hears, the First Person
+    virtual camera follows the Eye Point (no damping) and the CameraBrain of the Eye, the real Camera, shows it
+    with a cut. The module tilts the Eye Point."""
     call("scene.open", {"path": FOREST_SCENE, "discardChanges": True})
-    call("entity.create", {"name": "Eye Point",
-                           "components": {"illusion.Transform": {"position": [PLAYER_START[0], 1.7, PLAYER_START[1]]}}})
+    call("entity.create", {"name": "Eye Point", "parent": "/Player",
+                           "components": {"illusion.Transform": {"position": [PLAYER_START[0], 1.7, PLAYER_START[1]]},
+                                          "illusion.LocalTransform": {"position": [0.0, EYE_HEIGHT, 0.0]}}})
     commands[-1]["capture"] = {"eyePoint": "/entity/id"}
+    call("component.add", {"entity": "/Player", "type": "illusion.CharacterMovement",
+                           "value": {"walkSpeed": WALK_SPEED, "runSpeed": RUN_SPEED, "acceleration": 0.0,
+                                     "airControl": 1.0, "jumpSpeed": 5.0, "turnRate": 2.6, "head": "${eyePoint}",
+                                     "headHeight": EYE_HEIGHT, "bobAmplitude": 0.035, "bobStride": 1.428,
+                                     "moveAction": "Move", "lookAction": "Look", "turnAction": "Look Stick",
+                                     "jumpAction": "Jump", "sprintAction": "Sprint"}})
+    call("component.add", {"entity": "/Player", "type": "illusion.Footsteps",
+                           "value": {"stride": 0.8, "walkNoise": 7.0, "runNoise": 15.0,
+                                     "runSpeed": 0.5 * (WALK_SPEED + RUN_SPEED)}})
     entity("First Person", {"illusion.Transform": {"position": [PLAYER_START[0], 1.7, PLAYER_START[1]]},
                             "illusion.VirtualCamera": {"follow": "${eyePoint}", "fovY": 1.15, "nearPlane": 0.05},
                             "illusion.CameraFollow": {"offset": [0.0, 0.0, 0.0], "space": "Target",

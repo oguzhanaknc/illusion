@@ -45,6 +45,7 @@
 #include <illusion/render/Components.hpp>
 #include <illusion/render/DecalPool.hpp>
 #include <illusion/render/DecalPoolService.hpp>
+#include <illusion/runtime/Footsteps.hpp>
 #include <illusion/runtime/GameSession.hpp>
 #include <illusion/runtime/ProjectSettings.hpp>
 #include <illusion/runtime/SceneLoaderService.hpp>
@@ -87,6 +88,7 @@ void reflectAll()
     reflectRuntimeStructs();
     registerUiComponents();
     registerSaveComponents();
+    registerFootstepsComponents();
 }
 
 // The showcase project's assets, mounted read-only.

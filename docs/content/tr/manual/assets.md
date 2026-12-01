@@ -219,6 +219,9 @@ ve bir `MeshRenderer` bir modelin Material'ini değiştirebilir:
   `...Texture` üyeleri yalnızca sarma (wrap) modlarını belirler.
 - `receiveDecals` (varsayılan `true`), Material'i kullanan Mesh'lere [decal'lerin](decals.md) inip inmeyeceğini
   söyler; dosya onu yalnızca `false` ise yazar.
+- `surface`, Material ile çizilen Entity'lerin collider'ları için fiziğin bildirdiği
+  [yüzey türünü](characters.md#yuzey-turleri) adlandırır; `Collider`'ları kendi türlerini adlandırmıyorsa geçerlidir.
+  Dosya onu yalnızca ayarlanmışsa yazar.
 - `textures` görüntüleri adlandırır: `baseColor` ve `emissive` sRGB olarak, `metallicRoughness`, `normal`
   ve `occlusion` doğrusal veri olarak yüklenir.
 - `shader` bir [material shader'ı](material-shaders.md) adlandırır ve `parameters` parametrelerinin değerlerini

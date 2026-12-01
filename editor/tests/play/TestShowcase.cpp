@@ -12,6 +12,7 @@
 #include <illusion/particles/ParticleComponents.hpp>
 #include <illusion/physics/PhysicsComponents.hpp>
 #include <illusion/render/Components.hpp>
+#include <illusion/runtime/Footsteps.hpp>
 #include <illusion/save/SaveComponents.hpp>
 #include <illusion/ui/UiWorld.hpp>
 
@@ -47,6 +48,7 @@ struct ShowcaseFixture
         registerCameraComponents(ComponentRegistry::instance());
         registerUiComponents();
         registerSaveComponents();
+        registerFootstepsComponents();
         const std::filesystem::path project = directory.path / "showcase";
         std::filesystem::copy(utf8Path(ILLUSION_SAMPLES_DIR) / "showcase", project,
                               std::filesystem::copy_options::recursive);

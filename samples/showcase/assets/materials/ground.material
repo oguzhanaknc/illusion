@@ -48,5 +48,6 @@
     "normal": "",
     "occlusion": "",
     "emissive": ""
-  }
+  },
+  "surface": "grass"
 }

@@ -1,4 +1,5 @@
 #include <illusion/assets/AssetStreamer.hpp>
+#include <illusion/assets/MaterialAsset.hpp>
 #include <illusion/assets/Mesh.hpp>
 #include <illusion/assets/Model.hpp>
 #include <illusion/core/AssetRef.hpp>
@@ -7,6 +8,7 @@
 #include <illusion/core/Log.hpp>
 #include <illusion/core/Profiler.hpp>
 #include <illusion/ecs/Hierarchy.hpp>
+#include <illusion/ecs/Reflection.hpp>
 #include <illusion/ecs/World.hpp>
 #include <illusion/physics/PhysicsAssetResolver.hpp>
 #include <illusion/physics/PhysicsComponents.hpp>
@@ -65,6 +67,15 @@ struct ProfileEntry
     RagdollProfile profile;
 };
 
+// A `.material` file whose surface type Colliders without their own take, and its running load.
+struct MaterialEntry
+{
+    Status status = Status::Loading;
+    AssetHandle<MaterialAsset> load;
+    bool again = false; // the file changed during the load
+    SurfaceType surface;
+};
+
 std::optional<RagdollProfile> decodeProfile(std::vector<std::byte>&& bytes, std::string& error)
 {
     Expected<RagdollProfile, std::string> profile =
@@ -113,7 +124,126 @@ struct PhysicsAssetResolver::Impl
     std::vector<u64> refreshed;              // entries whose geometry changed: their Colliders take it again
     std::vector<PhysicsMeshHandle> replaced; // destroyed once the Colliders use the new geometry
     std::unordered_map<u64, ProfileEntry> profiles;
+    std::unordered_map<u64, MaterialEntry> materials; // by the file's AssetId
+    std::vector<u64> materialsLoading;
+    std::vector<u64> changedMaterials; // reloads that finished: their Colliders take the surface again
+    // MeshRenderer::material, read through reflection: engine/render links this library.
+    ComponentId meshRenderer = kInvalidComponentId;
+    u32 materialOffset = 0;
+    u32 registryCount = 0; // ComponentRegistry::count() when meshRenderer was last looked up
     Subscription reloaded;
+
+    // MeshRenderer::material of @p entity when it is a `.material` file, else null.
+    const AssetRef* materialFileOf(const World& world, Entity entity)
+    {
+        const ComponentRegistry& registry = world.registry();
+        if (meshRenderer == kInvalidComponentId && registry.count() != registryCount)
+        {
+            registryCount = registry.count();
+            const ComponentId id = registry.findByStableName("illusion.MeshRenderer");
+            const TypeReflection* type = id != kInvalidComponentId ? registry.reflection(id) : nullptr;
+            const FieldInfo* field = type != nullptr ? type->field("material") : nullptr;
+            if (field != nullptr && field->type == FieldType::Asset)
+            {
+                meshRenderer = id;
+                materialOffset = field->offset;
+            }
+        }
+        if (meshRenderer == kInvalidComponentId)
+        {
+            return nullptr;
+        }
+        const void* data = world.componentData(entity, meshRenderer);
+        if (data == nullptr)
+        {
+            return nullptr;
+        }
+        const auto* material =
+            reinterpret_cast<const AssetRef*>(static_cast<const std::byte*>(data) + materialOffset);
+        const std::string_view path = material->path();
+        return path.ends_with(kMaterialAssetExtension) && !isOnBuiltinMount(path) ? material : nullptr;
+    }
+
+    void startMaterialLoad(AssetId id, MaterialEntry& entry)
+    {
+        entry.load = streamer->loadFile<MaterialAsset>(AssetPathTable::instance().path(id),
+                                                       kMaterialDecoderName, materialAssetDecoder());
+        materialsLoading.push_back(id.value);
+    }
+
+    MaterialEntry& requestMaterial(const AssetRef& material)
+    {
+        const auto [found, inserted] = materials.try_emplace(material.id.value);
+        if (inserted)
+        {
+            startMaterialLoad(material.id, found->second);
+        }
+        return found->second;
+    }
+
+    // Takes the finished load of @p entry; a failed reload keeps the previous surface. False while it loads.
+    bool advanceMaterial(AssetId id, MaterialEntry& entry)
+    {
+        if (entry.load.state() == AssetState::Loading)
+        {
+            return false;
+        }
+        const bool reload = entry.status != Status::Loading;
+        if (const MaterialAsset* loaded = entry.load.get())
+        {
+            entry.surface = SurfaceType::fromName(loaded->surface);
+            entry.status = Status::Ready;
+        }
+        else if (reload)
+        {
+            ILL_LOG_WARN("Physics", "cannot reload the surface type of '{}', keeping the previous one: {}",
+                         AssetPathTable::instance().path(id), entry.load.error());
+        }
+        else
+        {
+            entry.status = Status::Failed;
+            ++statistics.failures;
+            ILL_LOG_WARN("Physics", "cannot read the surface type of '{}': {}",
+                         AssetPathTable::instance().path(id), entry.load.error());
+        }
+        entry.load = {};
+        if (reload)
+        {
+            changedMaterials.push_back(id.value);
+        }
+        if (std::exchange(entry.again, false))
+        {
+            startMaterialLoad(id, entry);
+        }
+        return true;
+    }
+
+    // Keeps Collider::materialSurface of a Collider without its own surface type in step with the material of
+    // its MeshRenderer.
+    void resolveSurface(const World& world, Entity entity, Collider& collider)
+    {
+        const AssetRef* material = collider.surface.empty() ? materialFileOf(world, entity) : nullptr;
+        if (material == nullptr)
+        {
+            collider.materialSurface = {};
+            collider.materialSurfaceKey = 0;
+            return;
+        }
+        const u64 key = material->id.value;
+        if (key == collider.materialSurfaceKey &&
+            (changedMaterials.empty() || std::ranges::find(changedMaterials, key) == changedMaterials.end()))
+        {
+            return;
+        }
+        const MaterialEntry& entry = requestMaterial(*material);
+        if (entry.status == Status::Loading)
+        {
+            ++statistics.pending;
+            return;
+        }
+        collider.materialSurface = entry.surface;
+        collider.materialSurfaceKey = key;
+    }
 
     void startProfileLoad(AssetId id, ProfileEntry& entry)
     {
@@ -280,6 +410,17 @@ struct PhysicsAssetResolver::Impl
         files.swap(reloads);
         for (const AssetId file : files)
         {
+            if (const auto material = materials.find(file.value); material != materials.end())
+            {
+                if (material->second.load)
+                {
+                    material->second.again = true;
+                }
+                else
+                {
+                    startMaterialLoad(file, material->second);
+                }
+            }
             if (const auto profile = profiles.find(file.value); profile != profiles.end())
             {
                 if (profile->second.load)
@@ -367,9 +508,22 @@ struct PhysicsAssetResolver::Impl
                 ++i;
             }
         }
+        for (usize i = 0; i < materialsLoading.size();)
+        {
+            if (advanceMaterial(AssetId{materialsLoading[i]}, materials.at(materialsLoading[i])))
+            {
+                materialsLoading[i] = materialsLoading.back();
+                materialsLoading.pop_back();
+            }
+            else
+            {
+                ++i;
+            }
+        }
         statistics.pending = 0;
         World& world = physics->world();
         world.query<Collider>().without<Inactive>().each([&](Entity entity, Collider& collider) {
+            resolveSurface(world, entity, collider);
             if (!collider.mesh || !usesMeshAsset(collider.shape))
             {
                 if (collider.geometryKey != 0) // the asset was removed: the geometry was ours
@@ -397,6 +551,7 @@ struct PhysicsAssetResolver::Impl
             rebuildIfBuilt(world, entity);
         });
         refreshed.clear();
+        changedMaterials.clear();
         // Bodies keep the geometry they were built with until they are rebuilt, so it can go at once.
         for (const PhysicsMeshHandle geometry : replaced)
         {
@@ -450,7 +605,8 @@ void PhysicsAssetResolver::waitIdle()
         return std::ranges::any_of(m_impl->profiles,
                                    [](const auto& entry) { return bool(entry.second.load); });
     };
-    while (m_impl->statistics.pending > 0 || !m_impl->loading.empty() || profileLoading())
+    while (m_impl->statistics.pending > 0 || !m_impl->loading.empty() || !m_impl->materialsLoading.empty() ||
+           profileLoading())
     {
         m_impl->streamer->waitIdle();
         update();

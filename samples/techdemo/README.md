@@ -29,8 +29,8 @@ illusion_ctl --launch illusion_editor --editor-arg --headless --editor-arg --no-
 - The creature in `forest.scene`: `build.jsonl` adds it after the UI, so that every other id stays, with a
   `NavMeshSurface` over the clearing baked by `nav.bake` into `assets/navigation/clearing.navmesh` (committed), a
   costly `NavArea` around the campfire, and a `NavAgent` (Character drive, `speedParameter` into its graph), an
-  `AiPerception` and a `BehaviorAgent`; the player gets an `AiStimulus`. The module reports the player's
-  footsteps as noises (`AiService`), walks the creature while it wanders and runs it while it chases, answers
+  `AiPerception` and a `BehaviorAgent`; the player gets an `AiStimulus`. The player's `Footsteps` report its
+  steps as noises, the module walks the creature while it wanders and runs it while it chases, answers
   its `growl` action, shows the HUD's alert while it chases, and stops its tree and navigation while the pause
   menu shows. `editor/tests/play/TestTechDemo.cpp` runs it on the scene with the committed assets only.
 - `assets/scenes/ui.scene`: the game UI, built by the same `build.jsonl` after the forest: a HUD (title, the
@@ -42,7 +42,8 @@ illusion_ctl --launch illusion_editor --editor-arg --headless --editor-arg --no-
   `assets/locales/en.json` and `tr.json`, in `assets/fonts/Roboto-Regular.ttf` (Apache-2.0, licence beside it).
   The UI needs none of the downloaded assets: `editor/tests/play/TestTechDemo.cpp` and the golden image
   `techdemo-pause-menu` (`editor/tests/gpu/TestTechDemoGpu.cpp`) run the module on it alone in CI.
-- The walker's view: the module moves the `Eye Point` Entity to the player's head (yaw, pitch and bob); the
-  `First Person` virtual camera follows it, and the `CameraBrain` on the `Eye`, the real Camera, shows it with a
-  cut (`build_first_person()`, added last so that every other id stays). The module never writes the `Eye`.
+- The walker (`build_first_person()`, added last so that every other id stays): the player's `CharacterMovement`
+  reads the module's actions, turns the player and bobs its child the `Eye Point`, and its `Footsteps` step every
+  0.8 m; the module tilts the `Eye Point` (pitch). The `First Person` virtual camera follows the `Eye Point`, and
+  the `CameraBrain` on the `Eye`, the real Camera, shows it with a cut. The module never writes the `Eye`.
 - `tools/test_tools.py` tests both scripts (CI runs it).

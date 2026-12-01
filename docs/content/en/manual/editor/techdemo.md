@@ -37,6 +37,11 @@ mouse (Shift+F1 frees it).
 
 A full day lasts six minutes.
 
+The player is a `CharacterController` with a [`CharacterMovement`](../characters.md#character-movement) that reads
+the actions the module defines (walk 3.2 m/s, run 6.5 m/s, jump 5 m/s, at once and with full control in the air)
+and bobs its child, the `Eye Point` the first-person camera follows; the module only tilts the `Eye Point` up and
+down. Its [`Footsteps`](../characters.md#footsteps) step every 0.8 m.
+
 Escape (or East) opens the pause menu: Resume, Save game, Load game, the master volume, the language and Quit.
 While it shows the game is paused ([the game clock](../runtime.md#the-game-clock)): the sky's clock, the walker,
 the creature, physics, particles and the sound effects stand still, the menu keeps running. The player, the sky's clock, the orbs and the lanterns carry the
@@ -85,8 +90,8 @@ It is made of the engine's [navigation](../navigation.md), [AI](../ai.md) and [a
 - **Movement**: a `NavAgent` with the `Character` drive steers its `CharacterController`. The module gives it
   1.4 m/s while it wanders and 4.2 m/s while it chases.
 - **Senses**: an `AiPerception` sees 9 m ahead in a cone of 120 degrees, blocked by trees and rocks, and hears
-  noises. The player has an `AiStimulus`; the module reports every footstep as a noise through `AiService`,
-  heard within 7 m when you walk and 15 m when you run.
+  noises. The player has an `AiStimulus`; its `Footsteps` report every step as a noise, heard within 7 m when
+  you walk and 15 m when you run.
 - **Behaviour**: a `BehaviorAgent` runs `assets/ai/creature.behavior`, three branches in order of priority:
   *chase* (run to the player and growl, an action the module answers), *return* (search where it sensed you
   last, sniff, then go home) and *wander* (a random point within 4 m of its den, then a rest). Its `home` key is

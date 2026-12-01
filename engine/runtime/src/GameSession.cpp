@@ -31,6 +31,7 @@
 #include <illusion/nav/NavWorldService.hpp>
 #include <illusion/particles/ParticleWorld.hpp>
 #include <illusion/particles/ParticleWorldService.hpp>
+#include <illusion/physics/CharacterMovement.hpp>
 #include <illusion/physics/PhysicsAssetResolver.hpp>
 #include <illusion/physics/PhysicsComponents.hpp>
 #include <illusion/physics/PhysicsWorld.hpp>
@@ -41,6 +42,7 @@
 #include <illusion/render/DecalPool.hpp>
 #include <illusion/render/DecalPoolService.hpp>
 #include <illusion/render/RenderAssets.hpp>
+#include <illusion/runtime/Footsteps.hpp>
 #include <illusion/runtime/GameLocalization.hpp>
 #include <illusion/runtime/GameSession.hpp>
 #include <illusion/runtime/PhysicsCameraCollision.hpp>
@@ -632,6 +634,45 @@ struct GameSession::Impl
             result.cancelPressed = actions.wasPressed(*cancel);
         }
         return result;
+    }
+
+    // The Characters step: the actions named by each CharacterMovement become its input (Play mode).
+    void readCharacterInput(f32 seconds)
+    {
+        const auto find = [this](const std::string& name) -> std::optional<ActionId> {
+            return name.empty() ? std::nullopt : actions.findAction(name);
+        };
+        world.query<const CharacterMovement, CharacterMovementInput>().without<Inactive>().each(
+            [&](const CharacterMovement& movement, CharacterMovementInput& request) {
+                if (!movement.moveAction.empty())
+                {
+                    const std::optional<ActionId> move = find(movement.moveAction);
+                    request.move = move ? actions.vector(*move) : Vec2(0.0f);
+                }
+                if (!movement.lookAction.empty() || !movement.turnAction.empty())
+                {
+                    const std::optional<ActionId> look = find(movement.lookAction);
+                    const std::optional<ActionId> turn = find(movement.turnAction);
+                    const f32 lookX = look ? actions.vector(*look).x : 0.0f;
+                    const f32 turnX = turn ? actions.vector(*turn).x : 0.0f;
+                    request.turn = -(lookX + turnX * movement.turnRate * seconds);
+                }
+                if (!movement.jumpAction.empty())
+                {
+                    const std::optional<ActionId> jump = find(movement.jumpAction);
+                    request.jump = jump && actions.wasPressed(*jump);
+                }
+                if (!movement.sprintAction.empty())
+                {
+                    const std::optional<ActionId> sprint = find(movement.sprintAction);
+                    request.sprint = sprint && actions.isDown(*sprint);
+                }
+                if (!movement.crouchAction.empty())
+                {
+                    const std::optional<ActionId> crouch = find(movement.crouchAction);
+                    request.crouch = crouch && actions.isDown(*crouch);
+                }
+            });
     }
 
     // Before the Animation step: a Ragdoll that turned off (ADR 0061) lets its pose blend back from this step
@@ -1239,6 +1280,20 @@ void GameSession::update(f64 deltaSeconds)
     if (impl.desc.mode == GameSessionMode::Play && impl.started && impl.desc.saves != nullptr)
     {
         impl.saveService.update(impl.world, &impl.guids(), impl.desc.fixedStep);
+    }
+    if (running)
+    {
+        if (impl.desc.mode == GameSessionMode::Play)
+        {
+            impl.readCharacterInput(static_cast<f32>(step));
+        }
+        updateCharacterMovement(impl.world, impl.physics, static_cast<f32>(step), !held);
+        if (!held)
+        {
+            updateFootsteps(impl.world, impl.physics, &impl.audio, &impl.ai,
+                            impl.animation ? impl.animation->events() : std::span<const AnimationEvent>{},
+                            static_cast<f32>(step));
+        }
     }
     if (impl.desc.fixedStep)
     {

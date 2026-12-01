@@ -78,6 +78,7 @@ plugins:
             AI: AI
             Assets and Models: Asset'ler ve Modeller
             Physics: Fizik
+            Characters: Karakterler
             Audio: Ses
             Particles: Parçacıklar
             Game UI: Oyun UI'ı
@@ -163,6 +164,7 @@ nav:
       - AI: manual/ai.md
       - Assets and Models: manual/assets.md
       - Physics: manual/physics.md
+      - Characters: manual/characters.md
       - Audio: manual/audio.md
       - Particles: manual/particles.md
       - Game UI: manual/ui.md

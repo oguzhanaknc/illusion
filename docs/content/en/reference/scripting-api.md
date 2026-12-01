@@ -64,7 +64,7 @@ void update(illusion::ModuleContext& context, illusion::f64)
   work there too.
 - **Cost.** A call is one indirect call; the `services/virtual-call` Benchmark keeps it under 10 ns.
 - **Compatibility.** The interfaces are part of the module ABI: adding or changing a function changes
-  `kModuleApiVersion` (19 since `SettingsService`; 18 added `SceneService::loadScene()` and readiness; 17 added the game clock and `SceneService::find()`; 16 added `CameraService::setFocusDistance()`; 15 added `DecalService`; 14 added `AnimationService::setAimTarget()`), and modules must be rebuilt.
+  `kModuleApiVersion` (20 since the surface types of `Collider`, `RaycastHit`, `ShapeCastHit` and `ContactEvent`; 19 added `SettingsService`; 18 added `SceneService::loadScene()` and readiness; 17 added the game clock and `SceneService::find()`; 16 added `CameraService::setFocusDistance()`; 15 added `DecalService`; 14 added `AnimationService::setAimTarget()`), and modules must be rebuilt.
 
 ## Coverage
 
@@ -89,7 +89,7 @@ Behaves like the `PhysicsWorld` functions of the same name.
 | `createMesh`, `createConvexHull`, `destroyMesh`, `isMeshValid` | Host-owned geometry for `Collider::geometry` |
 | `setCharacterVelocity`, `characterVelocity`, `isCharacterGrounded` | CharacterController movement |
 | `jointPosition`, `brokenJoints` | Joint state and breakage |
-| `raycast`, `shapeCast`, `overlap` | Queries; pass `0xFFFFFFFFu` and `kNullEntity` for all layers, nothing ignored |
+| `raycast`, `shapeCast`, `overlap` | Queries; pass `0xFFFFFFFFu` and `kNullEntity` for all layers, nothing ignored. Hits and contact events carry the [surface type](../manual/characters.md#surface-types) of what they touch |
 | `contactEvents` | Contacts that began or ended in the last update |
 
 ## AudioService

@@ -1,9 +1,10 @@
 // The game module of the tech demo: walk through a forest clearing from dusk to night and back.
 //
 // - First person: the mouse (or the right stick) looks around, WASD (or the left stick) walks, Shift (or
-//   the left stick's button) runs, Space (or South) jumps. The Player is a CharacterController; the Eye Point
-//   follows its head with a little bob and the First Person virtual camera follows the Eye Point, so the
-//   CameraBrain on the Eye (the real Camera) shows it: the module never writes the Eye.
+//   the left stick's button) runs, Space (or South) jumps. The Player's CharacterMovement walks its
+//   CharacterController with the actions the module makes, turns it and bobs its child the Eye Point; the
+//   module only tilts the Eye Point up and down. The First Person virtual camera follows the Eye Point, so
+//   the CameraBrain on the Eye (the real Camera) shows it: the module never writes the Eye.
 // - Time: the SkyAtmosphere's clock runs a full day in six minutes; hold T (or North) to run it twenty
 //   times faster.
 // - Night: fireflies come out over the clearing, the lanterns brighten, the crickets sing. The campfire's
@@ -17,19 +18,21 @@
 //   finds the ones it keeps handles of again.
 // - The creature: its behaviour tree (assets:/ai/creature.behavior) wanders around its den, chases the player
 //   it sees or hears, keeps away from the campfire (a costly NavArea) and goes home when it loses the player.
-//   The module reports the player's footsteps as noises, walks the creature while it wanders and runs it
-//   while it chases (its animation graph blends by the speed), answers its "growl" action and shows the HUD's
-//   alert while it chases. While the pause menu shows, its tree and navigation stop.
-// - Loading: the session holds physics, AI and navigation until the terrain's collider, the navmesh, the tree
-//   and the animation graph are loaded (SceneService::isReady()), so the orbs and lanterns, dynamic bodies,
-//   stay where the scene put them; the walker stands still until then.
+//   The player's Footsteps make the noises it hears; the module walks the creature while it wanders and runs
+//   it while it chases (its animation graph blends by the speed), answers its "growl" action and shows the
+//   HUD's alert while it chases. While the pause menu shows, its tree and navigation stop.
+// - Loading: the session holds physics, AI, navigation and the walker until the terrain's collider, the
+//   navmesh, the tree and the animation graph are loaded (SceneService::isReady()), so the orbs and lanterns,
+//   dynamic bodies, stay where the scene put them.
 // Hot reload keeps the state in the techdemo.Player, techdemo.Hud and techdemo.Creature Components.
 
 #include <illusion/ai/AiComponents.hpp>
 #include <illusion/ai/AiService.hpp>
 #include <illusion/audio/AudioService.hpp>
+#include <illusion/camera/CameraService.hpp>
 #include <illusion/core/Log.hpp>
 #include <illusion/core/Module.hpp>
+#include <illusion/ecs/Hierarchy.hpp>
 #include <illusion/ecs/Name.hpp>
 #include <illusion/ecs/Reflection.hpp>
 #include <illusion/ecs/Transform.hpp>
@@ -39,8 +42,6 @@
 #include <illusion/nav/NavComponents.hpp>
 #include <illusion/nav/NavService.hpp>
 #include <illusion/particles/ParticleService.hpp>
-#include <illusion/physics/PhysicsComponents.hpp>
-#include <illusion/physics/PhysicsService.hpp>
 #include <illusion/render/SceneComponents.hpp>
 #include <illusion/runtime/SceneService.hpp>
 #include <illusion/save/SaveService.hpp>
@@ -62,14 +63,12 @@ using namespace illusion;
 /// The walker's view and the clock; runtime state, kept across hot reloads.
 struct Player
 {
-    f32 yaw = 0.0f;                      ///< Radians about +y; 0 looks along -z.
     f32 pitch = -0.05f;                  ///< Radians up (+) or down (-).
-    f32 bob = 0.0f;                      ///< Phase of the head bob.
     f32 hoursPerSecond = 24.0f / 360.0f; ///< A day in six minutes.
     f32 seconds = 0.0f;                  ///< Since the start, for flicker and pulse.
     bool night = false;                  ///< Fireflies, lanterns and crickets are on.
     Entity body{};
-    Entity eye{}; ///< The Eye Point the First Person camera follows.
+    Entity eye{}; ///< The Eye Point the First Person camera follows, a child of the body.
     Entity sky{};
     Entity fireLight{};
     Vec3 fireBase{0.0f}; ///< Where the fire light sits; it dances around this point.
@@ -77,11 +76,8 @@ struct Player
     Entity crickets{};
     std::array<Entity, 3> lanterns{};
     std::array<Entity, 4> neonLights{};
-    ActionId move = 0;
     ActionId look = 0;
     ActionId lookStick = 0;
-    ActionId jump = 0;
-    ActionId sprint = 0;
     ActionId fastTime = 0;
 };
 
@@ -112,12 +108,11 @@ struct Hud
     bool readoutShown = false;
 };
 
-/// The creature of the clearing and the player's footsteps; runtime state.
+/// The creature of the clearing; runtime state.
 struct Creature
 {
     Entity body{};
     Entity alert{};       ///< The HUD line shown while it chases the player.
-    f32 stride = 0.0f;    ///< Metres the player walked since the last footstep.
     u32 growls = 0;       ///< Times it caught up with the player.
     bool chasing = false; ///< Its tree's target is the player.
     bool held = false;    ///< Its tree and navigation are stopped.
@@ -137,20 +132,13 @@ using techdemo::RequestKind;
 constexpr std::string_view kUiScene = "assets:/scenes/ui.scene";
 constexpr std::string_view kSlot = "slot1"; // the demo keeps one saved game
 constexpr f64 kReadoutSeconds = 0.5;        // how often the frame-time readout changes
-constexpr f32 kEyeHeight = 1.65f;
-constexpr f32 kWalkSpeed = 3.2f;
-constexpr f32 kRunSpeed = 6.5f;
-constexpr f32 kJumpSpeed = 5.0f;
-constexpr f32 kMouseSensitivity = 0.0022f; // radians per pixel
-constexpr f32 kStickTurnRate = 2.6f;       // radians per second at full tilt
+constexpr f32 kMouseSensitivity = 0.0022f;  // radians per pixel
+constexpr f32 kStickTurnRate = 2.6f;        // radians per second at full tilt
 constexpr f32 kMaxPitch = 1.45f;
 constexpr f32 kFireIntensity = 40.0f;
 constexpr f32 kLanternDay = 1.5f;
 constexpr f32 kLanternNight = 7.0f;
 constexpr f32 kNeonIntensity = 26.0f;
-constexpr f32 kFootstepStride = 0.8f; // metres between two footsteps
-constexpr f32 kWalkNoise = 7.0f;      // metres at which a footstep is heard (hearing 1)
-constexpr f32 kRunNoise = 15.0f;
 constexpr f32 kCreatureWalkSpeed = 1.4f; // the walk and run of its graph (tools/make_assets.py)
 constexpr f32 kCreatureRunSpeed = 4.2f;
 
@@ -217,10 +205,16 @@ Hud startUi(ModuleContext& context)
     return hud;
 }
 
-// The entities that saved games replace: a load makes new ones, so these handles are looked up again.
-void findSaved(const SceneService* scenes, Player& player)
+// The entities that saved games replace: a load makes new ones, so these handles are looked up again, and the
+// First Person camera follows the new Eye Point (a child of the saved Player).
+void findSaved(const SceneService* scenes, CameraService* cameras, Player& player)
 {
     player.body = findNamed(scenes, "Player");
+    player.eye = findNamed(scenes, "Eye Point");
+    if (cameras != nullptr)
+    {
+        static_cast<void>(cameras->setFollow(findNamed(scenes, "First Person"), player.eye));
+    }
     player.sky = findNamed(scenes, "Sky");
     constexpr std::array<std::string_view, 3> kLanterns{"Lantern 0 Light", "Lantern 1 Light",
                                                         "Lantern 2 Light"};
@@ -239,8 +233,7 @@ void startModule(ModuleContext& context)
     World& world = context.world();
     const SceneService* scenes = context.service<SceneService>();
     Player player;
-    findSaved(scenes, player);
-    player.eye = findNamed(scenes, "Eye Point");
+    findSaved(scenes, context.service<CameraService>(), player);
     player.fireLight = findNamed(scenes, "Fire Light");
     if (const Transform* fire = component<Transform>(world, player.fireLight))
     {
@@ -266,11 +259,12 @@ void startModule(ModuleContext& context)
                                 InputBinding::gamepadButton(GamepadButton::LeftStick)};
         const std::array fastTime{InputBinding::key(Key::T),
                                   InputBinding::gamepadButton(GamepadButton::North)};
-        player.move = action(*input, "Move", ActionType::Vector2, move);
+        // The Player's CharacterMovement reads Move, Look, Look Stick, Jump and Sprint by name.
+        static_cast<void>(action(*input, "Move", ActionType::Vector2, move));
         player.look = action(*input, "Look", ActionType::Delta, look);
         player.lookStick = action(*input, "Look Stick", ActionType::Vector2, lookStick);
-        player.jump = action(*input, "Jump", ActionType::Button, jump);
-        player.sprint = action(*input, "Sprint", ActionType::Button, sprint);
+        static_cast<void>(action(*input, "Jump", ActionType::Button, jump));
+        static_cast<void>(action(*input, "Sprint", ActionType::Button, sprint));
         player.fastTime = action(*input, "Fast Time", ActionType::Button, fastTime);
     }
     const Hud hud = startUi(context);
@@ -283,51 +277,16 @@ void startModule(ModuleContext& context)
     world.create(Name{"Tech Demo"}, player, hud, creature);
 }
 
-void updateWalk(PhysicsService& physics, const InputService& input, Player& player, bool ready, f32 dt)
+// Tilts the Eye Point up and down; the Player's CharacterMovement turns it with the body and bobs it.
+void updateEye(World& world, const InputService& input, Player& player, f32 dt)
 {
     const Vec2 mouse = input.vector(player.look);
     const Vec2 stick = input.vector(player.lookStick);
-    player.yaw -= mouse.x + stick.x * kStickTurnRate * dt;
     player.pitch = std::clamp(player.pitch - mouse.y + stick.y * kStickTurnRate * dt, -kMaxPitch, kMaxPitch);
-
-    const Vec2 move = input.vector(player.move);
-    const Vec3 forward(-std::sin(player.yaw), 0.0f, -std::cos(player.yaw));
-    const Vec3 right(std::cos(player.yaw), 0.0f, -std::sin(player.yaw));
-    const f32 speed = input.isDown(player.sprint) ? kRunSpeed : kWalkSpeed;
-    const Vec3 walk = (forward * move.y + right * move.x) * speed;
-    Vec3 velocity = physics.characterVelocity(player.body);
-    velocity.x = walk.x;
-    velocity.z = walk.z;
-    // The terrain's collider is cooked in the background: hold still until the scene is ready.
-    if (!ready)
+    if (LocalTransform* eye = component<LocalTransform>(world, player.eye))
     {
-        physics.setCharacterVelocity(player.body, Vec3(0.0f));
-        return;
+        eye->rotation = glm::angleAxis(player.pitch, Vec3(1.0f, 0.0f, 0.0f));
     }
-    if (physics.isCharacterGrounded(player.body))
-    {
-        velocity.y = input.wasPressed(player.jump) ? kJumpSpeed : 0.0f;
-        player.bob += glm::length(Vec2(walk.x, walk.z)) * dt * 2.2f;
-    }
-    else
-    {
-        velocity.y += physics.gravity().y * dt;
-    }
-    physics.setCharacterVelocity(player.body, velocity);
-}
-
-void updateEye(World& world, Player& player)
-{
-    const Transform* body = component<Transform>(world, player.body);
-    Transform* eye = component<Transform>(world, player.eye);
-    if (body == nullptr || eye == nullptr)
-    {
-        return;
-    }
-    const f32 bob = 0.035f * std::sin(player.bob * 2.0f);
-    eye->position = body->position + Vec3(0.0f, kEyeHeight + bob, 0.0f);
-    eye->rotation = glm::angleAxis(player.yaw, Vec3(0.0f, 1.0f, 0.0f)) *
-                    glm::angleAxis(player.pitch, Vec3(1.0f, 0.0f, 0.0f));
 }
 
 // The clock, and what changes with night: fireflies, lanterns and crickets.
@@ -439,7 +398,8 @@ void showMenu(UiService& ui, const AudioService* audio, const SaveService* saves
 }
 
 // The results of the menu's save and load requests.
-void updateSaves(const SceneService* scenes, UiService& ui, SaveService& saves, Hud& hud, Player& player)
+void updateSaves(const SceneService* scenes, CameraService* cameras, UiService& ui, SaveService& saves,
+                 Hud& hud, Player& player)
 {
     std::array<SaveEvent, 8> events{};
     const u32 count = std::min<u32>(saves.pollEvents(events), static_cast<u32>(events.size()));
@@ -458,7 +418,7 @@ void updateSaves(const SceneService* scenes, UiService& ui, SaveService& saves, 
         case SaveEventType::Loaded:
         case SaveEventType::LoadedBackup:
             // The saved entities are new ones.
-            findSaved(scenes, player);
+            findSaved(scenes, cameras, player);
             key = event.type == SaveEventType::Loaded ? "techdemo.menu.loaded" : "techdemo.menu.loadedBackup";
             break;
         case SaveEventType::Failed:
@@ -492,7 +452,8 @@ bool updateUi(ModuleContext& context, Hud& hud, Player& player, f64 deltaSeconds
     SaveService* saves = context.service<SaveService>();
     if (saves != nullptr)
     {
-        updateSaves(context.service<SceneService>(), *ui, *saves, hud, player);
+        updateSaves(context.service<SceneService>(), context.service<CameraService>(), *ui, *saves, hud,
+                    player);
     }
     std::array<UiEvent, 16> events{};
     const u32 count = std::min<u32>(ui->pollEvents(events), static_cast<u32>(events.size()));
@@ -559,42 +520,16 @@ bool updateUi(ModuleContext& context, Hud& hud, Player& player, f64 deltaSeconds
     return open;
 }
 
-// Every kFootstepStride metres the player walks on the ground, a noise the creature may hear; running is
-// louder.
-void reportFootsteps(World& world, AiService& ai, const PhysicsService& physics, const Player& player,
-                     Creature& creature, f32 dt)
-{
-    const Transform* body = component<Transform>(world, player.body);
-    if (body == nullptr || !physics.isCharacterGrounded(player.body))
-    {
-        return;
-    }
-    const Vec3 velocity = physics.characterVelocity(player.body);
-    const f32 speed = glm::length(Vec2(velocity.x, velocity.z));
-    creature.stride += speed * dt;
-    if (creature.stride < kFootstepStride)
-    {
-        return;
-    }
-    creature.stride -= kFootstepStride;
-    AiNoise noise;
-    noise.position = body->position;
-    noise.radius = speed > 0.5f * (kWalkSpeed + kRunSpeed) ? kRunNoise : kWalkNoise;
-    noise.instigator = player.body;
-    static_cast<void>(ai.reportNoise(noise));
-}
-
 // The creature hunts while the game runs: while paused its tree is off and its move dropped, so it decides
 // afresh when the game resumes. Until the scene is ready the session holds its tree and navigation.
-void updateCreature(ModuleContext& context, const Player& player, Creature& creature, bool paused, f32 dt)
+void updateCreature(ModuleContext& context, const Player& player, Creature& creature, bool paused)
 {
     World& world = context.world();
     AiService* ai = context.service<AiService>();
     NavService* nav = context.service<NavService>();
-    PhysicsService* physics = context.service<PhysicsService>();
     BehaviorAgent* agent = component<BehaviorAgent>(world, creature.body);
     NavAgent* walker = component<NavAgent>(world, creature.body);
-    if (ai == nullptr || nav == nullptr || physics == nullptr || agent == nullptr || walker == nullptr)
+    if (ai == nullptr || nav == nullptr || agent == nullptr || walker == nullptr)
     {
         return;
     }
@@ -608,11 +543,6 @@ void updateCreature(ModuleContext& context, const Player& player, Creature& crea
             static_cast<void>(nav->stop(creature.body));
         }
     }
-    if (!paused)
-    {
-        reportFootsteps(world, *ai, *physics, player, creature, dt);
-    }
-
     std::array<AiActionRequest, 8> actions{};
     const u32 count = std::min<u32>(ai->pollActions(actions), static_cast<u32>(actions.size()));
     for (const AiActionRequest& request : std::span(actions).first(count))
@@ -671,18 +601,12 @@ void updateModule(ModuleContext& context, f64 deltaSeconds)
     Player& player = world.get<Player>(self);
     const f32 clock = static_cast<f32>(std::min(context.gameDeltaSeconds(), 0.1));
     player.seconds += clock;
-    PhysicsService* physics = context.service<PhysicsService>();
     const InputService* input = context.service<InputService>();
-    const Transform* body = component<Transform>(world, player.body);
-    if (physics != nullptr && body != nullptr)
+    if (input != nullptr)
     {
-        if (input != nullptr)
-        {
-            updateWalk(*physics, *input, player, scenes == nullptr || scenes->isReady(), clock);
-        }
+        updateEye(world, *input, player, clock);
     }
     Player& current = world.get<Player>(self);
-    updateEye(world, current);
     updateTime(world, input, context.service<ParticleService>(), context.service<AudioService>(), current,
                clock);
     updateLights(world, current);
@@ -691,7 +615,7 @@ void updateModule(ModuleContext& context, f64 deltaSeconds)
         // Copies: the alert's visibility changes the structure of the World.
         const Player walking = world.get<Player>(self);
         Creature creature = *kept;
-        updateCreature(context, walking, creature, paused, clock);
+        updateCreature(context, walking, creature, paused);
         world.get<Creature>(self) = creature;
     }
 }

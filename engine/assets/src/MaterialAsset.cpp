@@ -358,6 +358,15 @@ Expected<MaterialAsset, std::string> parseMaterialAsset(std::string_view json)
         }
         asset.receiveDecals = *value;
     }
+    if (const JsonValue surface = root.find("surface"); !surface.isAbsent())
+    {
+        const std::optional<std::string_view> name = surface.asString();
+        if (!name)
+        {
+            return unexpected(std::string("/surface: must be the name of a surface type (\"\" for none)"));
+        }
+        asset.surface = std::string(*name);
+    }
     if (const JsonValue parameters = root.find("parameters"); !parameters.isAbsent())
     {
         if (!parameters.isObject())
@@ -422,6 +431,10 @@ Expected<std::string, std::string> writeMaterialAsset(const MaterialAsset& asset
     if (!asset.receiveDecals)
     {
         root.add("receiveDecals", doc.makeBool(false));
+    }
+    if (!asset.surface.empty())
+    {
+        root.add("surface", doc.makeString(asset.surface));
     }
     doc.setRoot(root);
     std::string text;

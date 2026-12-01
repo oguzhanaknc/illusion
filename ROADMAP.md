@@ -2039,9 +2039,51 @@ helpers as saved Components). Seven work packages, in order:
   Open: a window the player resizes by hand is not written back to the resolution setting; Play mode saves
   nothing (each session starts from the project's values) and lists fixed 16:9 sizes; `Fullscreen` uses the
   primary monitor only; the editor has no command for the settings, and no tutorial shows a settings menu.
-- PLAY-4 (`implementer`): Characters. `CharacterMovement`, surface types on Colliders and materials,
+- ✅ PLAY-4 (`implementer`): Characters. `CharacterMovement`, surface types on Colliders and materials,
   `Footsteps`; the tech demo walker and footstep noises migrated with unchanged behaviour. Done: movement on
   slopes and steps, footstep sounds per surface, AI hears them.
+  Done: the saved `illusion.CharacterMovement` (`illusion/physics/CharacterMovement.hpp`: walk, run and crouch
+  speeds, `acceleration` (0: at once), `airControl`, `jumpSpeed`, `turnRate`, the `head` child with `headHeight`,
+  `crouchHeadHeight`, `bobAmplitude` and `bobStride`, and the action names `moveAction`, `lookAction` (Delta),
+  `turnAction` (stick), `jumpAction`, `sprintAction`, `crouchAction`; an empty name leaves that input to game
+  code), the runtime `CharacterMovementInput` and `CharacterMovementState`, `updateCharacterMovement()` and
+  `yawOf()`: the character turns about +y through its Transform's rotation (a rotation game code writes sets the
+  yaw), its horizontal velocity steers towards the input, a jump only from the ground, gravity, slopes and steps
+  stay the controller's, and the head child's `LocalTransform` height bobs and lowers while crouching. Surface
+  types: `SurfaceType` (`illusion/core/SurfaceType.hpp`, the FNV-1a hash of a name, `surfaceTypeName()`),
+  `Collider::surface` (saved) and `Collider::materialSurface` (runtime, from the `"surface"` of the `.material` file
+  of the Entity's `MeshRenderer`, read by `PhysicsAssetResolver`, again on reload; `MaterialAsset::surface`),
+  reported by `RaycastHit::surface`, `ShapeCastHit::surface`, `ContactEvent::surfaceA`/`surfaceB`,
+  `CharacterBody::groundSurface` and `PhysicsWorld::surfaceOf()`; the project list `PhysicsSettings::surfaceTypes`.
+  The saved `illusion.Footsteps` (`illusion/runtime/Footsteps.hpp`: `source` Stride or AnimationEvents, `stride`,
+  `event`, `sounds` by surface type with a fallback, `volume`, `walkNoise`, `runNoise`, `runSpeed`;
+  `registerFootstepsComponents()`, `updateFootsteps()`, runtime `FootstepsState`) plays a spatial one-shot per step
+  through the `AudioWorld` and reports an `AiNoise` with the team of the Entity's `AiStimulus`. `GameSession` runs
+  them in a new Characters step after the Saves step (input from the named actions in Play mode; standing still
+  while loading, nothing while paused). Module API version 20 (the layouts of `Collider`, `RaycastHit`,
+  `ShapeCastHit` and `ContactEvent` changed); no service function was needed. The tech demo's player has a
+  `CharacterMovement` (at once, full air control; its `gravityFactor` is 2.4, the 1.4 plus the gravity the module
+  added by hand) and `Footsteps` (0.8 m, 7 m and 15 m noises), its `Eye Point` is the player's child (the module
+  only tilts it and points the First Person camera at the new one after a load); scene rebuilt by replay, its
+  tests and goldens unchanged (`TestTechDemo.cpp` only registers `Footsteps`). The showcase's `Walker`,
+  `Walker Head` and `Walker Floor` (surface `metal`) and the `Ground` material's surface `grass` cover every new
+  field. Tests: `tests/physics/TestCharacterMovement.cpp` (speeds, acceleration and air control, jumps, a 20°
+  slope and a 0.3 m step walked, a 60° slope and a 0.6 m step not, turning, `yawOf()`, head bob and crouch, held
+  while loading, fixed-step repeat, no allocation, scene round trip), `tests/physics/TestSurfaceTypes.cpp`
+  (raycasts, shape casts, the ground of characters, contacts, material surfaces and their reload),
+  `tests/runtime/TestFootsteps.cpp` (a session walking a character by its actions over grass and metal: sounds on
+  metal only, walking unheard and running heard 8 m away, the same twice; paused; animation events of the Entity
+  and its children; no allocation; scene round trip), the material's surface in `TestMaterialAsset.cpp`; the
+  manual screenshots `scene-editing.png` and `transform-tools.png` (the Collider's new field). Benchmarks
+  `runtime/characters-move-100` (90 ns per character, budget 800 ns) and `runtime/characters-walk-100` (9.6 µs per character with the
+  physics step, budget 60 µs). Manual: "Characters" (`manual/characters.md`), the step order in `runtime.md`,
+  physics, assets, the scripting API reference, modules, tech demo and showcase pages (EN/TR).
+  Open: crouching does not change the capsule's height (the controller is rebuilt only on request); sounds have no
+  pitch or volume variation and no per-surface noise radius; `Footsteps` steps by animation events one update late
+  (the events of the last update) and needs a `CharacterController`; surface types come from a whole Collider or
+  material, not per triangle of a mesh collider or per glTF material; a `CharacterController` has no surface type
+  of its own (flesh); the project's `surfaceTypes` list is not checked against the names used; the editor has no
+  commands or Inspector pickers for them (PLAY-7); no tutorial shows `CharacterMovement` yet.
 - PLAY-5 (`mechanic`): `LightAnimator` and `DayNightCycle`; the tech demo's `updateLights()` and
   `updateTime()` replaced with unchanged screenshots.
 - PLAY-6 (`implementer`): World-space UI anchors and music with mixer snapshots.

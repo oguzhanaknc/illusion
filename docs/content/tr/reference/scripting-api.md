@@ -67,7 +67,7 @@ void update(illusion::ModuleContext& context, illusion::f64)
 - **Maliyet.** Bir çağrı tek bir dolaylı çağrıdır; `services/virtual-call` Benchmark'ı onu 10 ns'nin
   altında tutar.
 - **Uyumluluk.** Arayüzler modül ABI'sinin parçasıdır: bir fonksiyon eklemek veya değiştirmek
-  `kModuleApiVersion`'ı değiştirir (`SettingsService` ile birlikte 19; 18 `SceneService::loadScene()`'i ve hazır olmayı ekledi; 17 oyun saatini ve `SceneService::find()`'ı ekledi; 16 `CameraService::setFocusDistance()`'ı ekledi; 15 `DecalService`'i ekledi; 14 `AnimationService::setAimTarget()`'ı ekledi) ve modüller yeniden Build edilmelidir.
+  `kModuleApiVersion`'ı değiştirir (`Collider`, `RaycastHit`, `ShapeCastHit` ve `ContactEvent`'in yüzey türleriyle birlikte 20; 19 `SettingsService`'i ekledi; 18 `SceneService::loadScene()`'i ve hazır olmayı ekledi; 17 oyun saatini ve `SceneService::find()`'ı ekledi; 16 `CameraService::setFocusDistance()`'ı ekledi; 15 `DecalService`'i ekledi; 14 `AnimationService::setAimTarget()`'ı ekledi) ve modüller yeniden Build edilmelidir.
 
 ## Kapsam
 
@@ -92,7 +92,7 @@ Aynı adlı `PhysicsWorld` fonksiyonları gibi davranır.
 | `createMesh`, `createConvexHull`, `destroyMesh`, `isMeshValid` | `Collider::geometry` için host'a ait geometri |
 | `setCharacterVelocity`, `characterVelocity`, `isCharacterGrounded` | CharacterController hareketi |
 | `jointPosition`, `brokenJoints` | Joint durumu ve kırılma |
-| `raycast`, `shapeCast`, `overlap` | Sorgular; tüm katmanlar ve hiçbir şeyi yok saymamak için `0xFFFFFFFFu` ve `kNullEntity` verin |
+| `raycast`, `shapeCast`, `overlap` | Sorgular; tüm katmanlar ve hiçbir şeyi yok saymamak için `0xFFFFFFFFu` ve `kNullEntity` verin. İsabetler ve temas olayları dokundukları şeyin [yüzey türünü](../manual/characters.md#yuzey-turleri) taşır |
 | `contactEvents` | Son güncellemede başlayan veya biten temaslar |
 
 ## AudioService

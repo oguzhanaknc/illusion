@@ -6,11 +6,13 @@
 
 #include <illusion/core/AssetRef.hpp>
 #include <illusion/core/Math.hpp>
+#include <illusion/core/SurfaceType.hpp>
 #include <illusion/ecs/Component.hpp>
 #include <illusion/ecs/Entity.hpp>
 #include <illusion/ecs/Reflection.hpp>
 
 #include <array>
+#include <string>
 
 namespace illusion
 {
@@ -84,6 +86,12 @@ struct Collider
     /// PhysicsAssetResolver for @ref mesh. Runtime data, not saved in scenes.
     PhysicsMeshHandle geometry;
     u64 geometryKey = 0; ///< Runtime: what a PhysicsAssetResolver cooked geometry from (0 for code).
+    /// The surface type (SurfaceType.hpp), one of the project's `PhysicsSettings::surfaceTypes`; empty takes
+    /// the surface of the material of the Entity's MeshRenderer.
+    std::string surface;
+    /// Runtime: the surface of the MeshRenderer's `.material` file, written by a PhysicsAssetResolver.
+    SurfaceType materialSurface;
+    u64 materialSurfaceKey = 0; ///< Runtime: the material file materialSurface was read from (0 for none).
 };
 
 /// Runtime link between an Entity and its physics body. Added and removed by PhysicsWorld; not saved in
@@ -125,6 +133,7 @@ struct CharacterBody
     bool grounded = false;               ///< Standing on walkable ground.
     Vec3 groundNormal{0.0f, 1.0f, 0.0f}; ///< Normal of the ground (up when in the air).
     Entity ground;                       ///< Entity stood on (null in the air).
+    SurfaceType groundSurface;           ///< Surface type of @ref ground (none in the air).
     Vec3 previousPosition{0.0f};         ///< Position before the last step (for interpolation).
     Vec3 writtenPosition{0.0f};          ///< Position last written to the Transform.
 };
@@ -173,8 +182,9 @@ struct PhysicsJoint
 inline constexpr u32 kMaxPhysicsLayers = 16;
 
 /// Reflects RigidBody ("illusion.RigidBody"), Collider ("illusion.Collider"), CharacterController
-/// ("illusion.CharacterController"), Joint ("illusion.Joint") and Ragdoll ("illusion.Ragdoll", Ragdoll.hpp)
-/// with editor metadata, and the runtime state PhysicsBody, CharacterBody and PhysicsJoint
+/// ("illusion.CharacterController"), Joint ("illusion.Joint"), Ragdoll ("illusion.Ragdoll", Ragdoll.hpp) and
+/// CharacterMovement ("illusion.CharacterMovement", CharacterMovement.hpp) with editor metadata, and the
+/// runtime state PhysicsBody, CharacterBody, PhysicsJoint, CharacterMovementInput and CharacterMovementState
 /// ("illusion.<Name>", TypeMeta::transient).
 void reflectPhysicsComponents(ComponentRegistry& registry = ComponentRegistry::instance());
 

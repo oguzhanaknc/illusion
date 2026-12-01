@@ -60,7 +60,9 @@ void reflectRuntimeStructs(ComponentRegistry& registry)
         .field("layerNames", &PhysicsSettings::layerNames, {.description = "Names of the collision layers."})
         .field("collisionMatrix", &PhysicsSettings::collisionMatrix,
                {.description = "Per layer, the layers it collides with (both layers must agree).",
-                .hint = FieldHint::LayerMask});
+                .hint = FieldHint::LayerMask})
+        .field("surfaceTypes", &PhysicsSettings::surfaceTypes,
+               {.description = "Names of the surface types of colliders, materials and footsteps."});
     reflectStruct<AudioSettings>("illusion.AudioSettings", 1, structs)
         .meta({.displayName = "Audio", .docsAnchor = "manual/runtime.md#project-settings"})
         .field("masterVolume", &AudioSettings::masterVolume,
