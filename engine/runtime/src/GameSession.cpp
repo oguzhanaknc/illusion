@@ -41,6 +41,7 @@
 #include <illusion/platform/Input.hpp>
 #include <illusion/render/DecalPool.hpp>
 #include <illusion/render/DecalPoolService.hpp>
+#include <illusion/render/LightAnimation.hpp>
 #include <illusion/render/RenderAssets.hpp>
 #include <illusion/runtime/Footsteps.hpp>
 #include <illusion/runtime/GameLocalization.hpp>
@@ -1294,6 +1295,8 @@ void GameSession::update(f64 deltaSeconds)
                             impl.animation ? impl.animation->events() : std::span<const AnimationEvent>{},
                             static_cast<f32>(step));
         }
+        updateDayNight(impl.world, static_cast<f32>(step));
+        updateLightAnimators(impl.world, static_cast<f32>(step));
     }
     if (impl.desc.fixedStep)
     {

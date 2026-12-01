@@ -2084,8 +2084,35 @@ helpers as saved Components). Seven work packages, in order:
   material, not per triangle of a mesh collider or per glTF material; a `CharacterController` has no surface type
   of its own (flesh); the project's `surfaceTypes` list is not checked against the names used; the editor has no
   commands or Inspector pickers for them (PLAY-7); no tutorial shows `CharacterMovement` yet.
-- PLAY-5 (`mechanic`): `LightAnimator` and `DayNightCycle`; the tech demo's `updateLights()` and
-  `updateTime()` replaced with unchanged screenshots.
+- ✅ PLAY-5 (`mechanic`): `LightAnimator` and `DayNightCycle`; the tech demo's `updateLights()` and
+  `updateTime()` replaced with unchanged behaviour. Done: fire, neon and lanterns animate and follow the day and
+  night without module code.
+  Done: the saved `illusion.LightAnimator` (`illusion/render/LightAnimation.hpp`: `pattern` Steady, Flicker (three
+  sines), Pulse or Noise (smooth hashed values of `seed`), `intensity` (replaces the `PointLight`'s), `level`,
+  `depth`, `frequency` in Hz, `phase`, `wobble` (x and z sway, y rises with the brightness) with `wobbleSpeed`,
+  `followDayNight` with `nightIntensity`) writes the `PointLight` intensity and the position (the `Transform`, or
+  the `LocalTransform` below a parent; a position another system moved becomes the new base) of an active Entity;
+  runtime `LightAnimatorState`. The saved `illusion.DayNightCycle` on a `SkyAtmosphere` (`dayLength`, `speed`,
+  `duskStart`, `duskEnd`, `nightFalls`, `dayBreaks`) advances `timeOfDay` and keeps the runtime `DayNightState`
+  (`night` with the hysteresis of `nightFalls` and `dayBreaks`, `sunHeight`, `dusk`, `changes`, `days`).
+  `updateDayNight()` and `updateLightAnimators()` run in a new Lights step of `GameSession` after the
+  Characters step (also while the scene loads, on the game clock), registered by `reflectRenderComponents()`;
+  `lightBrightness()` gives the wave. Day and night events reach modules as `DayNightState`, a Component they read
+  (`night`, `changes`): no service function, so no module API version change. The tech demo's scene gets a
+  `LightAnimator` on the Fire Light (40, flicker), four neon lights (26, pulse, phases 0, 1.3, 2.6, 3.9), three
+  lantern lights (1.5 by day, 7 at night) and a `DayNightCycle` (360 s) on the Sky, added last by `make_scene.py`
+  (`build_lights()`); the module only sets the cycle's `speed` for fast time and starts the fireflies and
+  crickets when `night` changes; its tests are unchanged. The showcase's disabled `Dusk Sky` has a
+  `DayNightCycle` and the disabled `Torch Light` a `LightAnimator` with every field set. Tests:
+  `tests/runtime/TestLightAnimation.cpp` (the fire against the hand-written wave, pulse phases, noise bounds,
+  smoothness and seeds, steady, follow, moved lights and children, inactive, repeat, the clock, wrap and days,
+  hysteresis, dusk, no allocation, a session, scene round trip). Benchmark `runtime/lights-animate-200` (63 ns per light, budget 500 ns). Manual:
+  "Animated lights" and the clock in "Day and night" (`rendering.md`), the step order in `runtime.md`, tech demo
+  and showcase pages (EN/TR).
+  Open: only `PointLight`s animate (no `DirectionalLight` or spot lights, no colour or range); no `startTime`
+  field (`SkyAtmosphere::timeOfDay` is where the clock starts, so a load does not reset it); a light that
+  sways must not be saved (the offset would become its place); the editor has no commands or Inspector pickers
+  for them (PLAY-7); no tutorial shows them.
 - PLAY-6 (`implementer`): World-space UI anchors and music with mixer snapshots.
 - PLAY-7 (`mechanic`): The shared asset fetcher, the editor commands and Inspector support for the new
   Components, the manual pages (EN/TR), `CHANGELOG.md`.

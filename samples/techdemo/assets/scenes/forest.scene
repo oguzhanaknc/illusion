@@ -14,8 +14,10 @@
     "illusion.CharacterController": 1,
     "illusion.CharacterMovement": 1,
     "illusion.Collider": 1,
+    "illusion.DayNightCycle": 1,
     "illusion.Footsteps": 1,
     "illusion.Hierarchy": 1,
+    "illusion.LightAnimator": 1,
     "illusion.LocalTransform": 1,
     "illusion.MeshRenderer": 1,
     "illusion.Name": 1,
@@ -121,6 +123,19 @@
           "parent": "d6de6acd12c87e38",
           "order": 1
         },
+        "illusion.LightAnimator": {
+          "pattern": "Steady",
+          "intensity": 1.5,
+          "level": 1.0,
+          "depth": 0.0,
+          "frequency": 1.7507044,
+          "phase": 0.0,
+          "seed": 0,
+          "wobble": [0.0, 0.0, 0.0],
+          "wobbleSpeed": 1.0,
+          "followDayNight": true,
+          "nightIntensity": 7.0
+        },
         "illusion.LocalTransform": {
           "position": [0.0, 0.16, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
@@ -131,7 +146,7 @@
         },
         "illusion.PointLight": {
           "color": [1.0, 0.7, 0.35],
-          "intensity": 6.0,
+          "intensity": 1.5,
           "range": 6.0,
           "castShadows": true,
           "sourceRadius": 0.04,
@@ -226,6 +241,19 @@
           "parent": "e4d9303221373073",
           "order": 1
         },
+        "illusion.LightAnimator": {
+          "pattern": "Steady",
+          "intensity": 1.5,
+          "level": 1.0,
+          "depth": 0.0,
+          "frequency": 1.7507044,
+          "phase": 0.0,
+          "seed": 0,
+          "wobble": [0.0, 0.0, 0.0],
+          "wobbleSpeed": 1.0,
+          "followDayNight": true,
+          "nightIntensity": 7.0
+        },
         "illusion.LocalTransform": {
           "position": [0.0, 0.16, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
@@ -236,7 +264,7 @@
         },
         "illusion.PointLight": {
           "color": [1.0, 0.7, 0.35],
-          "intensity": 6.0,
+          "intensity": 1.5,
           "range": 6.0,
           "castShadows": true,
           "sourceRadius": 0.04,
@@ -385,6 +413,19 @@
           "parent": "21af8cfd4c4cbee5",
           "order": 3
         },
+        "illusion.LightAnimator": {
+          "pattern": "Steady",
+          "intensity": 1.5,
+          "level": 1.0,
+          "depth": 0.0,
+          "frequency": 1.7507044,
+          "phase": 0.0,
+          "seed": 0,
+          "wobble": [0.0, 0.0, 0.0],
+          "wobbleSpeed": 1.0,
+          "followDayNight": true,
+          "nightIntensity": 7.0
+        },
         "illusion.LocalTransform": {
           "position": [0.0, 0.17, 0.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
@@ -395,7 +436,7 @@
         },
         "illusion.PointLight": {
           "color": [1.0, 0.68, 0.32],
-          "intensity": 6.0,
+          "intensity": 1.5,
           "range": 6.0,
           "castShadows": true,
           "sourceRadius": 0.04,
@@ -54178,12 +54219,25 @@
     {
       "id": "1180b23a1075b77f",
       "components": {
+        "illusion.LightAnimator": {
+          "pattern": "Pulse",
+          "intensity": 26.0,
+          "level": 0.9,
+          "depth": 0.1,
+          "frequency": 0.31830987,
+          "phase": 1.3,
+          "seed": 0,
+          "wobble": [0.0, 0.0, 0.0],
+          "wobbleSpeed": 1.0,
+          "followDayNight": false,
+          "nightIntensity": 10.0
+        },
         "illusion.Name": {
           "value": "Neon Hoop 0 Light"
         },
         "illusion.PointLight": {
           "color": [1.0, 0.25, 0.85],
-          "intensity": 22.0,
+          "intensity": 26.0,
           "range": 9.0,
           "castShadows": false,
           "sourceRadius": 0.05,
@@ -127049,12 +127103,25 @@
     {
       "id": "47a9dc6739325fac",
       "components": {
+        "illusion.LightAnimator": {
+          "pattern": "Pulse",
+          "intensity": 26.0,
+          "level": 0.9,
+          "depth": 0.1,
+          "frequency": 0.31830987,
+          "phase": 3.9,
+          "seed": 0,
+          "wobble": [0.0, 0.0, 0.0],
+          "wobbleSpeed": 1.0,
+          "followDayNight": false,
+          "nightIntensity": 10.0
+        },
         "illusion.Name": {
           "value": "Neon Hoop 2 Light"
         },
         "illusion.PointLight": {
           "color": [0.2, 0.9, 1.0],
-          "intensity": 22.0,
+          "intensity": 26.0,
           "range": 9.0,
           "castShadows": false,
           "sourceRadius": 0.05,
@@ -213166,12 +213233,25 @@
     {
       "id": "88b894e1401ed25b",
       "components": {
+        "illusion.LightAnimator": {
+          "pattern": "Pulse",
+          "intensity": 26.0,
+          "level": 0.9,
+          "depth": 0.1,
+          "frequency": 0.31830987,
+          "phase": 2.6,
+          "seed": 0,
+          "wobble": [0.0, 0.0, 0.0],
+          "wobbleSpeed": 1.0,
+          "followDayNight": false,
+          "nightIntensity": 10.0
+        },
         "illusion.Name": {
           "value": "Neon Hoop 1 Light"
         },
         "illusion.PointLight": {
           "color": [0.55, 0.3, 1.0],
-          "intensity": 22.0,
+          "intensity": 26.0,
           "range": 9.0,
           "castShadows": false,
           "sourceRadius": 0.05,
@@ -223794,6 +223874,14 @@
     {
       "id": "910a2dec89025cc1",
       "components": {
+        "illusion.DayNightCycle": {
+          "dayLength": 360.0,
+          "speed": 1.0,
+          "duskStart": 0.15,
+          "duskEnd": -0.1,
+          "nightFalls": -0.04,
+          "dayBreaks": 0.02
+        },
         "illusion.Name": {
           "value": "Sky"
         },
@@ -325649,12 +325737,25 @@
     {
       "id": "e02852925a4dc852",
       "components": {
+        "illusion.LightAnimator": {
+          "pattern": "Pulse",
+          "intensity": 26.0,
+          "level": 0.9,
+          "depth": 0.1,
+          "frequency": 0.31830987,
+          "phase": 0.0,
+          "seed": 0,
+          "wobble": [0.0, 0.0, 0.0],
+          "wobbleSpeed": 1.0,
+          "followDayNight": false,
+          "nightIntensity": 10.0
+        },
         "illusion.Name": {
           "value": "Neon Gate Light"
         },
         "illusion.PointLight": {
           "color": [0.2, 0.85, 1.0],
-          "intensity": 30.0,
+          "intensity": 26.0,
           "range": 10.0,
           "castShadows": false,
           "sourceRadius": 0.05,
@@ -366177,12 +366278,25 @@
     {
       "id": "ff6c67e81909778a",
       "components": {
+        "illusion.LightAnimator": {
+          "pattern": "Flicker",
+          "intensity": 40.0,
+          "level": 0.82,
+          "depth": 0.1,
+          "frequency": 1.7507044,
+          "phase": 0.0,
+          "seed": 0,
+          "wobble": [0.05, 0.06, 0.05],
+          "wobbleSpeed": 1.0,
+          "followDayNight": false,
+          "nightIntensity": 10.0
+        },
         "illusion.Name": {
           "value": "Fire Light"
         },
         "illusion.PointLight": {
           "color": [1.0, 0.55, 0.22],
-          "intensity": 45.0,
+          "intensity": 40.0,
           "range": 16.0,
           "castShadows": true,
           "sourceRadius": 0.25,

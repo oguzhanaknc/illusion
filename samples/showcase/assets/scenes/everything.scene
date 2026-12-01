@@ -23,6 +23,7 @@
     "illusion.CharacterController": 1,
     "illusion.CharacterMovement": 1,
     "illusion.Collider": 1,
+    "illusion.DayNightCycle": 1,
     "illusion.Decal": 1,
     "illusion.DepthOfField": 1,
     "illusion.DirectionalLight": 1,
@@ -31,6 +32,7 @@
     "illusion.Footsteps": 1,
     "illusion.Hierarchy": 1,
     "illusion.Joint": 1,
+    "illusion.LightAnimator": 1,
     "illusion.LocalTransform": 1,
     "illusion.LookAt": 1,
     "illusion.MeshRenderer": 1,
@@ -3739,6 +3741,42 @@
       }
     },
     {
+      "id": "6524e51ffe73cb44",
+      "components": {
+        "illusion.Disabled": {},
+        "illusion.LightAnimator": {
+          "pattern": "Noise",
+          "intensity": 18.0,
+          "level": 0.7,
+          "depth": 0.25,
+          "frequency": 3.0,
+          "phase": 0.8,
+          "seed": 7,
+          "wobble": [0.02, 0.04, 0.02],
+          "wobbleSpeed": 1.5,
+          "followDayNight": true,
+          "nightIntensity": 30.0
+        },
+        "illusion.Name": {
+          "value": "Torch Light"
+        },
+        "illusion.PointLight": {
+          "color": [1.0, 0.5, 0.2],
+          "intensity": 18.0,
+          "range": 7.0,
+          "castShadows": false,
+          "sourceRadius": 0.05,
+          "shadowBias": 0.03,
+          "shadowNearPlane": 0.1
+        },
+        "illusion.Transform": {
+          "position": [-6.0, 1.5, 3.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        }
+      }
+    },
+    {
       "id": "65ace2685a072c6d",
       "components": {
         "illusion.Collider": {
@@ -4518,6 +4556,14 @@
     {
       "id": "c34d0bff90150280",
       "components": {
+        "illusion.DayNightCycle": {
+          "dayLength": 120.0,
+          "speed": 2.0,
+          "duskStart": 0.2,
+          "duskEnd": -0.15,
+          "nightFalls": -0.08,
+          "dayBreaks": 0.05
+        },
         "illusion.Disabled": {},
         "illusion.Name": {
           "value": "Dusk Sky"

@@ -5,10 +5,11 @@
 //   CharacterController with the actions the module makes, turns it and bobs its child the Eye Point; the
 //   module only tilts the Eye Point up and down. The First Person virtual camera follows the Eye Point, so
 //   the CameraBrain on the Eye (the real Camera) shows it: the module never writes the Eye.
-// - Time: the SkyAtmosphere's clock runs a full day in six minutes; hold T (or North) to run it twenty
-//   times faster.
-// - Night: fireflies come out over the clearing, the lanterns brighten, the crickets sing. The campfire's
-//   light flickers and the neon hums all the time.
+// - Time: the Sky's DayNightCycle runs a full day in six minutes; hold T (or North) to run it twenty times
+//   faster (the module sets its speed).
+// - Night: fireflies come out over the clearing and the crickets sing (the module reacts to the Sky's
+//   DayNightState); the lanterns brighten at dusk by themselves (their LightAnimators follow the day and
+//   night). The campfire's light flickers and the neon hums all the time (LightAnimators, no module code).
 // - UI: the HUD and the pause menu are the scene assets:/scenes/ui.scene, instantiated at the start. Escape
 //   (or East) opens and closes the menu: Resume, Save and Load, the master volume, the language (English or
 //   Turkish) and Quit. While it shows, the game is paused (SceneService::setPaused()) and the modal canvas
@@ -42,6 +43,7 @@
 #include <illusion/nav/NavComponents.hpp>
 #include <illusion/nav/NavService.hpp>
 #include <illusion/particles/ParticleService.hpp>
+#include <illusion/render/LightAnimation.hpp>
 #include <illusion/render/SceneComponents.hpp>
 #include <illusion/runtime/SceneService.hpp>
 #include <illusion/save/SaveService.hpp>
@@ -63,19 +65,14 @@ using namespace illusion;
 /// The walker's view and the clock; runtime state, kept across hot reloads.
 struct Player
 {
-    f32 pitch = -0.05f;                  ///< Radians up (+) or down (-).
-    f32 hoursPerSecond = 24.0f / 360.0f; ///< A day in six minutes.
-    f32 seconds = 0.0f;                  ///< Since the start, for flicker and pulse.
-    bool night = false;                  ///< Fireflies, lanterns and crickets are on.
+    f32 pitch = -0.05f; ///< Radians up (+) or down (-).
+    f32 seconds = 0.0f; ///< Since the start, the play time of saved games.
+    bool night = false; ///< Fireflies and crickets are on.
     Entity body{};
     Entity eye{}; ///< The Eye Point the First Person camera follows, a child of the body.
     Entity sky{};
-    Entity fireLight{};
-    Vec3 fireBase{0.0f}; ///< Where the fire light sits; it dances around this point.
     Entity fireflies{};
     Entity crickets{};
-    std::array<Entity, 3> lanterns{};
-    std::array<Entity, 4> neonLights{};
     ActionId look = 0;
     ActionId lookStick = 0;
     ActionId fastTime = 0;
@@ -135,10 +132,6 @@ constexpr f64 kReadoutSeconds = 0.5;        // how often the frame-time readout 
 constexpr f32 kMouseSensitivity = 0.0022f;  // radians per pixel
 constexpr f32 kStickTurnRate = 2.6f;        // radians per second at full tilt
 constexpr f32 kMaxPitch = 1.45f;
-constexpr f32 kFireIntensity = 40.0f;
-constexpr f32 kLanternDay = 1.5f;
-constexpr f32 kLanternNight = 7.0f;
-constexpr f32 kNeonIntensity = 26.0f;
 constexpr f32 kCreatureWalkSpeed = 1.4f; // the walk and run of its graph (tools/make_assets.py)
 constexpr f32 kCreatureRunSpeed = 4.2f;
 
@@ -216,12 +209,6 @@ void findSaved(const SceneService* scenes, CameraService* cameras, Player& playe
         static_cast<void>(cameras->setFollow(findNamed(scenes, "First Person"), player.eye));
     }
     player.sky = findNamed(scenes, "Sky");
-    constexpr std::array<std::string_view, 3> kLanterns{"Lantern 0 Light", "Lantern 1 Light",
-                                                        "Lantern 2 Light"};
-    for (u32 i = 0; i < kLanterns.size(); ++i)
-    {
-        player.lanterns[i] = findNamed(scenes, kLanterns[i]);
-    }
 }
 
 void startModule(ModuleContext& context)
@@ -234,19 +221,8 @@ void startModule(ModuleContext& context)
     const SceneService* scenes = context.service<SceneService>();
     Player player;
     findSaved(scenes, context.service<CameraService>(), player);
-    player.fireLight = findNamed(scenes, "Fire Light");
-    if (const Transform* fire = component<Transform>(world, player.fireLight))
-    {
-        player.fireBase = fire->position;
-    }
     player.fireflies = findNamed(scenes, "Fireflies");
     player.crickets = findNamed(scenes, "Crickets");
-    constexpr std::array<std::string_view, 4> kNeon{"Neon Gate Light", "Neon Hoop 0 Light",
-                                                    "Neon Hoop 1 Light", "Neon Hoop 2 Light"};
-    for (u32 i = 0; i < kNeon.size(); ++i)
-    {
-        player.neonLights[i] = findNamed(scenes, kNeon[i]);
-    }
     if (InputService* input = context.service<InputService>())
     {
         const std::array move{InputBinding::keyVector(Key::W, Key::S, Key::A, Key::D),
@@ -289,80 +265,44 @@ void updateEye(World& world, const InputService& input, Player& player, f32 dt)
     }
 }
 
-// The clock, and what changes with night: fireflies, lanterns and crickets.
+// Fast time, and what changes with night: fireflies and crickets. The clock is the Sky's DayNightCycle, the
+// lanterns' light follows it by itself.
 void updateTime(World& world, const InputService* input, ParticleService* particles, AudioService* audio,
-                Player& player, f32 dt)
+                Player& player)
 {
-    SkyAtmosphere* sky = component<SkyAtmosphere>(world, player.sky);
-    if (sky == nullptr)
+    if (DayNightCycle* cycle = component<DayNightCycle>(world, player.sky))
+    {
+        cycle->speed = input != nullptr && input->isDown(player.fastTime) ? 20.0f : 1.0f;
+    }
+    const DayNightState* state = component<DayNightState>(world, player.sky);
+    if (state == nullptr || state->night == player.night)
     {
         return;
     }
-    const f32 speed = input != nullptr && input->isDown(player.fastTime) ? 20.0f : 1.0f;
-    sky->timeOfDay = std::fmod(sky->timeOfDay + player.hoursPerSecond * speed * dt, 24.0f);
-    const f32 sunHeight = sky->sunDirection().y;
-    // Night comes a little after sunset and leaves a little before sunrise.
-    const bool night = player.night ? sunHeight < 0.02f : sunHeight < -0.04f;
-    if (night != player.night)
+    player.night = state->night;
+    const SkyAtmosphere* sky = component<SkyAtmosphere>(world, player.sky);
+    const f32 hours = sky != nullptr ? sky->timeOfDay : 0.0f;
+    ILL_LOG_INFO("TechDemo", "{} at {:.1f} h", player.night ? "night falls" : "day breaks", hours);
+    if (particles != nullptr)
     {
-        player.night = night;
-        ILL_LOG_INFO("TechDemo", "{} at {:.1f} h", night ? "night falls" : "day breaks", sky->timeOfDay);
-        if (particles != nullptr)
+        if (player.night)
         {
-            if (night)
-            {
-                particles->play(player.fireflies);
-            }
-            else
-            {
-                particles->stop(player.fireflies);
-            }
+            particles->play(player.fireflies);
         }
-        if (audio != nullptr)
+        else
         {
-            if (night)
-            {
-                audio->play(player.crickets);
-            }
-            else
-            {
-                audio->stop(player.crickets);
-            }
+            particles->stop(player.fireflies);
         }
     }
-    const f32 dusk = glm::smoothstep(0.15f, -0.1f, sunHeight);
-    for (const Entity lantern : player.lanterns)
+    if (audio != nullptr)
     {
-        if (PointLight* light = component<PointLight>(world, lantern))
+        if (player.night)
         {
-            light->intensity = kLanternDay + (kLanternNight - kLanternDay) * dusk;
+            audio->play(player.crickets);
         }
-    }
-}
-
-// The campfire flickers and its light dances with the flames, so the shadows it casts move; the neon hums.
-void updateLights(World& world, Player& player)
-{
-    const f32 t = player.seconds;
-    const f32 flicker = 0.82f + 0.1f * std::sin(t * 11.0f) + 0.05f * std::sin(t * 23.0f + 1.7f) +
-                        0.03f * std::sin(t * 41.0f + 0.4f);
-    if (PointLight* fire = component<PointLight>(world, player.fireLight))
-    {
-        fire->intensity = kFireIntensity * flicker;
-    }
-    if (Transform* fire = component<Transform>(world, player.fireLight))
-    {
-        fire->position =
-            player.fireBase + Vec3(0.05f * std::sin(t * 7.3f) + 0.03f * std::sin(t * 17.0f + 0.6f),
-                                   0.06f * (flicker - 0.82f),
-                                   0.05f * std::sin(t * 5.9f + 2.1f) + 0.03f * std::sin(t * 13.0f));
-    }
-    for (u32 i = 0; i < player.neonLights.size(); ++i)
-    {
-        if (PointLight* neon = component<PointLight>(world, player.neonLights[i]))
+        else
         {
-            neon->intensity =
-                kNeonIntensity * (0.9f + 0.1f * std::sin(t * 2.0f + static_cast<f32>(i) * 1.3f));
+            audio->stop(player.crickets);
         }
     }
 }
@@ -607,9 +547,7 @@ void updateModule(ModuleContext& context, f64 deltaSeconds)
         updateEye(world, *input, player, clock);
     }
     Player& current = world.get<Player>(self);
-    updateTime(world, input, context.service<ParticleService>(), context.service<AudioService>(), current,
-               clock);
-    updateLights(world, current);
+    updateTime(world, input, context.service<ParticleService>(), context.service<AudioService>(), current);
     if (const Creature* kept = component<Creature>(world, self))
     {
         // Copies: the alert's visibility changes the structure of the World.

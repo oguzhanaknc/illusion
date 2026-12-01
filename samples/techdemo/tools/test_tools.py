@@ -335,6 +335,19 @@ class MakeSceneTest(unittest.TestCase):
         for value in re.findall(r'"(assets:/(?:models|animations|ai)/[^"#]+)', json.dumps(make_scene.commands)):
             self.assertTrue((local / value[len("assets:/"):]).is_file(), value)
 
+    def test_the_lights_animate_themselves_and_the_sky_runs_the_clock(self):
+        make_scene.commands.clear()
+        make_scene.build_lights()
+        added = {c["params"]["entity"]: c["params"] for c in make_scene.commands if c["call"] == "component.add"}
+        self.assertEqual(added["/Fire Light"]["type"], "illusion.LightAnimator")
+        self.assertEqual(added["/Sky"]["type"], "illusion.DayNightCycle")
+        neon = [p["value"] for e, p in added.items() if "Neon" in e]
+        self.assertEqual(len(neon), 4)
+        self.assertEqual(len({v["phase"] for v in neon}), 4)
+        lanterns = [p["value"] for e, p in added.items() if e.startswith("/Lantern")]
+        self.assertEqual(len(lanterns), 3)
+        self.assertTrue(all(v["followDayNight"] and v["nightIntensity"] > v["intensity"] for v in lanterns))
+
     def test_the_scene_has_unique_names_assets_that_exist_and_saves_once(self):
         make_scene.commands.clear()
         make_scene.build()

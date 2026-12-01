@@ -62,14 +62,14 @@ bu yüzden **Save game** bulunduğunuz yeri, günün saatini ve eşyaları itti�
   tepelerde bitki örtüsü daha seyrektir.
 - **Kayalar ve kuru odun**: tepelerde kaya yüzleri, iri kayalar, yosunlu taşlar, devrik kütükler, ağaç
   kütükleri ve kök yığınları; convex hull collider'larla katıdırlar.
-- **Gökyüzü**: saatini modülün ilerlettiği bir `SkyAtmosphere`; güneş neon kapının ardında batar, gündüzü
+- **Gökyüzü**: [`DayNightCycle`](../rendering.md#gece-ve-gunduz)'ı altı dakikada bir gün işleten bir `SkyAtmosphere`; güneş neon kapının ardında batar, gündüzü
   aydınlatır ve gölgeleri düşürür, ay geceyi. `VolumetricFog` onun ışığını gövdelerin arasında ışık huzmelerine
   çevirir.
 - **Kamp ateşi**: taş halkanın içinde közlerin üzerine yaslanmış odunlar, alev, köz ve duman emitter'ları
-  (közler ve duman rüzgarla sürüklenir), titreyen, alevlerle birlikte oynayan ve yumuşak, hareketli
+  (közler ve duman rüzgarla sürüklenir), [`LightAnimator`](../rendering.md#animated-lights)'ı titreyen, alevlerle birlikte oynayan ve yumuşak, hareketli
   [gölgeler](../rendering.md#point-light-shadows) düşüren bir nokta ışık ve döngüsel bir çıtırtı. Oturmak için iki
   devrik gövde ve bir kütük, bir odun yığını ve kütüğe saplanmış bir balta.
-- **Gece**: 5.000 GPU ateş böceği, alacakaranlıkta parlayan ve gölge düşüren üç fener, cırcır böcekleri.
+- **Gece**: 5.000 GPU ateş böceği, alacakaranlıkta kendiliğinden parlayan (`LightAnimator`'ları günü ve geceyi izler) ve gölge düşüren üç fener, cırcır böcekleri.
 - **Neon**: camgöbeği, eflatun ve mor renklerde bir kapı, üç halka ve çubuklar; bloom oluşturan HDR ışımayla.
 - **Fizik**: küreler ve fenerler oyuncunun ittiği dinamik gövdelerdir. Session, arazinin collider'ı pişene kadar
   fiziği bekletir ([Yükleme ve sahne değişiklikleri](../runtime.md#yukleme-ve-sahne-degisiklikleri)); böylece
@@ -127,9 +127,9 @@ Poly Haven dosyaları dışındaki her şeyi sabit seed'lerle script'ler üretir
 - `tools/make_assets.py` araziyi, neonu, kütükleri, sprite'ları, sesleri ve animasyon grafiği ile davranış
   ağacıyla birlikte yaratığı yazar; `terrain_height()` fonksiyonunu sağlar.
 - `tools/make_scene.py`, Material'leri ve sahneyi oluşturan editör komutlarını, `build.jsonl`'u yazar; her şeyi
-  `terrain_height()` ile yere yerleştirir. Yaratık, navmesh'i ve HUD'un uyarısı en sona gelir; böylece geri
+  `terrain_height()` ile yere yerleştirir. Yaratık, navmesh'i ve HUD'un uyarısı, ardından ışıkların animator'ları en sona gelir; böylece geri
   kalan her şeyin id'leri aynı kalır.
-- `modules/techdemo` oyun modülüdür: yürüme, bakma, saat, gece efektleri, titreyen ışıklar, yaratığın duyduğu
+- `modules/techdemo` oyun modülüdür: yürüme, bakma, hızlı zaman, gecenin ateş böcekleri ve cırcır böcekleri, yaratığın duyduğu
   ayak sesleri, hızları ve hırlamaları.
 
 Sahneyi değiştirmek için bir script'i düzenleyin ve yeniden kurun:

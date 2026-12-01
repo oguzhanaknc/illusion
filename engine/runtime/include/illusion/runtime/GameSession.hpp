@@ -187,17 +187,20 @@ struct GameSessionDesc
 ///    while not held, updateFootsteps() takes the steps of the Footsteps Entities (Stride: from the distance
 ///    walked; AnimationEvents: from the animation events of the last update), plays their sounds per surface
 ///    type and reports their noises for the AI step.
-/// 5. **AI:** AiWorld::update() (ADR 0062; with fixedStep it first waits for the navmeshes and the
+/// 5. **Lights:** while started and the clock runs, updateDayNight() (ADR 0068) advances the clock of every
+///    DayNightCycle on its SkyAtmosphere and updates its DayNightState, then updateLightAnimators() sets
+///    the intensity and position of the PointLights of the LightAnimators (also while the scene is loading).
+/// 6. **AI:** AiWorld::update() (ADR 0062; with fixedStep it first waits for the navmeshes and the
 ///    behaviour tree loads, NavWorld::waitIdle() and AiWorld::waitIdle()) perceives with line-of-sight
 ///    raycasts through physics() and ticks the behaviour trees while started and not held by readiness; their
 ///    moves become the NavAgents' destinations for the Navigation step.
-/// 6. **Navigation:** NavWorld::update() (ADR 0062) moves the crowd while started and not held. Then, while
+/// 7. **Navigation:** NavWorld::update() (ADR 0062) moves the crowd while started and not held. Then, while
 /// started,
 ///    a NavAgent whose drive is Character gives its CharacterController the horizontal part of
 ///    NavAgentState::velocity (PhysicsWorld::setCharacterVelocity(), keeping its vertical velocity; none
 ///    while it crosses a NavLink, when navigation moves its Transform), and a NavAgent with a speedParameter
 ///    sets that Float parameter of its animation graph to NavAgentState::speed.
-/// 7. **Animation:** (with GameSessionDesc::streamer) while started, foot placement (ADR 0061) first casts a
+/// 8. **Animation:** (with GameSessionDesc::streamer) while started, foot placement (ADR 0061) first casts a
 ///    ray down below every foot of a FootPlacement from the last update's pose (through
 ///    PhysicsWorld::raycast(), skipping the character's own bodies) and writes the lifts, tilts, weights and
 ///    pelvis offset of its FootPlacementPose. AnimationWorld::update() then poses the Animators; their time
@@ -210,27 +213,27 @@ struct GameSessionDesc
 ///    joints (BoneAttachment, ADR 0061) then take their Transforms from their moved parents, so that
 ///    kinematic bodies on them follow the sockets in the physics step. An active Ragdoll suspends root
 ///    motion.
-/// 8. **Physics:** (with GameSessionDesc::streamer) a Ragdoll (ADR 0061) that turned active gets its ragdoll
+/// 9. **Physics:** (with GameSessionDesc::streamer) a Ragdoll (ADR 0061) that turned active gets its ragdoll
 ///    (PhysicsWorld::startRagdoll()) from the pose and motion of the Animation step, with the profile of
 ///    Ragdoll::profile (loaded by the physics asset resolver) or one made from the skeleton
 ///    (makeRagdollProfile()); one that turned off lets the AnimationWorld blend back to the animation. Then
 ///    PhysicsWorld::update() (a zero step while held by readiness), and the ragdoll poses go to
 ///    AnimationWorld::setRagdollPose() for the next Animation step.
-/// 9. **Hierarchy:** updateTransformHierarchy().
-/// 10. **Cameras:** while started, CameraWorld::update() (ADR 0064) moves every CameraBrain's Camera to its
+/// 10. **Hierarchy:** updateTransformHierarchy().
+/// 11. **Cameras:** while started, CameraWorld::update() (ADR 0064) moves every CameraBrain's Camera to its
 ///    live VirtualCamera, blending and shaking; spring arms cast spheres through physics() that pass through
 ///    the follow target's own bodies (PhysicsCameraCollision), orbits and arms read their look actions in
 ///    Play mode, and the composer frames for the aspect of setUiFrame() (16:9 while it is empty).
-/// 11. **Decals:** while started, DecalPool::update() (ADR 0066) ages the spawned decals, fades and retires
+/// 12. **Decals:** while started, DecalPool::update() (ADR 0066) ages the spawned decals, fades and retires
 ///    them and moves the attached ones with this update's Transforms.
-/// 12. **UI:** the UiWorld lays out for the frame of setUiFrame(), handles the pointer and wheel of
+/// 13. **UI:** the UiWorld lays out for the frame of setUiFrame(), handles the pointer and wheel of
 ///    keyboardMouse() and the actions `ui.navigate`, `ui.submit` and `ui.cancel` (Play mode), and records
 ///    the draw list (ui()). UiGlyph labels come from the actions: the first binding for the device used
 ///    last, through localization().
-/// 13. **Particles and audio:** ParticleWorld::update() and AudioWorld::update().
-/// 14. **Resolvers:** the physics and render asset resolvers turn asset references into runtime Components;
+/// 14. **Particles and audio:** ParticleWorld::update() and AudioWorld::update().
+/// 15. **Resolvers:** the physics and render asset resolvers turn asset references into runtime Components;
 ///    the render resolver also resolves the materials of decals() (RenderAssetResolver::resolveDecals()).
-/// 15. **Loading:** the scene changes asked for in this update are taken, and readiness is checked again.
+/// 16. **Loading:** the scene changes asked for in this update are taken, and readiness is checked again.
 ///
 /// Modules find the services PhysicsService, AudioService, ParticleService, InputService, SceneService,
 /// UiService (over ui() and localization()), NavService (over navigation()), AiService (over ai()),
