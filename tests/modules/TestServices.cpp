@@ -107,6 +107,16 @@ TEST_CASE("AudioWorldService forwards to its AudioWorld")
     api.unloadClip(clip);
     CHECK(api.clipState(clip) == AssetState::Failed);
     CHECK(api.loadClip("missing:/clip.wav", AudioClipMode::Decode).valid() == false);
+
+    const Entity snapshot = world.create(MixerSnapshot{});
+    CHECK(api.blendSnapshot(snapshot, 1.0f, 0.0f));
+    CHECK(world.get<MixerSnapshot>(snapshot).weight == 1.0f);
+    audio.update(0.0);
+    CHECK(api.snapshotWeight(snapshot) == 1.0f);
+    CHECK_FALSE(api.blendSnapshot(kNullEntity, 1.0f, 0.0f));
+    CHECK_FALSE(api.playMusic(snapshot, "", 0.0f)); // no MusicTrack
+    api.stopMusic(0.0f);
+    CHECK(api.music().track.isNull());
 }
 
 TEST_CASE("InputActionsService adds actions once and forwards rebinding and state")

@@ -98,6 +98,7 @@ add_executable(illusion_tests
     camera/TestCameraService.cpp
     camera/TestCameraWorld.cpp
     audio/TestAudioEffects.cpp
+    audio/TestAudioMusic.cpp
     audio/TestAudioWorld.cpp
     modules/TestModules.cpp
     modules/TestServices.cpp
@@ -148,6 +149,7 @@ add_executable(illusion_tests
     text/TestSearch.cpp
     text/TestTextTools.cpp
     text/TestUtf8.cpp
+    ui/TestUiAnchors.cpp
     ui/TestUiDrawList.cpp
     ui/TestUiFields.cpp
     ui/TestUiGeometry.cpp

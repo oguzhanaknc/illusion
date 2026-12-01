@@ -253,6 +253,78 @@ seviyesiyle duyar; bu yüzden bir bus'ı kısmak ya da duraklatmak gönderdiğin
 kuyruğu ise çalmaya devam eder. Reverb yalnızca sesler onu beslerken ve kuyruğu sönene kadar çalışır;
 en az 22050 Hz miksaj hızı gerektirir.
 
+## Müzik {#music}
+
+Bir `MusicTrack` Component'i adlandırılmış bölümleri olan bir müzik parçası tutar. Aynı anda bir parça
+çalar: `playMusic()` yeni bölümü yükselterek getirirken önceki müzik aynı sürede kısılarak kaybolur; böylece
+parça değişimi de aynı parçanın bölüm değişimi de bir cross-fade'dir. Geçişler ses thread'inde örnek örnek
+çalışır; kare hızı ne olursa olsun yumuşaktır ve `AudioOutput::Offline` ile her çalıştırmada aynı örnekleri
+karıştırır.
+
+| Alan | Anlamı |
+| --- | --- |
+| `clip` | Müzik (WAV, FLAC, MP3 veya Ogg Vorbis) |
+| `sections` | `MusicSection`'lar: `name`, `start`, `end` (0: clip'in sonu), `loopStart` ve `loop`, clip'in saniyeleri cinsinden |
+| `bus` | Mikser bus'ı (varsayılan `Music`) |
+| `volume` | Doğrusal kazanç; değişiklikler sonraki güncellemede etkili olur |
+| `stream` | Çalarken çöz (varsayılan açık) |
+| `playOnStart` | `AudioWorld` Entity'yi ilk gördüğünde `startSection` bölümünü (boş: ilki) `fadeIn` saniyede yükselterek çal |
+
+Bir bölüm `start`'tan çalar; `loop` açıksa `loopStart`'tan `end`'e kadar tekrarlar, yani `start` ile
+`loopStart` arasındaki kısım bir kez duyulan bir giriştir. `loop` olmayan bir bölüm sonunda durur, müzik de
+durur. Bölümsüz bir parça bütün clip'ini döngüyle çalar. Clip'i aşan süreler clip'e kırpılır.
+
+```cpp
+// In update(): calm music while exploring, the combat section while enemies see the player.
+if (illusion::AudioService* audio = context.service<illusion::AudioService>())
+{
+    const bool fighting = enemiesAlerted > 0;
+    static_cast<void>(audio->playMusic(score, fighting ? "combat" : "explore", 2.0f));
+    if (audio->music().section == illusion::kNoMusicSection)
+    {
+        // The score is still loading, or nothing plays.
+    }
+}
+```
+
+`playMusic(track, section, fadeSeconds)`; `MusicTrack`'i olmayan, `Inactive` olan bir Entity, bilinmeyen bir
+bölüm veya okunamayan bir clip için false döndürür ve hiçbir şeyi değiştirmez; zaten çalan bölümü istemek
+hiçbir şeyi değiştirmez, bu yüzden her karede çağrılabilir. Hâlâ yüklenen bir clip hazır olunca başlar
+(`music().loading`). `stopMusic(fadeSeconds)` kısarak susturur; parçası yok edilen veya `Inactive` olan
+müzik de kısılarak susar. `music()` en son başlatılan parçayı ve bölüm indeksini söyler; görülen her parçanın
+çalışma zamanı `MusicPlayback`'i vardır ve `current` alanı o parçada true'dur. Müzik başka her sesten bir
+voice alır ve kendi voice'unu asla kaybetmez.
+
+## Mikser snapshot'ları {#mixer-snapshots}
+
+Bir `MixerSnapshot` Component'i oyunun karıştırıp çıkardığı bir miksajdır: duraklatma menüsü, su altı,
+çatışma. Ağırlık 1'de ana ses seviyesini kendi `masterVolume`'uyla, her bus'ın ses seviyesini kendisininkiyle
+çarpar ve bus'ları filtreler; ağırlık 0'da hiçbir şeyi değiştirmez. Arada ses seviyeleri doğrusal, kesim
+frekansları açık bir filtreden (low-pass için 20 kHz, high-pass için 20 Hz) oktav cinsinden karışır. Birden
+fazla snapshot ses seviyelerini çarpar; `setBusFilter()` filtreleriyle birlikte en düşük low-pass ve en yüksek
+high-pass kazanır.
+
+| Alan | Anlamı |
+| --- | --- |
+| `masterVolume` | Ana ses seviyesini çarpar |
+| `buses` | Her bus için, `AudioBus` sırasıyla bir `MixerBusSettings` (`volume`, `lowPassCutoff`, `highPassCutoff`; 0 filtreyi açık bırakır) |
+| `weight` | [0, 1] aralığında hedef ağırlık; sahne bununla başlar |
+| `blendSeconds` | Ağırlığın tamamının değişmesinin sürdüğü saniye; 0 anında |
+
+Ağırlık gerçek zamanda ilerler (`AudioWorld::update()`'in ikinci argümanı; `GameSession` buna gerçek adımını
+verir), böylece duraklatma menüsünün snapshot'ı oyun duraklatılmışken de karışır. Ayarlar olduğu gibi kalır:
+`busVolume()` ve `busFilter()` ayarlananı döndürür, yalnızca miksaj değişir. `Inactive` Entity'lerin
+snapshot'ları ağırlık 0 sayılır.
+
+```cpp
+// The pause menu opens: muffle the game in half a second; it closes: back in a second.
+static_cast<void>(audio->blendSnapshot(pauseMix, menuOpen ? 1.0f : 0.0f, menuOpen ? 0.5f : 1.0f));
+const float shown = audio->snapshotWeight(pauseMix); // as blended so far
+```
+
+`blendSnapshot(entity, weight, blendSeconds)` snapshot'ın `weight` ve `blendSeconds` alanlarını yazar; oyun
+kodu bunları Component üzerinde de yazabilir. Çalışma zamanı `MixerSnapshotState` karışmış ağırlığı tutar.
+
 ## Voice'lar ve çıkış
 
 `AudioWorldDesc::maxVoices` (varsayılan 128) aynı anda kaç sesin çalabileceğini sınırlar. Tüm voice'lar
@@ -278,11 +350,13 @@ offline.render(frames);
 
 ## Sahneler ve thread'ler
 
-- `reflectAudioComponents()`, sahne dosyaları için `AudioSource` (`illusion.AudioSource`) ve
-  `AudioListener` (`illusion.AudioListener`) Component'lerini yansıtır; `AudioPlayback` çalışma zamanı
-  durumudur ve kaydedilmez.
+- `reflectAudioComponents()`, sahne dosyaları için `AudioSource` (`illusion.AudioSource`),
+  `AudioListener` (`illusion.AudioListener`), `MusicTrack` (`illusion.MusicTrack`) ve `MixerSnapshot`
+  (`illusion.MixerSnapshot`) Component'lerini yansıtır; `AudioPlayback`, `MusicPlayback` ve
+  `MixerSnapshotState` çalışma zamanı durumudur ve kaydedilmez.
 - `AudioWorld` thread-safe değildir: onu tek bir thread'den, World Query'lerinin dışında çağırın. World ve
-  sanal dosya sistemi ondan uzun yaşamalıdır; onu yok etmek `AudioPlayback` Component'lerini kaldırır.
+  sanal dosya sistemi ondan uzun yaşamalıdır; onu yok etmek `AudioPlayback`, `MusicPlayback` ve
+  `MixerSnapshotState` Component'lerini kaldırır.
 - Stream edilen bir clip'i başlatmak bir decoder açar (bir bellek ayırma); her karede çalışan diğer her
   şey, filtreler ve reverb dahil, clip'ler yüklendikten sonra bellek ayırmaz.
 - `Inactive` Entity'lerin (bkz. [Disabled ve Inactive](ecs.md#disabled-ve-inactive)) kaynakları durur ve

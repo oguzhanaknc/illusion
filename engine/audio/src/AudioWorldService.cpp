@@ -116,4 +116,29 @@ AudioReverbSettings AudioWorldService::reverb() const
     return m_audio.reverb();
 }
 
+bool AudioWorldService::playMusic(Entity track, std::string_view section, f32 fadeSeconds)
+{
+    return m_audio.playMusic(track, section, fadeSeconds);
+}
+
+void AudioWorldService::stopMusic(f32 fadeSeconds)
+{
+    m_audio.stopMusic(fadeSeconds);
+}
+
+MusicStatus AudioWorldService::music() const
+{
+    return m_audio.music();
+}
+
+bool AudioWorldService::blendSnapshot(Entity snapshot, f32 weight, f32 blendSeconds)
+{
+    return m_audio.blendSnapshot(snapshot, weight, blendSeconds);
+}
+
+f32 AudioWorldService::snapshotWeight(Entity snapshot) const
+{
+    return m_audio.snapshotWeight(snapshot);
+}
+
 } // namespace illusion

@@ -97,6 +97,15 @@ public:
     /// - Volumes, pitches, buses and the positions and velocities of spatial sounds and of the listener
     ///   are updated. Velocities are the Transform movement divided by @p deltaSeconds.
     /// - Finished sounds release their voices.
+    /// - MusicTrack Entities seen for the first time with MusicTrack::playOnStart play (playMusic()); music
+    ///   whose clip finished loading starts, and music whose track was destroyed or became Inactive fades
+    ///   out.
+    /// - MixerSnapshot Entities seen for the first time start at their weight (a MixerSnapshotState is
+    ///   added); the others move towards it by @p realDeltaSeconds / blendSeconds, so that a pause menu
+    ///   blends while the game is paused. The blended snapshots scale the bus volumes and filters published.
+    void update(f64 deltaSeconds, f64 realDeltaSeconds);
+
+    /// update(deltaSeconds, deltaSeconds).
     void update(f64 deltaSeconds);
 
     /// @name Clips
@@ -153,6 +162,37 @@ public:
 
     /// @}
 
+    /// @name Music
+    /// @{
+
+    /// Plays the section named @p section of the MusicTrack of @p track (the first section for an empty name;
+    /// the whole clip, looping, for a track without sections) and fades it in over @p fadeSeconds while the
+    /// music playing before fades out over the same time: a cross-fade, or a change of section when
+    /// @p track already plays. The fades run on the audio thread, sample by sample, in real time. Returns
+    /// false (and changes nothing) for an Entity without a MusicTrack, an Inactive one, an unknown section
+    /// or a clip that cannot be loaded. A clip still loading starts when it is ready.
+    bool playMusic(Entity track, std::string_view section = {}, f32 fadeSeconds = 1.0f);
+
+    /// Fades out the music over @p fadeSeconds (0: at once).
+    void stopMusic(f32 fadeSeconds = 1.0f);
+
+    /// The music started last, or a null track.
+    [[nodiscard]] MusicStatus music() const noexcept;
+
+    /// @}
+
+    /// @name Mixer snapshots
+    /// @{
+
+    /// Sets the target weight (clamped to [0, 1]) and blendSeconds of the MixerSnapshot of @p snapshot; the
+    /// weight moves there in the next updates. False for an Entity without one.
+    bool blendSnapshot(Entity snapshot, f32 weight, f32 blendSeconds);
+
+    /// The weight a MixerSnapshot has blended to (0 before the update that first sees it).
+    [[nodiscard]] f32 snapshotWeight(Entity snapshot) const;
+
+    /// @}
+
     /// @name Mixer
     /// @{
 
@@ -162,7 +202,7 @@ public:
     /// Master volume.
     [[nodiscard]] f32 masterVolume() const noexcept;
 
-    /// Sets the volume of @p bus (linear gain, at least 0).
+    /// Sets the volume of @p bus (linear gain, at least 0); MixerSnapshots scale it in the mix.
     void setBusVolume(AudioBus bus, f32 volume);
 
     /// Volume of @p bus.

@@ -17,6 +17,7 @@
 #include <illusion/ecs/Hierarchy.hpp>
 #include <illusion/ecs/Persistent.hpp>
 #include <illusion/ecs/SceneSerializer.hpp>
+#include <illusion/ecs/Transform.hpp>
 #include <illusion/ecs/Wind.hpp>
 #include <illusion/ecs/World.hpp>
 #include <illusion/input/Gamepad.hpp>
@@ -43,6 +44,8 @@
 #include <illusion/render/DecalPoolService.hpp>
 #include <illusion/render/LightAnimation.hpp>
 #include <illusion/render/RenderAssets.hpp>
+#include <illusion/render/SceneComponents.hpp>
+#include <illusion/render/SceneRenderer.hpp>
 #include <illusion/runtime/Footsteps.hpp>
 #include <illusion/runtime/GameLocalization.hpp>
 #include <illusion/runtime/GameSession.hpp>
@@ -515,6 +518,24 @@ struct GameSession::Impl
                 static_cast<f32>(uiFrame.targetPixels.x) / static_cast<f32>(uiFrame.targetPixels.y);
         }
         cameras.update(static_cast<f32>(step), cameraInput);
+    }
+
+    // The main camera, as the renderer draws it on the UI frame's target, for the UI's anchors.
+    [[nodiscard]] UiCamera uiCamera()
+    {
+        const Entity camera = findMainCamera(world);
+        if (camera.isNull())
+        {
+            return {};
+        }
+        const f32 aspect =
+            uiFrame.targetPixels.x > 0 && uiFrame.targetPixels.y > 0
+                ? static_cast<f32>(uiFrame.targetPixels.x) / static_cast<f32>(uiFrame.targetPixels.y)
+                : 16.0f / 9.0f;
+        const RenderView view =
+            RenderView::fromCamera(world.get<Transform>(camera), world.get<Camera>(camera), aspect);
+        return UiCamera{
+            .viewProjection = view.projection * view.view, .position = view.position, .valid = true};
     }
 
     [[nodiscard]] GuidGenerator& guids() noexcept
@@ -1337,6 +1358,7 @@ void GameSession::update(f64 deltaSeconds)
     }
     impl.localization.applyPendingLocale();
     impl.glyphs.refresh();
+    impl.ui.setCamera(impl.uiCamera());
     if (impl.desc.mode == GameSessionMode::Play)
     {
         impl.ui.update(impl.uiFrame, impl.uiInput(realStep));
@@ -1351,7 +1373,7 @@ void GameSession::update(f64 deltaSeconds)
     impl.particles.setGravity(impl.physics.gravity());
     impl.particles.update(static_cast<f32>(step), impl.desc.jobs);
     impl.audio.setGamePaused(frozen);
-    impl.audio.update(step);
+    impl.audio.update(step, realStep);
     if (impl.physicsAssets)
     {
         impl.physicsAssets->update();

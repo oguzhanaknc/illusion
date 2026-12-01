@@ -37,8 +37,8 @@ class Localization;
 /// Reflects the saved UI Components ("illusion.UiCanvas", "illusion.UiElement", "illusion.UiImage",
 /// "illusion.UiText", "illusion.UiStack", "illusion.UiGrid", "illusion.UiInteractable", "illusion.UiButton",
 /// "illusion.UiToggle", "illusion.UiSlider", "illusion.UiTextField", "illusion.UiScrollView",
-/// "illusion.UiGlyph", "illusion.UiTransition") and the runtime UiComputedRect, UiInteraction,
-/// UiTextArguments and UiTransitionState. Safe to call more than once.
+/// "illusion.UiGlyph", "illusion.UiTransition", "illusion.UiAnchor") and the runtime UiComputedRect,
+/// UiInteraction, UiTextArguments, UiTransitionState and UiAnchorState. Safe to call more than once.
 void registerUiComponents();
 
 /// What @p value becomes on @p slider: snapped to its step from min and kept between min and max, as input
@@ -90,6 +90,14 @@ struct UiFrame
 {
     UVec2 targetPixels{0};     ///< Size of the colour target.
     UiEdges safeInsetPixels{}; ///< Unsafe borders of the display, in pixels.
+};
+
+/// The camera UiAnchor elements are projected with.
+struct UiCamera
+{
+    Mat4 viewProjection{1.0f}; ///< World to clip space of the frame's target (clip y up, as the renderer's).
+    Vec3 position{0.0f};       ///< World position, for the distance fades.
+    bool valid = false;        ///< False: anchored elements are hidden.
 };
 
 /// Creation parameters of a UiWorld.
@@ -189,6 +197,11 @@ struct UiWorldStatistics
 /// parent's space), scale (about the pivot), opacity and tint into what the element and its descendants draw
 /// and where they are hit; UiComputedRect and the layout stay as they are. While every transition has
 /// arrived, transitions cost nothing.
+///
+/// A UiAnchor moves its element in every update after the transitions: it projects the target's position
+/// plus the offset with the camera of setCamera() onto the target of the frame, writes a UiAnchorState, and
+/// moves the element (in its parent's space) so that its pivot lands there, with its opacity multiplied by
+/// the state's. The hit test of an update uses where the previous update drew the elements.
 class UiWorld : NonCopyable
 {
 public:
@@ -203,6 +216,10 @@ public:
     void setLocalization(const text::Localization* localization) noexcept;
     /// The labels of UiGlyph; null (the default) leaves their UiText as it is.
     void setGlyphs(UiGlyphSource* glyphs) noexcept;
+
+    /// The camera of the next updates' UiAnchor elements (none at first). With UiWorldDesc::preview, anchors
+    /// are not applied and their elements stay where the layout puts them.
+    void setCamera(const UiCamera& camera) noexcept;
 
     /// Lays out again at the next update even if no version changed: for code that wrote UI Components
     /// through references without `world.markChanged<T>()`.

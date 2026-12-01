@@ -78,8 +78,8 @@ Every `update(deltaSeconds)` runs:
 | 10. Hierarchy | `updateTransformHierarchy()`: children follow their parents, `Disabled` becomes `Inactive` |
 | 11. Cameras | While started, `CameraWorld::update()` (ADR 0064) moves every `CameraBrain`'s Camera to its live virtual camera, blending and shaking; spring arms cast spheres through physics that pass through the follow target's own bodies, orbits and arms read their look actions (Play mode), and the composer frames for the aspect of `setUiFrame()`. `cameras()` gives the `CameraWorld` to the host, see [Cameras](cameras.md) |
 | 12. Decals | While started, `DecalPool::update()` (ADR 0066) ages the decals game code spawned through `DecalService`, fades and retires them and moves the attached ones with this update's Transforms. `decals()` gives the pool to the host, which passes it to the renderer as `RenderView::decals`; see [Decals](decals.md#decals-spawned-by-game-code) |
-| 13. UI | `UiWorld` lays out the UI Entities for the frame of `setUiFrame()`, handles the pointer and the actions `ui.navigate`, `ui.submit` and `ui.cancel` (Play mode), and records the draw list (`ui()`), see [Game UI](ui.md) |
-| 14. Particles and audio | `ParticleWorld::update()` and `AudioWorld::update()`: sources follow their Entities, the listener moves |
+| 13. UI | `UiWorld` takes the main camera for its anchors ([World-space anchors](ui.md#world-space-anchors)), lays out the UI Entities for the frame of `setUiFrame()`, handles the pointer and the actions `ui.navigate`, `ui.submit` and `ui.cancel` (Play mode), and records the draw list (`ui()`), see [Game UI](ui.md) |
+| 14. Particles and audio | `ParticleWorld::update()` and `AudioWorld::update()`: sources follow their Entities, the listener moves, music starts and mixer snapshots blend on the real step ([Music](audio.md#music)) |
 | 15. Resolvers | Asset references become runtime Components (`Collider` meshes, `MeshRenderer` → `RenderMesh`); the materials of the spawned decals are resolved (`RenderAssetResolver::resolveDecals()`) |
 | 16. Loading | The scene changes asked for in this update start streaming, and readiness is checked again |
 
@@ -115,7 +115,7 @@ paused or its time scale is 0, and the real step times the time scale (0 to `kMa
 | Runs on | Steps |
 | --- | --- |
 | Game time | AI, Navigation, Animation (Animator clocks, root motion), Physics, Cameras, Decals, the wind, Particles and Audio; while the game step is 0 the trees, the crowd and the Animators do not advance |
-| Real time | Input, Modules and UI (transitions, key repeat) |
+| Real time | Input, Modules, UI (transitions, key repeat) and the blends of mixer snapshots |
 
 Modules get both steps: `context.realDeltaSeconds()` (the `deltaSeconds` argument of `update`) and
 `context.gameDeltaSeconds()`. A pause menu pauses the game and keeps animating itself on real time:

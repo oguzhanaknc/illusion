@@ -54,6 +54,11 @@ public:
     [[nodiscard]] AudioBusFilter busFilter(AudioBus bus) const override;
     void setReverb(const AudioReverbSettings& settings) override;
     [[nodiscard]] AudioReverbSettings reverb() const override;
+    bool playMusic(Entity track, std::string_view section, f32 fadeSeconds) override;
+    void stopMusic(f32 fadeSeconds) override;
+    [[nodiscard]] MusicStatus music() const override;
+    bool blendSnapshot(Entity snapshot, f32 weight, f32 blendSeconds) override;
+    [[nodiscard]] f32 snapshotWeight(Entity snapshot) const override;
     /// @}
 
 private:

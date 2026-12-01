@@ -5,6 +5,7 @@
 #include <illusion/ecs/World.hpp>
 #include <illusion/platform/FileSystem.hpp>
 
+#include <array>
 #include <cmath>
 #include <filesystem>
 #include <format>
@@ -170,4 +171,47 @@ ILL_BENCHMARK("audio/update", 120.0)
     audio.update(0.0);
     // Looping sources never finish, so update() does the same work every time without the mixer running.
     bench.batch(kSources).unit("source").run("update 256 playing sources", [&] { audio.update(1.0 / 60.0); });
+}
+
+// A music cross-fade every update and eight mixer snapshots blending: the game-thread side of music and
+// mixing (AudioWorld::update with the mixer's render of one 512-frame period). Budget set from measurement.
+ILL_BENCHMARK("audio/music-snapshots", 700000.0)
+{
+    constexpr u32 kFrames = 512;
+    ToneFiles tone;
+    if (!tone.ready)
+    {
+        return;
+    }
+    World world;
+    AudioWorld audio(world, tone.files, offline(16));
+    MusicTrack track;
+    track.clip = AssetRef("bench:/tone.wav");
+    track.stream = false;
+    track.sections.push_back({.name = "a", .start = 0.0f, .end = 0.5f, .loopStart = 0.1f, .loop = true});
+    track.sections.push_back({.name = "b", .start = 0.5f, .end = 1.0f, .loopStart = 0.6f, .loop = true});
+    const Entity music = world.create(track);
+    std::array<Entity, 8> snapshots{};
+    for (u32 i = 0; i < snapshots.size(); ++i)
+    {
+        MixerSnapshot snapshot;
+        snapshot.buses[i % kAudioBusCount] = {
+            .volume = 0.5f, .lowPassCutoff = 800.0f, .highPassCutoff = 80.0f};
+        snapshot.blendSeconds = 4.0f;
+        snapshots[i] = world.create(snapshot);
+    }
+    audio.update(0.0);
+    std::vector<f32> out(kFrames * AudioWorld::channelCount());
+    u32 frame = 0;
+    bench.minEpochIterations(50).unit("update").run("cross-fade music sections and blend 8 snapshots", [&] {
+        (void)audio.playMusic(music, (frame % 2) == 0 ? "a" : "b", 0.25f);
+        for (u32 i = 0; i < snapshots.size(); ++i)
+        {
+            (void)audio.blendSnapshot(snapshots[i], ((frame + i) % 3) * 0.5f, 4.0f);
+        }
+        ++frame;
+        audio.update(1.0 / 60.0);
+        audio.render(out);
+        ankerl::nanobench::doNotOptimizeAway(out.data());
+    });
 }

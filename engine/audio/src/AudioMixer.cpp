@@ -43,7 +43,7 @@ ma_attenuation_model toMiniaudio(AudioAttenuation attenuation) noexcept
 
 SnapshotExchange::SnapshotExchange(u32 voiceCount)
 {
-    for (MixerSnapshot& buffer : m_buffers)
+    for (MixState& buffer : m_buffers)
     {
         buffer.voices.resize(voiceCount);
         buffer.busVolumes.fill(1.0f);
@@ -55,7 +55,7 @@ void SnapshotExchange::publish() noexcept
     m_back = m_middle.exchange(m_back | kFresh, std::memory_order_acq_rel) & kIndexMask;
 }
 
-const MixerSnapshot* SnapshotExchange::acquire() noexcept
+const MixState* SnapshotExchange::acquire() noexcept
 {
     if ((m_middle.load(std::memory_order_relaxed) & kFresh) == 0)
     {
@@ -324,7 +324,7 @@ void Mixer::warmPools(u32 maxVoices)
 void Mixer::render(f32* out, u32 frameCount) noexcept
 {
     ILL_PROFILE_SCOPE();
-    if (const MixerSnapshot* snapshot = m_exchange.acquire())
+    if (const MixState* snapshot = m_exchange.acquire())
     {
         apply(*snapshot);
         m_applied = snapshot->serial;
@@ -339,7 +339,8 @@ void Mixer::render(f32* out, u32 frameCount) noexcept
     for (u32 i = 0; i < m_voiceCount; ++i)
     {
         Voice& voice = m_voices[i];
-        if (voice.active && ma_sound_at_end(&voice.sound))
+        if (voice.active &&
+            (ma_sound_at_end(&voice.sound) || (voice.stopping && !ma_sound_is_playing(&voice.sound))))
         {
             stop(voice);
             m_finished[i].store(voice.serial, std::memory_order_release);
@@ -381,7 +382,7 @@ void Mixer::connectReverb(u32 frameCount) noexcept
     }
 }
 
-void Mixer::apply(const MixerSnapshot& snapshot) noexcept
+void Mixer::apply(const MixState& snapshot) noexcept
 {
     const ListenerState& listener = snapshot.listener;
     ma_engine_listener_set_position(&m_engine, 0, listener.position.x, listener.position.y,
@@ -434,7 +435,17 @@ void Mixer::apply(const MixerSnapshot& snapshot) noexcept
         else if (voice.active)
         {
             update(voice, state);
+            fadeOut(voice, state);
         }
+    }
+}
+
+void Mixer::fadeOut(Voice& voice, const VoiceState& state) noexcept
+{
+    if (state.stopping && !voice.stopping)
+    {
+        ma_sound_stop_with_fade_in_pcm_frames(&voice.sound, state.fadeOutFrames);
+        voice.stopping = true;
     }
 }
 
@@ -516,6 +527,13 @@ void Mixer::start(u32 index, const VoiceState& state) noexcept
         voice.buffer.sampleRate = m_sampleRate;
         source = &voice.buffer;
     }
+    if (state.section)
+    {
+        // Loop points are relative to the range; setting the range moves the cursor to its start.
+        ma_data_source_set_range_in_pcm_frames(source, state.rangeBegin, state.rangeEnd);
+        const u64 loopEnd = state.rangeEnd == ~u64{0} ? ~u64{0} : state.rangeEnd - state.rangeBegin;
+        ma_data_source_set_loop_point_in_pcm_frames(source, state.loopBegin - state.rangeBegin, loopEnd);
+    }
     ma_sound_config config = ma_sound_config_init_2(&m_engine);
     config.pDataSource = source;
     config.pInitialAttachment = &voice.splitter;
@@ -529,10 +547,16 @@ void Mixer::start(u32 index, const VoiceState& state) noexcept
     voice.bus = state.bus;
     voice.lowPassCutoff = 0.0f;
     voice.sending = false;
+    voice.stopping = false;
     ma_node_attach_output_bus(&voice.splitter, 0, &m_buses[static_cast<u32>(state.bus)].group, 0);
     ma_sound_set_positioning(&voice.sound, ma_positioning_absolute);
     update(voice, state);
+    if (state.fadeInFrames > 0)
+    {
+        ma_sound_set_fade_in_pcm_frames(&voice.sound, 0.0f, 1.0f, state.fadeInFrames);
+    }
     ma_sound_start(&voice.sound);
+    fadeOut(voice, state);
 }
 
 void Mixer::stop(Voice& voice) noexcept
@@ -547,6 +571,7 @@ void Mixer::stop(Voice& voice) noexcept
         --m_sendingVoices;
     }
     voice.lowPassCutoff = 0.0f;
+    voice.stopping = false;
     voice.active = false;
 }
 

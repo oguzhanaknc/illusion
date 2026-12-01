@@ -132,6 +132,11 @@ void callServices(ModuleContext& context)
         static_cast<void>(audio->busFilter(AudioBus::Music));
         audio->setReverb(AudioReverbSettings{});
         static_cast<void>(audio->reverb());
+        static_cast<void>(audio->playMusic(e, "", 0.5f));
+        audio->stopMusic(0.5f);
+        static_cast<void>(audio->music());
+        static_cast<void>(audio->blendSnapshot(e, 1.0f, 0.5f));
+        static_cast<void>(audio->snapshotWeight(e));
     }
     if (InputService* input = context.service<InputService>())
     {

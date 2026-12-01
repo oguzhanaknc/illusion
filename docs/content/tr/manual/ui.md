@@ -823,6 +823,48 @@ else if (ui->transitionProgress(goButton).value_or(0.0f) >= 1.0f)
 }
 ```
 
+## Dünya uzayı çapaları {#world-space-anchors}
+
+Bir `UiAnchor`, bir öğeyi bir Entity'nin veya dünyadaki bir noktanın üzerine yerleştirir: hedef işaretleri,
+isim plakaları, can çubukları ve hasar sayıları için. UI her güncellemede hedefin konumuna `offset`'i ekleyip
+kamerayla izdüşürür ve öğeyi pivot'u oraya denk gelecek şekilde taşır. Bir geçiş gibi yalnızca öğenin ve
+alt öğelerinin nerede çizildiğini ve isabet aldığını değiştirir; yerleşimi veya `UiComputedRect`'i değiştirmez.
+Öğeyi canvas'ın sol üstüne, olması gereken boyutta yerleştirin. Entity'nin `UiElement`'e ihtiyacı vardır.
+
+| Alan | Anlamı |
+| --- | --- |
+| `target` | `Transform`'unu izlediği Entity; yoksa: dünya noktası `offset` |
+| `offset` | Hedeften metre cinsinden dünya uzayı kayması (hedef yoksa noktanın kendisi) |
+| `clampToEdge` | Ekran dışında veya kameranın arkasında: gizlenmek yerine canvas alanının kenarında tutulur |
+| `edgeMargin` | O kenar ile tutulan bir öğenin pivot'u arasındaki canvas birimi (varsayılan 32) |
+| `fadeStart`, `fadeEnd` | Kameradan metre cinsinden, arasında kaybolduğu uzaklıklar; `fadeEnd` `fadeStart`'ı aşmıyorsa: solma yok |
+
+Hedefi yok edildiğinde, `Inactive` olduğunda veya `Transform`'u olmadığında, kamera olmadığında ve
+`clampToEdge` olmadan nokta ekran dışında veya kameranın arkasında olduğunda öğe gizlenir. `clampToEdge` ile
+canvas alanının merkezinden hedefe giden ışın üzerinde, kenardan payı kadar içeride kalır; kameranın
+arkasında hedefin olduğu tarafa gider (tam arkada: alt kenar). Çalışma zamanı `UiAnchorState` nereye
+gittiğini söyler: `position` (pivot'un canvas birimleri), `direction` (merkezden hedefe birim vektör, y
+aşağı; bir oku onunla döndürün), `distance`, `opacity` (solma, gizliyken 0), `onScreen` ve `clamped`.
+
+```cpp
+// A damage number over the point that was hit; it fades with its UiTransition and the module removes it.
+illusion::UiElement element;
+element.placement.offsetMax = {120.0f, 40.0f};
+illusion::UiText text;
+text.text = "-25";
+illusion::UiAnchor anchor;
+anchor.offset = hit.position + illusion::Vec3(0.0f, 0.5f, 0.0f);
+anchor.fadeStart = 15.0f;
+anchor.fadeEnd = 40.0f;
+const illusion::Entity number = world.create(element, std::move(text), anchor);
+static_cast<void>(illusion::setParent(world, number, hudCanvas));
+```
+
+`GameSession` her güncellemede UI'a renderer'ın çizdiği kamerayı (`findMainCamera()`, UI karesinin en-boy
+oranında) verir; diğer host'lar `UiWorld::setCamera()`'yı çağırır. Editörün düzenlenen World önizlemesi çapalı
+öğeleri yerleşimin koyduğu yerde bırakır. İşaretçi çapalı bir öğeye önceki güncellemenin onu çizdiği yerde,
+yani oyuncunun gördüğü yerde isabet eder.
+
 ## Game görünümünde düzenleme {#editing-in-the-game-view}
 
 Bir oyun çalışmıyorken **Game görünümü** aynı zamanda canvas editörüdür: UI'ı oyunun sahip olacağı boyutta
@@ -883,4 +925,5 @@ görselleri (etiket yerine düğme resmi) ve geri dönüştürülen listeler de 
   desteklenmez, sağdan sola metin de desteklenmez ve CJK, font atlası için fazla büyük karakter aralıkları
   gerektirir.
 - Metinde gradyan henüz yoktur.
-- Canvas'lar ekranı kaplar; dünyaya yerleştirilen bir UI (bir karakterin üzerindeki etiket) kapsanmaz.
+- Canvas'lar ekranı kaplar; öğeler `UiAnchor` ile dünya konumlarını izler, ancak dünyanın içinde çizilen bir
+  UI (bir duvardaki, sahnece aydınlatılan ve gizlenen bir panel) kapsanmaz.

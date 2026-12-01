@@ -11,6 +11,7 @@
 
 #include <array>
 #include <string>
+#include <vector>
 
 namespace illusion
 {
@@ -112,9 +113,68 @@ struct AudioPlayback
     bool pendingStart = false;   ///< Waiting for its clip to finish loading before it starts.
 };
 
-/// Reflects AudioSource ("illusion.AudioSource") and AudioListener ("illusion.AudioListener") with editor
-/// metadata, the runtime state AudioPlayback ("illusion.AudioPlayback", TypeMeta::transient), and the structs
-/// AudioReverbSettings and AudioBusFilter ("illusion.<Name>") in registry.structs().
+/// A part of a music clip that plays from its start and, when it loops, repeats from loopStart to its end
+/// (reflected as "illusion.MusicSection"). Times are in seconds of the clip.
+struct MusicSection
+{
+    std::string name;     ///< Name that AudioWorld::playMusic() selects it by.
+    f32 start = 0.0f;     ///< Where it starts.
+    f32 end = 0.0f;       ///< Where it ends; 0 (or a time past the clip) is the end of the clip.
+    f32 loopStart = 0.0f; ///< Where a loop starts again, kept between start and end: an intro before it.
+    bool loop = true;     ///< Repeats until other music plays; false stops at its end.
+};
+
+/// A piece of music with named sections (reflected as "illusion.MusicTrack"). One track plays at a time:
+/// AudioWorld::playMusic() cross-fades from the music playing to a section of a track.
+struct MusicTrack
+{
+    AssetRef clip{};                    ///< The clip: a WAV, FLAC, MP3 or Ogg Vorbis file.
+    std::vector<MusicSection> sections; ///< Its sections; without any, the whole clip loops.
+    AudioBus bus = AudioBus::Music;     ///< Mixer bus.
+    f32 volume = 1.0f;                  ///< Linear gain (at least 0).
+    bool stream = true;                 ///< Decodes while playing instead of on load.
+    bool playOnStart = false;           ///< Plays when the AudioWorld first sees the Entity.
+    std::string startSection;           ///< playOnStart: the section; empty for the first.
+    f32 fadeIn = 1.0f;                  ///< playOnStart: seconds of the fade in.
+};
+
+/// Runtime state of a MusicTrack the AudioWorld has seen (added and removed by AudioWorld; not saved).
+struct MusicPlayback
+{
+    bool current = false; ///< It is the music started last (playing, loading or fading in).
+};
+
+/// Volume and filters a MixerSnapshot gives one bus (reflected as "illusion.MixerBusSettings").
+struct MixerBusSettings
+{
+    f32 volume = 1.0f;         ///< Linear gain multiplied with the bus volume.
+    f32 lowPassCutoff = 0.0f;  ///< Low-pass cutoff in Hz; 0 leaves the bus open.
+    f32 highPassCutoff = 0.0f; ///< High-pass cutoff in Hz; 0 leaves the bus open.
+};
+
+/// A mix the game blends in and out, such as a pause menu, underwater or combat (reflected as
+/// "illusion.MixerSnapshot"). At weight 1 it multiplies the master and bus volumes by its own and filters the
+/// buses; at 0 it changes nothing; between them volumes blend linearly and cutoffs in octaves. Several
+/// snapshots multiply their volumes, the lowest low-pass and the highest high-pass win.
+struct MixerSnapshot
+{
+    f32 masterVolume = 1.0f;                              ///< Multiplies the master volume.
+    std::array<MixerBusSettings, kAudioBusCount> buses{}; ///< In AudioBus order.
+    f32 weight = 0.0f;       ///< Target weight in [0, 1]; the scene starts at it.
+    f32 blendSeconds = 0.5f; ///< Seconds a change of the whole weight takes, in real time; 0 at once.
+};
+
+/// Weight of a MixerSnapshot as blended so far (runtime only, written by AudioWorld).
+struct MixerSnapshotState
+{
+    f32 weight = 0.0f; ///< In [0, 1].
+};
+
+/// Reflects AudioSource ("illusion.AudioSource"), AudioListener ("illusion.AudioListener"), MusicTrack
+/// ("illusion.MusicTrack") and MixerSnapshot ("illusion.MixerSnapshot") with editor metadata, the runtime
+/// states AudioPlayback, MusicPlayback and MixerSnapshotState (TypeMeta::transient), and the structs
+/// AudioReverbSettings, AudioBusFilter, MusicSection and MixerBusSettings ("illusion.<Name>") in
+/// registry.structs().
 void reflectAudioComponents(ComponentRegistry& registry = ComponentRegistry::instance());
 
 } // namespace illusion

@@ -9,6 +9,8 @@ namespace
 
 constexpr std::string_view kRequiresTransform[] = {"illusion.Transform"};
 constexpr f64 kFullCone = static_cast<f64>(kAudioFullCone);
+constexpr std::string_view kDocsMusic = "manual/audio.md#music";
+constexpr std::string_view kDocsSnapshots = "manual/audio.md#mixer-snapshots";
 
 } // namespace
 
@@ -99,6 +101,72 @@ void reflectAudioComponents(ComponentRegistry& registry)
                .requiredComponents = kRequiresTransform,
                .singleton = true});
     reflectRuntime<AudioPlayback>("illusion.AudioPlayback", {.displayName = "Audio playback"}, registry);
+
+    reflectStruct<MusicSection>("illusion.MusicSection", 1, structs)
+        .meta({.displayName = "Music section", .docsAnchor = kDocsMusic})
+        .field("name", &MusicSection::name, {.description = "Name that playMusic() selects it by."})
+        .field("start", &MusicSection::start, {.unit = Unit::Seconds, .min = 0.0})
+        .field("end", &MusicSection::end,
+               {.description = "0 is the end of the clip.", .unit = Unit::Seconds, .min = 0.0})
+        .field("loopStart", &MusicSection::loopStart,
+               {.description = "Where a loop starts again, between start and end: an intro before it.",
+                .unit = Unit::Seconds,
+                .min = 0.0})
+        .field("loop", &MusicSection::loop);
+    reflect<MusicTrack>("illusion.MusicTrack", 1, registry)
+        .meta({.displayName = "Music track",
+               .category = "Audio",
+               .icon = "music_note",
+               .description = "Music with named sections that cross-fades with the music playing.",
+               .docsAnchor = kDocsMusic})
+        .field("clip", &MusicTrack::clip, {.description = "The music.", .assetKind = AssetKind::AudioClip})
+        .field("sections", &MusicTrack::sections,
+               {.description = "Named sections; without any, the whole clip loops."})
+        .field("bus", &MusicTrack::bus)
+        .field("volume", &MusicTrack::volume, {.min = 0.0, .softMax = 2.0, .hint = FieldHint::Slider})
+        .field("stream", &MusicTrack::stream)
+        .field("playOnStart", &MusicTrack::playOnStart)
+        .field("startSection", &MusicTrack::startSection,
+               {.description = "Section played on start; empty for the first."})
+        .field("fadeIn", &MusicTrack::fadeIn,
+               {.description = "Seconds of the fade in on start.", .unit = Unit::Seconds, .min = 0.0});
+    reflectRuntime<MusicPlayback>("illusion.MusicPlayback", {.displayName = "Music playback"}, registry);
+
+    reflectStruct<MixerBusSettings>("illusion.MixerBusSettings", 1, structs)
+        .meta({.displayName = "Mixer bus", .docsAnchor = kDocsSnapshots})
+        .field("volume", &MixerBusSettings::volume, {.min = 0.0, .softMax = 2.0, .hint = FieldHint::Slider})
+        .field("lowPassCutoff", &MixerBusSettings::lowPassCutoff,
+               {.description = "0 leaves the bus open.",
+                .unit = Unit::Hertz,
+                .min = 0.0,
+                .softMax = 22000.0,
+                .hint = FieldHint::LogSlider})
+        .field("highPassCutoff", &MixerBusSettings::highPassCutoff,
+               {.description = "0 leaves the bus open.",
+                .unit = Unit::Hertz,
+                .min = 0.0,
+                .softMax = 22000.0,
+                .hint = FieldHint::LogSlider});
+    reflect<MixerSnapshot>("illusion.MixerSnapshot", 1, registry)
+        .meta({.displayName = "Mixer snapshot",
+               .category = "Audio",
+               .icon = "tune",
+               .description = "Bus volumes and filters blended in by its weight (pause, underwater, combat).",
+               .docsAnchor = kDocsSnapshots})
+        .field("masterVolume", &MixerSnapshot::masterVolume,
+               {.min = 0.0, .softMax = 2.0, .hint = FieldHint::Slider})
+        .field("buses", &MixerSnapshot::buses, {.description = "Sfx, Music, Ambience, Dialogue and Ui."})
+        .field("weight", &MixerSnapshot::weight,
+               {.description = "Target weight; the scene starts at it.",
+                .min = 0.0,
+                .max = 1.0,
+                .hint = FieldHint::Slider})
+        .field("blendSeconds", &MixerSnapshot::blendSeconds,
+               {.description = "Seconds a change of the whole weight takes; 0 at once.",
+                .unit = Unit::Seconds,
+                .min = 0.0});
+    reflectRuntime<MixerSnapshotState>("illusion.MixerSnapshotState", {.displayName = "Mixer snapshot state"},
+                                       registry);
 }
 
 } // namespace illusion

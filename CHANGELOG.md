@@ -10,6 +10,16 @@ version changes are in the contributor guide ("Versions and releases"). The vers
 
 ### Added
 
+- World-space UI anchors, music and mixer snapshots (PLAY-6, ADR 0068): the saved `UiAnchor` places an element
+  over an Entity or a world point (objective markers, name plates, health bars, damage numbers), projected with
+  the camera of `UiWorld::setCamera()` (`GameSession` gives it the main camera), hidden or held at the screen edge
+  (`clampToEdge`, `edgeMargin`) off screen and behind the camera, and faded by distance (`fadeStart`, `fadeEnd`);
+  the runtime `UiAnchorState` reports where it went. The saved `MusicTrack` has named `MusicSection`s that play from
+  their start and loop from `loopStart`; `AudioWorld::playMusic()` cross-fades sample by sample on the audio
+  thread, `stopMusic()` fades out, `music()` reports the track and section. The saved `MixerSnapshot` blends the
+  master and bus volumes and low- and high-pass filters by its weight over `blendSeconds` of real time
+  (`blendSnapshot()`, `snapshotWeight()`; `AudioWorld::update(gameSeconds, realSeconds)`). `AudioService` gains
+  `playMusic()`, `stopMusic()`, `music()`, `blendSnapshot()` and `snapshotWeight()`: module API version 21.
 - Animated lights and the time of day (PLAY-5, ADR 0068): the saved `LightAnimator`
   (`illusion/render/LightAnimation.hpp`) flickers, pulses or wavers the intensity and position of the `PointLight` of
   its Entity (`Steady`, `Flicker`, `Pulse`, `Noise`; `level`, `depth`, `frequency`, `phase`, `seed`, `wobble`), and with
@@ -227,8 +237,9 @@ version changes are in the contributor guide ("Versions and releases"). The vers
 
 - The cooked model format is 7 (a rig map per skin and the source skin of each clip) and the import settings
   sidecar is version 3 (`model.skins`): every model imports again once (ANIM-5a).
-- The module API version is 20 (the surface types of `Collider`, `RaycastHit`, `ShapeCastHit` and `ContactEvent`
-  were added; version 19 added `SettingsService`; version 18 added `SceneService::isReady()`,
+- The module API version is 21 (`AudioService::playMusic()`, `stopMusic()`, `music()`, `blendSnapshot()` and
+  `snapshotWeight()` were added; version 20 added the surface types of `Collider`, `RaycastHit`, `ShapeCastHit`
+  and `ContactEvent`; version 19 added `SettingsService`; version 18 added `SceneService::isReady()`,
   `loadingProgress()`, `loadScene()`, `currentScene()` and `pollEvents()`; version 17 added `ModuleContext::realDeltaSeconds()` and `gameDeltaSeconds()`,
   `SceneService::setPaused()`, `isPaused()`, `setTimeScale()`, `timeScale()`, `find()`, `findAll()` and
   `findTagged()`, version 16 added `CameraService::setFocusDistance()`, `setFocusTarget()` and

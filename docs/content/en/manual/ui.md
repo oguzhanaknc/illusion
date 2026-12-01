@@ -824,6 +824,49 @@ else if (ui->transitionProgress(goButton).value_or(0.0f) >= 1.0f)
 }
 ```
 
+## World-space anchors
+
+A `UiAnchor` places an element over an Entity or a point in the world, for objective markers, name plates,
+health bars and damage numbers. In every update the UI projects the target's position plus `offset` with the
+camera and moves the element so that its pivot lands there. Like a transition, it moves only how the element
+and its descendants are drawn and hit, not the layout or `UiComputedRect`; place the element at the canvas's
+top left with the size it should have. The Entity needs `UiElement`.
+
+| Field | Meaning |
+| --- | --- |
+| `target` | The Entity whose `Transform` it follows; none: the world point `offset` |
+| `offset` | World-space offset in metres from the target (the point itself without one) |
+| `clampToEdge` | Off screen or behind the camera: held at the edge of the canvas area instead of hidden |
+| `edgeMargin` | Canvas units between that edge and a held element's pivot (default 32) |
+| `fadeStart`, `fadeEnd` | Distances in metres from the camera between which it fades out; `fadeEnd` not beyond `fadeStart`: no fading |
+
+The element is hidden when its target is destroyed, `Inactive` or has no `Transform`, when there is no
+camera, and when the point is off screen or behind the camera without `clampToEdge`. With `clampToEdge` it
+stays on the ray from the centre of the canvas area towards the target, at the edge less the margin; behind
+the camera it goes to the side the target is on (straight behind: the bottom edge). The runtime
+`UiAnchorState` tells where it went: `position` (canvas units of the pivot), `direction` (unit vector from
+the centre towards the target, y down; turn an arrow with it), `distance`, `opacity` (the fade, 0 while
+hidden), `onScreen` and `clamped`.
+
+```cpp
+// A damage number over the point that was hit; it fades with its UiTransition and the module removes it.
+illusion::UiElement element;
+element.placement.offsetMax = {120.0f, 40.0f};
+illusion::UiText text;
+text.text = "-25";
+illusion::UiAnchor anchor;
+anchor.offset = hit.position + illusion::Vec3(0.0f, 0.5f, 0.0f);
+anchor.fadeStart = 15.0f;
+anchor.fadeEnd = 40.0f;
+const illusion::Entity number = world.create(element, std::move(text), anchor);
+static_cast<void>(illusion::setParent(world, number, hudCanvas));
+```
+
+`GameSession` gives the UI the camera the renderer draws (`findMainCamera()`, at the aspect of the UI frame)
+in every update; other hosts call `UiWorld::setCamera()`. The editor's preview of the edit World leaves
+anchored elements where the layout puts them. The pointer hits an anchored element where the previous update
+drew it, which is what the player saw.
+
 ## Editing in the Game view
 
 While no game runs, the **Game view** is also the canvas editor: it draws the UI at the size the game will
@@ -883,4 +926,5 @@ view to frame a small element, and the UI in the Scene view, are not there yet. 
   not supported, right-to-left text is not either, and CJK needs character ranges that are too large for the
   font atlas.
 - Gradients on text are not there yet.
-- Canvases cover the screen; a UI placed in the world (a label above a character) is not covered.
+- Canvases cover the screen; elements follow world positions with `UiAnchor`, but a UI drawn in the world
+  itself (a panel on a wall, lit and hidden by the scene) is not covered.

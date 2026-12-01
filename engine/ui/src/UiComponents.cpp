@@ -74,6 +74,7 @@ constexpr std::string_view kDocsText = "manual/ui.md#text";
 constexpr std::string_view kDocsLayout = "manual/ui.md#stacks-and-grids";
 constexpr std::string_view kDocsFields = "manual/ui.md#text-fields-scrolling-and-glyphs";
 constexpr std::string_view kDocsTransitions = "manual/ui.md#transitions";
+constexpr std::string_view kDocsAnchors = "manual/ui.md#world-space-anchors";
 constexpr std::string_view kRequiresText[] = {"illusion.UiText"};
 constexpr std::string_view kRequiresFieldParts[] = {"illusion.UiInteractable", "illusion.UiText"};
 
@@ -377,6 +378,33 @@ void registerUiComponents()
                 .hint = FieldHint::Color});
     reflectRuntime<UiTransitionState>("illusion.UiTransitionState", {.displayName = "UI transition state"},
                                       registry);
+    reflect<UiAnchor>("illusion.UiAnchor", 1, registry)
+        .meta({.displayName = "UI anchor",
+               .category = "UI",
+               .icon = "location_on",
+               .description = "Places the element over an Entity or a world point (markers, name plates).",
+               .docsAnchor = kDocsAnchors,
+               .requiredComponents = kRequiresElement})
+        .field("target", &UiAnchor::target,
+               {.description = "The Entity it follows; none for the world point offset."})
+        .field("offset", &UiAnchor::offset,
+               {.description = "World-space offset from the target (the point itself without one).",
+                .unit = Unit::Meters})
+        .field("clampToEdge", &UiAnchor::clampToEdge,
+               {.description = "Off screen or behind the camera: held at the edge instead of hidden."})
+        .field("edgeMargin", &UiAnchor::edgeMargin,
+               {.description = "Canvas units between the edge and a held element's pivot.",
+                .min = 0.0,
+                .softMax = 200.0})
+        .field("fadeStart", &UiAnchor::fadeStart,
+               {.description = "Distance from the camera where it starts to fade out.",
+                .unit = Unit::Meters,
+                .min = 0.0})
+        .field("fadeEnd", &UiAnchor::fadeEnd,
+               {.description = "Distance where it has faded out; not beyond fadeStart: no fading.",
+                .unit = Unit::Meters,
+                .min = 0.0});
+    reflectRuntime<UiAnchorState>("illusion.UiAnchorState", {.displayName = "UI anchor state"}, registry);
 }
 
 } // namespace illusion

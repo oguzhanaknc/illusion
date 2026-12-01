@@ -82,8 +82,8 @@ Her `update(deltaSeconds)` şunları çalıştırır:
 | 10. Hiyerarşi | `updateTransformHierarchy()`: çocuklar ebeveynlerini izler, `Disabled` `Inactive` olur |
 | 11. Kameralar | Session başlamışken `CameraWorld::update()` (ADR 0064) her `CameraBrain`'in Camera'sını canlı sanal kamerasına taşır, geçiş yapar ve sarsar; spring arm'lar takip hedefinin kendi gövdelerinden geçen küre atışlarını fizik üzerinden yapar, orbit ve arm'lar bakış action'larını okur (Play modu) ve composer, `setUiFrame()`'in en-boy oranına göre kadraj kurar. `cameras()`, `CameraWorld`'ü host'a verir, bkz. [Kameralar](cameras.md) |
 | 12. Decal'ler | Session başlamışken `DecalPool::update()` (ADR 0066), oyun kodunun `DecalService` ile oluşturduğu decal'leri yaşlandırır, söndürür, emekliye ayırır ve bağlı olanları bu update'in Transform'larıyla taşır. `decals()` havuzu host'a verir, host da onu renderer'a `RenderView::decals` olarak verir; bkz. [Decal'ler](decals.md#oyun-kodunun-olusturdugu-decaller) |
-| 13. UI | `UiWorld`, `setUiFrame()`'in karesi için UI Entity'lerini yerleştirir, işaretçiyi ve `ui.navigate`, `ui.submit` ile `ui.cancel` action'larını işler (Play modu) ve çizim listesini kaydeder (`ui()`), bkz. [Oyun UI'ı](ui.md) |
-| 14. Parçacıklar ve ses | `ParticleWorld::update()` ve `AudioWorld::update()`: kaynaklar Entity'lerini izler, dinleyici hareket eder |
+| 13. UI | `UiWorld` çapaları için ana kamerayı alır ([Dünya uzayı çapaları](ui.md#world-space-anchors)), `setUiFrame()`'in karesi için UI Entity'lerini yerleştirir, işaretçiyi ve `ui.navigate`, `ui.submit` ile `ui.cancel` action'larını işler (Play modu) ve çizim listesini kaydeder (`ui()`), bkz. [Oyun UI'ı](ui.md) |
+| 14. Parçacıklar ve ses | `ParticleWorld::update()` ve `AudioWorld::update()`: kaynaklar Entity'lerini izler, dinleyici hareket eder, müzik başlar ve mikser snapshot'ları gerçek adımda karışır ([Müzik](audio.md#music)) |
 | 15. Çözücüler | Asset referansları runtime Component'lerine dönüşür (`Collider` Mesh'leri, `MeshRenderer` → `RenderMesh`); oluşturulan decal'lerin Material'leri çözülür (`RenderAssetResolver::resolveDecals()`) |
 | 16. Yükleme | Bu update'te istenen sahne değişikliklerinin dosyaları akmaya başlar ve hazır olma yeniden denetlenir |
 
@@ -119,7 +119,7 @@ adım `deltaSeconds`'tır (`fixedStep` ile fizik adımı); **oyun adımı** oyun
 | Çalıştığı zaman | Adımlar |
 | --- | --- |
 | Oyun zamanı | AI, Navigasyon, Animasyon (Animator saatleri, root motion), Fizik, Kameralar, Decal'ler, rüzgâr, Parçacıklar ve Ses; oyun adımı 0 iken ağaçlar, crowd ve Animator'lar ilerlemez |
-| Gerçek zaman | Input, Modüller ve UI (geçişler, tuş tekrarı) |
+| Gerçek zaman | Input, Modüller, UI (geçişler, tuş tekrarı) ve mikser snapshot'larının karışımları |
 
 Modüller iki adımı da alır: `context.realDeltaSeconds()` (`update`'in `deltaSeconds` argümanı) ve
 `context.gameDeltaSeconds()`. Bir duraklatma menüsü oyunu duraklatır ve kendisini gerçek zamanda canlandırmaya
