@@ -74,10 +74,11 @@ jobs:
         run: python tools/check_layering.py
       - name: Scripting API coverage (showcase module)
         run: python tools/check_api_coverage.py
-      - name: Asset fetcher and tech demo asset tools
+      - name: Asset fetcher and the samples' asset tools
         run: |
           python -m unittest discover -s tools -p "test_fetch_assets.py"
           python -m unittest discover -s samples/techdemo/tools -p "test_*.py"
+          python -m unittest discover -s samples/shooter/tools -p "test_*.py"
 
   build:
     needs: changes

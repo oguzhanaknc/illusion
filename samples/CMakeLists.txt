@@ -33,4 +33,19 @@ if(ILLUSION_BUILD_TOOLS)
         ICON showcase/assets/icons/showcase.png
         IDENTIFIER "dev.illusion.showcase"
         COPYRIGHT "Copyright 2026 the illusion contributors")
+    # The shooter demo (samples/shooter, ADR 0069); its data goes beside the showcase's in the same output folder.
+    illusion_add_module(shooter_game_module STATIC ID shooter
+        SOURCES shooter/modules/shooter/shooter.cpp shooter/modules/shooter/Player.cpp
+                shooter/modules/shooter/Weapons.cpp
+        USES physics animation camera input runtime)
+    illusion_add_game(shooter_game
+        MODULES shooter_game_module
+        NAME "Shooter"
+        ORGANIZATION "illusion"
+        VERSION "0.1.0"
+        STARTUP_SCENE "assets:/scenes/range.scene"
+        DATA_DIRECTORY shooter-data
+        PROJECT shooter
+        IDENTIFIER "dev.illusion.shooter"
+        COPYRIGHT "Copyright 2026 the illusion contributors")
 endif()

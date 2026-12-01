@@ -2,8 +2,8 @@
 
 /// @file
 /// The scene part of the scripting API: loading scene files into the World a module runs on, changing scenes
-/// with a loading screen, finding Entities by name and tag, the game clock (pause and time scale, ADR 0068)
-/// and ending the game.
+/// with a loading screen, finding Entities by name and tag, the game clock (pause and time scale, ADR 0068),
+/// reading the game's data files and ending the game.
 ///
 /// @code
 /// if (illusion::SceneService* scenes = context.service<illusion::SceneService>())
@@ -22,12 +22,18 @@
 ///         showLoadingBar(scenes->loadingProgress()); // colliders and navmeshes still load
 ///     }
 ///     scenes->loadScene("assets:/scenes/level2.scene", {}); // the Persistent player comes along
+///     std::array<std::byte, 4096> tuning;
+///     if (const std::optional<illusion::u64> size = scenes->readFile("assets:/data/weapons.json", tuning))
+///     {
+///         // the first *size bytes of tuning hold the whole file
+///     }
 /// }
 /// @endcode
 
 #include <illusion/core/Base.hpp>
 #include <illusion/ecs/Entity.hpp>
 
+#include <cstddef>
 #include <optional>
 #include <span>
 #include <string_view>
@@ -97,9 +103,10 @@ struct SceneEvent
 };
 
 /// Scene files of one Simulation World, scene changes and loading, its Entities by name and tag, the game
-/// clock and the end of the game, implemented by the host (SceneLoaderService over a World and a
-/// VirtualFileSystem, driven by GameSession) and found by modules with `context.service<SceneService>()`. The
-/// scene is read and its entities are created by host code. Adding a function changes the module API version.
+/// clock, the game's data files and the end of the game, implemented by the host (SceneLoaderService over a
+/// World and a VirtualFileSystem, driven by GameSession) and found by modules with
+/// `context.service<SceneService>()`. The scene is read and its entities are created by host code. Adding a
+/// function changes the module API version.
 /// @ingroup scripting_api
 class SceneService : NonCopyable
 {
@@ -112,7 +119,8 @@ public:
     /// created entities in file order into @p created (as many as fit) and returns how many were created;
     /// nullopt if the file cannot be read or is not a valid scene or prefab, with the reason in lastError().
     virtual std::optional<u32> instantiate(std::string_view virtualPath, std::span<Entity> created) = 0;
-    /// Why the last instantiate() or loadScene() failed (empty after a success); valid until the next call.
+    /// Why the last instantiate(), loadScene(), fileSize() or readFile() failed (empty after a success);
+    /// valid until the next call.
     [[nodiscard]] virtual std::string_view lastError() const = 0;
     /// Asks the host to end the game after this update: the player closes, the editor's Play mode stops.
     virtual void requestExit() = 0;
@@ -159,6 +167,16 @@ public:
     /// Writes the scene events made since the last update's modules ran, in order, into @p out (as many as
     /// fit) and returns how many there are. Their strings stay valid until the next update.
     virtual u32 pollEvents(std::span<SceneEvent> out) = 0;
+
+    /// Size in bytes of the file at @p virtualPath on a read-only game mount (`assets:` or `settings:`,
+    /// packed archives in the player); nullopt, with the reason in lastError(), when it does not exist, is a
+    /// directory or the mount is not one of those (`user:`, `cache:` and editor mounts are refused).
+    [[nodiscard]] virtual std::optional<u64> fileSize(std::string_view virtualPath) const = 0;
+    /// Reads the whole file at @p virtualPath, on the mounts of fileSize(), into the module's own buffer
+    /// @p out and returns its size; nullopt, with the reason in lastError(), when fileSize() would fail, the
+    /// file cannot be read or @p out is smaller than the file (nothing is read then).
+    [[nodiscard]] virtual std::optional<u64> readFile(std::string_view virtualPath,
+                                                      std::span<std::byte> out) const = 0;
 
 protected:
     SceneService() = default;

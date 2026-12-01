@@ -9,7 +9,9 @@
 #include <illusion/runtime/SceneLoaderService.hpp>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
+#include <cstring>
 #include <format>
 #include <utility>
 #include <vector>
@@ -21,6 +23,19 @@ namespace
 {
 
 constexpr std::string_view kSceneExtension = ".scene";
+// The mounts modules may read with fileSize() and readFile(): the game's own read-only data.
+constexpr std::array<std::string_view, 2> kDataMounts{"assets", "settings"};
+
+[[nodiscard]] bool onDataMount(std::string_view virtualPath) noexcept
+{
+    const usize colon = virtualPath.find(':');
+    if (colon == std::string_view::npos)
+    {
+        return false;
+    }
+    const std::string_view mount = virtualPath.substr(0, colon);
+    return std::find(kDataMounts.begin(), kDataMounts.end(), mount) != kDataMounts.end();
+}
 
 template <class Entry>
 void sortIndex(std::vector<Entry>& index)
@@ -208,6 +223,62 @@ u32 SceneLoaderService::pollEvents(std::span<SceneEvent> out)
 {
     std::copy_n(m_events.begin(), std::min(out.size(), m_events.size()), out.begin());
     return static_cast<u32>(m_events.size());
+}
+
+std::optional<u64> SceneLoaderService::fileSize(std::string_view virtualPath) const
+{
+    m_error.clear();
+    if (!onDataMount(virtualPath))
+    {
+        m_error =
+            std::format("cannot read '{}': modules read only the assets: and settings: mounts", virtualPath);
+        return std::nullopt;
+    }
+    FileStat stat;
+    if (const FileError error = m_files.stat(virtualPath, stat); error != FileError::None)
+    {
+        m_error = std::format("cannot read '{}': {}", virtualPath, fileErrorName(error));
+        return std::nullopt;
+    }
+    if (stat.isDirectory)
+    {
+        m_error = std::format("cannot read '{}': it is a directory", virtualPath);
+        return std::nullopt;
+    }
+    return stat.size;
+}
+
+std::optional<u64> SceneLoaderService::readFile(std::string_view virtualPath, std::span<std::byte> out) const
+{
+    const std::optional<u64> size = fileSize(virtualPath);
+    if (!size)
+    {
+        return std::nullopt;
+    }
+    if (*size > out.size())
+    {
+        m_error = std::format("cannot read '{}': the file has {} bytes, the buffer {}", virtualPath, *size,
+                              out.size());
+        return std::nullopt;
+    }
+    std::vector<std::byte> bytes;
+    if (const FileError error = m_files.readFile(virtualPath, bytes); error != FileError::None)
+    {
+        m_error = std::format("cannot read '{}': {}", virtualPath, fileErrorName(error));
+        return std::nullopt;
+    }
+    // The file may have grown since it was measured.
+    if (bytes.size() > out.size())
+    {
+        m_error = std::format("cannot read '{}': the file has {} bytes, the buffer {}", virtualPath,
+                              bytes.size(), out.size());
+        return std::nullopt;
+    }
+    if (!bytes.empty())
+    {
+        std::memcpy(out.data(), bytes.data(), bytes.size());
+    }
+    return static_cast<u64>(bytes.size());
 }
 
 std::optional<SceneRequest> SceneLoaderService::takeSceneRequest()

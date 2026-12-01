@@ -62,8 +62,10 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstddef>
 #include <cstring>
 #include <numbers>
+#include <optional>
 #include <span>
 #include <string_view>
 #include <vector>
@@ -227,7 +229,8 @@ constexpr f32 kPlatformLow = 0.2f;   // its height at the bottom
 constexpr u32 kDoorPeriod = 240;     // frames between the door opening and closing
 constexpr u32 kPadBurst = 40;        // sparks emitted when the Player steps on the pad
 constexpr std::string_view kLantern = "assets:/prefabs/lantern.prefab";
-constexpr std::string_view kSave = "showcase.save"; // cloud file with the number of runs
+constexpr std::string_view kTuning = "assets:/data/tuning.json"; // read with SceneService::readFile()
+constexpr std::string_view kSave = "showcase.save";              // cloud file with the number of runs
 constexpr std::string_view kScratch = "showcase.tmp";
 constexpr std::string_view kSaveSlot = "showcase"; // saved-game slot, removed again in the same frame
 constexpr std::string_view kStartedAchievement = "SHOWCASE_STARTED";
@@ -435,6 +438,22 @@ void startScenes(SceneService& scenes, Runtime& runtime)
     if (!scenes.loadScene("assets:/scenes/missing.scene", {}))
     {
         ILL_LOG_INFO("Showcase", "no second scene: {}", scenes.lastError());
+    }
+    // Tuning data comes from a file on the game's read-only mount, read into the module's own buffer.
+    std::array<std::byte, 256> tuning{};
+    if (const std::optional<u64> size = scenes.fileSize(kTuning); size && *size <= tuning.size())
+    {
+        if (const std::optional<u64> read = scenes.readFile(kTuning, tuning))
+        {
+            const std::string_view text(reinterpret_cast<const char*>(tuning.data()),
+                                        static_cast<usize>(*read));
+            ILL_LOG_INFO("Showcase", "{}: {} bytes, {} lines", kTuning, *read,
+                         std::ranges::count(text, '\n'));
+        }
+    }
+    if (!scenes.readFile("user:/settings.json", tuning))
+    {
+        ILL_LOG_INFO("Showcase", "no user file for modules: {}", scenes.lastError());
     }
 }
 

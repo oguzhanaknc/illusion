@@ -2179,6 +2179,19 @@ helpers as saved Components). Seven work packages, in order:
   Inspector shows no live music section; `game.settings` has no `restoreDefaults` preview in a dry run and does
   not save; no tutorial shows `CharacterMovement`, the lights or the music; the shared fetcher has no resume
   for interrupted downloads.
+- ✅ PLAY-8 (`implementer`): data files for modules. ADR 0068 (addendum "Data files for modules"): the shooter
+  module reads its tuning from `assets/data/*.json`, and exported games must too, so the host cannot fill it in.
+  Done: `SceneService::fileSize()` and `readFile()` (a whole file into the module's own `std::span<std::byte>`,
+  nullopt with `lastError()` when the file is missing or a directory, the mount is not `assets` or `settings`, or
+  the buffer is smaller than the file, which reads nothing) in `SceneLoaderService` over the `VirtualFileSystem`
+  (project folders in Play mode, the packed archives in the player); module API version 22; the counting proxy,
+  the test module and the showcase module (`samples/showcase/assets/data/tuning.json`, a refused `user:` read) call
+  both. Tests: `tests/runtime/TestModuleFiles.cpp` (sizes, exact and larger buffers, a too-small buffer left
+  untouched, missing files, directories and malformed paths, refused `user:`, `cache:`, editor and unknown mounts,
+  archives as in the player, every failure returned with no mount at all and no assert). Manual: "Reading data
+  files" in `manual/modules.md` and the scripting API reference (EN/TR).
+  Open: a read copies the file through a buffer of the host (one allocation of its size); there is no listing of
+  a data directory and no asynchronous read, so large files belong in assets, not data files.
 
 Found by reading the tech demo and showcase modules (2026-11-22): game code there does work that every game
 needs and that belongs in the engine. Each item replaces code in `samples/techdemo/modules/techdemo` and
@@ -2225,12 +2238,23 @@ settings menu needs and the engine does not offer yet.
 SHOOTER is designed in ADR 0069 (game code in its module, placeholder assets generated in the repository,
 real CC0 packs fetched on the owner's machine, verified by scripted play). Eight work packages, in order;
 an engine gap found on the way becomes an engine package first:
-- SHOOTER-1 (`implementer`): Project and player. `samples/shooter` (project, module, `tools/make_assets.py`
+- ✅ SHOOTER-1 (`implementer`): Project and player. `samples/shooter` (project, module, `tools/make_assets.py`
   placeholders, `tools/make_scene.py` greybox test range, `assets/manifest.json` empty until the owner approves
   packs), the player on `CharacterMovement` with an over-the-shoulder virtual camera, aim layer and shoulder
   swap, sprint/crouch/roll, two weapons with hitscan, recoil, spread, reload, ammo; data in
   `assets/data/weapons.json`; `TestShooter.cpp` with a scripted input track. Done: autoplay hits targets on
   the range, same result twice.
+  Built: the module (`Player.cpp`: input actions with keyboard/mouse and gamepad bindings, `CharacterMovementInput`,
+  roll, spring-arm cameras through `CameraService`, the graph's parameters and the `Aim`; `Weapons.cpp`: pure rules
+  and `parseWeapons()` with JSON-path errors), the placeholders (the player and a taller Mixamo-named mannequin
+  whose clips the player plays retargeted, the graph with an additive aim layer), `build.jsonl` of `range.scene`,
+  the pack manifest for `tools/fetch_assets.py`, `assets/data/autoplay/range.json`,
+  `editor/tests/play/TestShooter.cpp` (weapon rules; weapons.json read, or a broken one logged; autoplay with both
+  weapons, reload, strafe, sprint, roll, crouch, shoulder swap, the same twice; retargeting and both layers;
+  bindings and glyphs), `tools/test_tools.py` (CI), the exported `shooter_game`, the README.
+  The module reads `weapons.json` through `SceneService::fileSize()` and `readFile()` (PLAY-8).
+  Open: no gamepad run in the autoplay (bindings and glyphs are tested); the manual page of the shooter is
+  SHOOTER-8.
 - SHOOTER-2 (`implementer`): Damage and soldiers. Health, damage, hit reactions, death into ragdoll; the
   soldier tree (patrol, hear, chase, take cover at cover points from the level data, shoot); `enemies.json`.
   Done: an autoplay fight on the range is won and lost deterministically.

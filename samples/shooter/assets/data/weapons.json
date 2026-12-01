@@ -1,0 +1,32 @@
+{
+  "format": "shooter.weapons",
+  "version": 1,
+  "weapons": [
+    {
+      "name": "rifle",
+      "damage": 18,
+      "roundsPerMinute": 600,
+      "automatic": true,
+      "magazine": 30,
+      "reserve": 120,
+      "reloadSeconds": 2.0,
+      "range": 150,
+      "aimFieldOfView": 45,
+      "spread": {"hip": 2.5, "aim": 0.4, "perShot": 0.35, "max": 5.0, "recovery": 8.0},
+      "recoil": {"pitch": 0.6, "yaw": 0.25, "recovery": 5.0}
+    },
+    {
+      "name": "pistol",
+      "damage": 30,
+      "roundsPerMinute": 300,
+      "automatic": false,
+      "magazine": 12,
+      "reserve": 48,
+      "reloadSeconds": 1.4,
+      "range": 80,
+      "aimFieldOfView": 52,
+      "spread": {"hip": 1.8, "aim": 0.3, "perShot": 0.8, "max": 4.0, "recovery": 10.0},
+      "recoil": {"pitch": 1.4, "yaw": 0.4, "recovery": 9.0}
+    }
+  ]
+}
