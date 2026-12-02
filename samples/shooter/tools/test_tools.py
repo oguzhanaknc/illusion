@@ -5,6 +5,7 @@
 
 import json
 import math
+import shutil
 import sys
 import tempfile
 import unittest
@@ -17,6 +18,7 @@ sys.path.insert(0, str(PROJECT.parent.parent / "tools"))
 
 import fetch_assets  # noqa: E402
 import make_assets  # noqa: E402
+import map_assets  # noqa: E402
 import make_scene  # noqa: E402
 
 # The bones a rig needs to be humanoid (kRequiredHumanoidBones in illusion/assets/Rig.hpp) and the player's
@@ -555,6 +557,104 @@ class DataTest(unittest.TestCase):
             for event in track["events"]:
                 self.assertEqual(set(event), {"frame", "inject"})
                 self.assertTrue(set(event["inject"]) <= {"keys", "mouseButtons", "mousePosition"}, event)
+
+
+class MapAssetsTest(unittest.TestCase):
+    def test_the_committed_mapping_names_placeholders_that_exist_and_graph_states_they_have(self):
+        mapping = map_assets.load_mapping(PROJECT / "assets" / "mapping.json")
+        for key, field in (("models", "placeholder"), ("materials", "placeholder"), ("graphs", "placeholder"),
+                           ("sockets", "model"), ("props", "scene")):
+            for entry in mapping.get(key, []):
+                self.assertTrue((PROJECT / "assets" / entry[field]).is_file(), entry[field])
+        with tempfile.TemporaryDirectory() as folder:
+            for graph in mapping["graphs"]:
+                placeholder = json.loads((PROJECT / "assets" / graph["placeholder"]).read_text(encoding="utf-8"))
+                # Without the pack every state keeps its placeholder clips.
+                self.assertEqual(map_assets.mapped_graph(placeholder, graph["clips"], Path(folder), lambda _: None),
+                                 placeholder)
+
+    def test_the_override_folder_is_copied_into_the_pack_folder_once(self):
+        with tempfile.TemporaryDirectory() as folder:
+            override, external = Path(folder) / "override", Path(folder) / "external"
+            (override / "shooter" / "weapons").mkdir(parents=True)
+            (override / "shooter" / "weapons" / "rifle.glb").write_bytes(b"rifle")
+            (override / "other").mkdir()
+            (override / "other" / "tree.glb").write_bytes(b"tree")
+            self.assertEqual(map_assets.copy_override(override, external, lambda _: None), 1)
+            self.assertEqual((external / "weapons" / "rifle.glb").read_bytes(), b"rifle")
+            self.assertFalse((external / "tree.glb").exists())
+            self.assertEqual(map_assets.copy_override(override, external, lambda _: None), 0)
+            (override / "shooter" / "weapons" / "rifle.glb").write_bytes(b"rifle 2")
+            self.assertEqual(map_assets.copy_override(override, external, lambda _: None), 1)
+            self.assertEqual((external / "weapons" / "rifle.glb").read_bytes(), b"rifle 2")
+
+    def test_graph_states_whose_clips_are_there_play_them_and_the_others_keep_their_placeholders(self):
+        with tempfile.TemporaryDirectory() as folder:
+            assets = Path(folder)
+            (assets / "animations").mkdir()
+            shutil.copy(PROJECT / "assets" / "animations" / "player.animgraph", assets / "animations")
+            (assets / "external" / "clips").mkdir(parents=True)
+            (assets / "external" / "clips" / "ual.glb").write_bytes(b"glb")
+            mapping = {"format": "shooter.mapping", "version": 1, "graphs": [{
+                "placeholder": "animations/player.animgraph", "asset": "mapped/player.animgraph",
+                "clips": {"base/locomotion": ["clips/ual.glb#animation/Idle", "clips/ual.glb#animation/Walk",
+                                              "clips/ual.glb#animation/Jog"],
+                          "base/roll": "clips/missing.fbx#animation/mixamo.com"}}]}
+            report = map_assets.prepare(assets, mapping, log=lambda _: None)
+            self.assertEqual(report, {"present": ["graphs/0 mapped/player.animgraph"], "missing": []})
+            graph = json.loads((assets / "external" / "mapped" / "player.animgraph").read_text(encoding="utf-8"))
+            states = {state["name"]: state for layer in graph["layers"] for state in layer["states"]}
+            self.assertEqual([p["clip"] for p in states["locomotion"]["blend1d"]["points"]],
+                             ["assets:/external/clips/ual.glb#animation/Idle",
+                              "assets:/external/clips/ual.glb#animation/Walk",
+                              "assets:/external/clips/ual.glb#animation/Jog"])
+            self.assertEqual(states["roll"]["clip"], "assets:/animations/mannequin.gltf#animation/roll")
+            # A state the graph lacks, or a clip count its blend does not have, is an error.
+            for clips in ({"base/swim": "clips/ual.glb#animation/Swim"},
+                          {"base/locomotion": "clips/ual.glb#animation/Idle"}):
+                mapping["graphs"][0]["clips"] = clips
+                with self.assertRaises(map_assets.MappingError):
+                    map_assets.prepare(assets, mapping, log=lambda _: None)
+
+    def test_the_props_scene_holds_the_items_whose_model_is_there_under_its_root(self):
+        with tempfile.TemporaryDirectory() as folder:
+            assets = Path(folder)
+            (assets / "external" / "props").mkdir(parents=True)
+            (assets / "external" / "props" / "stump.glb").write_bytes(b"glb")
+            mapping = {"format": "shooter.mapping", "version": 1, "props": [{
+                "scene": "scenes/outpost.scene", "asset": "mapped/outpost_props.scene",
+                "items": [{"name": "Stump", "model": "props/stump.glb", "position": [3, 0, -2],
+                           "rotation": [0, 90, 0], "scale": 2},
+                          {"name": "Tree", "model": "props/tree.glb"}]}]}
+            map_assets.prepare(assets, mapping, log=lambda _: None)
+            scene = json.loads((assets / "external" / "mapped" / "outpost_props.scene").read_text(encoding="utf-8"))
+            self.assertEqual((scene["format"], scene["version"]), ("illusion.scene", 2))
+            names = [e["components"]["illusion.Name"]["value"] for e in scene["entities"]]
+            self.assertEqual(names, [map_assets.PROPS_ROOT, "Stump"])
+            stump = scene["entities"][1]["components"]
+            self.assertEqual(stump["illusion.Hierarchy"]["parent"], scene["entities"][0]["id"])
+            self.assertEqual(stump["illusion.MeshRenderer"]["mesh"], "assets:/external/props/stump.glb#mesh/0")
+            self.assertEqual(stump["illusion.LocalTransform"]["scale"], [2.0, 2.0, 2.0])
+            for got, wanted in zip(stump["illusion.LocalTransform"]["rotation"], [0.0, math.sqrt(0.5), 0.0,
+                                                                                    math.sqrt(0.5)]):
+                self.assertAlmostEqual(got, wanted, places=6)
+            # Without any of its models the scene is not written, and an old one goes.
+            (assets / "external" / "props" / "stump.glb").unlink()
+            map_assets.prepare(assets, mapping, log=lambda _: None)
+            self.assertFalse((assets / "external" / "mapped" / "outpost_props.scene").exists())
+
+    def test_paths_outside_the_pack_folder_and_malformed_mappings_are_refused(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "mapping.json"
+            for document in ({"format": "shooter.mapping", "version": 2},
+                             {"format": "shooter.mapping", "version": 1,
+                              "graphs": [{"placeholder": "a.animgraph", "asset": "../b.animgraph"}]},
+                             {"format": "shooter.mapping", "version": 1,
+                              "props": [{"scene": "s.scene", "asset": "p.scene", "items": [{"name": "X",
+                                                                                          "model": "C:/x.glb"}]}]}):
+                path.write_text(json.dumps(document), encoding="utf-8")
+                with self.assertRaises(map_assets.MappingError):
+                    map_assets.load_mapping(path)
 
 
 if __name__ == "__main__":

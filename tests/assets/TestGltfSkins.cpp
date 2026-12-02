@@ -180,3 +180,50 @@ TEST_CASE("scaleModel scales skeletons, joint bounds and translation keys with t
     CHECK(model.animations[2].channels[0].values[1] == Vec4(1, 1, 1, 0)); // scale keys stay
     CHECK(model.meshes[0].skin.size() == model.meshes[0].vertices.size());
 }
+
+TEST_CASE(
+    "glTF joints without transforms take their rest pose from the inverse binds, under any parent nodes")
+{
+    VirtualFileSystem files;
+    REQUIRE(files.mount("test", utf8Path(ILLUSION_TEST_DATA_DIR)) == FileError::None);
+    std::string error;
+    const std::optional<ModelData> model = loadGltf(files, "test:/gltf/bind_only.gltf", &error);
+    INFO(error);
+    REQUIRE(model.has_value());
+    REQUIRE(model->skins.size() == 1);
+    const Skeleton& skeleton = model->skins[0];
+    REQUIRE(skeleton.joints.size() == 2);
+
+    // The mesh node "body" sits under "Model", -90 degrees about x; the skinned bind pose must draw the mesh
+    // there, as an unskinned mesh node would.
+    const Mat4 meshNode = glm::mat4_cast(glm::angleAxis(glm::radians(-90.0f), Vec3(1.0f, 0.0f, 0.0f)));
+    std::array<Mat4, 2> modelSpace{};
+    for (usize j = 0; j < skeleton.joints.size(); ++j)
+    {
+        const SkeletonJoint& joint = skeleton.joints[j];
+        const Mat4 local = glm::translate(Mat4(1.0f), joint.translation) * glm::mat4_cast(joint.rotation) *
+                           glm::scale(Mat4(1.0f), joint.scale);
+        const Mat4& parent =
+            joint.parent >= 0 ? modelSpace.at(static_cast<usize>(joint.parent)) : skeleton.rootTransform;
+        modelSpace.at(j) = parent * local;
+        const Mat4 skin = modelSpace.at(j) * joint.inverseBind;
+        for (glm::length_t c = 0; c < 4; ++c)
+        {
+            for (glm::length_t r = 0; r < 4; ++r)
+            {
+                CHECK(skin[c][r] == doctest::Approx(meshNode[c][r]).epsilon(1e-4));
+            }
+        }
+    }
+    checkTranslation(modelSpace[1], Vec3(0.0f, 1.6f, 0.0f));
+    CHECK(skeleton.joints[1].parent == 0);
+    CHECK(skeleton.joints[0].scale.x == doctest::Approx(100.0f)); // undoes the Armature's 0.01
+    CHECK(glm::length(skeleton.joints[1].translation) == doctest::Approx(0.6f));
+}
+
+TEST_CASE("glTF skins with transforms on some joints keep the rest pose of their nodes")
+{
+    const ModelData model = loadRigged();
+    CHECK(model.skins[0].joints[1].translation == Vec3(0, 1, 0));
+    CHECK(model.skins[0].joints[0].translation == Vec3(0));
+}

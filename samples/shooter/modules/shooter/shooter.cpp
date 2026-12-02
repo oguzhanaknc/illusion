@@ -33,14 +33,18 @@
 //   Player and its cameras are Persistent, and so is the "Shooter" Entity of this module, so the player comes
 //   along with its weapons, ammunition and health and the new level's spawn stands it at its start; this file
 //   then starts the new level's enemies, NPCs and mission.
+// - Real assets (Mapping.cpp): assets:/mapping.json names the files of the pack folder assets/external that
+//   replace placeholders (models, materials, graphs, sockets, hit-volume profiles, props); after every start,
+//   scene change and load, the mapped assets that are there take the place of theirs.
 // Hot reload keeps the state in the shooter.Player, shooter.Arsenal, shooter.Target, shooter.Health,
 // shooter.Soldier, shooter.Mech, shooter.Creature, shooter.Roster, shooter.Combat, shooter.DialogueBook,
-// shooter.Talk, shooter.MissionBook and shooter.Mission Components; shooter.MissionProgress and
-// shooter.Fallen are saved with the game.
+// shooter.Talk, shooter.MissionBook, shooter.Mission and shooter.AssetMapping Components;
+// shooter.MissionProgress and shooter.Fallen are saved with the game.
 
 #include "Shooter.hpp"
 
 #include "Creatures.hpp"
+#include "Mapping.hpp"
 #include "Mechs.hpp"
 #include "MissionRun.hpp"
 #include "Npc.hpp"
@@ -62,12 +66,14 @@
 #include <optional>
 #include <span>
 #include <string>
+#include <utility>
 
 namespace
 {
 
 using namespace illusion;
 using shooter::Arsenal;
+using shooter::AssetMapping;
 using shooter::Combat;
 using shooter::Creature;
 using shooter::DialogueBook;
@@ -87,6 +93,7 @@ constexpr std::string_view kWeaponsFile = "assets:/data/weapons.json";
 constexpr std::string_view kEnemiesFile = "assets:/data/enemies.json";
 constexpr std::string_view kDialogueFile = "assets:/data/dialogue.json";
 constexpr std::string_view kMissionsFile = "assets:/data/missions.json";
+constexpr std::string_view kMappingFile = "assets:/mapping.json";
 constexpr u64 kMaxDataBytes = 1u << 20;
 
 // The data file @p path read by @p parse; a file that is missing or that @p parse refuses is logged.
@@ -115,6 +122,27 @@ std::optional<T> readData(const SceneService& scenes, std::string_view path,
         return std::nullopt;
     }
     return *value;
+}
+
+// The asset mapping, empty without its file.
+AssetMapping readMapping(const SceneService& scenes)
+{
+    if (!scenes.exists(kMappingFile))
+    {
+        return AssetMapping{};
+    }
+    return readData<AssetMapping>(scenes, kMappingFile, &shooter::parseMapping).value_or(AssetMapping{});
+}
+
+// The mapped assets that are there in place of their placeholders.
+void mapAssets(ModuleContext& context, const AssetMapping& mapping)
+{
+    const shooter::MappingCounts counts = shooter::applyMapping(context, mapping);
+    if (counts.models + counts.materials + counts.graphs + counts.sockets + counts.props > 0)
+    {
+        ILL_LOG_INFO("Shooter", "mapped {} models, {} materials, {} graphs, {} sockets and {} props",
+                     counts.models, counts.materials, counts.graphs, counts.sockets, counts.props);
+    }
 }
 
 // Every Entity tagged "target" counts its hits.
@@ -163,6 +191,7 @@ struct Level
     const Roster& roster;
     const DialogueBook& book;
     const MissionBook& missions;
+    const AssetMapping& mapping;
 };
 
 // After a load made the saved entities anew: the player with the weapons of the saved MissionProgress and
@@ -183,6 +212,7 @@ void restoreSaved(ModuleContext& context, const Level& level, const Talk& talk, 
     combat = startEnemies(context, level.roster);
     combat.seconds = seconds;
     shooter::lookAtPlayer(context, level.book, talk, player.model);
+    mapAssets(context, level.mapping);
     shooter::restoreMission(context, level.missions, mission);
 }
 
@@ -201,6 +231,7 @@ bool loadModule(ModuleContext& context)
     reflectRuntime<Talk>("shooter.Talk", {.displayName = "Shooter talk"});
     reflectRuntime<MissionBook>("shooter.MissionBook", {.displayName = "Shooter missions"});
     reflectRuntime<Mission>("shooter.Mission", {.displayName = "Shooter mission"});
+    reflectRuntime<AssetMapping>("shooter.AssetMapping", {.displayName = "Shooter asset mapping"});
     reflect<MissionProgress>("shooter.MissionProgress")
         .meta({.displayName = "Shooter mission progress",
                .icon = "flag",
@@ -230,8 +261,10 @@ void startModule(ModuleContext& context)
     Roster roster{};
     DialogueBook book{};
     MissionBook missions{};
+    AssetMapping mapping{};
     if (const SceneService* scenes = context.service<SceneService>())
     {
+        mapping = readMapping(*scenes);
         missions =
             readData<MissionBook>(*scenes, kMissionsFile, &shooter::parseMissions).value_or(MissionBook{});
         arsenal = readData<Arsenal>(*scenes, kWeaponsFile, &shooter::parseWeapons).value_or(Arsenal{});
@@ -246,9 +279,10 @@ void startModule(ModuleContext& context)
     const Talk talk = shooter::startDialogue(context, book);
     // The NPCs look at the player that the scene's PlayerSpawn made.
     shooter::lookAtPlayer(context, book, talk, player.model);
+    mapAssets(context, mapping);
     const Mission mission = shooter::startMission(context, missions);
     world.create(Name{"Shooter"}, Persistent{}, player, arsenal, roster, combat, book, talk, missions,
-                 mission);
+                 mission, std::move(mapping));
 }
 
 // A new scene swapped in with the Persistent player, which its PlayerSpawn stood at the "Player Start": the
@@ -269,6 +303,8 @@ void enterScene(ModuleContext& context, Entity self)
     const Roster tuning = *roster;
     const DialogueBook lines = *book;
     const MissionBook plan = *missions;
+    const AssetMapping* stored = world.tryGet<AssetMapping>(self);
+    const AssetMapping mapping = stored != nullptr ? *stored : AssetMapping{};
     const f32 fought = world.get<Combat>(self).seconds;
     const u32 changes = world.get<Mission>(self).sceneChanges + 1;
     Player player = world.get<Player>(self);
@@ -278,6 +314,7 @@ void enterScene(ModuleContext& context, Entity self)
     combat.seconds = fought;
     const Talk talk = shooter::startDialogue(context, lines);
     shooter::lookAtPlayer(context, lines, talk, player.model);
+    mapAssets(context, mapping);
     Mission mission = shooter::startMission(context, plan);
     mission.sceneChanges = changes;
     world.get<Player>(self) = player;
@@ -326,7 +363,10 @@ void updateModule(ModuleContext& context, f64)
         {
             Combat combat = world.get<Combat>(self);
             const Talk talk = world.get<Talk>(self);
-            restoreSaved(context, Level{arsenal, roster, book, missions}, talk, player, combat, mission);
+            const AssetMapping* storedMapping = world.tryGet<AssetMapping>(self);
+            const AssetMapping mapping = storedMapping != nullptr ? *storedMapping : AssetMapping{};
+            restoreSaved(context, Level{arsenal, roster, book, missions, mapping}, talk, player, combat,
+                         mission);
             world.get<Combat>(self) = combat;
         }
         world.get<Mission>(self) = mission;
