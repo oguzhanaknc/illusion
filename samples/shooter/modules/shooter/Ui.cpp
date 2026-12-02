@@ -72,7 +72,7 @@ std::string_view pendingSlot(const Ui& ui)
 void setPending(Ui& ui, std::string_view slot)
 {
     ui.pendingSlot.fill('\0');
-    std::memcpy(ui.pendingSlot.data(), slot.data(), std::min(slot.size(), ui.pendingSlot.size() - 1));
+    std::ranges::copy(slot.substr(0, ui.pendingSlot.size() - 1), ui.pendingSlot.begin());
 }
 
 // The UiElement of @p entity changed by @p edit, which returns whether it changed anything; the layout

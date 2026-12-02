@@ -93,7 +93,7 @@ yüklendiğinde onları geri getirir.
 Oyun ana menüsünde başlar, `assets/scenes/menu.scene` (bir gökyüzü, bir düzlük ve bir kamera: oyuncu yok, görev
 yok). Menüler, HUD, yükleme ekranı ve görev özeti `assets/scenes/ui.scene` içindeki Canvas'lardır;
 `tools/make_scene.py` onları kurar, modül her sahnede onları instantiate eder ve
-[`Persistent`](../runtime.md#scene-changes) yapar, böylece sahne değişimlerinde kalırlar. Her metin oyunun string
+[`Persistent`](../runtime.md#sahne-degisiklikleri) yapar, böylece sahne değişimlerinde kalırlar. Her metin oyunun string
 table'larının bir anahtarıdır (`assets/locales/en.json` ve `tr.json`), her ekran [oyun UI](../ui.md)'ı ile
 çizilir ve yönetilir: butonlar, slider'lar, klavye ve gamepad ile odak gezintisi (`ui.navigate`, `ui.submit`,
 `ui.cancel`) ve fare.
@@ -103,7 +103,7 @@ table'larının bir anahtarıdır (`assets/locales/en.json` ve `tr.json`), her e
 | Ana menü | **New game** `missions.json`'ın ilk görevini yükler; **Continue** en yeni kayıtlı oyunu yükler (menü çalışırken önce görevinin sahnesini yükler); **Load game** slot'ları listeler; **Settings**; **Quit**. Continue ve Load bir kayıtlı oyunu bekler. |
 | HUD | Can (bir çubuk ve sayı), eldeki silah ve şarjör ile yedek mermi (ya da "Reloading"), silahın saçılmasıyla açılan nişangâh, son vuruşun geldiği yöne dönen ve sönen kırmızı bir gösterge, derece cinsinden yönü gösteren bir pusula, görevin hedefi ve işareti. |
 | Duraklatma menüsü | Escape (`ui.cancel`) oyun saatini durdurur ve **Resume**, **Save game**, **Load game**, **Settings**, **Main menu** ve **Quit**'i gösterir; Escape kapatır. |
-| Ayarlar | Pencere modu, çözünürlük, VSync, çizim ölçeği, kalite, alan derinliği ve hareket bulanıklığı (grafik); ana, müzik ve efekt sesi (ses); dil. Çalışan oyunun [ayarlarını](../runtime.md#runtime-settings) değiştirirler, oyuncu onları sonraki başlangıç için kaydeder. |
+| Ayarlar | Pencere modu, çözünürlük, VSync, çizim ölçeği, kalite, alan derinliği ve hareket bulanıklığı (grafik); ana, müzik ve efekt sesi (ses); dil. Çalışan oyunun [ayarlarını](../runtime.md#runtime-ayarlar) değiştirirler, oyuncu onları sonraki başlangıç için kaydeder. |
 | Kontroller | Oyuncunun kullanabildiği her eylem, en son kullanılan aygıttaki bağının etiketiyle; klavye ile gamepad arasında geçişi izler. **Rebind** eylemin ilk bağı için bir sonraki tuş ya da düğmeyi bekler (Escape iptal eder), uygular ve bağları sonraki başlangıç için kaydeder; **Reset to defaults** her eyleme ilk bağlarını geri verir ve kaydeder. |
 | Kayıt slot'ları | Duraklatma menüsünden yazılan, duraklatma ya da ana menüden okunan üç slot; her biri görüntüsü, görevi ve oynanan süreyle. Başka bir görevin slot'u önce o görevin sahnesini, sonra kayıtlı oyunu yükler. |
 | Yükleme ekranı | Bir sahne yüklenirken görünür: başlık, bir ipucu ve bir ilerleme çubuğu. |
