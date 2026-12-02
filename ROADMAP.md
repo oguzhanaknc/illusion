@@ -2362,6 +2362,23 @@ an engine gap found on the way becomes an engine package first:
   but no cameras, since cameras are Persistent, not Saved; the policy that recorded the tracks is not committed;
   the HUD beyond the objective and the loading screen of the scene change are SHOOTER-6; night fog, light shafts
   and the mech's effects are SHOOTER-7.
+- SHOOTER-5b (`implementer`): Engine gaps found by SHOOTER-5, as engine features: a player spawn point that
+  instantiates a prefab when no Persistent player came along (so every level plays on its own and from the
+  main menu), and Persistent Entities that a saved game brings back with their cameras. Done: the facility
+  plays on its own; a facility slot loaded from an empty scene has a player and working cameras.
+- SHOOTER-5c (`implementer`): FBX import (ADR 0070; ufbx, MIT, private to `engine/assets`): meshes, materials,
+  skins and animations from `.fbx` through the same `MeshData`/`Skeleton`/`AnimationClip` path as glTF, units
+  and axes converted to the engine's, rig maps generated as for glTF (Mixamo `mixamorig:` names with numeric
+  suffixes included). Done: a generated FBX fixture round-trips the glTF fixture's data; a Mixamo-named
+  skeleton gets a full humanoid rig map; a clip of one rig plays retargeted on another.
+- SHOOTER-5d (`implementer`): Real assets on the owner's machine (ADR 0069): `assets/mapping.json` names which
+  asset of the override folder replaces which placeholder (models, materials, clips per graph state, sockets,
+  hit-volume profiles), and the module and scenes load the mapped asset when it is present, the placeholder
+  otherwise; the owner's SWAT operators, rifles, forest props, slope and soil for the outpost, the Quaternius
+  Universal Animation Library (CC0) and Mixamo rifle clips for the characters; Fab packs for the mech, the
+  creature and the facility when the owner supplies them. Nothing fetched is committed; CI keeps the
+  placeholders. Done: with the owner's folder both missions play with the real assets; without it every test
+  passes unchanged.
 - SHOOTER-6 (`mechanic`): UI flow: main menu, settings (graphics, audio, rebinding with glyphs), HUD (health,
   ammo, crosshair, objective, damage direction, compass), pause, save slots with images, loading screen,
   mission complete; EN/TR strings.
@@ -2369,7 +2386,7 @@ an engine gap found on the way becomes an engine package first:
   explosions, decals, weapon and footstep sounds, ambience, music; GPU goldens of key moments on lavapipe;
   export smoke test.
 - SHOOTER-8 (`mechanic`): Documentation (a "How the shooter is built" walkthrough, EN/TR), the README,
-  `CHANGELOG.md`; with the owner, the CC0 packs pinned in the manifest and the mapping to the placeholders.
+  `CHANGELOG.md`; the CC0 packs with stable URLs pinned in the manifest.
 
 A playable game in `samples/shooter` (beside the forest tech demo) that shows the engine at its best; it is
 built only from engine features and game-module code, and exported with `export.build`.
