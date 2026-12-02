@@ -8,11 +8,26 @@
       "title": "shooter.mission.outpost",
       "respawnSeconds": 3.0,
       "noticeSeconds": 3.0,
+      "next": "facility",
+      "nextSeconds": 5.0,
       "objectives": [
         {"id": "briefing", "kind": "talk", "text": "shooter.objective.briefing", "target": "Guide", "marker": "Guide"},
         {"id": "gate", "kind": "reach", "text": "shooter.objective.gate", "target": "Gate Trigger", "marker": "Outpost Gate", "checkpoint": true},
         {"id": "clear", "kind": "clear", "text": "shooter.objective.clear", "target": "outpost", "checkpoint": true},
         {"id": "tower", "kind": "reach", "text": "shooter.objective.tower", "target": "Tower Trigger", "marker": "Radio Tower"}
+      ]
+    },
+    {
+      "name": "facility",
+      "scene": "assets:/scenes/facility.scene",
+      "title": "shooter.mission.facility",
+      "respawnSeconds": 3.0,
+      "noticeSeconds": 3.0,
+      "objectives": [
+        {"id": "entry", "kind": "reach", "text": "shooter.objective.entry", "target": "Entry Trigger", "marker": "Facility Gate", "checkpoint": true},
+        {"id": "guards", "kind": "clear", "text": "shooter.objective.guards", "target": "facility", "checkpoint": true},
+        {"id": "mech", "kind": "clear", "text": "shooter.objective.mech", "target": "guardian", "checkpoint": true},
+        {"id": "extract", "kind": "reach", "text": "shooter.objective.extract", "target": "Extraction Trigger", "marker": "Extraction Pad"}
       ]
     }
   ]

@@ -28,6 +28,10 @@
 //   objectives in order (talk to an NPC, reach a sensor, clear the enemies with a tag), the marker of the
 //   active one, checkpoints saved through SaveService and loaded after the player's death. Every load makes
 //   the saved entities anew: this file finds the player, its health, the enemies and the NPCs' look again.
+//   A complete mission that names the next one loads its scene (SceneService::loadScene()): the Player and
+//   its cameras are Persistent, and so is the "Shooter" Entity of this module, so the player comes along
+//   with its weapons, ammunition and health; when the new scene swaps in, this file stands the player at the
+//   scene's "Player Start" and starts the new level's enemies, NPCs and mission.
 // Hot reload keeps the state in the shooter.Player, shooter.Arsenal, shooter.Target, shooter.Health,
 // shooter.Soldier, shooter.Mech, shooter.Creature, shooter.Roster, shooter.Combat, shooter.DialogueBook,
 // shooter.Talk, shooter.MissionBook and shooter.Mission Components; shooter.MissionProgress and
@@ -46,6 +50,7 @@
 #include <illusion/core/Log.hpp>
 #include <illusion/core/Module.hpp>
 #include <illusion/ecs/Name.hpp>
+#include <illusion/ecs/Persistent.hpp>
 #include <illusion/ecs/Reflection.hpp>
 #include <illusion/ecs/World.hpp>
 #include <illusion/runtime/SceneService.hpp>
@@ -109,6 +114,21 @@ std::optional<T> readData(const SceneService& scenes, std::string_view path,
         return std::nullopt;
     }
     return *value;
+}
+
+// Every Entity tagged "target" counts its hits.
+void startTargets(ModuleContext& context, const SceneService& scenes)
+{
+    World& world = context.world();
+    std::array<Entity, kMaxTargets> targets{};
+    const u32 count = std::min(scenes.findTagged("target", targets), kMaxTargets);
+    for (const Entity target : std::span(targets).first(count))
+    {
+        if (!world.has<Target>(target))
+        {
+            world.emplace<Target>(target);
+        }
+    }
 }
 
 // The enemies of the level, their cover points and the fight; enemies that already have a Health keep it.
@@ -217,19 +237,51 @@ void startModule(ModuleContext& context)
         roster = readData<Roster>(*scenes, kEnemiesFile, &shooter::parseEnemies).value_or(Roster{});
         book =
             readData<DialogueBook>(*scenes, kDialogueFile, &shooter::parseDialogue).value_or(DialogueBook{});
-        std::array<Entity, kMaxTargets> targets{};
-        const u32 count = std::min(scenes->findTagged("target", targets), kMaxTargets);
-        for (const Entity target : std::span(targets).first(count))
-        {
-            world.emplace<Target>(target);
-        }
+        startTargets(context, *scenes);
     }
     const Player player = shooter::startPlayer(context);
     healPlayer(world, roster, player);
     const Combat combat = startEnemies(context, roster);
     const Talk talk = shooter::startDialogue(context, book);
     const Mission mission = shooter::startMission(context, missions);
-    world.create(Name{"Shooter"}, player, arsenal, roster, combat, book, talk, missions, mission);
+    world.create(Name{"Shooter"}, Persistent{}, player, arsenal, roster, combat, book, talk, missions,
+                 mission);
+}
+
+// A new scene swapped in with the Persistent player: it stands at the "Player Start", and the targets,
+// enemies, NPCs and mission are those of the new level.
+void enterScene(ModuleContext& context, Entity self)
+{
+    World& world = context.world();
+    const SceneService* scenes = context.service<SceneService>();
+    const Roster* roster = world.tryGet<Roster>(self);
+    const DialogueBook* book = world.tryGet<DialogueBook>(self);
+    const MissionBook* missions = world.tryGet<MissionBook>(self);
+    if (scenes == nullptr || roster == nullptr || book == nullptr || missions == nullptr ||
+        !world.has<Combat>(self) || !world.has<Mission>(self))
+    {
+        return;
+    }
+    // Copies: starting the level changes the structure of the World.
+    const Roster tuning = *roster;
+    const DialogueBook lines = *book;
+    const MissionBook plan = *missions;
+    const f32 fought = world.get<Combat>(self).seconds;
+    const u32 changes = world.get<Mission>(self).sceneChanges + 1;
+    Player player = world.get<Player>(self);
+    shooter::placePlayer(context, player, scenes->find("Player Start"));
+    startTargets(context, *scenes);
+    Combat combat = startEnemies(context, tuning);
+    combat.seconds = fought;
+    const Talk talk = shooter::startDialogue(context, lines);
+    shooter::lookAtPlayer(context, lines, talk, player.model);
+    Mission mission = shooter::startMission(context, plan);
+    mission.sceneChanges = changes;
+    world.get<Player>(self) = player;
+    world.get<Combat>(self) = combat;
+    world.get<Talk>(self) = talk;
+    world.get<Mission>(self) = mission;
+    ILL_LOG_INFO("Shooter", "entered {} with {} enemies", scenes->currentScene(), combat.enemies);
 }
 
 void updateModule(ModuleContext& context, f64)
@@ -240,6 +292,12 @@ void updateModule(ModuleContext& context, f64)
     if (!world.isAlive(self))
     {
         return;
+    }
+    // Scene events come every update, also while the game clock stands still.
+    if (Mission* changing = world.tryGet<Mission>(self);
+        changing != nullptr && shooter::pollSceneChanges(context, *changing))
+    {
+        enterScene(context, self);
     }
     // Copies: the player's update changes the structure of the World (weapon models shown and hidden).
     Player player = world.get<Player>(self);

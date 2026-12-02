@@ -27,6 +27,10 @@ inline constexpr f32 kRollSeconds = 0.6f;
 void restorePlayer(illusion::ModuleContext& context, Player& player, const Arsenal& arsenal, u32 weapon,
                    std::span<const u32> ammo, std::span<const u32> reserve);
 
+/// Stands the player at @p start (its position and facing) in a scene it came into, standing still and out of
+/// the aim and the roll; its weapons and health stay as they are.
+void placePlayer(illusion::ModuleContext& context, Player& player, illusion::Entity start);
+
 /// One update of the player by @p seconds of game time; @p arsenal is null until the weapons are loaded.
 void updatePlayer(illusion::ModuleContext& context, Player& player, const Arsenal* arsenal, f32 seconds);
 

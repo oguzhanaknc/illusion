@@ -5,8 +5,10 @@ the player on a greybox test range: walk, sprint, crouch and roll, an over-the-s
 and a shoulder swap, and two weapons with hitscan fire, spread, recoil, ammunition and reload; health, hit
 reactions and death into a ragdoll; a soldier that patrols, hears shots and footsteps, chases, takes cover
 and shoots back; a heavy mech with armour, weak points, telegraphed volleys, staggers and a death sequence; a
-fast melee creature that flanks and lunges; and a friendly NPC who gives the mission in subtitled lines. The
-manual page is [Shooter Project](../../docs/content/en/manual/editor/shooter.md).
+fast melee creature that flanks and lunges; a friendly NPC who gives the mission in subtitled lines; and two
+missions played in a row, the outpost at sunset and the facility at night, with objectives, markers, checkpoints
+and the scene change between them. The manual page is
+[Shooter Project](../../docs/content/en/manual/editor/shooter.md).
 
 ```bash
 python samples/shooter/tools/make_assets.py   # regenerate the placeholder assets (committed)
@@ -81,10 +83,22 @@ Controls (keyboard and mouse / gamepad):
 - `assets/data/dialogue.json`: the talk, leave and look radii and, per NPC (by Entity name), its lines: string
   table keys of the speaker and the text, and seconds. `assets/locales/en.json` and `tr.json` hold the text (the
   game's string tables), `assets/fonts` the font of the prompt and the subtitles (Roboto, Apache-2.0).
+- `assets/data/missions.json`: a mission per scene and its objectives in order (`talk` to an NPC, `reach` a
+  sensor, `clear` the enemies with a tag; a marker and a checkpoint flag each; texts by string table key), and
+  the mission that follows (`next`, loaded `nextSeconds` after the end). `Missions.cpp` reads it
+  (`parseMissions()`); `MissionRun.cpp` runs the mission of the running scene: the HUD's objective and marker,
+  sensors through contact events, the slot `checkpoint` saved at the start and after checkpoint objectives and
+  loaded `respawnSeconds` after the player's death, enemies tagged `shooter.Fallen` as they die, and
+  `SceneService::loadScene()` of the next mission's scene. When it swaps in, `shooter.cpp` stands the player at
+  the scene's `Player Start` and starts the new level's enemies, NPCs and mission; the `Player`, its cameras and
+  the module's `Shooter` Entity are `Persistent`, so the weapons, ammunition and health come along.
 - `assets/data/autoplay/*.json`: the scripted input tracks of the tests (`input.inject` params by frame):
   `range.json` (the weapons and the movement), `fight_won.json` and `fight_lost.json` (the fight with the
   soldier, won and lost), `mech_won.json` and `mech_lost.json`, `creature_won.json` and `creature_lost.json`
-  (the fights with the mech and the creature) and `talk.json` (the conversation with the Guide).
+  (the fights with the mech and the creature), `talk.json` (the conversation with the Guide), `outpost.json` and
+  `outpost_death.json` (the first mission, to its end and to a death) and `facility.json` (the second mission,
+  played after `outpost.json` once the facility is ready: the gate, the guards, the mech, the extraction).
+  `outpost.json` and `facility.json` were recorded from a scripted policy that aims every frame.
 - `assets/models/player.gltf` and `assets/animations/mannequin.gltf`, made by `make_assets.py` from numbers:
   the player, a figure of boxes skinned to a humanoid skeleton, and a mannequin 12 % taller with Mixamo-style
   joint names that carries the clips `idle`, `walk`, `run`, `crouch_idle`, `crouch_walk`, `roll`, `hold` and
@@ -99,6 +113,12 @@ Controls (keyboard and mouse / gamepad):
   `assets/animations/mech.animgraph` and `assets/ai/mech.behavior`; `assets/models/creature.gltf` (a four-legged
   hunter with `idle`, `run`, `rest`, `lunge`, `hit`) with `creature.animgraph`, `creature.ragdoll` and
   `assets/ai/creature.behavior`; and `assets/animations/npc.animgraph` (the mannequin's `rest` and `talk`).
+- `assets/scenes/outpost.scene` (the startup scene) and `assets/scenes/facility.scene`, built by `build.jsonl`:
+  the outpost at sunset (the Guide, three soldiers, the gate and tower sensors) and the facility at night (a
+  fenced compound with floodlights that follow the `DayNightCycle`, one failing, and a pulsing beacon; two
+  guards, the mech in the courtyard on a navmesh of its own, the `Entry Trigger` and the `Extraction Trigger` on
+  the `Extraction Pad`; no player of its own, only the `Player Start`); their navmeshes
+  (`outpost.navmesh`, `facility.navmesh`, `facility_mech.navmesh`) leave out the sensors' layer `Triggers`.
 - `assets/scenes/range.scene`, built by `build.jsonl` (`make_scene.py`): a floor, walls, cover and three
   targets of built-in meshes, two cover points (tagged `cover`), the navmesh of the range
   (`assets/navigation/range.navmesh`, baked by `nav.bake`) and the `Soldier` with its rifle; the `Player`
@@ -122,6 +142,9 @@ Controls (keyboard and mouse / gamepad):
   movement, the cameras; the soldier hearing, chasing, taking cover, shooting and hitting, the fight won and lost
   into ragdolls; the mech's volley hitting a player who stands still and missing one who moves, its staggers
   and its death sequence; the creature's flank, lunge and bites, and its death into its ragdoll; every line of
-  the Guide's conversation in order, skips and walking away; each the same twice); `tools/test_tools.py` tests
+  the Guide's conversation in order, skips and walking away; the outpost to its end, to a death and its
+  checkpoint, and a save loaded after the end; both missions in a row, `outpost.json`, the scene change with
+  the player's weapons and health carried over and `facility.json` to the extraction, and a checkpoint of the
+  facility loaded after a guard fell; each the same twice); `tools/test_tools.py` tests
   both scripts and the data (CI runs it). `shooter_game`
   (`samples/CMakeLists.txt`) is the exported game.

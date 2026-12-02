@@ -2,9 +2,9 @@
 
 `samples/shooter` is a third-person shooter built only from engine features and the code of its game module
 ([ADR 0069](https://github.com/oguzhanaknc/illusion/blob/main/docs/adr/0069-shooter-demo.md)). It is being
-built in steps; so far it is a greybox test range with the player, three kinds of enemy and a friendly NPC
-who gives the mission. Every asset is a placeholder generated from numbers, so the project runs without any
-download.
+built in steps; so far it is a greybox test range with the player, three kinds of enemy and a friendly NPC,
+and two missions played in a row: the outpost at sunset and the facility at night. Every asset is a placeholder
+generated from numbers, so the project runs without any download.
 
 ## Running it
 
@@ -12,8 +12,9 @@ download.
 illusion_editor --project samples/shooter
 ```
 
-Build the module with **Modules → Build Modules** and press **Play**. Click the Game view to capture the
-mouse (Shift+F1 frees it).
+Build the module with **Modules → Build Modules** and press **Play**: the game starts with the first mission,
+`assets/scenes/outpost.scene` (open `assets/scenes/range.scene` for the test range). Click the Game view to
+capture the mouse (Shift+F1 frees it).
 
 | Action | Keyboard and mouse | Gamepad |
 | --- | --- | --- |
@@ -59,6 +60,28 @@ part) picks the damage multiplier, so a head shot is a shot that hit the head. T
 layer `Hitboxes` and the player's on `Player hitboxes`; shots skip the layer `Characters` of the movement
 capsules.
 
+## Missions
+
+`assets/data/missions.json` lists the missions, one per scene, each a list of objectives done in order: *talk* to
+an NPC, *reach* a sensor, *clear* the enemies with a tag. The HUD shows the active objective and a marker on a
+[world-space anchor](../ui.md#world-space-anchors), held at the screen edge, that points at the objective (or at
+the nearest enemy left). The start of a mission and the objectives marked `checkpoint` save the slot
+`checkpoint` through [saved games](../saved-games.md); when the player dies, it is loaded three seconds later, and
+enemies that fell before the save stay dead.
+
+- **The outpost at sunset**: the Guide gives the mission; reach the gate, clear the three soldiers of the yard and
+  reach the radio tower.
+- **The facility at night**: a fenced compound under floodlights that brighten as night falls (one of them
+  failing, a red beacon pulsing over the hangar; [animated lights](../rendering.md#animated-lights)). Get
+  inside, take out the two guards, destroy the mech that guards the courtyard (the climax: step out of its
+  volleys and aim for its sensor head) and reach the extraction pad.
+
+A mission that names the next one (`next`) loads its scene `nextSeconds` after it is complete with
+`SceneService::loadScene()`. The `Player`, its cameras and the module's own state are `Persistent`
+([scene changes](../runtime.md#scene-changes)), so the same player comes along with its weapons, ammunition and
+health: the facility has no player of its own, only a `Player Start` where the module stands the player who
+arrives. Saved games of the facility hold the player as they hold the enemies.
+
 ## Data files
 
 Designers tune the game in JSON under `assets/data`, which the module reads when the game starts; a broken file
@@ -72,6 +95,9 @@ is logged with the JSON path of the problem and leaves that part of the game out
   `recoverSeconds`, `staggerDamage`, `staggerSeconds`, `deathSeconds`) for a mech; `melee` (`damage`, `reach`,
   `lungeRange`, `lungeSpeed`, `windupSeconds`, `lungeSeconds`, `recoverSeconds`, `flankRadius`, `flankAngle`)
   for a creature.
+- `missions.json`: per mission its `name`, `scene`, `title` (a string table key), `respawnSeconds`,
+  `noticeSeconds`, the optional `next` mission with its `nextSeconds`, and its `objectives` (`id`, `kind`,
+  `text`, `target`, the optional `marker` and `checkpoint`).
 - `dialogue.json`: how near the player must be to talk (`talkRadius`), how far away a conversation ends
   (`leaveRadius`), how near an NPC looks at the player (`lookRadius`), and per NPC (by Entity name) its lines.
   A line names string table keys, never the text:
@@ -88,11 +114,14 @@ the prompt and the subtitles show in the language the player picked.
 - `tools/make_assets.py` writes the placeholders: the rigged figures of the player, the soldier, the mannequin
   that carries the human clips, the mech and the creature with their own clips, the animation graphs, the
   ragdoll profiles and the behaviour trees.
-- `tools/make_scene.py` writes `build.jsonl`, the editor commands that build `assets/scenes/range.scene` and
-  bake its two navmeshes.
+- `tools/make_scene.py` writes `build.jsonl`, the editor commands that build `assets/scenes/range.scene`,
+  `outpost.scene` and `facility.scene` and bake their navmeshes (the mech walks one of its own).
+- The scenes are lit by a `SkyAtmosphere` with a slow `DayNightCycle`; the facility's floodlights are
+  `PointLight`s with a `LightAnimator` that follows the day and night.
 - `modules/shooter` is the game module: `Player.cpp`, `Weapons.cpp`, `Damage.cpp` and `Combat.cpp` (the player,
   the weapons and the damage), `Enemies.cpp` (the tuning and the pure rules of the enemies), `Soldiers.cpp`,
-  `Mechs.cpp` and `Creatures.cpp` (the enemies), `Dialogue.cpp` and `Npc.cpp` (the conversations).
+  `Mechs.cpp` and `Creatures.cpp` (the enemies), `Dialogue.cpp` and `Npc.cpp` (the conversations),
+  `Missions.cpp` and `MissionRun.cpp` (the missions, checkpoints and the scene change to the next mission).
 
 ```bash
 python samples/shooter/tools/make_assets.py
@@ -104,5 +133,7 @@ illusion_ctl --launch illusion_editor --editor-arg --headless --editor-arg --no-
 
 `editor/tests/play/TestShooter.cpp` runs the module on the range in fixed-step Play mode with the scripted
 input tracks of `assets/data/autoplay`, each twice to show that the result is the same: the weapons on the
-targets; the fights with the soldier, the mech and the creature, each won and lost; and the conversation with
-the Guide, whose lines must show in order. `tools/test_tools.py` tests the scripts and the data; CI runs it.
+targets; the fights with the soldier, the mech and the creature, each won and lost; the conversation with
+the Guide, whose lines must show in order; the outpost to its end and to a death; and both missions in a row:
+`outpost.json`, the scene change, then `facility.json` to the extraction, with the player's weapons and health
+carried over and a checkpoint of the facility saved and loaded. `tools/test_tools.py` tests the scripts and the data; CI runs it.

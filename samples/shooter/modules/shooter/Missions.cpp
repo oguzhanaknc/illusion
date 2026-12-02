@@ -100,6 +100,16 @@ Expected<MissionSpec, std::string> parseMission(const JsonValue& entry, const st
     {
         return unexpected(std::move(read).error());
     }
+    if (!entry.find("next").isAbsent())
+    {
+        read = data::firstError(
+            {data::name(entry, path, "next", mission.next),
+             data::optionalNumber(entry, path, "nextSeconds", 0.5f, 60.0f, mission.nextSeconds)});
+        if (!read)
+        {
+            return unexpected(std::move(read).error());
+        }
+    }
     if (!mission.scenePath().starts_with("assets:/") || !mission.scenePath().ends_with(".scene"))
     {
         return unexpected(path +
@@ -175,6 +185,16 @@ Expected<MissionBook, std::string> parseMissions(std::string_view json)
         }
         book.missions.at(book.count++) = *mission;
     }
+    for (u32 i = 0; i < book.count; ++i)
+    {
+        const MissionSpec& mission = book.missions.at(i);
+        if (!mission.nextName().empty() && (mission.nextName() == mission.label() ||
+                                            findMissionNamed(book, mission.nextName()) == kMaxMissions))
+        {
+            return unexpected(std::format("/missions/{}/next: '{}' is not another mission of this file", i,
+                                          mission.nextName()));
+        }
+    }
     return book;
 }
 
@@ -183,6 +203,18 @@ u32 findMission(const MissionBook& book, std::string_view scene) noexcept
     for (u32 i = 0; i < book.count && i < kMaxMissions; ++i)
     {
         if (!scene.empty() && book.missions.at(i).scenePath() == scene)
+        {
+            return i;
+        }
+    }
+    return kMaxMissions;
+}
+
+u32 findMissionNamed(const MissionBook& book, std::string_view name) noexcept
+{
+    for (u32 i = 0; i < book.count && i < kMaxMissions; ++i)
+    {
+        if (!name.empty() && book.missions.at(i).label() == name)
         {
             return i;
         }

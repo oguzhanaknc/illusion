@@ -20,11 +20,16 @@
     "shooter.mission.checkpoint": "Checkpoint reached",
     "shooter.mission.complete": "Mission complete",
     "shooter.mission.down": "You are down. Back to the last checkpoint.",
+    "shooter.mission.facility": "The Facility at Night",
     "shooter.mission.outpost": "The Outpost at Sunset",
     "shooter.objective.briefing": "Talk to Vale",
     "shooter.objective.clear": "Clear the outpost: {remaining, plural, one {# soldier left} other {# soldiers left}}",
     "shooter.objective.done": "All objectives done",
+    "shooter.objective.entry": "Get inside the facility",
+    "shooter.objective.extract": "Reach the extraction point",
     "shooter.objective.gate": "Reach the outpost gate",
+    "shooter.objective.guards": "Take out the guards: {remaining, plural, one {# guard left} other {# guards left}}",
+    "shooter.objective.mech": "Destroy the mech",
     "shooter.objective.tower": "Reach the radio tower",
     "shooter.prompt.talk": "Talk"
   }

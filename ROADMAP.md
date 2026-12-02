@@ -2335,8 +2335,33 @@ an engine gap found on the way becomes an engine package first:
   excluded by the surface's `layerMask`); the two autoplay tracks were recorded from a scripted policy, so they
   aim frame by frame; music, mixer snapshots and the sunset's fog and light shafts are SHOOTER-7; the HUD beyond
   the objective and marker, and a manual save or load, are SHOOTER-6; the docs are SHOOTER-8.
-- SHOOTER-5 (`implementer`): Mission 2, the facility at night: the mech fight and the extraction; scene
+- ✅ SHOOTER-5 (`implementer`): Mission 2, the facility at night: the mech fight and the extraction; scene
   change between missions with a persistent player. Done: autoplay completes both missions in sequence.
+  Built: `missions.json` names the mission that follows (`next`, loaded `nextSeconds` after the end;
+  `findMissionNamed()`, errors for a missing or self `next`) and the mission `facility` (reach the gate, clear
+  the guards, clear the mech, reach the extraction; three checkpoints); `MissionRun.cpp` asks
+  `SceneService::loadScene()` for the next scene (`holdCurrent`), polls the scene events and counts failures;
+  on `Swapped`, `shooter.cpp` stands the player at the scene's `Player Start` (`placePlayer()`, a teleport
+  through the Transform) and starts the targets, enemies, NPCs and mission of the new level, reusing a "Mission
+  Progress" a saved game brought; the module's "Shooter" Entity, the outpost's `Player` and its three cameras
+  are `Persistent`, so weapons, ammunition and health come along. `facility.scene` (`build.jsonl`): a fenced
+  compound at 22.5 h with a slow `DayNightCycle`, floodlights on posts (`LightAnimator` following the night, one
+  `Noise`), a `Pulse` beacon, two guards (tagged `facility`), the mech (tagged `guardian`) behind a low wall,
+  the `Entry Trigger` and the `Extraction Trigger`, both left out of `facility.navmesh` and
+  `facility_mech.navmesh` (`nav.bake`), the Mission HUD, no Player of its own. EN/TR strings; the track
+  `facility.json` (recorded from a scripted policy after `outpost.json`); `TestShooter.cpp`: missions.json with
+  two missions and the `next` errors; both missions in a row through the scene change (the same Player and
+  Body, ammunition and health carried over, at the Player Start, the outpost gone, night and lit floodlights,
+  objectives, markers, texts, notices, four checkpoints, the mech telegraphing, firing and missing, wrecked)
+  the same twice; the facility's gate checkpoint loaded after a guard fell (the Persistent player made anew
+  with its rifle rounds and full health, both guards back) the same twice; the facility on its own;
+  `test_tools.py`.
+  Open: a scene whose player comes from another one cannot be played on its own (the facility has only a
+  `Player Start`; the engine has no "spawn this prefab when no Persistent player came along"); a saved game of
+  the facility loaded from a scene without the outpost's cameras (the main menu of SHOOTER-6) brings the Player
+  but no cameras, since cameras are Persistent, not Saved; the policy that recorded the tracks is not committed;
+  the HUD beyond the objective and the loading screen of the scene change are SHOOTER-6; night fog, light shafts
+  and the mech's effects are SHOOTER-7.
 - SHOOTER-6 (`mechanic`): UI flow: main menu, settings (graphics, audio, rebinding with glyphs), HUD (health,
   ammo, crosshair, objective, damage direction, compass), pause, save slots with images, loading screen,
   mission complete; EN/TR strings.

@@ -307,7 +307,8 @@ class MakeSceneTest(unittest.TestCase):
                          "build.jsonl is out of date: run tools/make_scene.py and replay it")
 
     def test_each_scene_starts_empty_saves_once_and_creates_parents_first(self):
-        self.assertEqual(list(self.scenes), [make_scene.RANGE_SCENE, make_scene.OUTPOST_SCENE])
+        self.assertEqual(list(self.scenes), [make_scene.RANGE_SCENE, make_scene.OUTPOST_SCENE,
+                                             make_scene.FACILITY_SCENE])
         self.assertEqual(sum(len(commands) for commands in self.scenes.values()), len(make_scene.commands))
         for scene, commands in self.scenes.items():
             self.assertEqual(commands[0]["call"], "scene.new", scene)
@@ -320,51 +321,78 @@ class MakeSceneTest(unittest.TestCase):
                     self.assertIn(parent, paths, scene)
                 paths.add(f"{parent}/{params['name']}")
 
-    def test_names_are_unique_and_the_module_finds_every_entity_it_needs_in_both_scenes(self):
+    def test_names_are_unique_and_the_module_finds_every_entity_it_needs_in_every_scene(self):
         weapons = json.loads((PROJECT / "assets" / "data" / "weapons.json").read_text(encoding="utf-8"))
         dialogue = json.loads((PROJECT / "assets" / "data" / "dialogue.json").read_text(encoding="utf-8"))
         needed = {"Player", "Body", "Shoulder Camera", "Aim Camera", "Camera", "Talk Prompt", "Subtitles",
                   "Subtitle Speaker", "Subtitle Line"}
         needed |= {weapon["name"] for weapon in weapons["weapons"]}
         needed |= {conversation["npc"] for conversation in dialogue["conversations"]}
+        # The facility has no player of its own: the outpost's Persistent one comes in at the "Player Start".
+        arriving = {"Player Start", "Mission HUD", "Mission Title", "Objective Text", "Objective Marker",
+                    "Marker Distance", "Mission Notice"}
         for scene in self.scenes:
             names = [params["name"] for params in self.created_in(scene)]
             self.assertEqual(len(names), len(set(names)), scene)
-            self.assertEqual(needed - set(names), set(), scene)
+            if scene == make_scene.FACILITY_SCENE:
+                canvases = {c["params"]["name"] for c in self.scenes[scene] if c["call"] == "gameui.create"}
+                self.assertEqual(arriving - set(names) - canvases, set(), scene)
+                self.assertEqual(needed & set(names), set(), scene)
+            else:
+                self.assertEqual(needed - set(names), set(), scene)
 
-    def test_the_outpost_holds_everything_its_mission_names_and_saves_the_player_and_the_soldiers(self):
+    def test_each_mission_scene_holds_everything_its_mission_names_and_saves_its_enemies(self):
         missions = json.loads((PROJECT / "assets" / "data" / "missions.json").read_text(encoding="utf-8"))
         self.assertEqual((missions["format"], missions["version"]), ("shooter.missions", 1))
-        self.assertEqual([m["scene"] for m in missions["missions"]], [make_scene.OUTPOST_SCENE])
-        created = {params["name"]: params["components"] for params in self.created_in(make_scene.OUTPOST_SCENE)}
-        canvases = [c["params"]["name"] for c in self.scenes[make_scene.OUTPOST_SCENE] if c["call"] == "gameui.create"]
-        self.assertIn("Mission HUD", canvases)
-        for name in ("Mission Title", "Objective Text", "Objective Marker", "Marker Distance", "Mission Notice"):
-            self.assertIn(name, created)
-        self.assertTrue(created["Objective Marker"]["illusion.UiAnchor"]["clampToEdge"])
-        surface = created["Outpost Navigation"]["illusion.NavMeshSurface"]
-        for objective in missions["missions"][0]["objectives"]:
-            if "marker" in objective:
-                self.assertIn(objective["marker"], created, objective["id"])
-            if objective["kind"] == "talk":
-                self.assertIn("illusion.LookAt", created[objective["target"]])
-            elif objective["kind"] == "reach":
-                body = created[objective["target"]]["illusion.RigidBody"]
-                self.assertTrue(body["sensor"], objective["id"])
-                self.assertEqual(body["layer"], make_scene.TRIGGER_LAYER)
-                self.assertFalse((surface["layerMask"] >> body["layer"]) & 1, objective["id"])
-            else:
-                tagged = [n for n, c in created.items() if objective["target"] in c.get("illusion.Tags", {}).get("values", [])]
-                self.assertEqual(tagged, [name for name, _, _, _ in make_scene.OUTPOST_SOLDIERS])
-                for name in tagged:
-                    self.assertIn("illusion.Saved", created[name])
-        self.assertIn("illusion.Saved", created["Player"])
-        self.assertEqual([n for n, c in created.items() if "illusion.Saved" in c],
-                         [name for name, _, _, _ in make_scene.OUTPOST_SOLDIERS] + ["Player"])
-        self.assertFalse([n for n, c in created.items() if "cover" in c.get("illusion.Tags", {}).get("values", [])])
-        sky = created["Sky"]
-        self.assertIn("illusion.DayNightCycle", sky)
-        self.assertTrue(17.0 <= sky["illusion.SkyAtmosphere"]["timeOfDay"] < 18.0)
+        self.assertEqual([m["scene"] for m in missions["missions"]],
+                         [make_scene.OUTPOST_SCENE, make_scene.FACILITY_SCENE])
+        self.assertEqual([m.get("next") for m in missions["missions"]], ["facility", None])
+        surfaces = {make_scene.OUTPOST_SCENE: ["Outpost Navigation"],
+                    make_scene.FACILITY_SCENE: ["Facility Navigation", "Facility Mech Navigation"]}
+        enemies = {make_scene.OUTPOST_SCENE: [name for name, _, _, _ in make_scene.OUTPOST_SOLDIERS],
+                   make_scene.FACILITY_SCENE: [name for name, _, _, _ in make_scene.FACILITY_SOLDIERS] +
+                   ["Facility Mech"]}
+        for mission in missions["missions"]:
+            scene = mission["scene"]
+            created = {params["name"]: params["components"] for params in self.created_in(scene)}
+            canvases = [c["params"]["name"] for c in self.scenes[scene] if c["call"] == "gameui.create"]
+            self.assertIn("Mission HUD", canvases)
+            for name in ("Mission Title", "Objective Text", "Objective Marker", "Marker Distance", "Mission Notice"):
+                self.assertIn(name, created)
+            self.assertTrue(created["Objective Marker"]["illusion.UiAnchor"]["clampToEdge"])
+            masks = [created[name]["illusion.NavMeshSurface"]["layerMask"] for name in surfaces[scene]]
+            for objective in mission["objectives"]:
+                if "marker" in objective:
+                    self.assertIn(objective["marker"], created, objective["id"])
+                if objective["kind"] == "talk":
+                    self.assertIn("illusion.LookAt", created[objective["target"]])
+                elif objective["kind"] == "reach":
+                    body = created[objective["target"]]["illusion.RigidBody"]
+                    self.assertTrue(body["sensor"], objective["id"])
+                    self.assertEqual(body["layer"], make_scene.TRIGGER_LAYER)
+                    for mask in masks:
+                        self.assertFalse((mask >> body["layer"]) & 1, objective["id"])
+                else:
+                    tagged = [n for n, c in created.items()
+                              if objective["target"] in c.get("illusion.Tags", {}).get("values", [])]
+                    self.assertTrue(tagged, objective["id"])
+                    for name in tagged:
+                        self.assertIn("illusion.Saved", created[name])
+            saved = [n for n, c in created.items() if "illusion.Saved" in c]
+            self.assertEqual(saved, enemies[scene] + (["Player"] if scene == make_scene.OUTPOST_SCENE else []))
+            self.assertFalse([n for n, c in created.items() if "cover" in c.get("illusion.Tags", {}).get("values", [])])
+            self.assertIn("illusion.DayNightCycle", created["Sky"])
+        outpost = {params["name"]: params["components"] for params in self.created_in(make_scene.OUTPOST_SCENE)}
+        self.assertTrue(17.0 <= outpost["Sky"]["illusion.SkyAtmosphere"]["timeOfDay"] < 18.0)
+        self.assertEqual([n for n, c in outpost.items() if "illusion.Persistent" in c],
+                         ["Player", "Shoulder Camera", "Aim Camera", "Camera"])
+        facility = {params["name"]: params["components"] for params in self.created_in(make_scene.FACILITY_SCENE)}
+        self.assertTrue(facility["Sky"]["illusion.SkyAtmosphere"]["timeOfDay"] >= 21.0)
+        self.assertFalse([n for n, c in facility.items() if "illusion.Persistent" in c])
+        lights = [n for n, c in facility.items() if "illusion.LightAnimator" in c]
+        self.assertEqual(lights, [name for name, _ in make_scene.FLOODLIGHTS] + ["Hangar Beacon"])
+        for name, _ in make_scene.FLOODLIGHTS:
+            self.assertTrue(facility[name]["illusion.LightAnimator"]["followDayNight"], name)
         settings = json.loads((PROJECT / "settings" / "physics.json").read_text(encoding="utf-8"))
         self.assertEqual(settings["value"]["layerNames"][make_scene.TRIGGER_LAYER], "Triggers")
 
@@ -424,12 +452,18 @@ class MakeSceneTest(unittest.TestCase):
     def test_the_navmeshes_are_baked_before_the_enemies_are_made(self):
         bakes = [i for i, c in enumerate(make_scene.commands) if c["call"] == "nav.bake"]
         self.assertEqual([make_scene.commands[i]["params"]["path"] for i in bakes],
-                         [make_scene.RANGE_NAVMESH, make_scene.MECH_NAVMESH, make_scene.OUTPOST_NAVMESH])
+                         [make_scene.RANGE_NAVMESH, make_scene.MECH_NAVMESH, make_scene.OUTPOST_NAVMESH,
+                          make_scene.FACILITY_NAVMESH, make_scene.FACILITY_MECH_NAVMESH])
         for name, _, _, _ in make_scene.OUTPOST_SOLDIERS:
             made = next(i for i, c in enumerate(make_scene.commands)
                         if c["call"] == "entity.create" and c["params"]["name"] == name)
             self.assertLess(bakes[2], made)
-        self.assertTrue(asset_path(make_scene.OUTPOST_NAVMESH).is_file())
+        for name in [name for name, _, _, _ in make_scene.FACILITY_SOLDIERS] + ["Facility Mech"]:
+            made = next(i for i, c in enumerate(make_scene.commands)
+                        if c["call"] == "entity.create" and c["params"]["name"] == name)
+            self.assertLess(bakes[4], made)
+        for path in (make_scene.OUTPOST_NAVMESH, make_scene.FACILITY_NAVMESH, make_scene.FACILITY_MECH_NAVMESH):
+            self.assertTrue(asset_path(path).is_file(), path)
         for name in ("Soldier", "Mech", "Creature"):
             made = next(i for i, c in enumerate(make_scene.commands)
                         if c["call"] == "entity.create" and c["params"]["name"] == name)
@@ -495,9 +529,10 @@ class DataTest(unittest.TestCase):
 
     def test_the_autoplay_tracks_are_in_frame_order_within_their_steps_and_hold_only_input(self):
         tracks = sorted((PROJECT / "assets" / "data" / "autoplay").glob("*.json"))
-        self.assertEqual([t.name for t in tracks], ["creature_lost.json", "creature_won.json", "fight_lost.json",
-                                                    "fight_won.json", "mech_lost.json", "mech_won.json",
-                                                    "outpost.json", "outpost_death.json", "range.json", "talk.json"])
+        self.assertEqual([t.name for t in tracks], ["creature_lost.json", "creature_won.json", "facility.json",
+                                                    "fight_lost.json", "fight_won.json", "mech_lost.json",
+                                                    "mech_won.json", "outpost.json", "outpost_death.json", "range.json",
+                                                    "talk.json"])
         for path in tracks:
             track = json.loads(path.read_text(encoding="utf-8"))
             self.assertEqual((track["format"], track["version"]), ("shooter.autoplay", 1))

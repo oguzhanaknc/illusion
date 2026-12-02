@@ -21,11 +21,16 @@
     "shooter.mission.checkpoint": "Kontrol noktasına ulaşıldı",
     "shooter.mission.complete": "Görev tamamlandı",
     "shooter.mission.down": "Vuruldun. Son kontrol noktasına dönülüyor.",
+    "shooter.mission.facility": "Gece Karanlığında Tesis",
     "shooter.mission.outpost": "Gün Batımında Karakol",
     "shooter.objective.briefing": "Vale ile konuş",
     "shooter.objective.clear": "Karakolu temizle: {remaining, plural, one {# asker kaldı} other {# asker kaldı}}",
     "shooter.objective.done": "Tüm hedefler tamamlandı",
+    "shooter.objective.entry": "Tesisin içine gir",
+    "shooter.objective.extract": "Tahliye noktasına ulaş",
     "shooter.objective.gate": "Karakolun kapısına ulaş",
+    "shooter.objective.guards": "Muhafızları etkisiz hâle getir: {remaining, plural, one {# muhafız kaldı} other {# muhafız kaldı}}",
+    "shooter.objective.mech": "Mech’i yok et",
     "shooter.objective.tower": "Telsiz kulesine ulaş",
     "shooter.prompt.talk": "Konuş"
   }

@@ -1,5 +1,6 @@
 """Writes build.jsonl: the editor commands that build the shooter's scenes (ADR 0069): the test range,
-assets:/scenes/range.scene, and the first mission, the outpost at sunset, assets:/scenes/outpost.scene.
+assets:/scenes/range.scene, the first mission, the outpost at sunset, assets:/scenes/outpost.scene, and the
+second, the facility at night, assets:/scenes/facility.scene.
 
 A greybox firing range of built-in meshes: a floor, side walls, cover crates and three targets (tagged
 "target") down range, and the player with its over-the-shoulder cameras and two weapons. The player is the
@@ -26,8 +27,16 @@ before the "Radio Tower" are the places the objectives send the player to, and t
 "soldier" and "outpost", without cover points: they fight where they stand) hold the yard on a navmesh baked
 into OUTPOST_NAVMESH. The Player and the soldiers carry illusion.Saved: checkpoints and saved games hold them. The
 "Mission HUD" canvas shows the mission's title, the active objective, the "Objective Marker" (a UiAnchor the
-module points at the objective, held at the screen edge) and the notices. Replay the file against a headless
-editor on this project (see the README) to build both scenes:
+module points at the objective, held at the screen edge) and the notices. The Player and its three cameras are
+illusion.Persistent: when the outpost is done, they move into the facility.
+
+The facility (the mission "facility", which follows the outpost) is a fenced compound at night: no Player of its
+own, but a "Player Start" where the player who comes from the outpost stands, the "Entry Trigger" inside the
+"Facility Gate", two guards (tagged "soldier" and "facility") in the yard, a low wall before the courtyard where
+the mech (tagged "mech" and "guardian") holds its post on a navmesh of its own, and the "Extraction Trigger" on
+the "Extraction Pad" behind it. Floodlights on posts follow the day and night (bright after dusk), one of them
+failing, and a red beacon pulses over the hangar. Replay the file against a headless editor on this project
+(see the README) to build the scenes:
 
     python samples/shooter/tools/make_scene.py
 """
@@ -102,6 +111,44 @@ OUTPOST_SOLDIERS = [
 # Sunset: late afternoon light low in the west, the clock running 24 hours in two hours of play.
 SUNSET = {"timeOfDay": 17.6, "sunAzimuth": 0.9, "sunTilt": 0.5, "turbidity": 4.0, "sunIntensity": 4.0}
 SUNSET_CYCLE = {"dayLength": 7200.0, "speed": 1.0}
+FACILITY_SCENE = "assets:/scenes/facility.scene"
+FACILITY_NAVMESH = "assets:/navigation/facility.navmesh"
+FACILITY_MECH_NAVMESH = "assets:/navigation/facility_mech.navmesh"
+# The facility: where the player from the outpost stands (x, z), facing the gate (-z).
+FACILITY_START = (0.0, 26.0)
+FACILITY_GROUND = ((0.0, -14.0), (34.0, 52.0))  # centre (x, z) and half size of the ground
+# The fence: the front at z = 16 with the gate between x = -3 and 3, the back at z = -58.
+FACILITY_FRONT = 16.0
+FACILITY_BACK = -58.0
+FACILITY_HALF_WIDTH = 22.0
+FACILITY_GATE_HALF_WIDTH = 3.0
+FENCE_HEIGHT = 3.5
+# The low wall between the yard and the mech's courtyard, open between x = -5 and 5.
+COURTYARD_WALL = -18.0
+COURTYARD_GAP = 5.0
+FACILITY_BUILDINGS = [("Laboratory", (-14.0, -2.0), (5.0, 3.0, 6.0)), ("Generator", (14.0, 0.0), (4.0, 2.0, 4.0)),
+                      ("Hangar", (-15.0, -38.0), (5.0, 4.0, 8.0)), ("Control Room", (15.0, -40.0), (4.5, 2.5, 5.0))]
+FACILITY_CRATES = [((-4.0, 6.0), (0.6, 0.6, 0.6)), ((5.0, -4.0), (1.0, 0.6, 0.5)), ((-3.0, -10.0), (0.6, 0.6, 0.6)),
+                   ((-7.0, -30.0), (1.0, 0.8, 0.8)), ((8.0, -26.0), (0.8, 0.8, 0.8))]
+ENTRY_TRIGGER = ((0.0, 1.0, 12.0), (FACILITY_GATE_HALF_WIDTH, 1.0, 1.5))  # just inside the gate
+EXTRACTION_PAD = (0.0, -50.0)
+EXTRACTION_TRIGGER = ((0.0, 1.0, -50.0), (4.0, 1.0, 4.0))
+# The guards of the yard: name, start (x, z), facing (yaw from +z) and the two points they patrol between.
+FACILITY_SOLDIERS = [
+    ("Guard West", (-5.0, 0.0), 0.0, [(-7.0, 0.0), (-2.0, 0.0)]),
+    ("Guard East", (6.0, -6.0), 0.0, [(6.0, -4.0), (6.0, -9.0)]),
+]
+# The mech at its post in the courtyard, facing the gap in the wall (+z).
+FACILITY_MECH = (0.0, -38.0)
+# Night: the clock at half past ten, running 24 hours in two hours of play.
+NIGHT = {"timeOfDay": 22.5, "sunAzimuth": 0.9, "sunTilt": 0.5, "turbidity": 3.0, "sunIntensity": 4.0}
+NIGHT_CYCLE = {"dayLength": 7200.0, "speed": 1.0}
+# The floodlights on posts: name and (x, z); each follows the day and night, FAILING_LIGHT flickers out and on.
+FLOODLIGHTS = [("Floodlight Gate West", (-5.0, 18.0)), ("Floodlight Gate East", (5.0, 18.0)),
+               ("Floodlight Yard", (3.0, 3.0)), ("Floodlight Laboratory", (-8.0, -8.0)),
+               ("Floodlight Courtyard West", (-9.0, -28.0)), ("Floodlight Courtyard East", (9.0, -32.0)),
+               ("Floodlight Pad", (6.0, -50.0))]
+FAILING_LIGHT = "Floodlight Laboratory"
 FONT = "assets:/fonts/Roboto-Regular.ttf"
 CHARACTER_LAYER = 1
 RAGDOLL_LAYER = 2
@@ -220,12 +267,14 @@ def build():
     build_cameras()
     call("scene.save_as", {"path": RANGE_SCENE, "overwrite": True})
     build_outpost(m)
+    build_facility(m)
 
 
 def build_player(m, start=None, saved=False):
-    """The Player with its Body and weapons; @p start is (x, z), the origin when None."""
+    """The Player with its Body and weapons; @p start is (x, z), the origin when None. A @p saved player is also
+    Persistent: it moves into the scene of the next mission."""
     transform = {"position": [start[0], 0.0, start[1]]} if start else {}
-    components = {"illusion.Saved": {}} if saved else {}
+    components = {"illusion.Saved": {}, "illusion.Persistent": {}} if saved else {}
     components.update({"illusion.Transform": transform,
                       "illusion.CharacterController": {"radius": 0.35, "height": 1.8, "stepHeight": 0.35,
                                                        "mass": 80, "gravityFactor": 2.0, "layer": CHARACTER_LAYER},
@@ -253,25 +302,28 @@ def build_player(m, start=None, saved=False):
                parent="/Player/Body")
 
 
-def build_cameras(start=(0.0, 0.0)):
-    """The over-the-shoulder cameras that follow the Player standing at @p start (x, z), and the real Camera."""
+def build_cameras(start=(0.0, 0.0), persistent=False):
+    """The over-the-shoulder cameras that follow the Player standing at @p start (x, z), and the real Camera;
+    @p persistent ones move into the scene of the next mission with the Player."""
     def at(x, y, z):
         return [x + start[0], y, z + start[1]]
 
-    entity("Shoulder Camera", {"illusion.Transform": {"position": at(0.45, 1.8, 2.6)},
-                               "illusion.VirtualCamera": {"priority": 10, "follow": "${player}", "fovY": 1.05,
-                                                          "nearPlane": 0.05},
-                               "illusion.CameraSpringArm": dict(SHOULDER, sideDamping=0.2, collisionRadius=0.2,
-                                                                minPitch=-1.0, maxPitch=0.9)})
-    entity("Aim Camera", {"illusion.Transform": {"position": at(0.55, 1.7, 1.1)},
-                          "illusion.VirtualCamera": {"priority": 0, "follow": "${player}", "fovY": 0.8,
-                                                     "nearPlane": 0.05},
-                          "illusion.CameraSpringArm": dict(AIM_SHOULDER, sideDamping=0.2, collisionRadius=0.15,
-                                                           minPitch=-1.0, maxPitch=0.9)})
-    entity("Camera", {"illusion.Transform": {"position": at(0.45, 1.8, 2.6)},
-                      "illusion.Camera": {"fovY": 1.05, "nearPlane": 0.05, "exposure": 1.0},
-                      "illusion.CameraBrain": {"defaultBlend": {"style": "EaseInOut", "duration": 0.15}},
-                      "illusion.AudioListener": {}})
+    kept = {"illusion.Persistent": {}} if persistent else {}
+    entity("Shoulder Camera", dict(kept, **{
+        "illusion.Transform": {"position": at(0.45, 1.8, 2.6)},
+        "illusion.VirtualCamera": {"priority": 10, "follow": "${player}", "fovY": 1.05, "nearPlane": 0.05},
+        "illusion.CameraSpringArm": dict(SHOULDER, sideDamping=0.2, collisionRadius=0.2, minPitch=-1.0,
+                                         maxPitch=0.9)}))
+    entity("Aim Camera", dict(kept, **{
+        "illusion.Transform": {"position": at(0.55, 1.7, 1.1)},
+        "illusion.VirtualCamera": {"priority": 0, "follow": "${player}", "fovY": 0.8, "nearPlane": 0.05},
+        "illusion.CameraSpringArm": dict(AIM_SHOULDER, sideDamping=0.2, collisionRadius=0.15, minPitch=-1.0,
+                                         maxPitch=0.9)}))
+    entity("Camera", dict(kept, **{
+        "illusion.Transform": {"position": at(0.45, 1.8, 2.6)},
+        "illusion.Camera": {"fovY": 1.05, "nearPlane": 0.05, "exposure": 1.0},
+        "illusion.CameraBrain": {"defaultBlend": {"style": "EaseInOut", "duration": 0.15}},
+        "illusion.AudioListener": {}}))
 
 
 def ragdoll():
@@ -332,26 +384,38 @@ def build_mech_and_creature(m):
                                                            "agentHeight": 3.2, "agentMaxClimb": 0.4,
                                                            "build": {"cellSize": 0.25}}})
     call("nav.bake", {"surface": "/Mech Navigation", "path": MECH_NAVMESH})
-    post = [MECH_START[0], 0.0, MECH_START[1]]
-    entity("Mech", {"illusion.Transform": {"position": post},
-                    "illusion.MeshRenderer": {"mesh": f"{MECH_MODEL}#mesh/0", "material": m["mech"]},
-                    "illusion.Animator": {"skeleton": f"{MECH_MODEL}#skin/0", "graph": MECH_GRAPH},
-                    "illusion.CharacterController": {"radius": 0.9, "height": 3.1, "stepHeight": 0.4, "mass": 2000,
-                                                     "layer": CHARACTER_LAYER},
-                    "illusion.NavAgent": {"agentType": MECH_AGENT_TYPE, "radius": 1.0, "height": 3.1,
-                                          "maxSpeed": 1.2, "maxAcceleration": 4.0, "turnSpeed": 1.6,
-                                          "stoppingDistance": 0.3, "speedParameter": "speed"},
-                    "illusion.AiPerception": {"sightRadius": 30.0, "eyeHeight": 2.8, "hearing": 1.0,
-                                              "occluderMask": SIGHT_MASK, "memorySeconds": 8.0, "detectTeams": 1,
-                                              "targetKey": "target", "positionKey": "lastKnown"},
-                    "illusion.BehaviorAgent": {"tree": MECH_TREE, "blackboard": [{"key": "post", "vector": post}]},
-                    # Capsules made from the skeleton: the sensor is its head; the cooling vents across its back,
-                    # which stand out behind the torso, are its weak point.
-                    "illusion.HitVolumes": hit_volumes(HITBOX_LAYER, head="sensor", torso="pelvis", extra=[
-                        {"joint": "torso", "part": "weakpoint", "radius": 0.13, "halfHeight": 0.3,
-                         "offset": [0.0, 0.6, -0.62], "rotation": [0.0, 0.0, 0.7071068, 0.7071068]}]),
-                    "illusion.Tags": {"values": ["mech", "", "", ""]}})
-    home = [CREATURE_START[0], 0.0, CREATURE_START[1]]
+    mech(m, "Mech", MECH_START, ["mech"])
+    build_creature(m, [CREATURE_START[0], 0.0, CREATURE_START[1]])
+
+
+def mech(m, name, start, tags, saved=False):
+    """A mech at its post at @p start (x, z), facing +z, on the navmesh of agent type MECH_AGENT_TYPE."""
+    post = [start[0], 0.0, start[1]]
+    components = {"illusion.Saved": {}} if saved else {}
+    components.update({
+        "illusion.Transform": {"position": post},
+        "illusion.MeshRenderer": {"mesh": f"{MECH_MODEL}#mesh/0", "material": m["mech"]},
+        "illusion.Animator": {"skeleton": f"{MECH_MODEL}#skin/0", "graph": MECH_GRAPH},
+        "illusion.CharacterController": {"radius": 0.9, "height": 3.1, "stepHeight": 0.4, "mass": 2000,
+                                         "layer": CHARACTER_LAYER},
+        "illusion.NavAgent": {"agentType": MECH_AGENT_TYPE, "radius": 1.0, "height": 3.1, "maxSpeed": 1.2,
+                              "maxAcceleration": 4.0, "turnSpeed": 1.6, "stoppingDistance": 0.3,
+                              "speedParameter": "speed"},
+        "illusion.AiPerception": {"sightRadius": 30.0, "eyeHeight": 2.8, "hearing": 1.0, "occluderMask": SIGHT_MASK,
+                                  "memorySeconds": 8.0, "detectTeams": 1, "targetKey": "target",
+                                  "positionKey": "lastKnown"},
+        "illusion.BehaviorAgent": {"tree": MECH_TREE, "blackboard": [{"key": "post", "vector": post}]},
+        # Capsules made from the skeleton: the sensor is its head; the cooling vents across its back, which stand
+        # out behind the torso, are its weak point.
+        "illusion.HitVolumes": hit_volumes(HITBOX_LAYER, head="sensor", torso="pelvis", extra=[
+            {"joint": "torso", "part": "weakpoint", "radius": 0.13, "halfHeight": 0.3, "offset": [0.0, 0.6, -0.62],
+             "rotation": [0.0, 0.0, 0.7071068, 0.7071068]}]),
+        "illusion.Tags": {"values": (tags + ["", "", "", ""])[:4]}})
+    entity(name, components)
+
+
+def build_creature(m, home):
+    """The creature prowling around @p home (x, y, z)."""
     entity("Creature", {"illusion.Transform": {"position": home},
                         "illusion.MeshRenderer": {"mesh": f"{CREATURE_MODEL}#mesh/0", "material": m["creature"]},
                         "illusion.Animator": {"skeleton": f"{CREATURE_MODEL}#skin/0", "graph": CREATURE_GRAPH},
@@ -488,8 +552,90 @@ def build_outpost(m):
     build_player(m, OUTPOST_START, saved=True)
     build_guide(m, OUTPOST_GUIDE)
     build_mission_hud()
-    build_cameras(OUTPOST_START)
+    build_cameras(OUTPOST_START, persistent=True)
     call("scene.save_as", {"path": OUTPOST_SCENE, "overwrite": True})
+
+
+def lamp(name, x, z, light, animator, post_material):
+    """A post of the greybox with a light on top: @p light is its PointLight, @p animator its LightAnimator."""
+    block(f"{name} Post", (x, z), (0.12, 2.4, 0.12), post_material)
+    entity(name, {"illusion.Transform": {"position": [x, 5.0, z]}, "illusion.PointLight": light,
+                  "illusion.LightAnimator": animator})
+
+
+def build_facility(m):
+    """The second mission's scene: the fenced facility at night, its guards and the mech, the floodlights, the
+    extraction pad, the "Player Start" of the player who comes from the outpost and the mission HUD."""
+    call("scene.new", {"discardChanges": True})
+    m = dict(m)
+    m["concrete"] = material("Facility Ground", {"baseColorFactor": [0.3, 0.31, 0.33, 1.0], "metallicFactor": 0.0,
+                                                 "roughnessFactor": 0.92})
+    m["fence"] = material("Facility Wall", {"baseColorFactor": [0.42, 0.44, 0.46, 1.0], "metallicFactor": 0.1,
+                                            "roughnessFactor": 0.8})
+    m["pad"] = material("Extraction Pad", {"baseColorFactor": [0.85, 0.7, 0.12, 1.0], "metallicFactor": 0.0,
+                                           "roughnessFactor": 0.6})
+    entity("Sky", {"illusion.SkyAtmosphere": NIGHT, "illusion.DayNightCycle": NIGHT_CYCLE})
+    (gx, gz), (hx, hz) = FACILITY_GROUND
+    entity("Ground", {"illusion.Transform": {"position": [gx, -0.5, gz], "scale": [2.0 * hx, 1.0, 2.0 * hz]},
+                      "illusion.MeshRenderer": {"mesh": "builtin:/mesh/cube", "material": m["concrete"]},
+                      "illusion.RigidBody": {"motionType": "Static"},
+                      "illusion.Collider": {"shape": "Box"}})
+    entity("Player Start", {"illusion.Transform": {"position": [FACILITY_START[0], 0.0, FACILITY_START[1]]}})
+
+    # The fence with the gate, the wall before the courtyard, the buildings, the crates and the extraction pad.
+    half_height = FENCE_HEIGHT / 2.0
+    side = (FACILITY_HALF_WIDTH - FACILITY_GATE_HALF_WIDTH) / 2.0
+    for name, x in (("Fence Front West", -(FACILITY_GATE_HALF_WIDTH + side)),
+                    ("Fence Front East", FACILITY_GATE_HALF_WIDTH + side)):
+        block(name, (x, FACILITY_FRONT), (side, half_height, 0.25), m["fence"])
+    depth = (FACILITY_FRONT - FACILITY_BACK) / 2.0
+    for name, x in (("Fence West", -FACILITY_HALF_WIDTH), ("Fence East", FACILITY_HALF_WIDTH)):
+        block(name, (x, FACILITY_FRONT - depth), (0.25, half_height, depth), m["fence"])
+    block("Fence Back", (0.0, FACILITY_BACK), (FACILITY_HALF_WIDTH, half_height, 0.25), m["fence"])
+    entity("Facility Gate", {"illusion.Transform": {"position": [0.0, 0.0, FACILITY_FRONT]}})
+    wall = (FACILITY_HALF_WIDTH - COURTYARD_GAP) / 2.0
+    for name, x in (("Courtyard Wall West", -(COURTYARD_GAP + wall)), ("Courtyard Wall East", COURTYARD_GAP + wall)):
+        block(name, (x, COURTYARD_WALL), (wall, 0.9, 0.3), m["wall"])
+    for name, centre, half in FACILITY_BUILDINGS:
+        block(name, centre, half, m["fence"])
+    for index, (centre, half) in enumerate(FACILITY_CRATES):
+        block(f"Facility Crate {index}", centre, half, m["cover"])
+    px, pz = EXTRACTION_PAD
+    entity("Extraction Pad", {"illusion.Transform": {"position": [px, 0.02, pz], "scale": [7.0, 0.04, 7.0]},
+                              "illusion.MeshRenderer": {"mesh": "builtin:/mesh/cube", "material": m["pad"]}})
+    sensor("Entry Trigger", *ENTRY_TRIGGER)
+    sensor("Extraction Trigger", *EXTRACTION_TRIGGER)
+
+    # Floodlights that brighten as night falls, one failing, and the red beacon over the hangar.
+    for index, (name, (x, z)) in enumerate(FLOODLIGHTS):
+        failing = name == FAILING_LIGHT
+        lamp(name, x, z, {"color": [1.0, 0.86, 0.68], "intensity": 40.0, "range": 18.0, "castShadows": not failing,
+                          "sourceRadius": 0.2},
+             {"pattern": "Noise" if failing else "Steady", "intensity": 4.0, "level": 0.8 if failing else 1.0,
+              "depth": 0.6 if failing else 0.0, "frequency": 2.5, "phase": 0.7 * index, "seed": 11,
+              "followDayNight": True, "nightIntensity": 40.0}, m["fence"])
+    entity("Hangar Beacon", {"illusion.Transform": {"position": [-15.0, 8.6, -30.0]},
+                             "illusion.PointLight": {"color": [1.0, 0.12, 0.08], "intensity": 12.0, "range": 10.0},
+                             "illusion.LightAnimator": {"pattern": "Pulse", "intensity": 12.0, "level": 0.5,
+                                                        "depth": 0.5, "frequency": 0.8}})
+
+    # The navmeshes of the facility (the guards) and of the mech, then the enemies on them.
+    surface = {"size": [2.0 * hx - 1.0, 8.0, 2.0 * hz - 1.0], "build": {"cellSize": 0.25},
+               "layerMask": 0xFFFFFFFF & ~(1 << TRIGGER_LAYER)}
+    entity("Facility Navigation", {"illusion.Transform": {"position": [gx, 1.0, gz]},
+                                   "illusion.NavMeshSurface": dict(surface, agentRadius=0.4, agentHeight=1.8)})
+    call("nav.bake", {"surface": "/Facility Navigation", "path": FACILITY_NAVMESH})
+    entity("Facility Mech Navigation", {"illusion.Transform": {"position": [gx, 1.0, gz]},
+                                        "illusion.NavMeshSurface": dict(surface, agentType=MECH_AGENT_TYPE,
+                                                                        agentRadius=1.0, agentHeight=3.2,
+                                                                        agentMaxClimb=0.4)})
+    call("nav.bake", {"surface": "/Facility Mech Navigation", "path": FACILITY_MECH_NAVMESH})
+    for name, start, yaw, patrol_points in FACILITY_SOLDIERS:
+        soldier(m, name, start, yaw, patrol_points, ["soldier", "facility"], saved=True)
+    mech(m, "Facility Mech", FACILITY_MECH, ["mech", "guardian"], saved=True)
+
+    build_mission_hud()
+    call("scene.save_as", {"path": FACILITY_SCENE, "overwrite": True})
 
 
 def build_mission_hud():
@@ -527,8 +673,9 @@ def build_mission_hud():
 
 def main():
     build()
-    header = {"comment": "Builds assets:/scenes/range.scene, the test range of the shooter, and "
-                         "assets:/scenes/outpost.scene, its first mission, through editor commands. "
+    header = {"comment": "Builds assets:/scenes/range.scene, the test range of the shooter, "
+                         "assets:/scenes/outpost.scene, its first mission, and assets:/scenes/facility.scene, its "
+                         "second, through editor commands. "
                          "Generated by tools/make_scene.py: edit that and run it again instead of editing this file."}
     lines = [json.dumps(header)] + [json.dumps(command, separators=(", ", ": ")) for command in commands]
     with open(PROJECT / "build.jsonl", "w", encoding="utf-8", newline="\n") as file:
