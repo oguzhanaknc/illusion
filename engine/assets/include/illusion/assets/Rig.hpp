@@ -166,8 +166,9 @@ struct RigMapReport
 /// True for a valid bone name: 1 to 64 characters of letters, digits, `_`, `-` and `.`.
 [[nodiscard]] bool isValidBoneName(std::string_view bone) noexcept;
 
-/// Maps the joints of @p skeleton to humanoid bones: names first (case, separators and known prefixes such
-/// as `mixamorig:` ignored; left/right from `left`, `l`, `.L`, `_l` and the like), then topology for the
+/// Maps the joints of @p skeleton to humanoid bones: names first (case, separators, namespaces and known
+/// prefixes such as `mixamorig:`, and numbers such as an exporter's `_01` suffix ignored; left/right from
+/// `left`, `l`, `.L`, `_l` and the like; the joints keep their names), then topology for the
 /// required bones names did not find (hips: the joint where two downward chains and one upward chain meet;
 /// sides from x in model space). Spine joints between hips and neck become spine, chest and upperChest in
 /// order. Translation modes: Scaled for root, hips and joints without a parent, Skeleton otherwise.

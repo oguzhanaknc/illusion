@@ -58,6 +58,7 @@ TEST_CASE("thumbnail kinds come from the extension in any case")
 {
     CHECK(thumbnailKindOf("assets:/m/ship.GLB") == ThumbnailKind::Model);
     CHECK(thumbnailKindOf("assets:/m/ship.gltf") == ThumbnailKind::Model);
+    CHECK(thumbnailKindOf("assets:/m/hero.fbx") == ThumbnailKind::Model);
     CHECK(thumbnailKindOf("assets:/red.material") == ThumbnailKind::Material);
     CHECK(thumbnailKindOf("assets:/t/a.png") == ThumbnailKind::Texture);
     CHECK(thumbnailKindOf("assets:/t/a.JPEG") == ThumbnailKind::Texture);

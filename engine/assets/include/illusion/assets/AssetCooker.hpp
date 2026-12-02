@@ -20,7 +20,7 @@ class VirtualFileSystem;
 struct CookResult
 {
     u32 images = 0;                                  ///< Images cooked (default import settings).
-    u32 models = 0;                                  ///< glTF models cooked (with the images they use).
+    u32 models = 0;                                  ///< Models cooked (glTF, FBX; with their images).
     u32 materials = 0;                               ///< Material files checked (their textures are cooked).
     u32 fonts = 0;                                   ///< Fonts cooked (.ttf, .otf).
     u32 shaders = 0;                                 ///< Material shaders compiled (.shader).
@@ -28,7 +28,7 @@ struct CookResult
     std::vector<ShaderDiagnostic> shaderDiagnostics; ///< What the shader compiler reported, in file order.
 };
 
-/// Imports every image (.png, .jpg, .jpeg, .tga, .bmp, .hdr), glTF model (.gltf, .glb) and font (.ttf,
+/// Imports every image (.png, .jpg, .jpeg, .tga, .bmp, .hdr), model (.gltf, .glb, .fbx) and font (.ttf,
 /// .otf) under the virtual directory @p directory (for example "game:/") into the import cache on
 /// @p cacheMount.
 /// Standalone images are cooked with the default ImageImportSettings (uncompressed, unless their sidecar

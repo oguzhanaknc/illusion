@@ -3,6 +3,8 @@
 Karakterler, yaratıklar ve makineler kemiklerle hareket eder: skinned bir Mesh bir iskeletin eklemlerini
 izler, bir klip de eklemleri zaman içinde hareket ettirir. illusion skin'leri ve klipleri glTF'ten içe
 aktarır, Job System üzerinde pozlar ve Mesh'leri GPU'da skin'ler ([ADR 0059](../architecture/decisions.md)).
+FBX dosyaları (Mixamo, animasyon kütüphaneleri) aynı skin'lere ve kliplere aktarılır;
+[FBX dosyalarını içe aktarma](assets.md#fbx-dosyalarn-ice-aktarma) bölümüne bakın.
 
 ## Rig'li bir glTF modelini içe aktarma
 

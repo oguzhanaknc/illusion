@@ -2,7 +2,8 @@
 
 Characters, creatures and machines move with bones: a skinned mesh follows the joints of a skeleton, and a
 clip moves the joints over time. illusion imports skins and clips from glTF, poses them on the Job System
-and skins the meshes on the GPU ([ADR 0059](../architecture/decisions.md)).
+and skins the meshes on the GPU ([ADR 0059](../architecture/decisions.md)). FBX files (Mixamo, animation
+libraries) import into the same skins and clips; see [Importing FBX files](assets.md#importing-fbx-files).
 
 ## Importing a rigged glTF model
 

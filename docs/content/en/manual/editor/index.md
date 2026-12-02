@@ -332,7 +332,7 @@ sidecar next to them. The editor treats the sidecar as part of its asset:
 
 ### Thumbnails
 
-`asset.thumbnail` makes a 256 x 256 PNG preview of a model (`.gltf`, `.glb`), a material file (on a
+`asset.thumbnail` makes a 256 x 256 PNG preview of a model (`.gltf`, `.glb`, `.fbx`), a material file (on a
 sphere), a texture (`.png`, `.jpg`, `.jpeg`, `.tga`, `.bmp`) or an environment (`.hdr`) and returns where it
 is. It is an async command: it finishes once the thumbnail renderer has made the image, at most one per
 frame.

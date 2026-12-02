@@ -84,6 +84,7 @@ TEST_CASE("Asset kinds come from extensions in any case")
     CHECK(assetKindOf("assets:/a.material", false) == "Material");
     CHECK(assetKindOf("assets:/a.glb", false) == "Model");
     CHECK(assetKindOf("assets:/a.Gltf", false) == "Model");
+    CHECK(assetKindOf("assets:/hero.FBX", false) == "Model");
     CHECK(assetKindOf("assets:/a.jpeg", false) == "Texture");
     CHECK(assetKindOf("assets:/a.hdr", false) == "Environment");
     CHECK(assetKindOf("assets:/a.ogg", false) == "AudioClip");

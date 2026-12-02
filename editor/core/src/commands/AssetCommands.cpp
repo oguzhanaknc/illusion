@@ -943,7 +943,7 @@ Expected<ImportSettingsKind, CommandError> importedAsset(CommandContext& context
     {
         return unexpected(CommandError::invalid(
             "/path",
-            "must be a texture (.png, .jpg, .jpeg, .tga, .bmp, .hdr) or a model (.gltf, .glb); other "
+            "must be a texture (.png, .jpg, .jpeg, .tga, .bmp, .hdr) or a model (.gltf, .glb, .fbx); other "
             "assets are not imported"));
     }
     return kind;
@@ -1197,9 +1197,10 @@ assetThumbnail(CommandContext& context, const AssetThumbnailParams& params)
     const std::optional<ThumbnailKind> kind = thumbnailKindOf(params.path);
     if (!kind)
     {
-        return unexpected(CommandError::invalid("/path", "must be a model (.gltf, .glb), a material file "
-                                                         "(.material), a texture (.png, .jpg, .jpeg, .tga, "
-                                                         ".bmp) or an environment (.hdr)"));
+        return unexpected(CommandError::invalid("/path",
+                                                "must be a model (.gltf, .glb, .fbx), a material file "
+                                                "(.material), a texture (.png, .jpg, .jpeg, .tga, "
+                                                ".bmp) or an environment (.hdr)"));
     }
     Expected<FileStat, CommandError> stat = existing(context, params.path);
     if (!stat)

@@ -10,6 +10,15 @@ version changes are in the contributor guide ("Versions and releases"). The vers
 
 ### Added
 
+- FBX import (SHOOTER-5c, ADR 0070): `loadFbx()` reads binary and ASCII FBX 6.x and 7.x files through ufbx 0.23.1
+  (MIT, private to `illusion::assets`) into the same `ModelData` as glTF, in metres with +y up, pivots and geometric
+  transforms baked, polygons triangulated, the four strongest skin weights renormalised, materials from the file's
+  PBR view (separate roughness and metalness Textures packed into one), embedded Textures or ones next to the file,
+  and every take with keyframes resampled into a clip; bones without a skin (Mixamo's "Without Skin" downloads)
+  become a skeleton of their own, so their takes retarget. `isModelFile()` and `loadModelFile()` pick the importer;
+  the cooker, the import settings sidecar, the asset database and streamer (cache key `fbx:1`), the asset browser,
+  `asset.thumbnail`, `animation.rig` and the export take `.fbx` like `.glb`; Mixamo rigs (`mixamorig:Hips_01`) map
+  as humanoid.
 - Skeletal hit volumes and look-at target joints (SHOOTER-3b, ADR 0061 addendum): the saved `HitVolumes` puts
   query-only capsules on the joints of an Animator (the parts of a `.ragdoll` profile, widened by `padding`, plus
   extra `volumes` such as weak points), named by body part and surface type in `parts`; they follow the drawn pose

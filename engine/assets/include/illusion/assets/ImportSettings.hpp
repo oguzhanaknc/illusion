@@ -46,7 +46,7 @@ enum class ImportSettingsKind : u8
 {
     None,    ///< Not imported (scenes, materials, audio, ...): no sidecar.
     Texture, ///< Images (.png, .jpg, .jpeg, .tga, .bmp, .hdr).
-    Model,   ///< glTF models (.gltf, .glb).
+    Model,   ///< Models (.gltf, .glb, .fbx).
     Font,    ///< TrueType and OpenType fonts (.ttf, .otf).
 };
 

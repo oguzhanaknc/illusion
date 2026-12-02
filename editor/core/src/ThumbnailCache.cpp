@@ -57,7 +57,7 @@ void collectKey(const AssetCatalog& catalog, std::string_view path, u32 depth,
 std::optional<ThumbnailKind> thumbnailKindOf(std::string_view path)
 {
     const std::string extension = lowerExtension(path);
-    if (extension == ".gltf" || extension == ".glb")
+    if (extension == ".gltf" || extension == ".glb" || extension == ".fbx")
     {
         return ThumbnailKind::Model;
     }

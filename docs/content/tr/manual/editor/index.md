@@ -345,7 +345,7 @@ Texture'lar ve modeller [içe aktarma ayarlarını](../assets.md#ice-aktarma-aya
 
 ### Küçük resimler
 
-`asset.thumbnail` bir modelin (`.gltf`, `.glb`), bir Material dosyasının (bir küre üzerinde), bir
+`asset.thumbnail` bir modelin (`.gltf`, `.glb`, `.fbx`), bir Material dosyasının (bir küre üzerinde), bir
 Texture'ın (`.png`, `.jpg`, `.jpeg`, `.tga`, `.bmp`) ya da bir ortamın (`.hdr`) 256 x 256 boyutunda PNG
 önizlemesini yapar ve nerede olduğunu döndürür. Async bir komuttur: küçük resim çizicisi görüntüyü yapınca,
 karede en fazla bir tane olmak üzere, biter.

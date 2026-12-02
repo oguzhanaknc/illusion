@@ -236,7 +236,7 @@ std::string_view assetKindOf(std::string_view path, bool isDirectory)
     {
         return "Material";
     }
-    if (extension == ".gltf" || extension == ".glb")
+    if (extension == ".gltf" || extension == ".glb" || extension == ".fbx")
     {
         return "Model";
     }

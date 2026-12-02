@@ -165,7 +165,7 @@ is done. Only one module build or export runs at a time; a second one fails with
 On Linux the icon and the desktop file sit next to the executable (see [Linux](#linux)); on macOS the game is a
 bundle (see [The macOS bundle](#the-macos-bundle)).
 
-glTF sources (`.gltf`, `.glb` and the buffers they name) are dropped because the cache replaces them; image
+Model sources (`.gltf`, `.glb`, `.fbx` and the buffers they name) are dropped because the cache replaces them; image
 sources stay in `assets.illpak`. The executable contains no editor code.
 
 ## Packages

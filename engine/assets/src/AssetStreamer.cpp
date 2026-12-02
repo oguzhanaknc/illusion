@@ -550,7 +550,7 @@ AssetHandle<ModelData> AssetStreamer::loadModel(std::string_view virtualPath)
     Impl& impl = *m_impl;
     const std::optional<std::string> path = VirtualFileSystem::normalizePath(virtualPath);
     const std::string key =
-        std::format("{}|{}", detail::kModelImporter, path.value_or(std::string(virtualPath)));
+        std::format("{}|{}", detail::modelImporter(virtualPath), path.value_or(std::string(virtualPath)));
     if (auto existing = impl.requests[key].lock())
     {
         return AssetHandle<ModelData>(std::static_pointer_cast<detail::AssetSlot<ModelData>>(existing));
@@ -568,7 +568,7 @@ AssetHandle<ModelData> AssetStreamer::loadModel(std::string_view virtualPath)
     request->slot = slot;
     request->kind = Kind::Model;
     request->path = *path;
-    request->cachePath = detail::assetCachePath(impl.desc.cacheMount, *path, detail::kModelImporter);
+    request->cachePath = detail::assetCachePath(impl.desc.cacheMount, *path, detail::modelImporter(*path));
     ++impl.pendingCount;
     impl.queueLoad(std::move(request));
     return AssetHandle<ModelData>(std::move(slot));
@@ -722,9 +722,9 @@ bool AssetStreamer::reload(std::string_view virtualPath, AssetReloadMode mode)
         // Keys are "<importer>|<path>"; the importer part (with its settings) is the cache file's import key.
         for (const auto& [key, slot] : m_impl->requests)
         {
-            const bool imported = key.starts_with(detail::kImageImporter) ||
-                                  key.starts_with(detail::kModelImporter) ||
-                                  key.starts_with(detail::kFontImporter);
+            const bool imported =
+                key.starts_with(detail::kImageImporter) || key.starts_with(detail::kModelImporter) ||
+                key.starts_with(detail::kFbxImporter) || key.starts_with(detail::kFontImporter);
             if (imported && key.size() > path->size() && key.ends_with(*path) &&
                 key[key.size() - path->size() - 1] == '|')
             {

@@ -1,3 +1,5 @@
+#include "ModelImport.hpp"
+
 #include <illusion/assets/Model.hpp>
 #include <illusion/core/Assert.hpp>
 #include <illusion/core/Log.hpp>
@@ -24,18 +26,6 @@ namespace illusion
 {
 namespace
 {
-
-// @p color, clamped to [0, 1], as RGBA8 with red in the lowest byte (MeshData::colors).
-u32 packColor(const Vec4& color) noexcept
-{
-    u32 packed = 0;
-    for (glm::length_t i = 0; i < 4; ++i)
-    {
-        const f32 channel = std::isnan(color[i]) ? 0.0f : std::clamp(color[i], 0.0f, 1.0f);
-        packed |= static_cast<u32>(std::lround(channel * 255.0f)) << (8 * i);
-    }
-    return packed;
-}
 
 // --- File access through the VirtualFileSystem -------------------------------------------------------------
 
@@ -113,12 +103,6 @@ std::string_view resultName(cgltf_result result) noexcept
     }
 }
 
-std::string directoryOf(std::string_view virtualPath)
-{
-    const usize slash = virtualPath.rfind('/');
-    return std::string(slash == std::string_view::npos ? virtualPath : virtualPath.substr(0, slash + 1));
-}
-
 TextureWrap wrapFromGl(cgltf_int mode) noexcept
 {
     switch (mode)
@@ -142,13 +126,6 @@ struct SkinImport
     std::vector<i32> remap;
 };
 
-// One joint moving a vertex, before the four largest are kept.
-struct Influence
-{
-    f32 weight = 0.0f;
-    u32 joint = 0;
-};
-
 class Importer
 {
 public:
@@ -156,7 +133,7 @@ public:
              std::vector<std::string>* dependencies)
         : m_files(files)
         , m_data(data)
-        , m_directory(directoryOf(path))
+        , m_directory(detail::directoryOf(path))
         , m_dependencies(dependencies)
     {
     }
@@ -390,7 +367,7 @@ private:
                     {
                         const f32* c = scratch.get() + v * components;
                         const Vec4 color(c[0], c[1], c[2], components == 4 ? c[3] : 1.0f);
-                        mesh.colors[baseVertex + v] = packColor(color);
+                        mesh.colors[baseVertex + v] = detail::packColor(color);
                     }
                 }
             }
@@ -451,18 +428,7 @@ private:
         {
             mesh.skin = std::move(skinStream);
             mesh.skeleton = skin->skeleton;
-            mesh.jointBounds.assign(skin->remap.size(), Aabb{});
-            for (usize v = 0; v < mesh.skin.size(); ++v)
-            {
-                const SkinVertex& influences = mesh.skin[v];
-                for (u32 i = 0; i < kMaxJointInfluences; ++i)
-                {
-                    if (influences.weights.at(i) > 0)
-                    {
-                        mesh.jointBounds.at(influences.joints.at(i)).expand(mesh.vertices[v].position);
-                    }
-                }
-            }
+            detail::computeJointBounds(mesh, skin->remap.size());
         }
         return true;
     }
@@ -484,7 +450,7 @@ private:
         const usize sets = usable(1) ? 2 : 1;
         for (cgltf_size v = 0; v < count; ++v)
         {
-            std::array<Influence, kMaxJointInfluences * 2> influences{};
+            std::array<detail::Influence, kMaxJointInfluences * 2> influences{};
             usize used = 0;
             for (usize set = 0; set < sets; ++set)
             {
@@ -507,71 +473,23 @@ private:
                     }
                     const auto joint = static_cast<u32>(remap[index.at(c)]);
                     const auto end = influences.begin() + static_cast<std::ptrdiff_t>(used);
-                    const auto same = std::find_if(influences.begin(), end, [&](const Influence& influence) {
-                        return influence.joint == joint;
-                    });
+                    const auto same =
+                        std::find_if(influences.begin(), end, [&](const detail::Influence& influence) {
+                            return influence.joint == joint;
+                        });
                     if (same != end)
                     {
                         same->weight += weight.at(c);
                     }
                     else
                     {
-                        influences.at(used++) = Influence{weight.at(c), joint};
+                        influences.at(used++) = detail::Influence{weight.at(c), joint};
                     }
                 }
             }
-            // Largest first; equal weights by joint index, so the result does not depend on attribute order.
-            // An insertion sort: std::sort over this small array trips GCC's -Warray-bounds at -O3.
-            for (usize i = 1; i < used; ++i)
-            {
-                const Influence key = influences.at(i);
-                usize j = i;
-                while (j > 0 &&
-                       (key.weight != influences.at(j - 1).weight ? key.weight > influences.at(j - 1).weight
-                                                                  : key.joint < influences.at(j - 1).joint))
-                {
-                    influences.at(j) = influences.at(j - 1);
-                    --j;
-                }
-                influences.at(j) = key;
-            }
-            out.push_back(
-                quantizeInfluences(std::span(influences).first(std::min<usize>(used, kMaxJointInfluences))));
+            out.push_back(detail::packInfluences(std::span(influences).first(used)));
         }
         return true;
-    }
-
-    // Weights as unorm16 summing to exactly 65535, largest first; a vertex without weights follows joint 0.
-    static SkinVertex quantizeInfluences(std::span<const Influence> influences)
-    {
-        SkinVertex vertex;
-        f32 sum = 0.0f;
-        for (const Influence& influence : influences)
-        {
-            sum += influence.weight;
-        }
-        if (influences.empty() || !(sum > 0.0f))
-        {
-            vertex.weights[0] = 65535;
-            return vertex;
-        }
-        std::array<i32, kMaxJointInfluences> quantized{};
-        i32 total = 0;
-        for (usize i = 0; i < influences.size(); ++i)
-        {
-            quantized.at(i) = static_cast<i32>(std::lround(influences[i].weight / sum * 65535.0f));
-            total += quantized.at(i);
-        }
-        quantized[0] += 65535 - total;
-        std::array<usize, kMaxJointInfluences> order{0, 1, 2, 3};
-        std::stable_sort(order.begin(), order.begin() + static_cast<std::ptrdiff_t>(influences.size()),
-                         [&](usize a, usize b) { return quantized.at(a) > quantized.at(b); });
-        for (usize i = 0; i < influences.size(); ++i)
-        {
-            vertex.joints.at(i) = static_cast<u16>(influences[order.at(i)].joint);
-            vertex.weights.at(i) = static_cast<u16>(quantized.at(order.at(i)));
-        }
-        return vertex;
     }
 
     bool loadImages(ModelData& model, std::string& error)
@@ -882,29 +800,6 @@ private:
         }
     }
 
-    // A name for animation @p index that `#animation/<name>` accepts and no earlier animation has.
-    static std::string animationName(const cgltf_animation& animation, usize index,
-                                     const std::vector<AnimationClip>& earlier)
-    {
-        std::string base = animation.name != nullptr ? animation.name : "";
-        std::replace_if(
-            base.begin(), base.end(), [](char c) { return static_cast<unsigned char>(c) < 0x20; }, '_');
-        if (base.empty())
-        {
-            base = std::format("animation{}", index);
-        }
-        const auto taken = [&](const std::string& name) {
-            return std::any_of(earlier.begin(), earlier.end(),
-                               [&](const AnimationClip& clip) { return clip.name == name; });
-        };
-        std::string name = base;
-        for (u32 suffix = 2; taken(name); ++suffix)
-        {
-            name = std::format("{}.{}", base, suffix);
-        }
-        return name;
-    }
-
     void convertAnimations(ModelData& model)
     {
         std::unordered_set<const cgltf_node*> joints;
@@ -919,7 +814,8 @@ private:
         {
             const cgltf_animation& animation = m_data.animations[a];
             AnimationClip clip;
-            clip.name = animationName(animation, a, model.animations);
+            clip.name =
+                detail::uniqueClipName(animation.name != nullptr ? animation.name : "", a, model.animations);
             for (cgltf_size c = 0; c < animation.channels_count; ++c)
             {
                 AnimationChannel channel;
@@ -938,33 +834,9 @@ private:
                              [](const AnimationChannel& x, const AnimationChannel& y) {
                                  return x.joint != y.joint ? x.joint < y.joint : x.path < y.path;
                              });
-            clip.skeleton = sourceSkeleton(clip, model.skins);
+            clip.skeleton = detail::sourceSkeleton(clip, model.skins);
             model.animations.push_back(std::move(clip));
         }
-    }
-
-    // The skin whose joint names the channels of @p clip hit most (the lowest index on ties), or -1.
-    static i32 sourceSkeleton(const AnimationClip& clip, const std::vector<Skeleton>& skins)
-    {
-        i32 best = -1;
-        usize bestHits = 0;
-        for (usize s = 0; s < skins.size(); ++s)
-        {
-            std::unordered_set<std::string_view> names;
-            for (const SkeletonJoint& joint : skins[s].joints)
-            {
-                names.insert(joint.name);
-            }
-            const auto hits = static_cast<usize>(std::count_if(
-                clip.channels.begin(), clip.channels.end(),
-                [&](const AnimationChannel& channel) { return names.contains(channel.joint); }));
-            if (hits > bestHits)
-            {
-                best = static_cast<i32>(s);
-                bestHits = hits;
-            }
-        }
-        return best;
     }
 
     bool convertChannel(const cgltf_animation_channel& source, std::string_view clip,

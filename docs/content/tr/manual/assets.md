@@ -1,7 +1,7 @@
 # Asset'ler ve Modeller
 
 Assets modülü dosyaları renderer'ın, araçların ve test'lerin kullanabileceği CPU tarafı verilere
-dönüştürür: görüntüler, Mesh'ler ve tüm glTF modelleri. GPU'ya dokunmaz; veriyi `RenderResources`
+dönüştürür: görüntüler, Mesh'ler ve tüm glTF ve FBX modelleri. GPU'ya dokunmaz; veriyi `RenderResources`
 yükler ([Rendering](rendering.md#bir-sahne-cizme) sayfasına bakın).
 
 Header'lar: `#include <illusion/assets/Model.hpp>`, `<illusion/assets/Mesh.hpp>`,
@@ -52,6 +52,56 @@ const std::vector<illusion::Entity> entities = illusion::spawnModel(world, *mode
 
 Bir model içindeki göreli referanslar (`../textures/a.png`) kendi mount'u içinde çözülür; bir model
 asla onun dışındaki dosyaları okuyamaz.
+
+## FBX dosyalarını içe aktarma
+
+Önerilen format glTF'tir; motorun kendi ürettiği Asset'ler de onu kullanır. Mixamo'nun, çoğu animasyon
+kütüphanesinin ve birçok mağaza paketinin formatı olan FBX dosyaları `loadFbx()` ile aynı `ModelData`'ya
+aktarılır (ADR 0070). Bu yüzden cooker, Asset veritabanı, editör, rig map'leri ve retargeting bir `.fbx`
+dosyasını tam olarak bir `.glb` dosyası gibi ele alır: aynı alt Asset yolları, aynı içe aktarma ayarları
+sidecar'ı. `loadModelFile()` içe aktarıcıyı uzantıya göre seçer; `isModelFile()` bir yolun model olup
+olmadığını söyler (`.gltf`, `.glb`, `.fbx`, büyük/küçük harf fark etmez):
+
+```cpp
+std::string error;
+const std::optional<illusion::ModelData> hero = illusion::loadModelFile(files, "game:/characters/hero.fbx", &error);
+if (!hero)
+{
+    ILL_LOG_ERROR("Game", "cannot load hero: {}", error);
+    return;
+}
+// Sub-assets are named as for glTF: "game:/characters/hero.fbx#skin/0", "#animation/Walk".
+```
+
+- Sürüm 6 ve 7'nin ikili ve ASCII FBX dosyaları yüklenir. Birimler metreye, eksenler motorunkilere (+y yukarı,
+  sağ el kuralı, modeller +z'ye bakar) yüklemede değil içe aktarmada dönüştürülür; pivot'lar ve geometrik
+  dönüşümler node'lara ve vertex'lere işlenir.
+- Çokgenler üçgenlere bölünür; eksik normaller hesaplanır; dosyada tangent'lar varsa okunur. UV'ler glTF'teki
+  gibi sol üst köşe orijinine çevrilir.
+- Material'ler dosyanın PBR görünümünden gelir: base colour, metalness ve roughness, normal, emission,
+  occlusion ve opacity. Ayrı roughness ve metalness Texture'ları tek bir metallic-roughness Texture'ında
+  birleştirilir. Klasik Phong Material'lerinin metalness'ı yoktur; roughness'ları shininess'tan gelir. Base
+  colour Texture'ındaki opaklık bir kesim (`AlphaMode::Mask`) yapar, birden küçük bir opaklık karıştırılır.
+- Texture'lar gömülüyse dosyadan, değilse yanından okunur: göreli yollarıyla, adlarıyla ya da bir `textures`
+  klasöründeki adlarıyla. FBX dosyaları sık sık sanatçının makinesindeki mutlak yolları tuttuğundan eksik bir
+  Texture hata değil, uyarıdır.
+- Skin'ler köklerinin altındaki her bone'u içeren `Skeleton`'lar olur; hiçbir vertex'i hareket ettirmeyen
+  bone'lar da (Mixamo'nun uç joint'leri) dahildir. Aynı kökü paylaşan skin'ler tek bir Skeleton paylaşır.
+  Ağırlıklar vertex başına en büyük dördüne indirilip normalleştirilir; skin'li vertex'ler bind anındaki
+  model uzayında saklanır.
+- Hiçbir skin'in bağlamadığı bone'lar, skin'siz indirilen animasyon dosyalarındaki gibi (Mixamo'nun "Without
+  Skin" seçeneği), rest pose'u bone'ların varsayılan dönüşümleri olan ayrı bir `Skeleton` olur; böylece take'lerinin
+  bir kaynak skin'i olur ve her humanoid üzerinde [retarget edilerek](animation.md#kaynak-skinler-ve-rig-mapleri) oynar.
+- Keyframe'i olan her take, adını taşıyan, dosyanın kare hızında yeniden örneklenmiş ve 0'dan başlayan bir
+  `AnimationClip` olur. Boş take'ler (Mixamo'nun `Take 001`'i) atlanır.
+- Kameralar, ışıklar, constraint'ler ve blend shape'ler bir log satırıyla yok sayılır.
+- Hatalar bir gerekçeyle döndürülür, asla fırlatılmaz. 2 GiB'tan büyük dosyalar ve ayrıştırılması çok fazla
+  bellek gerektirecek dosyalar temiz biçimde başarısız olur; bozuk bir dosya makineyi tüketemez.
+
+!!! note "Bakış yönü"
+    FBX dosyaları hangi yönün yukarı olduğunu söyler, ama bir modelin hangi yöne baktığını söylemez. Mixamo
+    karakterleri +z'ye bakar ve glTF olanlar gibi içe aktarılır; bazı Blender çıktıları dönüşümden sonra -z'ye
+    bakar. Bir paketin glTF sürümü varsa onu kullanın ya da modeli sahnesinde çevirin.
 
 ## Görüntüler
 
@@ -429,7 +479,7 @@ Hazırlanmış dosyalar (`<illusion/assets/AssetFormat.hpp>` içindeki `AssetFil
 
 ## İçe aktarma ayarları
 
-Bir görüntü, glTF modeli ya da font bir içe aktarma ayarları sidecar dosyası taşıyabilir: yanında duran ve nasıl
+Bir görüntü, model ya da font bir içe aktarma ayarları sidecar dosyası taşıyabilir: yanında duran ve nasıl
 içe aktarıldığını değiştiren bir `<file>.import.json` dosyası. Sidecar yalnızca bir ayar varsayılanından
 farklıyken vardır ve yalnızca o ayarları tutar:
 
@@ -448,7 +498,7 @@ farklıyken vardır ve yalnızca o ayarları tutar:
 | | `maxSize` | `0` | Hiçbir kenar bunu aşmayana kadar görüntüyü yarıya indirir (1 ile 16384 arası; 0 sınır yok demektir). |
 | | `compression` | `"auto"` | `"none"`, `"bc7"`, `"bc5"`, `"bc4"` ya da `"bc6h"`, görüntüyü kullananın istediği [sıkıştırmayı](#texture-skstrma) geçersiz kılar; `"auto"` onu korur. |
 | | `quality` | `"normal"` | Görüntü sıkıştırılırken encoder eforu: `"fast"`, `"normal"` ya da `"high"`. |
-| Model (`.gltf`, `.glb`) | `scale` | `1` | Konumların ve node ötelemelerinin düzgün ölçeği (0'dan büyük, en çok 1000). |
+| Model (`.gltf`, `.glb`, `.fbx`) | `scale` | `1` | Konumların ve node ötelemelerinin düzgün ölçeği (0'dan büyük, en çok 1000). |
 | | `lodCount` | `3` | Submesh başına üretilen daha kaba [level of detail](rendering.md#levels-of-detail) sayısı (0 ile 3 arası; 0 kapatır). |
 | | `lodReduction` | `0.5` | Her seviyenin hedeflediği, önceki seviyenin üçgenlerinin oranı (0.1 ile 0.9 arası). |
 | | `compressTextures` | `true` | Modelin görüntülerini Material'lerindeki kullanımlarına göre sıkıştırır. |
@@ -500,8 +550,8 @@ skeleton'da oynayabilir. Map, `Skeleton` ile birlikte cook edilir (`Skeleton::ri
 formatı 7'dir, bu yüzden her model bir kez yeniden içe aktarılır. Retarget edilmiş oynatma ANIM-5b ile gelir;
 bkz. [Animasyon](animation.md#kaynak-skinler-ve-rig-mapleri).
 
-- **Önce adlar.** Büyük/küçük harf, ayırıcılar ve `mixamorig:`, `Bip01`, `DEF-`, `ORG-` gibi önekler yok
-  sayılır; taraf `left`, `l`, `.L`, `_l` gibi ifadelerden gelir. Yaygın takma adlar bone'a eşlenir (`pelvis`
+- **Önce adlar.** Büyük/küçük harf, ayırıcılar, namespace'ler ve `mixamorig:`, `Bip01`, `DEF-`, `ORG-` gibi
+  önekler ile bir dışa aktarıcının `_01` soneki gibi sayılar yok sayılır (joint adını korur); taraf `left`, `l`, `.L`, `_l` gibi ifadelerden gelir. Yaygın takma adlar bone'a eşlenir (`pelvis`
   `hips`, `clavicle` bir shoulder, `thigh` `UpperLeg`, `calf` `LowerLeg`, `forearm` `LowerArm` olur). End,
   twist, roll, IK ve yardımcı joint'ler bone almaz. Hips ile neck arasındaki spine joint'leri sırayla
   `spine`, `chest` ve `upperChest` olur.

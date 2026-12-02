@@ -62,6 +62,7 @@ add_executable(illusion_tests
     assets/TestAssetStreamer.cpp
     assets/TestAtmosphere.cpp
     assets/TestEnvironment.cpp
+    assets/TestFbx.cpp
     assets/TestFont.cpp
     assets/TestFontAsset.cpp
     assets/TestGltf.cpp

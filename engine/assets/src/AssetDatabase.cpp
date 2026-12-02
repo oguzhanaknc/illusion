@@ -122,7 +122,7 @@ std::optional<Image> AssetDatabase::loadImage(std::string_view virtualPath,
 std::optional<ModelData> AssetDatabase::loadModel(std::string_view virtualPath, std::string* error)
 {
     ILL_PROFILE_SCOPE();
-    const std::string cached = cachePath(virtualPath, detail::kModelImporter);
+    const std::string cached = cachePath(virtualPath, detail::modelImporter(virtualPath));
     if (std::optional<AssetFile> file = readCache(cached, AssetType::Model, kModelFormatVersion))
     {
         if (std::optional<ModelData> model = deserializeModel(file->payload))

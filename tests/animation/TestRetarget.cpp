@@ -29,9 +29,11 @@
 #include <array>
 #include <cmath>
 #include <cstring>
+#include <filesystem>
 #include <functional>
 #include <string>
 #include <string_view>
+#include <tuple>
 #include <utility>
 #include <vector>
 
@@ -58,6 +60,22 @@ ModelData loadModel(std::string_view file)
     REQUIRE(model.has_value());
     REQUIRE(model->skins.size() == 1);
     REQUIRE(model->animations.size() == 1);
+    REQUIRE(model->animations[0].skeleton == 0);
+    return std::move(*model);
+}
+
+// tests/data/fbx/humanoid_mixamo.fbx, humanoid_mixamo_anim.fbx or humanoid_ue.fbx (see generate.py): the rigs
+// and clips of humanoid_a and humanoid_b as FBX files, Mixamo-named (with and without skin) and z up.
+ModelData loadFbxModel(std::string_view file)
+{
+    VirtualFileSystem files;
+    REQUIRE(files.mount("test", utf8Path(ILLUSION_TEST_DATA_DIR)) == FileError::None);
+    std::string error;
+    std::optional<ModelData> model = loadFbx(files, std::string("test:/fbx/") + std::string(file), &error);
+    INFO(error);
+    REQUIRE(model.has_value());
+    REQUIRE(model->skins.size() == 1);
+    REQUIRE_FALSE(model->animations.empty());
     REQUIRE(model->animations[0].skeleton == 0);
     return std::move(*model);
 }
@@ -566,6 +584,117 @@ TEST_CASE("AnimationWorld retargets a clip of another skin and binds a clip of i
     REQUIRE(waveOnA.hasValue());
     CHECK(equalSkins(f.skin(back), skinOf(rigs.skeletonA(),
                                           retargetedPose(rigs.wave(), *waveOnA, rigs.skeletonA(), 0.5f))));
+}
+
+TEST_CASE("an FBX take samples like its glTF clip and plays retargeted between FBX and glTF rigs")
+{
+    const Rigs rigs;
+    const ModelData mixamo = loadFbxModel("humanoid_mixamo.fbx");
+    const ModelData ue = loadFbxModel("humanoid_ue.fbx");
+    const Skeleton& fbxA = mixamo.skins[0];
+    const Skeleton& fbxB = ue.skins[0];
+    const AnimationClip& fbxWalk = mixamo.animations[0];
+    const AnimationClip& fbxWave = ue.animations[0];
+
+    // The Mixamo-suffixed walk resampled from FBX curves moves every bone as the glTF walk does.
+    for (const f32 time : {0.0f, 0.25f, 0.5f, 0.8f, 1.0f})
+    {
+        INFO("time ", time);
+        const std::vector<Mat4> fbxPose = sourcePose(fbxWalk, fbxA, time);
+        const std::vector<Mat4> gltfPose = sourcePose(rigs.walk(), rigs.skeletonA(), time);
+        for (const std::string_view bone : kHumanoidBones)
+        {
+            const i32 fbxJoint = fbxA.rig.find(bone);
+            const i32 gltfJoint = rigs.skeletonA().rig.find(bone);
+            REQUIRE((fbxJoint >= 0) == (gltfJoint >= 0));
+            if (fbxJoint >= 0)
+            {
+                INFO(bone);
+                CHECK(glm::length(positionOf(fbxPose, fbxJoint) - positionOf(gltfPose, gltfJoint)) < 1e-3f);
+            }
+        }
+    }
+
+    // Mixamo names on Unreal names, both ways, from FBX and glTF sources and targets.
+    const std::array<std::tuple<const AnimationClip*, const Skeleton*, const Skeleton*>, 4> cases{{
+        {&fbxWalk, &fbxA, &fbxB},
+        {&fbxWalk, &fbxA, &rigs.skeletonB()},
+        {&fbxWave, &fbxB, &fbxA},
+        {&rigs.wave(), &rigs.skeletonB(), &fbxA},
+    }};
+    for (const auto& [clip, source, target] : cases)
+    {
+        INFO(clip->name, " on ", target->joints[0].name);
+        const Expected<RetargetedClip, RetargetError> bound = bindRetargetedClip(*clip, *source, *target);
+        REQUIRE(bound.hasValue());
+        CHECK(bound->retarget.active());
+        for (const f32 time : {0.0f, 0.5f, 1.0f})
+        {
+            INFO("time ", time);
+            checkDirections(*source, sourcePose(*clip, *source, time), *target,
+                            retargetedPose(*clip, *bound, *target, time));
+        }
+    }
+
+    // AnimationWorld plays the FBX take on a glTF skin through its sub-asset path.
+    Fixture f;
+    std::filesystem::copy_file(utf8Path(ILLUSION_TEST_DATA_DIR) / "fbx" / "humanoid_mixamo.fbx",
+                               f.project.directory.path / "game" / "humanoid_mixamo.fbx");
+    const Entity entity =
+        f.world.create(Transform{}, animator(kSkeletonB, "game:/humanoid_mixamo.fbx#animation/walk", 0.5f));
+    f.animation.waitIdle();
+    CHECK(f.animation.statistics().failures == 0);
+    const Expected<RetargetedClip, RetargetError> walkOnB =
+        bindRetargetedClip(fbxWalk, fbxA, rigs.skeletonB());
+    REQUIRE(walkOnB.hasValue());
+    CHECK(equalSkins(f.skin(entity),
+                     skinOf(rigs.skeletonB(), retargetedPose(fbxWalk, *walkOnB, rigs.skeletonB(), 0.5f))));
+}
+
+TEST_CASE("a Mixamo take downloaded without skin plays retargeted like the take of the skinned file")
+{
+    const Rigs rigs;
+    const ModelData skinned = loadFbxModel("humanoid_mixamo.fbx");
+    const ModelData bare = loadFbxModel("humanoid_mixamo_anim.fbx");
+    CHECK(bare.meshes.empty());
+    REQUIRE(bare.animations.size() == 1); // the empty "Take 001" is skipped
+    const AnimationClip& clip = bare.animations[0];
+    CHECK(clip.name == "mixamo.com");
+    const Skeleton& source = bare.skins[0];
+    CHECK(source.rig.find("hips") == 0);
+
+    const Expected<RetargetedClip, RetargetError> bareOnB =
+        bindRetargetedClip(clip, source, rigs.skeletonB());
+    const Expected<RetargetedClip, RetargetError> skinnedOnB =
+        bindRetargetedClip(skinned.animations[0], skinned.skins[0], rigs.skeletonB());
+    REQUIRE(bareOnB.hasValue());
+    REQUIRE(skinnedOnB.hasValue());
+    for (const f32 time : {0.0f, 0.3f, 0.5f, 1.0f})
+    {
+        INFO("time ", time);
+        const std::vector<SkinMatrix> expected = skinOf(
+            rigs.skeletonB(), retargetedPose(skinned.animations[0], *skinnedOnB, rigs.skeletonB(), time));
+        const std::vector<SkinMatrix> actual =
+            skinOf(rigs.skeletonB(), retargetedPose(clip, *bareOnB, rigs.skeletonB(), time));
+        REQUIRE(actual.size() == expected.size());
+        for (usize j = 0; j < actual.size(); ++j)
+        {
+            for (usize r = 0; r < 3; ++r)
+            {
+                CHECK(glm::length(actual[j].rows.at(r) - expected[j].rows.at(r)) < 1e-4f);
+            }
+        }
+    }
+
+    Fixture f;
+    std::filesystem::copy_file(utf8Path(ILLUSION_TEST_DATA_DIR) / "fbx" / "humanoid_mixamo_anim.fbx",
+                               f.project.directory.path / "game" / "humanoid_mixamo_anim.fbx");
+    const Entity entity = f.world.create(
+        Transform{}, animator(kSkeletonB, "game:/humanoid_mixamo_anim.fbx#animation/mixamo.com", 0.5f));
+    f.animation.waitIdle();
+    CHECK(f.animation.statistics().failures == 0);
+    CHECK(equalSkins(f.skin(entity),
+                     skinOf(rigs.skeletonB(), retargetedPose(clip, *bareOnB, rigs.skeletonB(), 0.5f))));
 }
 
 TEST_CASE("sockets and jointTransform() take bone names on every mapped rig")

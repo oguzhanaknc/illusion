@@ -48,6 +48,15 @@ FetchContent_Declare(cgltf
     SYSTEM
     SOURCE_SUBDIR _illusion_no_cmake)
 
+# ufbx 0.23.1 (MIT or public domain): FBX parser (one C file). Compiled as a small static library, private to
+# illusion::assets.
+FetchContent_Declare(ufbx
+    URL https://github.com/ufbx/ufbx/archive/refs/tags/v0.23.1.tar.gz
+    URL_HASH SHA256=21edd1021dfb430e37aa6214c9b3bbaa5634b1859cbbef7231e738af4f19c956
+    DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+    SYSTEM
+    SOURCE_SUBDIR _illusion_no_cmake)
+
 # stb (public domain / MIT): stb_image for PNG, JPEG and Radiance HDR decoding. No release tags;
 # pinned to a commit archive.
 FetchContent_Declare(stb
@@ -246,6 +255,7 @@ endforeach()
 #   sdl3      -> illusion::sdl3 (SDL3::SDL3-static: gamepad subsystems only)
 #   cgltf     -> illusion::cgltf (headers; the implementation is compiled in illusion::assets)
 #   stb       -> illusion::stb (headers; the implementation is compiled in illusion::assets)
+#   ufbx      -> illusion::ufbx (static library: FBX parser; no stdio, allocations through the caller)
 #   test_font -> ILLUSION_TEST_FONT (path of Roboto-Regular.ttf, the font of the engine's tests and benchmarks)
 #   yyjson    -> illusion::yyjson (static library; strict JSON only)
 #   meshoptimizer -> illusion::meshoptimizer (static library: simplifier and vertex cache optimizer)
@@ -347,6 +357,14 @@ function(illusion_require_dependency name)
         add_library(illusion_cgltf INTERFACE)
         add_library(illusion::cgltf ALIAS illusion_cgltf)
         target_include_directories(illusion_cgltf SYSTEM INTERFACE "$<BUILD_INTERFACE:${cgltf_SOURCE_DIR}>")
+    elseif(name STREQUAL "ufbx")
+        FetchContent_MakeAvailable(ufbx)
+        add_library(illusion_ufbx STATIC "${ufbx_SOURCE_DIR}/ufbx.c")
+        add_library(illusion::ufbx ALIAS illusion_ufbx)
+        target_include_directories(illusion_ufbx SYSTEM PUBLIC "$<BUILD_INTERFACE:${ufbx_SOURCE_DIR}>")
+        # Files come through the VirtualFileSystem, never from stdio; unused features are left out.
+        target_compile_definitions(illusion_ufbx PUBLIC UFBX_NO_STDIO UFBX_NO_SUBDIVISION UFBX_NO_TESSELLATION
+            UFBX_NO_GEOMETRY_CACHE UFBX_NO_FORMAT_OBJ)
     elseif(name STREQUAL "stb")
         FetchContent_MakeAvailable(stb)
         add_library(illusion_stb INTERFACE)

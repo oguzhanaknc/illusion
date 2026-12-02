@@ -4,6 +4,8 @@
 #include <illusion/core/Profiler.hpp>
 #include <illusion/platform/FileSystem.hpp>
 
+#include <algorithm>
+#include <cctype>
 #include <format>
 #include <utility>
 
@@ -29,6 +31,17 @@ std::string_view fontErrorMessage(FontError error) noexcept
 }
 
 } // namespace
+
+std::string_view modelImporter(std::string_view virtualPath) noexcept
+{
+    constexpr std::string_view kFbx = ".fbx";
+    const bool fbx =
+        virtualPath.size() >= kFbx.size() &&
+        std::equal(kFbx.begin(), kFbx.end(), virtualPath.end() - kFbx.size(), [](char a, char b) {
+            return a == static_cast<char>(std::tolower(static_cast<unsigned char>(b)));
+        });
+    return fbx ? kFbxImporter : kModelImporter;
+}
 
 std::string imageImportKey(const ImageImportSettings& settings)
 {
@@ -265,7 +278,7 @@ std::optional<ModelData> importModel(const VirtualFileSystem& files, std::string
         return std::nullopt;
     }
     std::vector<std::string> sources;
-    std::optional<ModelData> model = loadGltf(files, path, error, &sources);
+    std::optional<ModelData> model = loadModelFile(files, path, error, &sources);
     if (!model)
     {
         return std::nullopt;

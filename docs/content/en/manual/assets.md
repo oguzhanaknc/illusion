@@ -1,7 +1,7 @@
 # Assets and Models
 
 The assets module turns files into CPU-side data that the renderer, tools and tests can use: images,
-Meshes, whole glTF models and fonts. It does not touch the GPU; `RenderResources` uploads the data (see
+Meshes, whole glTF and FBX models and fonts. It does not touch the GPU; `RenderResources` uploads the data (see
 [Rendering](rendering.md#drawing-a-scene)).
 
 Headers: `#include <illusion/assets/Model.hpp>`, `<illusion/assets/Mesh.hpp>`,
@@ -51,6 +51,55 @@ const std::vector<illusion::Entity> entities = illusion::spawnModel(world, *mode
 
 Relative references inside a model (`../textures/a.png`) resolve within its mount; a model can never
 read files outside it.
+
+## Importing FBX files
+
+glTF is the recommended format, and the one the engine's own generated assets use. FBX files, the format of
+Mixamo, most animation libraries and many store packs, import into the same `ModelData` through `loadFbx()`
+(ADR 0070), so the cooker, the asset database, the editor, rig maps and retargeting treat a `.fbx` file
+exactly like a `.glb` file: the same sub-asset paths, the same import settings sidecar. `loadModelFile()`
+picks the importer by extension, and `isModelFile()` tells whether a path is a model (`.gltf`, `.glb`,
+`.fbx`, in any case):
+
+```cpp
+std::string error;
+const std::optional<illusion::ModelData> hero = illusion::loadModelFile(files, "game:/characters/hero.fbx", &error);
+if (!hero)
+{
+    ILL_LOG_ERROR("Game", "cannot load hero: {}", error);
+    return;
+}
+// Sub-assets are named as for glTF: "game:/characters/hero.fbx#skin/0", "#animation/Walk".
+```
+
+- Binary and ASCII FBX files of versions 6 and 7 load. Units become metres and axes the engine's (+y up,
+  right-handed, models facing +z) at import, never at load; pivots and geometric transforms are baked into
+  the nodes and vertices.
+- Polygons are triangulated; missing normals are computed; tangents are read when the file has them. UVs
+  flip to a top-left origin, as in glTF.
+- Materials come from the PBR view of the file: base colour, metalness and roughness, normal, emission,
+  occlusion and opacity. Separate roughness and metalness Textures are packed into one metallic-roughness
+  Texture. Classic Phong materials have no metalness; their roughness comes from the shininess. Opacity
+  in the base colour Texture makes a cutout (`AlphaMode::Mask`), an opacity below one blends.
+- Textures are read from the file when they are embedded, else next to it: by their relative path, by their
+  name, or by their name in a `textures` folder. A Texture that is missing is a warning, not an error, since
+  FBX files often keep absolute paths of the artist's machine.
+- Skins become `Skeleton`s with every bone under their root, also bones that move no vertex (Mixamo's end
+  joints); skins that share a root share one Skeleton. Weights are cut to the four largest per vertex and
+  normalised, and skinned vertices are stored in the bind-time model space.
+- Bones that no skin binds, as in animation files downloaded without skin (Mixamo's "Without Skin"), become a
+  `Skeleton` of their own whose rest pose is the bones' default transforms, so their takes have a source
+  skin and play [retargeted](animation.md#source-skins-and-rig-maps) on any humanoid.
+- Every take with keyframes becomes an `AnimationClip` named after it, resampled at the file's frame rate
+  and starting at 0. Empty takes (Mixamo's `Take 001`) are skipped.
+- Cameras, lights, constraints and blend shapes are ignored with a log line.
+- Errors are returned with a reason, never thrown. Files larger than 2 GiB and files whose parsing would need
+  too much memory fail cleanly, so a corrupt file cannot exhaust the machine.
+
+!!! note "Facing direction"
+    FBX files say which way is up, but not which way a model faces. Mixamo characters face +z and import as
+    glTF ones do; some Blender exports face -z after conversion. Use the glTF version of a pack when it has
+    one, or turn the model in its scene.
 
 ## Images
 
@@ -417,7 +466,7 @@ trusted.
 
 ## Import settings
 
-An image, glTF model or font can carry an import settings sidecar: a `<file>.import.json` file next to it that
+An image, model or font can carry an import settings sidecar: a `<file>.import.json` file next to it that
 changes how it is imported. The sidecar exists only while a setting differs from its default, and holds
 only those settings:
 
@@ -436,7 +485,7 @@ only those settings:
 | | `maxSize` | `0` | Halve the image until no side exceeds this (1 to 16384; 0 is no limit). |
 | | `compression` | `"auto"` | `"none"`, `"bc7"`, `"bc5"`, `"bc4"` or `"bc6h"` overrides the [compression](#texture-compression) the image's user asks for; `"auto"` keeps it. |
 | | `quality` | `"normal"` | Encoder effort when the image is compressed: `"fast"`, `"normal"` or `"high"`. |
-| Model (`.gltf`, `.glb`) | `scale` | `1` | Uniform scale of positions and node translations (greater than 0, at most 1000). |
+| Model (`.gltf`, `.glb`, `.fbx`) | `scale` | `1` | Uniform scale of positions and node translations (greater than 0, at most 1000). |
 | | `lodCount` | `3` | Coarser [levels of detail](rendering.md#levels-of-detail) generated per submesh (0 to 3; 0 turns them off). |
 | | `lodReduction` | `0.5` | Fraction of the previous level's triangles each level aims for (0.1 to 0.9). |
 | | `compressTextures` | `true` | Compress the model's images by their use in its materials. |
@@ -488,8 +537,8 @@ names. The map is cooked with the `Skeleton` (`Skeleton::rig`); the cooked model
 imports again once. Retargeted playback arrives with ANIM-5b; see
 [Animation](animation.md#source-skins-and-rig-maps).
 
-- **Names first.** Case, separators and prefixes such as `mixamorig:`, `Bip01`, `DEF-` and `ORG-` are
-  ignored, and the side comes from `left`, `l`, `.L`, `_l` and the like. Common aliases map to the bone
+- **Names first.** Case, separators, namespaces and prefixes such as `mixamorig:`, `Bip01`, `DEF-` and
+  `ORG-`, and numbers such as an exporter's `_01` suffix are ignored (the joint keeps its name), and the side comes from `left`, `l`, `.L`, `_l` and the like. Common aliases map to the bone
   (`pelvis` is `hips`, `clavicle` is a shoulder, `thigh` is `UpperLeg`, `calf` is `LowerLeg`, `forearm` is
   `LowerArm`). End, twist, roll, IK and helper joints get no bone. Spine joints between the hips and the
   neck become `spine`, `chest` and `upperChest` in order.
