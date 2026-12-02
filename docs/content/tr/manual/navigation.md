@@ -29,9 +29,11 @@ etrafındaki bir kutunun içindeki collider'lardan üretilir (dönüş yok sayı
 | `rebuildAtRuntime` | Oyun çalışırken değişen kaynakların tile'larını yeniden üret |
 
 Bake, kutunun içindeki, katmanı `layerMask`'te olan ve gövdesi Static ya da Kinematic olan (ya da hiç
-RigidBody'si olmayan) her Collider'ın üçgenlerini toplar. Dynamic gövdeler zemin sayılmaz. `Inactive`
-tag'li Entity'ler atlanır. Convex hull ve Mesh collider'ları için Mesh'in yüklenmiş olması gerekir; bake
-atlamak zorunda kaldıklarını sayar.
+RigidBody'si olmayan) her Collider'ın üçgenlerini toplar. Dynamic gövdeler zemin sayılmaz; sensörler de
+(`sensor` açık gövdeler: temas bildiren ama çarpışmayan trigger'lar) sayılmaz, yani bir trigger hacmi ne
+agent'ları engeller ne de zemin oluşturur. `Inactive` tag'li Entity'ler atlanır. Convex hull ve Mesh
+collider'ları için Mesh'in yüklenmiş olması gerekir; bake atlamak zorunda kaldıklarını sayar. Bake kaynakları
+EntityGuid sırasıyla okur; böylece sahne dosyasını yükleyen bir oyun, editörde bake edilen tile'ları güncel bulur.
 
 ## Settings
 

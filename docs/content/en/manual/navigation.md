@@ -29,9 +29,11 @@ a box around the Entity's position (the rotation is ignored).
 | `rebuildAtRuntime` | Rebuild the tiles of sources that change while the game runs |
 
 The bake collects the triangles of every Collider inside the box whose layer is in `layerMask` and whose
-body is Static or Kinematic (or that has no RigidBody). Dynamic bodies are not ground. Entities with the
-`Inactive` tag are skipped. Convex hull and Mesh colliders need their Mesh to be loaded; the bake counts
-the ones it had to skip.
+body is Static or Kinematic (or that has no RigidBody). Dynamic bodies are not ground, and neither are
+sensors (bodies with `sensor` set: triggers that report contacts but do not collide), so a trigger volume
+neither blocks agents nor makes a floor. Entities with the `Inactive` tag are skipped. Convex hull and Mesh
+colliders need their Mesh to be loaded; the bake counts the ones it had to skip. The bake reads the sources
+in EntityGuid order, so a game that loads the scene file finds the tiles baked in the editor up to date.
 
 ## Settings
 
