@@ -76,6 +76,7 @@ Record (ADR) olarak kaydedilir. Her kayıt bağlamı, kararı ve sonuçlarını 
 | [0067](https://github.com/oguzhanaknc/illusion/blob/main/docs/adr/0067-cinematic-post-effects.md) | Sinematik post efektleri: kameradaki ince mercekten yarım çözünürlükte gather ile alan derinliği, shutter açısıyla tile tabanlı nesne başına hareket bulanıklığı, TAA'dan sonra ve bloom'dan önce ekran uzayı flare'leri ve mercek kiri; kaydedilen singleton'lar, çekim başına mercek sanal kameralarda, render ayarlarında kalite seviyeleri |
 | [0068](https://github.com/oguzhanaknc/illusion/blob/main/docs/adr/0068-gameplay-foundations.md) | Oynanış temelleri: oyun saati (duraklatma, zaman ölçeği), hazır olma kapısı ve kalıcı Entity'lerle sahne değişimleri GameSession'ın; çalışma zamanı ayarları ve oynanış yardımcıları kaydedilen Component'ler |
 | [0069](https://github.com/oguzhanaknc/illusion/blob/main/docs/adr/0069-shooter-demo.md) | Nişancı demosu: oynanış modülünde ve verisi JSON'da; yer tutucu Asset'ler repoda üretilir, gerçek CC0 paketleri sahibinin makinesinde indirilir; sabit adımlı senaryolu oynatmayla doğrulanır |
+| [0070](https://github.com/oguzhanaknc/illusion/blob/main/docs/adr/0070-fbx-import.md) | ufbx ile FBX içe aktarma, glTF ile aynı model verisine; rig map için eklem adları normalleştirilir |
 
 Yeni bir karar önermek için `docs/adr/0000-template.md` dosyasını kopyalayın ve
 [katkıda bulunma rehberini](../contributing.md#architecture-decision-recordlar) izleyin.
