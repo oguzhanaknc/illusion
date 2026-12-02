@@ -42,13 +42,14 @@ if(ILLUSION_BUILD_TOOLS)
                 shooter/modules/shooter/Creatures.cpp shooter/modules/shooter/Dialogue.cpp
                 shooter/modules/shooter/Npc.cpp shooter/modules/shooter/Missions.cpp
                 shooter/modules/shooter/MissionRun.cpp shooter/modules/shooter/Mapping.cpp
-        USES physics animation camera input runtime ai nav ui save render)
+                shooter/modules/shooter/Ui.cpp shooter/modules/shooter/UiRules.cpp
+        USES physics animation camera input runtime ai nav ui save render audio)
     illusion_add_game(shooter_game
         MODULES shooter_game_module
         NAME "Shooter"
         ORGANIZATION "illusion"
         VERSION "0.1.0"
-        STARTUP_SCENE "assets:/scenes/outpost.scene"
+        STARTUP_SCENE "assets:/scenes/menu.scene"
         DATA_DIRECTORY shooter-data
         PROJECT shooter
         IDENTIFIER "dev.illusion.shooter"

@@ -10,6 +10,14 @@ version changes are in the contributor guide ("Versions and releases"). The vers
 
 ### Added
 
+- The shooter's UI flow (SHOOTER-6, ADR 0069): the game starts in a main menu (`assets/scenes/menu.scene`: New
+  game, Continue, Load game, Settings, Quit) and every level shows a HUD (health, weapon and ammunition,
+  crosshair that opens with the spread, damage direction, compass, objective and marker), a pause menu (Escape),
+  settings (window mode, resolution, VSync, render scale, quality, depth of field, motion blur, volumes,
+  language), a controls screen with the glyph of each action, three save slots (a slot of another mission loads
+  that mission's scene first), a loading screen and a mission-complete panel. The canvases are
+  `assets/scenes/ui.scene`, instantiated by the module and `Persistent`; the texts are in the English and
+  Turkish string tables. The rebinding itself and the slot images wait for SHOOTER-6a.
 - Real assets for the shooter (SHOOTER-5d, ADR 0069): `samples/shooter/assets/mapping.json` names which file of
   the git-ignored pack folder `assets/external` replaces which placeholder (models with their joint names,
   rotation, scale, aim axis and hit-volume profile; materials; animation graphs with their clips per state;

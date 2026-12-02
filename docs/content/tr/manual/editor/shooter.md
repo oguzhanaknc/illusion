@@ -13,8 +13,9 @@ alabilir ([Gerçek Asset'ler](#gercek-assetler)).
 illusion_editor --project samples/shooter
 ```
 
-Modülü **Modules → Build Modules** ile derleyin ve **Play**'e basın: oyun ilk görevle,
-`assets/scenes/outpost.scene` ile başlar (atış alanı için `assets/scenes/range.scene`'i açın). Fareyi yakalamak
+Modülü **Modules → Build Modules** ile derleyin ve **Play**'e basın: oyun ana menüsünde,
+`assets/scenes/menu.scene` ile başlar ve **New game** ilk görevi, `assets/scenes/outpost.scene`'i yükler (orada
+başlamak için Play'den önce `assets/scenes/outpost.scene` ya da `assets/scenes/range.scene`'i açın). Fareyi yakalamak
 için Game görünümüne tıklayın (Shift+F1 bırakır).
 
 | Eylem | Klavye ve fare | Gamepad |
@@ -86,6 +87,31 @@ durumu gibi `Persistent`'tır ([sahne değişimleri](../runtime.md#sahne-degisik
 silahları, cephanesi ve canıyla tesise gelir ve tesisin `Player Start`'ı onu oraya koyar. Ayrıca `Saved`'dırlar:
 kayıtlı oyunlar oyuncuyu ve kameralarını düşmanlar gibi tutar, tesisin bir slot'u onların olmadığı bir sahneden
 yüklendiğinde onları geri getirir.
+
+## UI akışı
+
+Oyun ana menüsünde başlar, `assets/scenes/menu.scene` (bir gökyüzü, bir düzlük ve bir kamera: oyuncu yok, görev
+yok). Menüler, HUD, yükleme ekranı ve görev özeti `assets/scenes/ui.scene` içindeki Canvas'lardır;
+`tools/make_scene.py` onları kurar, modül her sahnede onları instantiate eder ve
+[`Persistent`](../runtime.md#scene-changes) yapar, böylece sahne değişimlerinde kalırlar. Her metin oyunun string
+table'larının bir anahtarıdır (`assets/locales/en.json` ve `tr.json`), her ekran [oyun UI](../ui.md)'ı ile
+çizilir ve yönetilir: butonlar, slider'lar, klavye ve gamepad ile odak gezintisi (`ui.navigate`, `ui.submit`,
+`ui.cancel`) ve fare.
+
+| Ekran | Ne yapar |
+| --- | --- |
+| Ana menü | **New game** `missions.json`'ın ilk görevini yükler; **Continue** en yeni kayıtlı oyunu yükler (menü çalışırken önce görevinin sahnesini yükler); **Load game** slot'ları listeler; **Settings**; **Quit**. Continue ve Load bir kayıtlı oyunu bekler. |
+| HUD | Can (bir çubuk ve sayı), eldeki silah ve şarjör ile yedek mermi (ya da "Reloading"), silahın saçılmasıyla açılan nişangâh, son vuruşun geldiği yöne dönen ve sönen kırmızı bir gösterge, derece cinsinden yönü gösteren bir pusula, görevin hedefi ve işareti. |
+| Duraklatma menüsü | Escape (`ui.cancel`) oyun saatini durdurur ve **Resume**, **Save game**, **Load game**, **Settings**, **Main menu** ve **Quit**'i gösterir; Escape kapatır. |
+| Ayarlar | Pencere modu, çözünürlük, VSync, çizim ölçeği, kalite, alan derinliği ve hareket bulanıklığı (grafik); ana, müzik ve efekt sesi (ses); dil. Çalışan oyunun [ayarlarını](../runtime.md#runtime-settings) değiştirirler, oyuncu onları sonraki başlangıç için kaydeder. |
+| Kontroller | Oyuncunun kullanabildiği her eylem, en son kullanılan aygıttaki bağının etiketiyle; klavye ile gamepad arasında geçişi izler. |
+| Kayıt slot'ları | Duraklatma menüsünden yazılan, duraklatma ya da ana menüden okunan üç slot; her biri görevi ve oynanan süreyle. Başka bir görevin slot'u önce o görevin sahnesini, sonra kayıtlı oyunu yükler. |
+| Yükleme ekranı | Bir sahne yüklenirken görünür: başlık, bir ipucu ve bir ilerleme çubuğu. |
+| Görev tamamlandı | Görev, etkisiz hale getirilen düşmanlar, süre ve oyuncunun yere düşme sayısı. Devam eden bir görev bunu menüsüz gösterir, sonraki seviye yüklenene kadar; sonuncusu **Main menu** ve **Quit** ile bekler. |
+
+Ana menüye dönmek oyunu (Persistent oyuncuyu, kameralarını ve modülün durumunu) kaldırır ve UI'ı korur. Kontroller
+ekranının **Rebind** düğmeleri ve **Reset to defaults**, ve kayıt slot'larının görüntüleri, motorun bağ yakalama ve
+görüntü yeniden yükleme özelliklerini bekler (SHOOTER-6a).
 
 ## Veri dosyaları
 
@@ -164,14 +190,15 @@ onlar için hiçbir şey göstermez.
   klip'leriyle mech'in ve yaratığın rig'li figürlerini, animasyon graflarını, ragdoll profillerini ve davranış
   ağaçlarını.
 - `tools/make_scene.py`, `assets/scenes/range.scene`, `outpost.scene` ve `facility.scene` sahnelerini kuran
-  ve navmesh'lerini pişiren (mech kendine ait birinde yürür) editör komutlarını, `build.jsonl`'ı yazar.
+  ve navmesh'lerini pişiren (mech kendine ait birinde yürür) ve UI sahneleri `ui.scene` ile `menu.scene`'i kuran
+  editör komutlarını, `build.jsonl`'ı yazar.
 - Sahneler yavaş bir `DayNightCycle` ile `SkyAtmosphere` tarafından aydınlatılır; tesisin projektörleri gündüze
   ve geceye uyan bir `LightAnimator`'lı `PointLight`'lardır.
 - `modules/shooter` oyun modülüdür: `Player.cpp`, `Weapons.cpp`, `Damage.cpp` ve `Combat.cpp` (oyuncu,
   silahlar ve hasar), `Enemies.cpp` (düşmanların ayarı ve saf kuralları), `Soldiers.cpp`, `Mechs.cpp` ve
   `Creatures.cpp` (düşmanlar), `Dialogue.cpp` ve `Npc.cpp` (konuşmalar), `Missions.cpp` ve `MissionRun.cpp`
-  (görevler, kontrol noktaları ve sonraki göreve sahne değişimi), `Mapping.cpp` (`mapping.json`'ın gerçek
-  Asset'leri).
+  (görevler, kontrol noktaları ve sonraki göreve sahne değişimi), `Ui.cpp` ve `UiRules.cpp` (UI akışı ve saf kuralları),
+  `Mapping.cpp` (`mapping.json`'ın gerçek Asset'leri).
 
 ```bash
 python samples/shooter/tools/make_assets.py
@@ -188,5 +215,8 @@ sırayla görünmesi gereken Rehber'le konuşma; sonuna kadar ve bir ölüme kad
 `outpost.json`, sahne değişimi, ardından tahliyeye kadar `facility.json`; oyuncunun silahları ve canı taşınır,
 tesisin bir kontrol noktası kaydedilip yüklenir. Yer tutuculardan üretilen küçük bir paket klasörü (Mixamo eklem
 adlarıyla oyuncu olarak asker, tüfek olarak yaratık) eşlemeyi iş başında gösterir: klasörde olan yer tutucusunun
-yerine geçer, olmayan onu korur, klasör olmadan hiçbir şey değişmez. `tools/test_tools.py` betikleri,
+yerine geçer, olmayan onu korur, klasör olmadan hiçbir şey değişmez. UI akışı ana menüden test edilir: ilk görevi yükleme ekranının arkasında
+başlatır, HUD canı, cephaneyi, vuruşları ve bakışı izler, duraklatma menüsü bir slot'a kaydeder ve geri yükler,
+görev tamamlandı paneli görünür ve ana menüye döner, Continue kayıtlı oyunu görevinin sahnesi üzerinden
+yükler, ayarlar oyunun ayarlarını değiştirir ve her string İngilizce ve Türkçe çözülür. `tools/test_tools.py` betikleri,
 `map_assets.py`'yi ve verileri test eder; CI onu çalıştırır.

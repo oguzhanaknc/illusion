@@ -13,8 +13,9 @@ real packs can take their place on your machine ([Real assets](#real-assets)).
 illusion_editor --project samples/shooter
 ```
 
-Build the module with **Modules → Build Modules** and press **Play**: the game starts with the first mission,
-`assets/scenes/outpost.scene` (open `assets/scenes/range.scene` for the test range). Click the Game view to
+Build the module with **Modules → Build Modules** and press **Play**: the game starts in its main menu,
+`assets/scenes/menu.scene`, and **New game** loads the first mission, `assets/scenes/outpost.scene` (open
+`assets/scenes/outpost.scene` or `assets/scenes/range.scene` before Play to start there). Click the Game view to
 capture the mouse (Shift+F1 frees it).
 
 | Action | Keyboard and mouse | Gamepad |
@@ -85,6 +86,31 @@ state is ([scene changes](../runtime.md#scene-changes)), so the same player come
 its weapons, ammunition and health, and the facility's `Player Start` stands it there. They are also `Saved`:
 saved games hold the player and its cameras as they hold the enemies, and a slot of the facility loaded from a
 scene without them brings them back.
+
+## The UI flow
+
+The game starts in its main menu, `assets/scenes/menu.scene` (a sky, a plain and a camera: no player, no
+mission). The menus, the HUD, the loading screen and the mission summary are the canvases of
+`assets/scenes/ui.scene`, built by `tools/make_scene.py`; the module instantiates them in every scene and makes
+them [`Persistent`](../runtime.md#scene-changes), so they stay through scene changes. Every text is a key of the
+game's string tables (`assets/locales/en.json` and `tr.json`), and each screen is drawn and driven through the
+[game UI](../ui.md): buttons, sliders, focus navigation with the keyboard and gamepad (`ui.navigate`,
+`ui.submit`, `ui.cancel`) and the mouse.
+
+| Screen | What it does |
+| --- | --- |
+| Main menu | **New game** loads the first mission of `missions.json`; **Continue** loads the newest saved game (loading its mission's scene first when the menu is running); **Load game** lists the slots; **Settings**; **Quit**. Continue and Load wait for a saved game. |
+| HUD | Health (a bar and the number), the weapon in hand and its magazine and reserve (or "Reloading"), a crosshair that opens with the weapon's spread, a red indicator that turns to where the last hit came from and fades, a compass with the heading in degrees, and the mission's objective and marker. |
+| Pause menu | Escape (`ui.cancel`) stops the game clock and shows **Resume**, **Save game**, **Load game**, **Settings**, **Main menu** and **Quit**; Escape closes it. |
+| Settings | Window mode, resolution, VSync, render scale, quality, depth of field and motion blur (graphics); master, music and effects volume (audio); language. They change the [settings](../runtime.md#runtime-settings) of the running game, which the player saves for the next start. |
+| Controls | Every action the player can use with the label of its binding on the device used last, which follows the keyboard and the gamepad. |
+| Save slots | Three slots, written from the pause menu and read from the pause or the main menu, each with its mission and the time played. A slot of another mission loads that mission's scene first, then the saved game. |
+| Loading screen | Shown while a scene loads: the title, a hint and a progress bar. |
+| Mission complete | The mission, the enemies down, the time and the times the player was down. A mission that leads on shows it without a menu, until the next level loads; the last one waits with **Main menu** and **Quit**. |
+
+Going back to the main menu removes the game (the Persistent player, its cameras and the module's state) and
+keeps the UI. The **Rebind** buttons and **Reset to defaults** of the controls screen, and the images of the save
+slots, wait for the engine's binding capture and image reload (SHOOTER-6a).
 
 ## Data files
 
@@ -162,13 +188,15 @@ folder is missing.
   that carries the human clips, the mech and the creature with their own clips, the animation graphs, the
   ragdoll profiles and the behaviour trees.
 - `tools/make_scene.py` writes `build.jsonl`, the editor commands that build `assets/scenes/range.scene`,
-  `outpost.scene` and `facility.scene` and bake their navmeshes (the mech walks one of its own).
+  `outpost.scene` and `facility.scene` and bake their navmeshes (the mech walks one of its own), and the UI
+  scenes `ui.scene` and `menu.scene`.
 - The scenes are lit by a `SkyAtmosphere` with a slow `DayNightCycle`; the facility's floodlights are
   `PointLight`s with a `LightAnimator` that follows the day and night.
 - `modules/shooter` is the game module: `Player.cpp`, `Weapons.cpp`, `Damage.cpp` and `Combat.cpp` (the player,
   the weapons and the damage), `Enemies.cpp` (the tuning and the pure rules of the enemies), `Soldiers.cpp`,
   `Mechs.cpp` and `Creatures.cpp` (the enemies), `Dialogue.cpp` and `Npc.cpp` (the conversations),
   `Missions.cpp` and `MissionRun.cpp` (the missions, checkpoints and the scene change to the next mission),
+  `Ui.cpp` and `UiRules.cpp` (the UI flow and its pure rules),
   `Mapping.cpp` (the real assets of `mapping.json`).
 
 ```bash
@@ -187,4 +215,8 @@ the Guide, whose lines must show in order; the outpost to its end and to a death
 carried over and a checkpoint of the facility saved and loaded. A small pack folder generated from the
 placeholders (the soldier with Mixamo joint names as the player, the creature as the rifle) shows the mapping at
 work: what the folder has replaces its placeholder, what it lacks keeps it, and without the folder nothing
-changes. `tools/test_tools.py` tests the scripts, `map_assets.py` and the data; CI runs it.
+changes. The UI flow is tested from the main menu: it starts the first mission behind the loading screen, the
+HUD follows the health, the ammunition, the hits and the view, the pause menu saves into a slot and loads it
+back, the mission-complete panel shows and returns to the main menu, Continue loads the saved game through
+its mission's scene, the settings change the game's settings, and every string resolves in English and Turkish.
+`tools/test_tools.py` tests the scripts, `map_assets.py` and the data; CI runs it.

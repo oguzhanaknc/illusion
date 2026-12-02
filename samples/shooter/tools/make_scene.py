@@ -154,7 +154,19 @@ FLOODLIGHTS = [("Floodlight Gate West", (-5.0, 18.0)), ("Floodlight Gate East", 
                ("Floodlight Courtyard West", (-9.0, -28.0)), ("Floodlight Courtyard East", (9.0, -32.0)),
                ("Floodlight Pad", (6.0, -50.0))]
 FAILING_LIGHT = "Floodlight Laboratory"
+UI_SCENE = "assets:/scenes/ui.scene"
+MENU_SCENE = "assets:/scenes/menu.scene"
 FONT = "assets:/fonts/Roboto-Regular.ttf"
+PANEL_TINT = [0.03, 0.045, 0.04, 0.92]
+BUTTON_TINT = [0.16, 0.2, 0.18, 0.95]
+BUTTON_STATES = {"hoveredTint": [1.35, 1.45, 1.3, 1.0], "focusedTint": [1.6, 1.8, 1.45, 1.0],
+                 "pressedTint": [0.75, 0.8, 0.75, 1.0]}
+LIGHT_TEXT = [0.94, 0.96, 0.9, 1.0]
+ACCENT_TEXT = [1.0, 0.8, 0.4, 1.0]
+# The input actions of the controls screen: the action as the module names it and its string table key.
+ACTIONS = [("Fire", "fire"), ("Aim", "aim"), ("Reload", "reload"), ("Sprint", "sprint"), ("Crouch", "crouch"),
+           ("Roll", "roll"), ("Swap Shoulder", "swapShoulder"), ("Interact", "interact"), ("Weapon 1", "weapon1"),
+           ("Weapon 2", "weapon2"), ("Next Weapon", "nextWeapon")]
 CHARACTER_LAYER = 1
 RAGDOLL_LAYER = 2
 HITBOX_LAYER = 3
@@ -274,6 +286,8 @@ def build():
     build_player_prefab(m)
     build_outpost(m)
     build_facility(m)
+    build_ui()
+    build_menu()
 
 
 def build_player(m, start=None, saved=False):
@@ -695,12 +709,263 @@ def build_mission_hud():
            "/Mission HUD")
 
 
+def ui_canvas(name, order, modal=False):
+    call("gameui.create", {"kind": "canvas", "name": name})
+    call("component.set", {"entity": f"/{name}", "type": "illusion.UiCanvas", "value": {"order": order, "modal": modal}})
+
+
+def ui_text(name, parent, key, size, colour, width=0, height=40, align="Center", wrap=False):
+    entity(name, {"illusion.UiElement": {"size": [width, height]},
+                  "illusion.UiText": text(key, size, colour, align, wrap)}, parent)
+
+
+def ui_button(name, parent, key, size=(640, 64)):
+    """A button whose Label shows the string table key @p key."""
+    path = f"{parent}/{name}"
+    call("gameui.create", {"kind": "button", "parent": parent, "name": name})
+    call("component.set", {"entity": path, "type": "illusion.UiElement", "value": {"size": list(size)}})
+    call("component.set", {"entity": path, "type": "illusion.UiImage", "value": {"tint": BUTTON_TINT}})
+    call("component.set", {"entity": path, "type": "illusion.UiInteractable", "value": BUTTON_STATES})
+    call("component.set", {"entity": f"{path}/Label", "type": "illusion.UiText",
+                           "value": text(key, 32, LIGHT_TEXT)})
+
+
+def ui_slider(name, parent, low, high, step, value, width=600):
+    path = f"{parent}/{name}"
+    call("gameui.create", {"kind": "slider", "parent": parent, "name": name})
+    call("component.set", {"entity": path, "type": "illusion.UiElement", "value": {"size": [width, 24]}})
+    call("component.set", {"entity": path, "type": "illusion.UiImage", "value": {"tint": [0.12, 0.14, 0.13, 1.0]}})
+    call("component.set", {"entity": path, "type": "illusion.UiSlider",
+                           "value": {"value": value, "min": low, "max": high, "step": step}})
+    call("component.set", {"entity": f"{path}/Fill", "type": "illusion.UiImage",
+                           "value": {"tint": [0.45, 0.8, 0.5, 1.0]}})
+    call("component.set", {"entity": f"{path}/Handle", "type": "illusion.UiImage",
+                           "value": {"tint": [0.95, 0.97, 0.92, 1.0]}})
+
+
+def ui_stack(name, parent, axis, size, spacing=12, align="Center"):
+    entity(name, {"illusion.UiElement": {"size": list(size)},
+                  "illusion.UiStack": {"axis": axis, "spacing": spacing, "crossAlign": align}}, parent)
+
+
+def ui_screen(name, order, heading_key, width, height, spacing=16, heading="Heading"):
+    """A modal canvas: a dimmed screen and a centred panel with a heading; returns the panel's path."""
+    ui_canvas(name, order, modal=True)
+    entity("Dim", {"illusion.UiElement": {"placement": placement([0, 0], [1, 1], [0, 0], [0, 0])},
+                   "illusion.UiImage": {"tint": [0.0, 0.01, 0.02, 0.6]}}, f"/{name}")
+    entity("Panel", {"illusion.UiElement": {"placement": placement([0.5, 0.5], [0.5, 0.5],
+                                                                   [-width / 2, -height / 2], [width / 2, height / 2])},
+                     "illusion.UiImage": {"tint": PANEL_TINT},
+                     "illusion.UiStack": {"spacing": spacing, "padding": {"left": 40, "top": 32, "right": 40,
+                                                                          "bottom": 32}, "crossAlign": "Center"},
+                     "illusion.UiTransition": {"trigger": "Shown", "duration": 0.25, "ease": "EaseOut",
+                                               "offset": [0, 48], "scale": [0.96, 0.96], "opacity": 0.0}},
+           f"/{name}")
+    ui_text(heading, f"/{name}/Panel", heading_key, 56, ACCENT_TEXT, 0, 72)
+    return f"/{name}/Panel"
+
+
+def build_hud():
+    ui_canvas("Shooter HUD", 1)
+    root = "/Shooter HUD"
+    entity("Health Panel", {"illusion.UiElement": {"placement": placement([0, 1], [0, 1], [40, -120], [440, -48])},
+                            "illusion.UiImage": {"tint": [0.0, 0.0, 0.0, 0.5]}}, root)
+    entity("Health Bar", {"illusion.UiElement": {"placement": placement([0, 0], [1, 1], [12, 12], [-12, -12])},
+                          "illusion.UiImage": {"tint": [0.12, 0.14, 0.13, 1.0]}}, f"{root}/Health Panel")
+    entity("Health Fill", {"illusion.UiElement": {"placement": placement([0, 0], [1, 1], [0, 0], [0, 0])},
+                           "illusion.UiImage": {"tint": [0.35, 0.8, 0.4, 1.0]}}, f"{root}/Health Panel/Health Bar")
+    entity("Health Text", {"illusion.UiElement": {"placement": placement([0, 0], [1, 1], [0, 0], [0, 0])},
+                           "illusion.UiText": text("shooter.hud.health", 34, LIGHT_TEXT)},
+           f"{root}/Health Panel/Health Bar")
+    entity("Ammo Panel", {"illusion.UiElement": {"placement": placement([1, 1], [1, 1], [-400, -150], [-40, -48])},
+                          "illusion.UiImage": {"tint": [0.0, 0.0, 0.0, 0.5]},
+                          "illusion.UiStack": {"spacing": 2, "crossAlign": "Center",
+                                               "padding": {"left": 16, "top": 8, "right": 16, "bottom": 8}}}, root)
+    ui_text("Weapon Text", f"{root}/Ammo Panel", "shooter.weapon.rifle", 28, ACCENT_TEXT, 0, 34)
+    ui_text("Ammo Text", f"{root}/Ammo Panel", "shooter.hud.ammo", 48, LIGHT_TEXT, 0, 56)
+    entity("Crosshair", {"illusion.UiElement": {"placement": placement([0.5, 0.5], [0.5, 0.5], [-24, -24],
+                                                                        [24, 24])}}, root)
+    dot = [1.0, 1.0, 1.0, 0.9]
+    entity("Crosshair Dot", {"illusion.UiElement": {"placement": placement([0.5, 0.5], [0.5, 0.5], [-2, -2], [2, 2])},
+                             "illusion.UiImage": {"tint": dot}}, f"{root}/Crosshair")
+    for name, anchor, low, high in (("Left", [0, 0.5], [-0, -1.5], [14, 1.5]), ("Right", [1, 0.5], [-14, -1.5], [0, 1.5]),
+                                    ("Top", [0.5, 0], [-1.5, 0], [1.5, 14]),
+                                    ("Bottom", [0.5, 1], [-1.5, -14], [1.5, 0])):
+        entity(f"Crosshair {name}", {"illusion.UiElement": {"placement": placement(anchor, anchor, low, high)},
+                                     "illusion.UiImage": {"tint": dot}}, f"{root}/Crosshair")
+    entity("Damage Indicator", {"illusion.UiElement": {"placement": placement([0.5, 0.5], [0.5, 0.5], [-320, -320],
+                                                                              [320, 320]), "opacity": 0.0}}, root)
+    entity("Damage Wedge", {"illusion.UiElement": {"placement": placement([0.5, 0], [0.5, 0], [-90, 0], [90, 28])},
+                            "illusion.UiImage": {"tint": [0.9, 0.12, 0.08, 0.85]}}, f"{root}/Damage Indicator")
+    entity("Compass", {"illusion.UiElement": {"placement": placement([0.5, 0], [0.5, 0], [-200, 24], [200, 72])},
+                       "illusion.UiText": text("shooter.compass.n", 34, LIGHT_TEXT)}, root)
+    call("entity.set_enabled", {"entity": root, "enabled": False})
+
+
+def build_loading():
+    ui_canvas("Loading", 40)
+    full = placement([0, 0], [1, 1], [0, 0], [0, 0])
+    entity("Loading Dim", {"illusion.UiElement": {"placement": full},
+                           "illusion.UiImage": {"tint": [0.02, 0.03, 0.035, 1.0]}}, "/Loading")
+    entity("Loading Title", {"illusion.UiElement": {"placement": placement([0.5, 0.5], [0.5, 0.5], [-500, -60],
+                                                                           [500, 60])},
+                             "illusion.UiText": text("shooter.loading.title", 72, ACCENT_TEXT)}, "/Loading")
+    entity("Loading Hint", {"illusion.UiElement": {"placement": placement([0.5, 0.5], [0.5, 0.5], [-600, 70],
+                                                                          [600, 120])},
+                            "illusion.UiText": text("shooter.loading.hint", 30, LIGHT_TEXT)}, "/Loading")
+    entity("Loading Bar", {"illusion.UiElement": {"placement": placement([0.5, 1], [0.5, 1], [-400, -120],
+                                                                         [400, -104])},
+                           "illusion.UiImage": {"tint": [0.12, 0.14, 0.13, 1.0]}}, "/Loading")
+    entity("Loading Fill", {"illusion.UiElement": {"placement": placement([0, 0], [0, 1], [0, 0], [0, 0])},
+                            "illusion.UiImage": {"tint": [1.0, 0.8, 0.4, 1.0]}}, "/Loading/Loading Bar")
+    call("entity.set_enabled", {"entity": "/Loading", "enabled": False})
+
+
+def build_main_menu():
+    panel = ui_screen("Main Menu", 20, "shooter.menu.title", 640, 720)
+    ui_text("Subtitle", panel, "shooter.menu.subtitle", 28, LIGHT_TEXT, 0, 40)
+    for name, key in (("Menu Start", "shooter.menu.start"), ("Menu Continue", "shooter.menu.continue"),
+                      ("Menu Load", "shooter.menu.load"), ("Menu Settings", "shooter.menu.settings"),
+                      ("Menu Quit", "shooter.menu.quit")):
+        ui_button(name, panel, key)
+    call("entity.set_enabled", {"entity": "/Main Menu", "enabled": False})
+
+
+def build_pause_menu():
+    panel = ui_screen("Pause Menu", 20, "shooter.pause.title", 640, 720)
+    for name, key in (("Pause Resume", "shooter.pause.resume"), ("Pause Save", "shooter.pause.save"),
+                      ("Pause Load", "shooter.pause.load"), ("Pause Settings", "shooter.pause.settings"),
+                      ("Pause Main Menu", "shooter.pause.mainMenu"), ("Pause Quit", "shooter.pause.quit")):
+        ui_button(name, panel, key)
+    call("entity.set_enabled", {"entity": "/Pause Menu", "enabled": False})
+
+
+def build_settings():
+    panel = ui_screen("Settings", 25, "shooter.settings.title", 1500, 940)
+    ui_stack("Columns", panel, "Horizontal", (1400, 620), spacing=40, align="Start")
+    columns = f"{panel}/Columns"
+    ui_stack("Graphics Column", columns, "Vertical", (680, 620))
+    graphics = f"{columns}/Graphics Column"
+    ui_text("Graphics Heading", graphics, "shooter.settings.graphics", 36, ACCENT_TEXT, 0, 44)
+    for name, key in (("Window Mode", "shooter.settings.window.windowed"),
+                      ("Resolution", "shooter.settings.resolution"), ("Vsync", "shooter.settings.vsync.on")):
+        ui_button(name, graphics, key)
+    ui_text("Render Scale Label", graphics, "shooter.settings.renderScale", 30, LIGHT_TEXT, 640, 36)
+    ui_slider("Render Scale", graphics, 0.5, 1.5, 0.05, 1.0, 640)
+    for name, key in (("Quality", "shooter.settings.quality.high"),
+                      ("Depth Of Field", "shooter.settings.depthOfField.on"),
+                      ("Motion Blur", "shooter.settings.motionBlur.on")):
+        ui_button(name, graphics, key)
+    ui_stack("Audio Column", columns, "Vertical", (680, 620))
+    audio = f"{columns}/Audio Column"
+    ui_text("Audio Heading", audio, "shooter.settings.audio", 36, ACCENT_TEXT, 0, 44)
+    for label, slider, key in (("Master Label", "Master Volume", "shooter.settings.master"),
+                               ("Music Label", "Music Volume", "shooter.settings.music"),
+                               ("Effects Label", "Effects Volume", "shooter.settings.effects")):
+        ui_text(label, audio, key, 30, LIGHT_TEXT, 640, 36)
+        ui_slider(slider, audio, 0.0, 1.0, 0.05, 1.0, 640)
+    ui_button("Language", audio, "shooter.settings.language")
+    ui_button("Settings Controls", audio, "shooter.settings.controls")
+    ui_button("Settings Back", panel, "shooter.back")
+    call("entity.set_enabled", {"entity": "/Settings", "enabled": False})
+
+
+def build_controls():
+    panel = ui_screen("Controls", 26, "shooter.controls.title", 1100, 900, spacing=8)
+    ui_text("Controls Prompt", panel, "shooter.controls.prompt", 28, LIGHT_TEXT, 0, 36)
+    for action, key in ACTIONS:
+        ui_stack(f"Row {action}", panel, "Horizontal", (960, 48), spacing=16)
+        row = f"{panel}/Row {action}"
+        ui_text(f"Name {action}", row, f"shooter.action.{key}", 30, LIGHT_TEXT, 380, 44, align="Start")
+        entity(f"Glyph {action}", {"illusion.UiElement": {"size": [240, 44]},
+                                   "illusion.UiText": dict(text("", 30, [1.0, 0.8, 0.3, 1.0]), text="-"),
+                                   "illusion.UiGlyph": {"action": action}}, row)
+        ui_button(f"Rebind {action}", row, "shooter.controls.rebind", (240, 44))
+    ui_stack("Controls Footer", panel, "Horizontal", (960, 64), spacing=24)
+    ui_button("Controls Reset", f"{panel}/Controls Footer", "shooter.controls.reset", (440, 64))
+    ui_button("Controls Back", f"{panel}/Controls Footer", "shooter.back", (440, 64))
+    call("entity.set_enabled", {"entity": "/Controls", "enabled": False})
+
+
+def build_slots():
+    panel = ui_screen("Save Slots", 25, "shooter.slots.loadTitle", 1100, 760, heading="Slots Title")
+    for number in (1, 2, 3):
+        ui_stack(f"Slot {number} Row", panel, "Horizontal", (1000, 128), spacing=20)
+        row = f"{panel}/Slot {number} Row"
+        entity(f"Slot {number} Image", {"illusion.UiElement": {"size": [192, 108]},
+                                        "illusion.UiImage": {"tint": [0.08, 0.1, 0.09, 1.0],
+                                                             "preserveAspect": True}}, row)
+        ui_stack(f"Slot {number} Info", row, "Vertical", (480, 108), spacing=4, align="Start")
+        info = f"{row}/Slot {number} Info"
+        ui_text(f"Slot {number} Mission", info, "shooter.slots.empty", 30, LIGHT_TEXT, 480, 40, align="Start")
+        ui_text(f"Slot {number} Time", info, "", 26, [0.75, 0.8, 0.75, 1.0], 480, 34, align="Start")
+        ui_button(f"Slot {number} Button", row, f"shooter.slots.slot{number}", (240, 64))
+    ui_text("Slots Status", panel, "", 28, [0.7, 0.9, 0.75, 1.0], 0, 36)
+    ui_button("Slots Back", panel, "shooter.back")
+    call("entity.set_enabled", {"entity": "/Save Slots", "enabled": False})
+
+
+def build_complete():
+    ui_canvas("Mission Complete", 15)
+    entity("Complete Dim", {"illusion.UiElement": {"placement": placement([0, 0], [1, 1], [0, 0], [0, 0])},
+                            "illusion.UiImage": {"tint": [0.0, 0.01, 0.02, 0.5]}}, "/Mission Complete")
+    entity("Complete Panel", {"illusion.UiElement": {"placement": placement([0.5, 0.5], [0.5, 0.5], [-360, -320],
+                                                                            [360, 320])},
+                              "illusion.UiImage": {"tint": PANEL_TINT},
+                              "illusion.UiStack": {"spacing": 12, "crossAlign": "Center",
+                                                   "padding": {"left": 40, "top": 32, "right": 40, "bottom": 32}}},
+           "/Mission Complete")
+    panel = "/Mission Complete/Complete Panel"
+    ui_text("Complete Heading", panel, "shooter.mission.complete", 60, ACCENT_TEXT, 0, 80)
+    ui_text("Complete Mission", panel, "", 40, LIGHT_TEXT, 0, 52)
+    for name in ("Complete Kills", "Complete Time", "Complete Deaths"):
+        ui_text(name, panel, "", 30, LIGHT_TEXT, 0, 40)
+    ui_text("Complete Next", panel, "shooter.complete.next", 30, [0.7, 0.9, 0.75, 1.0], 0, 40)
+    ui_stack("Complete Buttons", panel, "Vertical", (480, 160))
+    ui_button("Complete Main Menu", f"{panel}/Complete Buttons", "shooter.pause.mainMenu", (440, 64))
+    ui_button("Complete Quit", f"{panel}/Complete Buttons", "shooter.pause.quit", (440, 64))
+    call("entity.set_enabled", {"entity": "/Mission Complete", "enabled": False})
+
+
+def build_ui():
+    """assets:/scenes/ui.scene: the canvases of the UI flow that the module instantiates (Persistent) in every
+    level: the HUD, the loading screen, the main menu, the pause menu, the settings and controls screens, the
+    save slots and the mission-complete panel. The module sets their texts and shows them; all start hidden."""
+    call("scene.new", {"discardChanges": True})
+    build_hud()
+    build_loading()
+    build_main_menu()
+    build_pause_menu()
+    build_settings()
+    build_controls()
+    build_slots()
+    build_complete()
+    call("scene.save_as", {"path": UI_SCENE, "overwrite": True})
+
+
+def build_menu():
+    """assets:/scenes/menu.scene: the backdrop of the main menu (a sky, a dark plain and a camera); the menu
+    itself is in ui.scene. It has no player and no mission."""
+    call("scene.new", {"discardChanges": True})
+    ground = material("Menu Ground", {"baseColorFactor": [0.2, 0.19, 0.17, 1.0], "metallicFactor": 0.0,
+                                      "roughnessFactor": 0.95})
+    entity("Sky", {"illusion.SkyAtmosphere": dict(SUNSET)})
+    entity("Plain", {"illusion.Transform": {"position": [0.0, -0.5, 0.0], "scale": [200.0, 1.0, 200.0]},
+                     "illusion.MeshRenderer": {"mesh": "builtin:/mesh/cube", "material": ground}})
+    entity("Camera", {"illusion.Transform": {"position": [0.0, 1.7, 0.0],
+                                             "rotation": [round(math.sin(0.04), 7), 0.0, 0.0,
+                                                          round(math.cos(0.04), 7)]},
+                      "illusion.Camera": {"fovY": 1.05, "nearPlane": 0.05, "exposure": 1.0},
+                      "illusion.AudioListener": {}})
+    call("scene.save_as", {"path": MENU_SCENE, "overwrite": True})
+
+
 def main():
     build()
     header = {"comment": "Builds assets:/scenes/range.scene, the test range of the shooter, "
                          "assets:/prefabs/player.scene, the player its missions spawn, "
-                         "assets:/scenes/outpost.scene, its first mission, and assets:/scenes/facility.scene, its "
-                         "second, through editor commands. "
+                         "assets:/scenes/outpost.scene, its first mission, assets:/scenes/facility.scene, its "
+                         "second, and assets:/scenes/ui.scene and menu.scene, the UI flow, through editor commands. "
                          "Generated by tools/make_scene.py: edit that and run it again instead of editing this file."}
     lines = [json.dumps(header)] + [json.dumps(command, separators=(", ", ": ")) for command in commands]
     with open(PROJECT / "build.jsonl", "w", encoding="utf-8", newline="\n") as file:

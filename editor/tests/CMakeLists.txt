@@ -60,6 +60,7 @@ illusion_add_editor_executable(illusion_editor_tests
     ${PROJECT_SOURCE_DIR}/samples/shooter/modules/shooter/Dialogue.cpp
     ${PROJECT_SOURCE_DIR}/samples/shooter/modules/shooter/Missions.cpp
     ${PROJECT_SOURCE_DIR}/samples/shooter/modules/shooter/Mapping.cpp
+    ${PROJECT_SOURCE_DIR}/samples/shooter/modules/shooter/UiRules.cpp
     play/TestTetris.cpp
     rpc/TestEditorClient.cpp
     rpc/TestRpcApprovals.cpp
@@ -126,7 +127,9 @@ illusion_add_module(illusion_shooter_module SHARED
             ${PROJECT_SOURCE_DIR}/samples/shooter/modules/shooter/Missions.cpp
             ${PROJECT_SOURCE_DIR}/samples/shooter/modules/shooter/MissionRun.cpp
             ${PROJECT_SOURCE_DIR}/samples/shooter/modules/shooter/Mapping.cpp
-    USES physics animation camera input runtime ai nav ui save render)
+            ${PROJECT_SOURCE_DIR}/samples/shooter/modules/shooter/Ui.cpp
+            ${PROJECT_SOURCE_DIR}/samples/shooter/modules/shooter/UiRules.cpp
+    USES physics animation camera input runtime ai nav ui save render audio)
 target_include_directories(illusion_editor_tests PRIVATE ${PROJECT_SOURCE_DIR}/samples/shooter/modules)
 target_compile_definitions(illusion_editor_tests PRIVATE SHOOTER_MODULE="$<TARGET_FILE:illusion_shooter_module>")
 add_dependencies(illusion_editor_tests illusion_shooter_module)

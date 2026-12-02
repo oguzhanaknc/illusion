@@ -26,6 +26,8 @@ namespace shooter
 
 /// The slot of the checkpoint.
 inline constexpr std::string_view kCheckpointSlot = "checkpoint";
+/// SaveMetadata::gameVersion of the shooter's saved games.
+inline constexpr illusion::u32 kSaveVersion = 1;
 /// No mission in the scene.
 inline constexpr u32 kNoMission = kMaxMissions;
 

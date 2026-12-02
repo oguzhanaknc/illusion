@@ -2444,9 +2444,18 @@ an engine gap found on the way becomes an engine package first:
   the owner's packs both missions complete when a policy aims at the real soldiers (the recorded tracks aim at
   the placeholders). Open: the SWAT operator renders black (its materials), and no autoplay track is recorded
   for the owner's assets.
-- SHOOTER-6 (`mechanic`): UI flow: main menu, settings (graphics, audio, rebinding with glyphs), HUD (health,
+- ✅ SHOOTER-6 (`mechanic`): UI flow: main menu, settings (graphics, audio, rebinding with glyphs), HUD (health,
   ammo, crosshair, objective, damage direction, compass), pause, save slots with images, loading screen,
-  mission complete; EN/TR strings.
+  mission complete; EN/TR strings. Done: menu → mission start → pause → save → load → mission complete runs
+  deterministically in the tests; the HUD follows the game state; every string resolves in English and Turkish.
+  Built: `Ui.cpp` / `UiRules.cpp` and `assets/scenes/ui.scene` (the canvases: HUD, loading, main menu, pause,
+  settings, controls, save slots, mission complete; instantiated at start and `Persistent`) and `menu.scene`, all
+  built by `build.jsonl`; the main menu starts the first mission (or continues a slot, loading its mission's
+  scene before the slot), Escape pauses (`ui.cancel`), the pause menu saves into and loads the three slots,
+  leaving for the menu removes the Persistent game. The startup scene is `menu.scene`. Open (SHOOTER-6a): the
+  Rebind buttons and Reset to defaults of the controls screen are disabled until `InputService` can capture a
+  binding and persist bindings, and the slot images wait for `UiService::setImage()` and `reloadImage()`; the
+  test that a rebinding persists is written then.
 - SHOOTER-7 (`implementer`): Presentation: sky, fog, light shafts, muzzle flashes, tracers, sparks, smoke,
   explosions, decals, weapon and footstep sounds, ambience, music; GPU goldens of key moments on lavapipe;
   export smoke test.

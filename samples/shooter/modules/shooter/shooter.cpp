@@ -36,9 +36,14 @@
 // - Real assets (Mapping.cpp): assets:/mapping.json names the files of the pack folder assets/external that
 //   replace placeholders (models, materials, graphs, sockets, hit-volume profiles, props); after every start,
 //   scene change and load, the mapped assets that are there take the place of theirs.
+// - The UI flow (Ui.cpp): the main menu (assets:/scenes/menu.scene has no player and no mission; New game and
+//   Continue load a level, which starts here when it swaps in), the HUD, the pause menu (Escape), the
+//   settings, the controls screen, three save slots, the loading screen and the mission-complete panel, the
+//   canvases of assets:/scenes/ui.scene, which are Persistent. Leaving for the menu removes the Persistent
+//   game.
 // Hot reload keeps the state in the shooter.Player, shooter.Arsenal, shooter.Target, shooter.Health,
 // shooter.Soldier, shooter.Mech, shooter.Creature, shooter.Roster, shooter.Combat, shooter.DialogueBook,
-// shooter.Talk, shooter.MissionBook, shooter.Mission and shooter.AssetMapping Components;
+// shooter.Ui, shooter.Talk, shooter.MissionBook, shooter.Mission and shooter.AssetMapping Components;
 // shooter.MissionProgress and shooter.Fallen are saved with the game.
 
 #include "Shooter.hpp"
@@ -50,6 +55,7 @@
 #include "Npc.hpp"
 #include "Player.hpp"
 #include "Soldiers.hpp"
+#include "Ui.hpp"
 
 #include <illusion/ai/AiService.hpp>
 #include <illusion/core/Log.hpp>
@@ -87,6 +93,7 @@ using shooter::Roster;
 using shooter::Soldier;
 using shooter::Talk;
 using shooter::Target;
+using shooter::Ui;
 
 constexpr u32 kMaxTargets = 64;
 constexpr std::string_view kWeaponsFile = "assets:/data/weapons.json";
@@ -232,6 +239,7 @@ bool loadModule(ModuleContext& context)
     reflectRuntime<MissionBook>("shooter.MissionBook", {.displayName = "Shooter missions"});
     reflectRuntime<Mission>("shooter.Mission", {.displayName = "Shooter mission"});
     reflectRuntime<AssetMapping>("shooter.AssetMapping", {.displayName = "Shooter asset mapping"});
+    reflectRuntime<Ui>("shooter.Ui", {.displayName = "Shooter UI"});
     reflect<MissionProgress>("shooter.MissionProgress")
         .meta({.displayName = "Shooter mission progress",
                .icon = "flag",
@@ -250,12 +258,9 @@ bool loadModule(ModuleContext& context)
     return true;
 }
 
-void startModule(ModuleContext& context)
+// The data and the entities of a level that has a player: the "Shooter" Entity holds the state of the game.
+void startLevel(ModuleContext& context)
 {
-    if (!context.hasWorld() || context.worldRole() != WorldRole::Simulation)
-    {
-        return;
-    }
     World& world = context.world();
     Arsenal arsenal{};
     Roster roster{};
@@ -283,6 +288,28 @@ void startModule(ModuleContext& context)
     const Mission mission = shooter::startMission(context, missions);
     world.create(Name{"Shooter"}, Persistent{}, player, arsenal, roster, combat, book, talk, missions,
                  mission, std::move(mapping));
+}
+
+void startModule(ModuleContext& context)
+{
+    if (!context.hasWorld() || context.worldRole() != WorldRole::Simulation)
+    {
+        return;
+    }
+    World& world = context.world();
+    const SceneService* scenes = context.service<SceneService>();
+    MissionBook missions{};
+    if (scenes != nullptr)
+    {
+        missions =
+            readData<MissionBook>(*scenes, kMissionsFile, &shooter::parseMissions).value_or(MissionBook{});
+    }
+    world.create(Name{"Shooter UI"}, Persistent{}, shooter::startUi(context, missions));
+    // The main menu has no level: the first mission's scene starts one.
+    if (scenes == nullptr || scenes->currentScene() != shooter::kMenuScene)
+    {
+        startLevel(context);
+    }
 }
 
 // A new scene swapped in with the Persistent player, which its PlayerSpawn stood at the "Player Start": the
@@ -324,18 +351,14 @@ void enterScene(ModuleContext& context, Entity self)
     ILL_LOG_INFO("Shooter", "entered {} with {} enemies", scenes->currentScene(), combat.enemies);
 }
 
-void updateModule(ModuleContext& context, f64)
+// One update of the level around the player @p self; @p entered is true when the level started in this
+// update, so its scene change was handled.
+void updateGame(ModuleContext& context, Entity self, bool entered)
 {
     World& world = context.world();
-    Entity self{};
-    world.query<const Player>().each([&self](Entity entity, const Player&) { self = entity; });
-    if (!world.isAlive(self))
-    {
-        return;
-    }
     // Scene events come every update, also while the game clock stands still.
     if (Mission* changing = world.tryGet<Mission>(self);
-        changing != nullptr && shooter::pollSceneChanges(context, *changing))
+        !entered && changing != nullptr && shooter::pollSceneChanges(context, *changing))
     {
         enterScene(context, self);
     }
@@ -411,6 +434,80 @@ void updateModule(ModuleContext& context, f64)
         Mission mission = world.get<Mission>(self);
         shooter::updateMission(context, plan, mission, talk, player, seconds);
         world.get<Mission>(self) = mission;
+    }
+}
+
+Entity findPlayer(World& world)
+{
+    Entity self{};
+    world.query<const Player>().each([&self](Entity entity, const Player&) { self = entity; });
+    return self;
+}
+
+void updateModule(ModuleContext& context, f64)
+{
+    World& world = context.world();
+    Entity uiEntity{};
+    world.query<const Ui>().each([&uiEntity](Entity entity, const Ui&) { uiEntity = entity; });
+    Entity self = findPlayer(world);
+    bool entered = false;
+    // A copy: the UI changes the structure of the World (levels start, the game leaves, texts get arguments).
+    Ui ui{};
+    const bool hasUi = world.isAlive(uiEntity);
+    if (hasUi)
+    {
+        ui = world.get<Ui>(uiEntity);
+        shooter::pollUiScenes(context, ui);
+        const SceneService* scenes = context.service<SceneService>();
+        if (ui.swapped && scenes != nullptr)
+        {
+            if (scenes->currentScene() == shooter::kMenuScene)
+            {
+                shooter::leaveGame(context, ui);
+                self = Entity{};
+            }
+            else if (!world.isAlive(self))
+            {
+                startLevel(context);
+                self = findPlayer(world);
+                entered = true;
+            }
+        }
+        Player player{};
+        Arsenal arsenal{};
+        Combat combat{};
+        Mission mission{};
+        shooter::GameView game{};
+        if (world.isAlive(self))
+        {
+            player = world.get<Player>(self);
+            game.player = &player;
+            if (const Arsenal* stored = world.tryGet<Arsenal>(self))
+            {
+                arsenal = *stored;
+                game.arsenal = &arsenal;
+            }
+            if (const Combat* stored = world.tryGet<Combat>(self))
+            {
+                combat = *stored;
+                game.combat = &combat;
+            }
+            if (const Mission* stored = world.tryGet<Mission>(self))
+            {
+                mission = *stored;
+                game.mission = &mission;
+            }
+        }
+        shooter::updateUi(context, ui, game);
+        if (world.isAlive(self) && game.mission != nullptr)
+        {
+            world.get<Mission>(self).started = mission.started;
+        }
+        world.get<Ui>(uiEntity) = ui;
+    }
+    if (world.isAlive(self))
+    {
+        updateGame(context, self, entered);
     }
 }
 
