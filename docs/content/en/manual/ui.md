@@ -104,7 +104,9 @@ an image) or stretches.
 A nine-slice panel keeps its corners and edges crisp at any size: the four corners are drawn at
 `border * borderScale` units, the edges are stretched along one axis and the centre along both.
 
-An image that is still loading draws nothing until it arrives.
+An image that is still loading draws nothing until it arrives. The renderer keeps up to
+`UiRenderAssetsDesc::maxImages` images (512) on the GPU; a new one then replaces the one requested least
+recently, so the limit only bounds the images of a single frame.
 
 ## Text
 
@@ -598,6 +600,16 @@ rectangle the last layout gave the element, in canvas units.
 `UiService` makes its changes through the host, so they reach the layout without `world.markChanged()`. A
 module that writes UI Components directly through its `World` calls `world.markChanged<T>()` as described
 above, or `invalidateLayout()` once after a batch of writes.
+
+### Images {#setting-images}
+
+`setImage(entity, AssetRef("assets:/ui/slot_empty.png"))` shows an image in the `UiImage` of a UI element,
+adding a `UiImage` when it has none (its tint and borders stay as they are); it returns false for a text
+element. An empty `AssetRef` shows the tint as a solid colour.
+
+`reloadImage(path)` makes the UI read an image file again that the game overwrote while it runs, such as the
+slot image `SaveService` writes next to a slot: after the `Saved` event, call it with the slot's
+`screenshot` path. Elements showing the file draw nothing until the new pixels are loaded, then draw them.
 
 ### Polling events
 

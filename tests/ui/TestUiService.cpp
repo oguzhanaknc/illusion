@@ -19,6 +19,7 @@
 #include <array>
 #include <string>
 #include <string_view>
+#include <vector>
 
 using namespace illusion;
 
@@ -32,6 +33,9 @@ class FontAssets final : public UiAssets
 public:
     UiFontFace font(const AssetRef&) override { return {&test::testFont(), UiTextureId{3}}; }
     UiImageSource image(const AssetRef&) override { return {}; }
+    void reloadImage(const AssetRef& image) override { reloaded.push_back(image); }
+
+    std::vector<AssetRef> reloaded;
 };
 
 constexpr std::string_view kKeys[] = {"game.apples", "game.hello", "game.title"};
@@ -388,4 +392,41 @@ TEST_CASE("UiService::playTransition moves a transition either way and transitio
     CHECK_FALSE(f.service.playTransition(gone, true));
     CHECK_FALSE(f.service.transitionProgress(gone).has_value());
     CHECK_FALSE(f.service.playTransition({}, true));
+}
+
+TEST_CASE("UiService::setImage shows an image on a UI element and reloadImage reads its file again")
+{
+    Fixture f;
+    const AssetRef icon("assets:/ui/icon.png");
+    const Entity frame = f.child(f.canvas, UiElement{}, Name{"Frame"});
+    f.step();
+    CHECK(f.ui.statistics().layoutReused == false);
+    f.step();
+    REQUIRE(f.ui.statistics().layoutReused);
+
+    CHECK(f.service.setImage(frame, icon));
+    REQUIRE(f.world.has<UiImage>(frame));
+    CHECK(f.world.get<UiImage>(frame).image == icon);
+    f.step();
+    CHECK_FALSE(f.ui.statistics().layoutReused);
+
+    f.world.get<UiImage>(frame).tint = Vec4(0.5f);
+    CHECK(f.service.setImage(frame, AssetRef{}));
+    CHECK(f.world.get<UiImage>(frame).image.empty());
+    CHECK(f.world.get<UiImage>(frame).tint == Vec4(0.5f)); // the rest of the UiImage stays
+
+    CHECK_FALSE(f.service.setImage(f.label, icon));  // a text element
+    CHECK_FALSE(f.service.setImage(f.canvas, icon)); // not a UI element
+    CHECK_FALSE(f.service.setImage(Entity{}, icon));
+
+    f.step();
+    f.step();
+    REQUIRE(f.ui.statistics().layoutReused);
+    CHECK(f.service.reloadImage("assets:/ui/icon.png"));
+    REQUIRE(f.assets.reloaded.size() == 1);
+    CHECK(f.assets.reloaded[0] == icon);
+    f.step();
+    CHECK_FALSE(f.ui.statistics().layoutReused);
+    CHECK_FALSE(f.service.reloadImage("not a path"));
+    CHECK(f.assets.reloaded.size() == 1);
 }

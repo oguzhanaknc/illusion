@@ -62,6 +62,7 @@ constexpr UVec2 kDefaultUiFrame{1920, 1080};
 constexpr std::string_view kPlayCloudDirectory = "cache:/store/cloud";
 // Saved games of Play mode stay in the project's cache too (ADR 0058).
 constexpr std::string_view kPlaySaveDirectory = "cache:/saves";
+constexpr std::string_view kPlayBindingsFile = "cache:/input/bindings.txt";
 // Saved-game events PlaySession keeps for the saves.* commands.
 constexpr usize kSaveLogEvents = 256;
 
@@ -282,6 +283,8 @@ Expected<void, CommandError> PlaySession::start(const PlayStartOptions& options)
     savesDesc.thumbnail = impl.thumbnail;
     auto saves = std::make_unique<SaveSystem>(savesDesc);
     desc.saves = saves.get();
+    desc.bindingsFile = std::string(kPlayBindingsFile);
+    desc.userFiles = &impl.editor.files();
     desc.audioOutput = impl.desc.audioOutput;
     desc.fixedStep = options.fixedStep;
     desc.seed = options.seed;

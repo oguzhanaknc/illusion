@@ -156,6 +156,15 @@ void callServices(ModuleContext& context)
         static_cast<void>(input->vector(action));
         static_cast<void>(input->lastDevice());
         static_cast<void>(input->lastGamepadType());
+        const std::array<InputBinding, 1> cancel{InputBinding::key(Key::Escape)};
+        static_cast<void>(input->beginCapture(action, 0, BindingCapture::Devices::Gamepad, cancel));
+        static_cast<void>(input->pollCapture());
+        input->cancelCapture();
+        std::array<char, 32> label{};
+        static_cast<void>(input->bindingLabel(bindings[0], label));
+        static_cast<void>(input->bindingGlyph(bindings[0], label));
+        static_cast<void>(input->saveBindings());
+        input->resetBindings();
     }
     if (SceneService* scenes = context.service<SceneService>())
     {
@@ -204,6 +213,8 @@ void callServices(ModuleContext& context)
         static_cast<void>(ui->pollEvents(events));
         static_cast<void>(ui->setLanguage("tr"));
         static_cast<void>(ui->language());
+        static_cast<void>(ui->setImage(label, AssetRef("assets:/ui/icon.png")));
+        static_cast<void>(ui->reloadImage("assets:/ui/icon.png"));
     }
     if (SaveService* saves = context.service<SaveService>())
     {

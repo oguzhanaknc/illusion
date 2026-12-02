@@ -99,6 +99,39 @@ if (auto binding = capture.poll(&window->input(), pads))
 }
 ```
 
+### Rebinding from a game module {#rebinding-from-a-game-module}
+
+A module asks the host's `InputService` to capture instead: `beginCapture(action, slot, devices, cancel)`
+listens for the next input of the device filter and puts it in binding `slot` of the action (appended when
+`slot` is past its bindings; the same binding elsewhere in the action is removed). `pollCapture()` reports
+`Waiting`, then `Bound` with the new binding or `Cancelled` exactly once, and `Idle` afterwards; the host
+listens in its Input step, so the result shows from the next update on. A newly pressed key or button of
+`cancel` (up to four) ends the capture on any device, so Escape cancels a gamepad capture.
+`cancelCapture()` drops it, for example when the menu closes.
+
+While the capture waits, and until the input that ended it is released, no action and no UI pointer get
+input: the button the player presses for "Jump" neither jumps nor clicks the focused menu button again.
+
+```cpp
+// When the player picks "Jump" in the controls menu:
+const std::array cancel{illusion::InputBinding::key(illusion::Key::Escape),
+                        illusion::InputBinding::gamepadButton(illusion::GamepadButton::East)};
+input->beginCapture(jump, 0, illusion::BindingCapture::Devices::Gamepad, cancel);
+
+// every update while "Press a button" is shown:
+const illusion::InputCapture capture = input->pollCapture();
+if (capture.status == illusion::InputCaptureStatus::Bound)
+{
+    std::array<char, 32> label{};
+    const u32 length = std::min<u32>(input->bindingLabel(capture.binding, label), 32);
+    ui->setText(jumpLabel, std::string_view(label.data(), length));
+    input->saveBindings();
+}
+```
+
+`bindingLabel(binding, out)` and `bindingGlyph(binding, out)` copy the player-facing label (in the game's
+language) and the glyph id (see [Glyphs](#glyphs)) of a binding into a buffer and return the whole length.
+
 ## Saving bindings
 
 `serialize()` writes readable text and `deserialize()` reads it back. Actions are defined in code;
@@ -114,6 +147,15 @@ Throttle = Axis.RightTrigger, Key.S*-1
 Unknown actions and malformed bindings are skipped and reported, so an old or edited file never
 prevents the game from starting. Store the text with the [file system](filesystem.md), for example in
 `user:/input.cfg`.
+
+A game session does this for its modules. `InputService::saveBindings()` writes every action's bindings to
+`user:/input/bindings.txt` in the player and `cache:/input/bindings.txt` in the editor's Play mode, through a
+temporary file that replaces the old one; call it when the player confirms the controls menu, not every
+frame. The session reads the file when it starts, after the modules' `start()`, so actions that modules add
+can be saved too. It applies the file all or nothing: a file that cannot be read, is damaged or names an
+action or binding that no longer exists is ignored with a warning in the log, and the default bindings stay.
+`resetBindings()` gives the actions their bindings from before the file was read; the file itself changes
+only with the next `saveBindings()`.
 
 ## Input actions assets
 

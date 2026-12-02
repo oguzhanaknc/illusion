@@ -53,6 +53,7 @@ add_executable(illusion_tests
     platform/TestWindow.cpp
     input/TestGamepadState.cpp
     input/TestGamepadSystem.cpp
+    input/TestInputCapture.cpp
     input/TestInputActions.cpp
     input/TestInputActionsAsset.cpp
     assets/TestAssetCooker.cpp

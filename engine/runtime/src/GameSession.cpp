@@ -491,7 +491,7 @@ struct GameSession::Impl
         , physicsService(physics)
         , audioService(audio)
         , particleService(particles)
-        , inputService(actions)
+        , inputService(actions, &localization)
         , sceneService(world, *sessionDesc.files, &guids())
         , uiService(world, ui, localization)
         , saveScenes(*this)
@@ -597,7 +597,19 @@ struct GameSession::Impl
         {
             actions.setExclusivePrefix(prefix);
         }
-        actions.update(focus ? &input : nullptr, gamepads);
+        // A binding capture (InputService::beginCapture()) takes the input: what the player presses for it
+        // does nothing else until it is released.
+        inputMuted = inputService.capturesInput();
+        const InputState* keyboard = focus ? &input : nullptr;
+        if (inputMuted)
+        {
+            actions.update(nullptr, {});
+        }
+        else
+        {
+            actions.update(keyboard, gamepads);
+        }
+        inputService.updateCapture(keyboard, gamepads);
     }
 
     // True when the last UI update left a UiTextField with the focus.
@@ -615,7 +627,7 @@ struct GameSession::Impl
         UiInput result;
         result.deltaSeconds = deltaSeconds;
         // A pointer set by a tool reaches the UI with or without the input focus.
-        if (uiPointer || focus)
+        if (uiPointer || (focus && !inputMuted))
         {
             result.pointerPixels = uiPointer ? uiPointer->pixels : input.mousePosition() * pointerScale;
             const Vec2 size(uiFrame.targetPixels);
@@ -625,7 +637,7 @@ struct GameSession::Impl
             result.wheel = uiPointer ? 0.0f : input.scrollDelta().y;
         }
         const bool editing = typing();
-        const bool keys = editing && focus;
+        const bool keys = editing && focus && !inputMuted;
         if (const std::optional<ActionId> navigate = actions.findAction(kUiNavigateAction))
         {
             result.navigate = editing ? actions.gamepadVector(*navigate) : actions.vector(*navigate);
@@ -1240,6 +1252,8 @@ struct GameSession::Impl
     f64 realTime = 0.0;
     bool started = false;
     bool focus = true;
+    bool inputMuted = false;     // a binding capture took this update's input
+    bool bindingsLoaded = false; // start() read the player's bindings file
 };
 
 Expected<std::unique_ptr<GameSession>, std::string> GameSession::create(const GameSessionDesc& desc)
@@ -1257,6 +1271,10 @@ Expected<std::unique_ptr<GameSession>, std::string> GameSession::create(const Ga
         }
     }
     addMissingUiActions(impl->actions);
+    ILL_ASSERT(desc.bindingsFile.empty() || desc.userFiles != nullptr,
+               "GameSessionDesc::bindingsFile needs GameSessionDesc::userFiles");
+    impl->inputService.setBindingsFile(desc.userFiles, desc.bindingsFile);
+    impl->inputService.keepDefaultBindings();
     impl->applySettings();
     loadGameLocalization(*desc.files, impl->localization, impl->strings);
     if (desc.streamer != nullptr)
@@ -1332,6 +1350,13 @@ void GameSession::start()
             services.provide<SaveService>(impl.saveService);
         }
         impl.desc.modules->attachWorld(impl.world, WorldRole::Simulation, services);
+    }
+    // After the modules' start(), so that the actions they add are defaults and the file can name them.
+    if (!impl.bindingsLoaded)
+    {
+        impl.bindingsLoaded = true;
+        impl.inputService.keepDefaultBindings();
+        static_cast<void>(impl.inputService.loadBindings());
     }
 }
 

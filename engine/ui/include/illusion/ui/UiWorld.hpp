@@ -62,6 +62,9 @@ public:
     [[nodiscard]] virtual UiFontFace font(const AssetRef& font) = 0;
     /// The image of @p image.
     [[nodiscard]] virtual UiImageSource image(const AssetRef& image) = 0;
+    /// Forgets the loaded @p image, so that its next image() reads the file again (a file overwritten while
+    /// the game runs). Assets that keep nothing ignore it.
+    virtual void reloadImage(const AssetRef& image) { static_cast<void>(image); }
 
 protected:
     UiAssets() = default;
@@ -224,6 +227,10 @@ public:
     /// Lays out again at the next update even if no version changed: for code that wrote UI Components
     /// through references without `world.markChanged<T>()`.
     void invalidateLayout() noexcept;
+
+    /// UiAssets::reloadImage() of the assets of setAssets(), then invalidateLayout(), so that the elements
+    /// showing @p image draw the file as it is now once it has loaded again.
+    void reloadImage(const AssetRef& image);
 
     /// Lays out for @p frame and records the draw list. The layout is recomputed only when a UI Component,
     /// the hierarchy, the Inactive tags, the locale or the frame changed since the last update (code that

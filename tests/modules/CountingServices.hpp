@@ -328,7 +328,7 @@ public:
 };
 
 // Counts the calls of every InputService function.
-class CountingInput final : public CountingProxy<InputService, 14>
+class CountingInput final : public CountingProxy<InputService, 21>
 {
 public:
     explicit CountingInput(InputService* inner = nullptr) noexcept
@@ -391,6 +391,36 @@ public:
     [[nodiscard]] GamepadType lastGamepadType() const override
     {
         return forward<GamepadType>(13, [&](InputService& s) { return s.lastGamepadType(); });
+    }
+    bool beginCapture(ActionId action, u32 slot, BindingCapture::Devices devices,
+                      std::span<const InputBinding> cancel) override
+    {
+        return forward<bool>(14,
+                             [&](InputService& s) { return s.beginCapture(action, slot, devices, cancel); });
+    }
+    [[nodiscard]] InputCapture pollCapture() override
+    {
+        return forward<InputCapture>(15, [&](InputService& s) { return s.pollCapture(); });
+    }
+    void cancelCapture() override
+    {
+        forward<void>(16, [&](InputService& s) { s.cancelCapture(); });
+    }
+    u32 bindingLabel(const InputBinding& binding, std::span<char> out) const override
+    {
+        return forward<u32>(17, [&](InputService& s) { return s.bindingLabel(binding, out); });
+    }
+    u32 bindingGlyph(const InputBinding& binding, std::span<char> out) const override
+    {
+        return forward<u32>(18, [&](InputService& s) { return s.bindingGlyph(binding, out); });
+    }
+    bool saveBindings() override
+    {
+        return forward<bool>(19, [&](InputService& s) { return s.saveBindings(); });
+    }
+    void resetBindings() override
+    {
+        forward<void>(20, [&](InputService& s) { s.resetBindings(); });
     }
 };
 
@@ -628,7 +658,7 @@ public:
 };
 
 // Counts the calls of every UiService function.
-class CountingUi final : public CountingProxy<UiService, 19>
+class CountingUi final : public CountingProxy<UiService, 21>
 {
 public:
     explicit CountingUi(UiService* inner = nullptr) noexcept
@@ -711,6 +741,14 @@ public:
     [[nodiscard]] std::string_view language() const override
     {
         return forward<std::string_view>(18, [&](UiService& s) { return s.language(); });
+    }
+    bool setImage(Entity e, const AssetRef& image) override
+    {
+        return forward<bool>(19, [&](UiService& s) { return s.setImage(e, image); });
+    }
+    bool reloadImage(std::string_view path) override
+    {
+        return forward<bool>(20, [&](UiService& s) { return s.reloadImage(path); });
     }
 };
 

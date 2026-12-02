@@ -103,7 +103,9 @@ Bir `UiStack`'in ya da `UiGrid`'in çocuğu o ebeveyn tarafından yerleştirilir
 Nine-slice panel, köşelerini ve kenarlarını her boyutta keskin tutar: dört köşe `border * borderScale` birim
 olarak çizilir, kenarlar bir eksen boyunca, orta kısım iki eksen boyunca esner.
 
-Hâlâ yüklenmekte olan bir görüntü, gelene kadar hiçbir şey çizmez.
+Hâlâ yüklenmekte olan bir görüntü, gelene kadar hiçbir şey çizmez. Renderer GPU'da en fazla
+`UiRenderAssetsDesc::maxImages` görüntü (512) tutar; sonra yeni bir görüntü en uzun süredir istenmeyenin yerini
+alır, bu yüzden sınır yalnızca tek bir karenin görüntülerini kısıtlar.
 
 ## Metin {#text}
 
@@ -597,6 +599,17 @@ birimi cinsinden.
 `UiService` değişikliklerini host üzerinden yapar; bu yüzden onlar `world.markChanged()` olmadan yerleşime
 ulaşır. UI Component'lerini `World`'ü üzerinden doğrudan yazan bir modül, yukarıda anlatıldığı gibi
 `world.markChanged<T>()` çağırır ya da bir yazma grubundan sonra bir kez `invalidateLayout()` çağırır.
+
+### Görüntüler {#setting-images}
+
+`setImage(entity, AssetRef("assets:/ui/slot_empty.png"))`, bir UI elemanının `UiImage`'ında bir görüntü
+gösterir; elemanın `UiImage`'ı yoksa ekler (tint ve kenarları olduğu gibi kalır). Bir metin elemanı için false
+döner. Boş bir `AssetRef`, tint'i düz bir renk olarak gösterir.
+
+`reloadImage(path)`, oyunun çalışırken üzerine yazdığı bir görüntü dosyasını UI'ın yeniden okumasını sağlar;
+örneğin `SaveService`'in bir slot'un yanına yazdığı slot görüntüsü: `Saved` olayından sonra slot'un
+`screenshot` yoluyla çağırın. Dosyayı gösteren elemanlar yeni pikseller yüklenene kadar hiçbir şey çizmez,
+sonra onları çizer.
 
 ### Olayları poll etmek {#polling-events}
 
