@@ -21,6 +21,8 @@
 #include <cstring>
 #include <memory>
 #include <numbers>
+#include <utility>
+#include <vector>
 
 namespace illusion
 {
@@ -868,8 +870,25 @@ Expected<NavGeometry, std::string> collectNavGeometry(const World& world, Entity
     filter.min -= Vec3(border, 0.0f, border);
     filter.max += Vec3(border, 0.0f, border);
 
+    // Sources in EntityGuid order, not handle order: a World loaded from the scene file numbers its entities
+    // differently from the World that saved it, and the tile hashes depend on the order of the triangles.
+    std::vector<Entity> handles;
+    world.entities(handles);
+    std::vector<std::pair<u64, Entity>> sorted;
+    sorted.reserve(handles.size());
+    for (const Entity entity : handles)
+    {
+        sorted.emplace_back(guidOf(world, entity).value, entity);
+    }
+    std::ranges::sort(sorted, [](const auto& a, const auto& b) {
+        return a.first != b.first ? a.first < b.first : a.second.index < b.second.index;
+    });
     std::vector<Entity> entities;
-    world.entities(entities);
+    entities.reserve(sorted.size());
+    for (const auto& [guid, entity] : sorted)
+    {
+        entities.push_back(entity);
+    }
     TriangleSink sink(geometry, filter);
     const u32 agentBit = 1u << geometry.agent.agentType;
     for (const Entity entity : entities)
@@ -890,8 +909,9 @@ Expected<NavGeometry, std::string> collectNavGeometry(const World& world, Entity
         {
             const RigidBody* body = world.tryGet<RigidBody>(entity);
             const u32 layer = body != nullptr ? body->layer : 0u;
-            const bool moves = body != nullptr && body->motionType == MotionType::Dynamic;
-            if (!moves && layer < 32 && ((settings->layerMask >> layer) & 1u) != 0)
+            // Dynamic bodies move and sensors only report contacts: neither is a wall or a floor.
+            const bool skipped = body != nullptr && (body->motionType == MotionType::Dynamic || body->sensor);
+            if (!skipped && layer < 32 && ((settings->layerMask >> layer) & 1u) != 0)
             {
                 u8 area = 0;
                 if (navArea != nullptr && !navArea->volume)
