@@ -4,7 +4,8 @@
 ([ADR 0069](https://github.com/oguzhanaknc/illusion/blob/main/docs/adr/0069-shooter-demo.md)). It is being
 built in steps; so far it is a greybox test range with the player, three kinds of enemy and a friendly NPC,
 and two missions played in a row: the outpost at sunset and the facility at night. Every asset is a placeholder
-generated from numbers, so the project runs without any download.
+generated from numbers, so the project runs without any download;
+real packs can take their place on your machine ([Real assets](#real-assets)).
 
 ## Running it
 
@@ -112,6 +113,49 @@ is logged with the JSON path of the problem and leaves that part of the game out
 The text lives in `assets/locales/en.json` and `tr.json`, the game's [string tables](../localization.md);
 the prompt and the subtitles show in the language the player picked.
 
+## Real assets
+
+The placeholders can be replaced by real art on your machine without touching the scenes: `assets/mapping.json`
+names, for files of the pack folder `assets/external` (git-ignored, never committed), which placeholder each
+replaces. The game module reads it when the game starts and, after every start, scene change and load, puts each
+mapped asset that is in the pack folder in place of its placeholder; an entry whose file is missing keeps its
+placeholder, so the game is complete without the folder, and CI only ever sees the placeholders.
+
+| List | An entry names | What changes |
+| --- | --- | --- |
+| `models` | `placeholder` (a model under `assets/`), `asset`, `mesh`, `submesh`, `skin`, `material` (empty: the model's own), `rotation` (degrees about x, y, z), `scale`, `aimForward`, `joints` (placeholder joint to mapped joint), `profile` | every Entity whose `MeshRenderer` draws the placeholder: its mesh and material, the skeleton of its `Animator`, its local rotation and scale, the joints of its `Aim`, `LookAt` and `HitVolumes`, and the `.ragdoll` profile of its `Ragdoll` and `HitVolumes` (empty, or a file not there, makes one from the skeleton) |
+| `materials` | `placeholder`, `asset` (a `.material` or `model.glb#material/N`) | every `MeshRenderer` that uses the placeholder material |
+| `graphs` | `placeholder`, `asset`, `clips` (per state, `"layer/state"`, a clip or a list of clips in the order of its blend points) | every `Animator` that plays the placeholder graph |
+| `sockets` | `model` (the placeholder model of the parent), `attachment` (the name of the attachment's Entity, or its last word), `asset`, `mesh`, `material`, `joint`, `translation`, `rotation`, `scale` | the `BoneAttachment` children of mapped models (a weapon in the hand); without the asset only the joint is renamed through the model's `joints` |
+| `props` | `scene`, `asset`, `items` (`name`, `model`, `position`, `rotation`, `scale`) | the scene is dressed with the props: a scene file instantiated into it once |
+
+A graph names its clips, and a props scene its Entities, so `tools/map_assets.py` writes those files from the
+`clips` and `items` of the mapping (a state whose clip file is missing keeps its placeholder clips; only the
+items whose model is there are placed). It also copies your own packs from the override folder, laid out as
+`<override>/shooter/<path in assets/external>`, the folder of `--override` or of the environment variable
+`ILLUSION_ASSET_OVERRIDE` that `tools/fetch_assets.py` uses too:
+
+```bash
+python samples/shooter/tools/map_assets.py --override /path/to/my-packs
+python samples/shooter/tools/map_assets.py --check   # which entries are there, copying and writing nothing
+```
+
+The committed mapping is for these packs; put each file at its path under `<override>/shooter/` (or directly
+under `samples/shooter/assets/external/`):
+
+| Path | File |
+| --- | --- |
+| `characters/swat_operator.glb` | the SWAT operator (`swat_operator_remastered.glb`): the player, the soldiers and the Guide |
+| `weapons/ak47.glb` | the AK-47 (`ak47fbx.glb`): the rifle of the player and the soldiers |
+| `weapons/mac10/` | the MAC-10 archive unpacked (`source/SM_MAC10.fbx` and `textures/`): the pistol |
+| `animations/ual/UAL1_Standard.glb` | the Quaternius Universal Animation Library (CC0), its `Unreal-Godot` file: jog, crouch, roll, hit and talk |
+| `animations/mixamo/breathing_idle.fbx`, `standard_walk.fbx` | the Mixamo clips Breathing Idle and Standard Walk |
+| `props/*.glb` | the forest props of the outpost: `slope_in_the_forest`, `tree`, `old_stump`, `broken_tree_log`, `tree_root`, `mossy_embankment`, `forest_ledge` (the low levels of detail) |
+
+The mech, the creature and the facility keep their placeholders until their packs are mapped. A saved game keeps
+the asset paths of its saved Entities, so a slot saved with the pack folder shows nothing for them where the
+folder is missing.
+
 ## How it is built
 
 - `tools/make_assets.py` writes the placeholders: the rigged figures of the player, the soldier, the mannequin
@@ -124,7 +168,8 @@ the prompt and the subtitles show in the language the player picked.
 - `modules/shooter` is the game module: `Player.cpp`, `Weapons.cpp`, `Damage.cpp` and `Combat.cpp` (the player,
   the weapons and the damage), `Enemies.cpp` (the tuning and the pure rules of the enemies), `Soldiers.cpp`,
   `Mechs.cpp` and `Creatures.cpp` (the enemies), `Dialogue.cpp` and `Npc.cpp` (the conversations),
-  `Missions.cpp` and `MissionRun.cpp` (the missions, checkpoints and the scene change to the next mission).
+  `Missions.cpp` and `MissionRun.cpp` (the missions, checkpoints and the scene change to the next mission),
+  `Mapping.cpp` (the real assets of `mapping.json`).
 
 ```bash
 python samples/shooter/tools/make_assets.py
@@ -139,4 +184,7 @@ input tracks of `assets/data/autoplay`, each twice to show that the result is th
 targets; the fights with the soldier, the mech and the creature, each won and lost; the conversation with
 the Guide, whose lines must show in order; the outpost to its end and to a death; and both missions in a row:
 `outpost.json`, the scene change, then `facility.json` to the extraction, with the player's weapons and health
-carried over and a checkpoint of the facility saved and loaded. `tools/test_tools.py` tests the scripts and the data; CI runs it.
+carried over and a checkpoint of the facility saved and loaded. A small pack folder generated from the
+placeholders (the soldier with Mixamo joint names as the player, the creature as the rifle) shows the mapping at
+work: what the folder has replaces its placeholder, what it lacks keeps it, and without the folder nothing
+changes. `tools/test_tools.py` tests the scripts, `map_assets.py` and the data; CI runs it.

@@ -4,7 +4,8 @@
 nişancı oyunudur ([ADR 0069](https://github.com/oguzhanaknc/illusion/blob/main/docs/adr/0069-shooter-demo.md)).
 Adım adım yapılıyor; şimdilik oyuncu, üç tür düşman ve dost bir NPC ile gri kutulardan bir atış alanı ve art
 arda oynanan iki görev: gün batımında karakol ve gece karanlığında tesis. Bütün Asset'ler sayılardan üretilmiş
-yer tutuculardır; proje hiçbir indirme olmadan çalışır.
+yer tutuculardır; proje hiçbir indirme olmadan çalışır; gerçek paketler kendi makinenizde onların yerini
+alabilir ([Gerçek Asset'ler](#gercek-assetler)).
 
 ## Çalıştırma
 
@@ -114,6 +115,49 @@ bir dosya, sorunun JSON yoluyla günlüğe yazılır ve oyunun o kısmı dışar
 Metinler oyunun [string table](../localization.md)'ları olan `assets/locales/en.json` ve `tr.json`
 dosyalarındadır; ipucu ve altyazılar oyuncunun seçtiği dilde görünür.
 
+## Gerçek Asset'ler
+
+Yer tutucular, sahnelere dokunmadan kendi makinenizde gerçek çizimlerle değiştirilebilir: `assets/mapping.json`,
+paket klasörü `assets/external`'daki (git'te yok sayılır, asla commit edilmez) dosyaların her birinin hangi yer
+tutucunun yerine geçtiğini söyler. Oyun modülü onu oyun başlarken okur ve her başlangıçtan, sahne değişiminden ve
+yüklemeden sonra paket klasöründe bulunan her eşlenmiş Asset'i yer tutucusunun yerine koyar; dosyası olmayan bir
+kayıt yer tutucusunu korur, böylece oyun klasör olmadan da eksiksizdir ve CI yalnızca yer tutucuları görür.
+
+| Liste | Bir kaydın içerdiği | Neyin değiştiği |
+| --- | --- | --- |
+| `models` | `placeholder` (`assets/` altında bir model), `asset`, `mesh`, `submesh`, `skin`, `material` (boş: modelin kendi Material'i), `rotation` (x, y, z etrafında derece), `scale`, `aimForward`, `joints` (yer tutucu eklemden eşlenmiş ekleme), `profile` | `MeshRenderer`'ı yer tutucuyu çizen her Entity: Mesh'i ve Material'i, `Animator`'ünün iskeleti, yerel dönüşü ve ölçeği, `Aim`, `LookAt` ve `HitVolumes` eklemleri, `Ragdoll` ve `HitVolumes`'un `.ragdoll` profili (boş ya da bulunmayan bir dosya iskeletten bir profil yapar) |
+| `materials` | `placeholder`, `asset` (bir `.material` ya da `model.glb#material/N`) | yer tutucu Material'i kullanan her `MeshRenderer` |
+| `graphs` | `placeholder`, `asset`, `clips` (durum başına, `"layer/state"`, bir klip ya da blend noktalarının sırasıyla bir klip listesi) | yer tutucu grafı oynatan her `Animator` |
+| `sockets` | `model` (ebeveynin yer tutucu modeli), `attachment` (eklentinin Entity adı ya da son kelimesi), `asset`, `mesh`, `material`, `joint`, `translation`, `rotation`, `scale` | eşlenmiş modellerin `BoneAttachment` çocukları (eldeki bir silah); Asset olmadan yalnızca eklem, modelin `joints` tablosuyla yeniden adlandırılır |
+| `props` | `scene`, `asset`, `items` (`name`, `model`, `position`, `rotation`, `scale`) | sahne dekorlarla donatılır: içine bir kez örneklenen bir sahne dosyası |
+
+Bir graf kliplerini, bir dekor sahnesi de Entity'lerini adıyla andığı için bu dosyaları eşlemenin `clips` ve
+`items` alanlarından `tools/map_assets.py` yazar (klip dosyası eksik bir durum yer tutucu kliplerini korur;
+yalnızca modeli bulunan öğeler yerleştirilir). Betik ayrıca kendi paketlerinizi geçersiz kılma klasöründen
+kopyalar; düzeni `<override>/shooter/<assets/external içindeki yol>` şeklindedir ve klasör, `--override` ile ya da
+`tools/fetch_assets.py`'nin de kullandığı `ILLUSION_ASSET_OVERRIDE` ortam değişkeniyle verilir:
+
+```bash
+python samples/shooter/tools/map_assets.py --override /path/to/my-packs
+python samples/shooter/tools/map_assets.py --check   # which entries are there, copying and writing nothing
+```
+
+Commit edilen eşleme şu paketler içindir; her dosyayı `<override>/shooter/` altında (ya da doğrudan
+`samples/shooter/assets/external/` altında) kendi yoluna koyun:
+
+| Yol | Dosya |
+| --- | --- |
+| `characters/swat_operator.glb` | SWAT operatörü (`swat_operator_remastered.glb`): oyuncu, askerler ve Rehber |
+| `weapons/ak47.glb` | AK-47 (`ak47fbx.glb`): oyuncunun ve askerlerin tüfeği |
+| `weapons/mac10/` | açılmış MAC-10 arşivi (`source/SM_MAC10.fbx` ve `textures/`): tabanca |
+| `animations/ual/UAL1_Standard.glb` | Quaternius Universal Animation Library (CC0), `Unreal-Godot` dosyası: koşu, çömelme, yuvarlanma, isabet ve konuşma |
+| `animations/mixamo/breathing_idle.fbx`, `standard_walk.fbx` | Mixamo klipleri Breathing Idle ve Standard Walk |
+| `props/*.glb` | karakolun orman dekorları: `slope_in_the_forest`, `tree`, `old_stump`, `broken_tree_log`, `tree_root`, `mossy_embankment`, `forest_ledge` (düşük ayrıntı seviyeleri) |
+
+Mech, yaratık ve tesis, paketleri eşlenene kadar yer tutucularını korur. Kayıtlı bir oyun, kaydedilen
+Entity'lerinin Asset yollarını saklar; bu yüzden paket klasörüyle kaydedilmiş bir slot, klasörün olmadığı yerde
+onlar için hiçbir şey göstermez.
+
 ## Nasıl yapıldı
 
 - `tools/make_assets.py` yer tutucuları yazar: oyuncunun, askerin, insan klip'lerini taşıyan mankenin ve kendi
@@ -126,7 +170,8 @@ dosyalarındadır; ipucu ve altyazılar oyuncunun seçtiği dilde görünür.
 - `modules/shooter` oyun modülüdür: `Player.cpp`, `Weapons.cpp`, `Damage.cpp` ve `Combat.cpp` (oyuncu,
   silahlar ve hasar), `Enemies.cpp` (düşmanların ayarı ve saf kuralları), `Soldiers.cpp`, `Mechs.cpp` ve
   `Creatures.cpp` (düşmanlar), `Dialogue.cpp` ve `Npc.cpp` (konuşmalar), `Missions.cpp` ve `MissionRun.cpp`
-  (görevler, kontrol noktaları ve sonraki göreve sahne değişimi).
+  (görevler, kontrol noktaları ve sonraki göreve sahne değişimi), `Mapping.cpp` (`mapping.json`'ın gerçek
+  Asset'leri).
 
 ```bash
 python samples/shooter/tools/make_assets.py
@@ -141,5 +186,7 @@ altındaki betikli girdi izleriyle çalıştırır; sonucun aynı olduğunu gös
 hedeflere silahlar; asker, mech ve yaratıkla dövüşler, her biri kazanılmış ve kaybedilmiş olarak; satırları
 sırayla görünmesi gereken Rehber'le konuşma; sonuna kadar ve bir ölüme kadar karakol; ve art arda iki görev:
 `outpost.json`, sahne değişimi, ardından tahliyeye kadar `facility.json`; oyuncunun silahları ve canı taşınır,
-tesisin bir kontrol noktası kaydedilip yüklenir. `tools/test_tools.py` betikleri ve verileri test eder; CI onu
-çalıştırır.
+tesisin bir kontrol noktası kaydedilip yüklenir. Yer tutuculardan üretilen küçük bir paket klasörü (Mixamo eklem
+adlarıyla oyuncu olarak asker, tüfek olarak yaratık) eşlemeyi iş başında gösterir: klasörde olan yer tutucusunun
+yerine geçer, olmayan onu korur, klasör olmadan hiçbir şey değişmez. `tools/test_tools.py` betikleri,
+`map_assets.py`'yi ve verileri test eder; CI onu çalıştırır.

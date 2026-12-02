@@ -10,6 +10,7 @@
 
 #include "core/EditorCoreTestSupport.hpp"
 #include "shooter/Creatures.hpp"
+#include "shooter/Mapping.hpp"
 #include "shooter/Mechs.hpp"
 #include "shooter/MissionRun.hpp"
 #include "shooter/Npc.hpp"
@@ -31,6 +32,7 @@
 #include <illusion/input/InputActions.hpp>
 #include <illusion/nav/NavComponents.hpp>
 #include <illusion/physics/CharacterMovement.hpp>
+#include <illusion/physics/HitVolumes.hpp>
 #include <illusion/physics/PhysicsComponents.hpp>
 #include <illusion/physics/PhysicsWorld.hpp>
 #include <illusion/physics/Ragdoll.hpp>
@@ -58,6 +60,7 @@
 #include <sstream>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 using namespace illusion;
@@ -236,6 +239,9 @@ struct RangeOptions
     std::vector<std::string> without{}; // entities destroyed before the game starts
     std::string missions{};             // replaces missions.json when not empty
     std::string scene = "assets:/scenes/range.scene";
+    std::string mapping{}; // written as assets/mapping.json when not empty
+    // Files of the pack folder assets/external: a path in it and the bytes.
+    std::vector<std::pair<std::string, std::string>> external{};
 };
 
 // The enemies of the range but @p kept.
@@ -297,6 +303,16 @@ struct RangeFixture
         {
             std::ofstream(assets / "data" / "missions.json", std::ios::binary | std::ios::trunc)
                 << options.missions;
+        }
+        if (!options.mapping.empty())
+        {
+            std::ofstream(assets / "mapping.json", std::ios::binary | std::ios::trunc) << options.mapping;
+        }
+        for (const auto& [path, bytes] : options.external)
+        {
+            const std::filesystem::path target = assets / "external" / utf8Path(path);
+            std::filesystem::create_directories(target.parent_path());
+            std::ofstream(target, std::ios::binary | std::ios::trunc) << bytes;
         }
         ok(editor(), "scene.open", std::format(R"({{"path":"{}"}})", options.scene));
         for (const std::string& name : options.without)
@@ -2818,5 +2834,306 @@ TEST_CASE("a slot of the facility loaded from an empty scene brings back the pla
     checkCameras(f, player);
     CHECK(progressOf(f).mission == 1);
     CHECK(markerTarget(f) == "Facility Gate");
+    checkWalking(f);
+}
+
+namespace
+{
+
+// The Mixamo names the placeholder joints have in the generated pack.
+constexpr std::array<std::pair<std::string_view, std::string_view>, 17> kMixamoJoints{{
+    {"hips", "mixamorig:Hips"},
+    {"spine", "mixamorig:Spine"},
+    {"chest", "mixamorig:Spine2"},
+    {"neck", "mixamorig:Neck"},
+    {"head", "mixamorig:Head"},
+    {"upperarm_l", "mixamorig:LeftArm"},
+    {"forearm_l", "mixamorig:LeftForeArm"},
+    {"hand_l", "mixamorig:LeftHand"},
+    {"upperarm_r", "mixamorig:RightArm"},
+    {"forearm_r", "mixamorig:RightForeArm"},
+    {"hand_r", "mixamorig:RightHand"},
+    {"thigh_l", "mixamorig:LeftUpLeg"},
+    {"shin_l", "mixamorig:LeftLeg"},
+    {"foot_l", "mixamorig:LeftFoot"},
+    {"thigh_r", "mixamorig:RightUpLeg"},
+    {"shin_r", "mixamorig:RightLeg"},
+    {"foot_r", "mixamorig:RightFoot"},
+}};
+
+// @p text with every `"<key>":"<placeholder joint>"` (with or without a space after the colon) named as in
+// Mixamo.
+std::string withMixamoJoints(std::string text, std::string_view key)
+{
+    for (const auto& [from, to] : kMixamoJoints)
+    {
+        for (const std::string_view gap : {"", " "})
+        {
+            const std::string needle = std::format(R"("{}":{}"{}")", key, gap, from);
+            const std::string replacement = std::format(R"("{}":{}"{}")", key, gap, to);
+            for (usize at = text.find(needle); at != std::string::npos; at = text.find(needle, at))
+            {
+                text.replace(at, needle.size(), replacement);
+                at += replacement.size();
+            }
+        }
+    }
+    return text;
+}
+
+// A small pack folder generated from the placeholders: the soldier with Mixamo joint names and its ragdoll
+// profile, the creature as a rifle, the player's graph with another roll clip, a wall material and the props
+// of the range. Its mapping also names files the folder lacks (the mech, the pistol, a cover material and
+// the soldier's graph), which keep their placeholders.
+std::vector<std::pair<std::string, std::string>> generatedPack()
+{
+    const std::filesystem::path assets = shooterAssets();
+    std::string graph = readText(assets / "animations" / "player.animgraph");
+    constexpr std::string_view kRoll = "mannequin.gltf#animation/roll";
+    const usize roll = graph.find(kRoll);
+    REQUIRE(roll != std::string::npos);
+    graph.replace(roll, kRoll.size(), "mannequin.gltf#animation/crouch_idle");
+    return {
+        {"heroes/hero.gltf", withMixamoJoints(readText(assets / "models" / "soldier.gltf"), "name")},
+        {"heroes/soldier.bin", readText(assets / "models" / "soldier.bin")},
+        {"heroes/hero.ragdoll",
+         withMixamoJoints(readText(assets / "animations" / "humanoid.ragdoll"), "joint")},
+        {"weapons/rifle.gltf", readText(assets / "models" / "creature.gltf")},
+        {"weapons/creature.bin", readText(assets / "models" / "creature.bin")},
+        {"graphs/player.animgraph", graph},
+        {"materials/wall.material", readText(assets / "materials" / "range_wall.material")},
+        {"scenes/range_props.scene", R"({"format": "illusion.scene", "version": 2,
+"types": {"illusion.Hierarchy": 1, "illusion.LocalTransform": 1, "illusion.MeshRenderer": 1, "illusion.Name": 1,
+"illusion.Transform": 1}, "settings": {},
+"entities": [
+{"id": "6d61707065640001", "components": {"illusion.Name": {"value": "Mapped Props"},
+ "illusion.Transform": {"position": [0.0, 0.0, 0.0], "rotation": [0.0, 0.0, 0.0, 1.0], "scale": [1.0, 1.0, 1.0]}}},
+{"id": "6d61707065640002", "components": {"illusion.Name": {"value": "Stump"},
+ "illusion.Hierarchy": {"parent": "6d61707065640001", "order": 0},
+ "illusion.LocalTransform": {"position": [12.0, 0.0, 3.0], "rotation": [0.0, 0.0, 0.0, 1.0], "scale": [1.0, 1.0, 1.0]},
+ "illusion.Transform": {"position": [12.0, 0.0, 3.0], "rotation": [0.0, 0.0, 0.0, 1.0], "scale": [1.0, 1.0, 1.0]},
+ "illusion.MeshRenderer": {"mesh": "assets:/external/weapons/rifle.gltf#mesh/0", "submesh": 0, "material": "",
+  "layers": 1, "castShadows": true, "visible": true, "lodBias": 1.0, "decalLayers": 1}}}]})"},
+    };
+}
+
+// The mapping of generatedPack().
+std::string generatedMapping()
+{
+    std::string joints;
+    for (const auto& [from, to] : kMixamoJoints)
+    {
+        joints += std::format(R"({}"{}": "{}")", joints.empty() ? "" : ", ", from, to);
+    }
+    return std::format(R"({{"format": "shooter.mapping", "version": 1,
+"models": [
+  {{"placeholder": "models/player.gltf", "asset": "heroes/hero.gltf", "rotation": [0, 90, 0], "scale": 1.1,
+   "aimForward": [0, 1, 0], "profile": "heroes/hero.ragdoll", "joints": {{{}}}}},
+  {{"placeholder": "models/mech.gltf", "asset": "enemies/mech.glb", "skin": 1}}],
+"materials": [
+  {{"placeholder": "materials/range_wall.material", "asset": "materials/wall.material"}},
+  {{"placeholder": "materials/cover.material", "asset": "materials/cover.material"}}],
+"graphs": [
+  {{"placeholder": "animations/player.animgraph", "asset": "graphs/player.animgraph"}},
+  {{"placeholder": "animations/soldier.animgraph", "asset": "graphs/soldier.animgraph"}}],
+"sockets": [
+  {{"model": "models/player.gltf", "attachment": "rifle", "asset": "weapons/rifle.gltf",
+   "translation": [0, 0.1, 0.02], "rotation": [90, 0, 0], "scale": [0.5, 0.5, 0.5]}},
+  {{"model": "models/player.gltf", "attachment": "pistol", "asset": "weapons/pistol.glb"}}],
+"props": [{{"scene": "scenes/range.scene", "asset": "scenes/range_props.scene"}}]}})",
+                       joints);
+}
+
+std::string mappingError(std::string_view json)
+{
+    const Expected<shooter::AssetMapping, std::string> mapping = shooter::parseMapping(json);
+    REQUIRE_FALSE(mapping.hasValue());
+    return mapping.error();
+}
+
+} // namespace
+
+TEST_CASE("the shooter's mapping.json maps the owner's packs, and a mapping reads models, materials, graphs, "
+          "sockets and props")
+{
+    const Expected<shooter::AssetMapping, std::string> shipped =
+        shooter::parseMapping(readText(shooterAssets() / "mapping.json"));
+    REQUIRE_MESSAGE(shipped.hasValue(), (shipped ? std::string() : shipped.error()));
+    CHECK_FALSE(shipped->models.empty());
+    CHECK_FALSE(shipped->graphs.empty());
+    CHECK_FALSE(shipped->sockets.empty());
+
+    const Expected<shooter::AssetMapping, std::string> mapping = shooter::parseMapping(generatedMapping());
+    REQUIRE_MESSAGE(mapping.hasValue(), (mapping ? std::string() : mapping.error()));
+    REQUIRE(mapping->models.size() == 2);
+    const shooter::MappedModel& hero = mapping->models[0];
+    CHECK(hero.placeholder == "models/player.gltf");
+    CHECK(hero.asset == "heroes/hero.gltf");
+    CHECK(hero.scale == doctest::Approx(1.1));
+    CHECK(hero.hasAimForward);
+    CHECK(hero.rename("hand_r") == "mixamorig:RightHand");
+    CHECK(hero.rename("tail") == "tail");
+    CHECK(angleBetween(hero.rotation * Vec3(0.0f, 0.0f, 1.0f), Vec3(1.0f, 0.0f, 0.0f)) < 1e-4f);
+    CHECK(mapping->models[1].skin == 1);
+    CHECK(mapping->materials.size() == 2);
+    CHECK(mapping->graphs.size() == 2);
+    REQUIRE(mapping->sockets.size() == 2);
+    CHECK(mapping->sockets[0].attachment == "rifle");
+    CHECK(mapping->sockets[0].scale == Vec3(0.5f));
+    CHECK(mapping->props.at(0).scene == "scenes/range.scene");
+    CHECK(shooter::parseMapping(R"({"format": "shooter.mapping", "version": 1})")->models.empty());
+}
+
+TEST_CASE("mapping.json problems are reported with the JSON path of the value")
+{
+    CHECK(mappingError("{").starts_with("not JSON"));
+    CHECK(mappingError(R"({"format": "shooter.autoplay", "version": 1})") ==
+          R"(/format: expected "shooter.mapping")");
+    CHECK(mappingError(R"({"format": "shooter.mapping", "version": 2})") == "/version: expected 1");
+    CHECK(mappingError(R"({"format": "shooter.mapping", "version": 1, "models": {}})") ==
+          "/models: expected an array of up to 64 entries");
+    CHECK(mappingError(R"({"format": "shooter.mapping", "version": 1,
+"models": [{"placeholder": "models/player.gltf", "asset": "../outside.glb"}]})")
+              .starts_with("/models/0/asset: expected a relative path"));
+    CHECK(mappingError(R"({"format": "shooter.mapping", "version": 1,
+"models": [{"placeholder": "models/player.gltf", "asset": "C:/packs/hero.glb"}]})")
+              .starts_with("/models/0/asset: expected a relative path"));
+    CHECK(mappingError(R"({"format": "shooter.mapping", "version": 1,
+"models": [{"placeholder": "models/player.gltf", "asset": "hero.glb", "scale": 0}]})") ==
+          "/models/0/scale: expected a number from 0.001 to 1000");
+    CHECK(mappingError(R"({"format": "shooter.mapping", "version": 1,
+"models": [{"placeholder": "models/player.gltf", "asset": "hero.glb", "joints": {"hand_r": ""}}]})") ==
+          "/models/0/joints/hand_r: expected the name of a joint");
+    CHECK(mappingError(R"({"format": "shooter.mapping", "version": 1,
+"models": [{"placeholder": "models/player.gltf", "asset": "hero.glb", "rotation": [0, 400, 0]}]})") ==
+          "/models/0/rotation: expected three numbers from -360 to 360");
+    CHECK(mappingError(R"({"format": "shooter.mapping", "version": 1,
+"models": [{"placeholder": "models/player.gltf", "asset": "hero.glb", "aimForward": [0, 0, 0]}]})") ==
+          "/models/0/aimForward: expected an axis of length 1");
+    CHECK(mappingError(R"({"format": "shooter.mapping", "version": 1,
+"sockets": [{"model": "models/player.gltf", "asset": "rifle.glb"}]})") ==
+          "/sockets/0/attachment: expected a name of 1 to 256 bytes");
+    CHECK(mappingError(
+              R"({"format": "shooter.mapping", "version": 1, "materials": [{"placeholder": "a.material"}]})")
+              .starts_with("/materials/0/asset: expected a relative path"));
+    CHECK(mappingError(R"({"format": "shooter.mapping", "version": 1, "props": [{"asset": "props.scene"}]})")
+              .starts_with("/props/0/scene: expected a relative path"));
+}
+
+TEST_CASE("the shooter maps the assets of its pack folder in place of their placeholders and keeps the "
+          "placeholders of those the folder lacks")
+{
+    RangeFixture f({.mapping = generatedMapping(), .external = generatedPack()});
+    World& world = f.world();
+    const Entity body = f.named("Body");
+    const MeshRenderer& renderer = world.get<MeshRenderer>(body);
+    CHECK(renderer.mesh.path() == "assets:/external/heroes/hero.gltf#mesh/0");
+    CHECK(renderer.material.empty());
+    CHECK(world.get<Animator>(body).skeleton.path() == "assets:/external/heroes/hero.gltf#skin/0");
+    CHECK(world.get<Animator>(body).graph.path() == "assets:/external/graphs/player.animgraph");
+    // The Body faces the Player's -z; the mapping turns it a quarter more and scales it.
+    const LocalTransform& local = world.get<LocalTransform>(body);
+    CHECK(angleBetween(local.rotation * Vec3(0.0f, 0.0f, 1.0f), Vec3(-1.0f, 0.0f, 0.0f)) < 1e-3f);
+    CHECK(local.scale.y == doctest::Approx(1.1));
+    const Aim& aim = world.get<Aim>(body);
+    CHECK(aim.joint == "mixamorig:RightHand");
+    CHECK(aim.spine == "mixamorig:Spine2");
+    CHECK(aim.forward == Vec3(0.0f, 1.0f, 0.0f));
+    CHECK(world.get<Ragdoll>(body).profile.path() == "assets:/external/heroes/hero.ragdoll");
+    const HitVolumes& volumes = world.get<HitVolumes>(body);
+    CHECK(volumes.profile.path() == "assets:/external/heroes/hero.ragdoll");
+    REQUIRE(volumes.parts.size() == 2);
+    CHECK(volumes.parts[0].joint == "mixamorig:Hips");
+    CHECK(volumes.parts[1].joint == "mixamorig:Head");
+
+    // The rifle's socket model is there, the pistol's is not: it keeps its block on the mapped hand.
+    const MeshRenderer& rifle = world.get<MeshRenderer>(f.named("rifle"));
+    CHECK(rifle.mesh.path() == "assets:/external/weapons/rifle.gltf#mesh/0");
+    const BoneAttachment& rifleSocket = world.get<BoneAttachment>(f.named("rifle"));
+    CHECK(rifleSocket.joint == "mixamorig:RightHand");
+    CHECK(rifleSocket.translation == Vec3(0.0f, 0.1f, 0.02f));
+    CHECK(rifleSocket.scale == Vec3(0.5f));
+    CHECK(world.get<MeshRenderer>(f.named("pistol")).mesh.path() == "builtin:/mesh/cube");
+    const BoneAttachment& pistolSocket = world.get<BoneAttachment>(f.named("pistol"));
+    CHECK(pistolSocket.joint == "mixamorig:RightHand");
+    CHECK(pistolSocket.scale == Vec3(0.04f, 0.22f, 0.12f));
+
+    // The Guide uses the player's model too; its LookAt aims at the head of the mapped Body.
+    const Entity guide = f.named("Guide");
+    CHECK(world.get<MeshRenderer>(guide).mesh.path() == "assets:/external/heroes/hero.gltf#mesh/0");
+    CHECK(world.get<LookAt>(guide).joint == "mixamorig:Head");
+    CHECK(world.get<LookAt>(guide).target == body);
+    CHECK(world.get<LookAt>(guide).targetJoint == "mixamorig:Head");
+
+    // What the folder lacks keeps its placeholder.
+    CHECK(world.get<MeshRenderer>(f.named("Mech")).mesh.path() == "assets:/models/mech.gltf#mesh/0");
+    CHECK(world.get<Animator>(f.named("Mech")).skeleton.path() == "assets:/models/mech.gltf#skin/0");
+    const Entity soldier = f.named("Soldier");
+    CHECK(world.get<MeshRenderer>(soldier).mesh.path() == "assets:/models/soldier.gltf#mesh/0");
+    CHECK(world.get<Animator>(soldier).graph.path() == "assets:/animations/soldier.animgraph");
+    CHECK(world.get<BoneAttachment>(f.named("Soldier Rifle")).joint == "hand_r");
+    u32 walls = 0;
+    u32 covers = 0;
+    world.query<const MeshRenderer>().each([&](Entity, const MeshRenderer& mesh) {
+        walls += mesh.material.path() == "assets:/external/materials/wall.material" ? 1u : 0u;
+        covers += mesh.material.path() == "assets:/materials/cover.material" ? 1u : 0u;
+        CHECK(mesh.material.path() != "assets:/materials/range_wall.material");
+    });
+    CHECK(walls == 3);
+    CHECK(covers == 4);
+
+    // The range is dressed with its props.
+    const Entity stump = f.named("Stump");
+    CHECK(world.get<Hierarchy>(stump).parent == f.named("Mapped Props"));
+    CHECK(world.get<MeshRenderer>(stump).mesh.path() == "assets:/external/weapons/rifle.gltf#mesh/0");
+
+    // The mapped player plays its mapped graph on its Mixamo skeleton and aims with it.
+    ok(f.editor(), "input.inject", R"({"mouseButtons":[{"button":"Right","down":true}]})");
+    f.step(30);
+    const JsonDocument status = ok(f.editor(), "animation.status", R"({"entity":"/Player/Body"})");
+    CHECK(status.root().pointer("/animators/0/graphLoaded").asBool() == true);
+    CHECK(status.root().pointer("/animators/0/posed").asBool() == true);
+    CHECK(status.root().pointer("/animators/0/layers/1/state").asString() == "raised");
+    CHECK(world.get<Aim>(body).weight == doctest::Approx(1.0));
+    std::array<Entity, 2> dressed{};
+    CHECK(f.play->game()->scenes().findAll("Mapped Props", dressed) == 1);
+}
+
+TEST_CASE("without its pack folder, or with a broken mapping.json, the shooter keeps every placeholder")
+{
+    for (const bool broken : {false, true})
+    {
+        CAPTURE(broken);
+        RangeFixture f({.mapping = broken ? std::string(R"({"format": "shooter.mapping", "version": 7})")
+                                          : generatedMapping()});
+        World& world = f.world();
+        const Entity body = f.named("Body");
+        CHECK(world.get<MeshRenderer>(body).mesh.path() == "assets:/models/player.gltf#mesh/0");
+        CHECK(world.get<MeshRenderer>(body).material.path() == "assets:/materials/player.material");
+        CHECK(world.get<Animator>(body).graph.path() == "assets:/animations/player.animgraph");
+        CHECK(world.get<Aim>(body).joint == "hand_r");
+        CHECK(world.get<Ragdoll>(body).profile.path() == "assets:/animations/humanoid.ragdoll");
+        CHECK(world.get<BoneAttachment>(f.named("rifle")).joint == "hand_r");
+        CHECK(world.get<MeshRenderer>(f.named("rifle")).mesh.path() == "builtin:/mesh/cube");
+        CHECK(world.get<LookAt>(f.named("Guide")).targetJoint == "head");
+        CHECK(f.play->game()->scenes().find("Mapped Props").isNull());
+        CHECK(world.get<shooter::AssetMapping>(f.self).models.size() == (broken ? 0u : 2u));
+    }
+}
+
+TEST_CASE(
+    "the facility played on its own maps the player its spawn made, and is not dressed with the range's "
+    "props")
+{
+    RangeFixture f(
+        {.scene = std::string(kFacilityScene), .mapping = generatedMapping(), .external = generatedPack()});
+    World& world = f.world();
+    const Entity body = f.player().model;
+    REQUIRE(world.isAlive(body));
+    CHECK(world.get<MeshRenderer>(body).mesh.path() == "assets:/external/heroes/hero.gltf#mesh/0");
+    CHECK(world.get<BoneAttachment>(current(f, "rifle")).joint == "mixamorig:RightHand");
+    CHECK(f.play->game()->scenes().find("Mapped Props").isNull());
+    f.step(10);
+    CHECK(missionOf(f).checkpointsSaved == 1);
     checkWalking(f);
 }

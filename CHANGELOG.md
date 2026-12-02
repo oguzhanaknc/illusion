@@ -10,6 +10,17 @@ version changes are in the contributor guide ("Versions and releases"). The vers
 
 ### Added
 
+- Real assets for the shooter (SHOOTER-5d, ADR 0069): `samples/shooter/assets/mapping.json` names which file of
+  the git-ignored pack folder `assets/external` replaces which placeholder (models with their joint names,
+  rotation, scale, aim axis and hit-volume profile; materials; animation graphs with their clips per state;
+  sockets, the weapon a model holds; props that dress a scene), and the game module puts every mapped asset that
+  is there in place of its placeholder after each start, scene change and load, keeping the placeholders of the
+  rest. `tools/map_assets.py` copies the owner's packs from the override folder (`<override>/shooter/`) and
+  writes the mapped graphs and props scenes; the committed mapping is for the SWAT operator, the AK-47 and MAC-10,
+  the Quaternius Universal Animation Library, Mixamo clips and forest props. `GameSession` now makes an Entity's
+  `HitVolumes` anew when its skeleton or hit-volume profile changes. `loadGltf()` rebuilds the rest pose of a
+  skin whose joint nodes carry no transforms from its inverse bind matrices (Sketchfab exports), so such
+  characters stand upright at their authored size.
 - FBX import (SHOOTER-5c, ADR 0070): `loadFbx()` reads binary and ASCII FBX 6.x and 7.x files through ufbx 0.23.1
   (MIT, private to `illusion::assets`) into the same `ModelData` as glTF, in metres with +y up, pivots and geometric
   transforms baked, polygons triangulated, the four strongest skin weights renormalised, materials from the file's
