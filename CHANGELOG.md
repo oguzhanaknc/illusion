@@ -277,6 +277,11 @@ version changes are in the contributor guide ("Versions and releases"). The vers
 
 ### Fixed
 
+- The navmesh bake skips sensor bodies (triggers) as it skips Dynamic ones: a trigger volume no longer blocks
+  agents or makes a walkable floor in the air, and a body that becomes or stops being a sensor rebuilds its tiles.
+- A navmesh baked by `nav.bake` is no longer "stale" in Play mode or the player: the bake reads its sources in
+  EntityGuid order instead of handle order, which differs in a World loaded from the scene file. The shooter's
+  and the showcase's navmeshes are baked again.
 - `makeRagdollProfile()` places and aims the capsules of leaf joints (a head, a foot) in the joint's space; it
   used their model-space bounds as joint-space offsets.
 - An asynchronous command started over JSON-RPC or MCP no longer reads a freed permission gate in its later

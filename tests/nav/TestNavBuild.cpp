@@ -314,6 +314,63 @@ TEST_CASE("the bake input skips Inactive Entities and colliders outside the surf
     CHECK(triangleCount(collect(world, surface)) == 12);
 }
 
+TEST_CASE("a sensor box over the floor adds no geometry and leaves the floor walkable")
+{
+    Level level;
+    const Expected<NavMeshData, std::string> plain =
+        bakeNavMesh(collect(level.world, level.surface), nullptr);
+    REQUIRE(plain.hasValue());
+
+    // A trigger volume standing on the ground, as a checkpoint or an objective zone.
+    Transform triggerTransform;
+    triggerTransform.position = Vec3(5.0f, 1.5f, -5.0f);
+    const Entity trigger = addCollider(level.world, boxCollider(Vec3(4.0f, 1.5f, 4.0f)), triggerTransform);
+    level.world.get<RigidBody>(trigger).sensor = true;
+    const Entity moving =
+        addCollider(level.world, boxCollider(Vec3(1.0f)), triggerTransform, MotionType::Kinematic);
+    level.world.get<RigidBody>(moving).sensor = true;
+
+    const NavGeometry geometry = collect(level.world, level.surface);
+    CHECK(triangleCount(geometry) == 2 * 12);
+    const Expected<NavMeshData, std::string> withTrigger = bakeNavMesh(geometry, nullptr);
+    REQUIRE(withTrigger.hasValue());
+    CHECK(encodeNavMeshData(*withTrigger) == encodeNavMeshData(*plain));
+}
+
+TEST_CASE("making a body a sensor changes only the hashes of its tiles, and back again")
+{
+    Level level;
+    const NavGeometry solid = collect(level.world, level.surface);
+    Expected<NavMeshData, std::string> data = bakeNavMesh(solid, nullptr);
+    REQUIRE(data.hasValue());
+    const std::vector<u64> solidHashes = tileHashes(solid, *data);
+
+    level.world.get<RigidBody>(level.wall).sensor = true;
+    const NavGeometry sensor = collect(level.world, level.surface);
+    CHECK(triangleCount(sensor) == 12);
+    const std::vector<u64> sensorHashes = tileHashes(sensor, *data);
+    std::vector<NavTileCoord> changed;
+    for (usize i = 0; i < data->tiles.size(); ++i)
+    {
+        if (solidHashes[i] != sensorHashes[i])
+        {
+            changed.push_back(NavTileCoord{.x = data->tiles[i].x, .z = data->tiles[i].z});
+        }
+    }
+    // The wall spans x in [-11, 1] at z = 3: the tiles in columns 0 to 2 of row 2.
+    CHECK(changed == std::vector<NavTileCoord>{NavTileCoord{.x = 0, .z = 2}, NavTileCoord{.x = 1, .z = 2},
+                                               NavTileCoord{.x = 2, .z = 2}});
+    std::vector<NavTileCoord> rebuilt;
+    REQUIRE(rebakeStaleTiles(sensor, nullptr, *data, rebuilt).hasValue());
+    CHECK(rebuilt == changed);
+
+    level.world.get<RigidBody>(level.wall).sensor = false;
+    const NavGeometry again = collect(level.world, level.surface);
+    CHECK(tileHashes(again, *data) == solidHashes);
+    REQUIRE(rebakeStaleTiles(again, nullptr, *data, rebuilt).hasValue());
+    CHECK(rebuilt == changed);
+}
+
 TEST_CASE("NavArea marks its collider's triangles, and volumes and carving obstacles become volumes")
 {
     World world;

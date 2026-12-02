@@ -805,7 +805,8 @@ struct NavWorld::Impl
         const RigidBody* body = world->tryGet<RigidBody>(entity);
         const NavArea* area = world->tryGet<NavArea>(entity);
         const NavLink* link = world->tryGet<NavLink>(entity);
-        const bool dynamic = body != nullptr && body->motionType == MotionType::Dynamic;
+        // Dynamic bodies and sensors are no part of the navmesh (collectNavGeometry() skips them).
+        const bool dynamic = body != nullptr && (body->motionType == MotionType::Dynamic || body->sensor);
 
         u64 hash = hashCombine(0x736f75726365ull, world->has<Inactive>(entity) ? 1u : 0u);
         hash = hashCombine(hash, dynamic ? 1u : 0u);

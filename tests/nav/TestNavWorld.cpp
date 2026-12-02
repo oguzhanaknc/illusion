@@ -9,9 +9,12 @@
 #include <illusion/core/JobSystem.hpp>
 #include <illusion/ecs/EntityGuid.hpp>
 #include <illusion/ecs/Hierarchy.hpp>
+#include <illusion/ecs/Reflection.hpp>
+#include <illusion/ecs/SceneSerializer.hpp>
 #include <illusion/ecs/Transform.hpp>
 #include <illusion/ecs/World.hpp>
 #include <illusion/nav/NavBuild.hpp>
+#include <illusion/nav/NavComponents.hpp>
 #include <illusion/nav/NavMeshData.hpp>
 #include <illusion/nav/NavWorld.hpp>
 #include <illusion/physics/PhysicsComponents.hpp>
@@ -478,6 +481,18 @@ TEST_CASE("a moved wall rebuilds only the tiles it touches, swapped in at the st
     CHECK(navigation.statistics().tileBuilds - builds == expected);
 }
 
+TEST_CASE("a wall that becomes a sensor at run time opens the way through it")
+{
+    Level level(true);
+    NavWorld navigation(level.world, nullptr);
+    navigation.waitIdle(nullptr);
+    CHECK(requirePath(navigation, Vec3(-5.0f, 0.0f, 0.0f), Vec3(-5.0f, 0.0f, 6.0f)).result.length > 12.0f);
+    level.world.get<RigidBody>(level.wall).sensor = true;
+    level.world.markChanged<RigidBody>();
+    navigation.waitIdle(nullptr);
+    CHECK(requirePath(navigation, Vec3(-5.0f, 0.0f, 0.0f), Vec3(-5.0f, 0.0f, 6.0f)).result.length < 6.5f);
+}
+
 TEST_CASE("a removed source and a NavLink added at run time rebuild their tiles")
 {
     Level level(true);
@@ -579,6 +594,43 @@ TEST_CASE("stale tiles of a loaded file are counted without rebuildAtRuntime and
     CHECK(navigation.statistics().staleTiles == 0);
     CHECK(navigation.statistics().tileBuilds == expected);
     CHECK(requirePath(navigation, Vec3(-5.0f, 0.0f, 0.0f), Vec3(-5.0f, 0.0f, 6.0f)).result.length < 6.5f);
+}
+
+TEST_CASE("a navmesh baked in one World has no stale tiles in a World loaded from its saved scene")
+{
+    reflectCoreComponents();
+    reflectPhysicsComponents();
+    registerNavComponents(ComponentRegistry::instance());
+    Level level;
+    // Ids in the opposite order of the handles, as an edit World gets them: the saved scene lists the
+    // entities by id, so the loaded World numbers them the other way round.
+    std::vector<Entity> entities;
+    level.world.entities(entities);
+    for (const Entity entity : entities)
+    {
+        if (!level.world.has<EntityGuid>(entity))
+        {
+            level.world.emplace<EntityGuid>(entity, EntityGuid{.value = 0x100000u - entity.index});
+        }
+    }
+    Files files;
+    files.write("level.navmesh", encodeNavMeshData(bake(level.world, level.surface)));
+    level.world.get<NavMeshSurface>(level.surface).data = AssetRef("assets:/level.navmesh");
+    const SceneSaveResult saved = saveScene(level.world);
+    REQUIRE(saved.ok());
+
+    World loaded;
+    const SceneLoadResult result = loadScene(loaded, saved.json);
+    REQUIRE(result.ok());
+    REQUIRE(result.entities.size() == entities.size());
+    CHECK(result.entities.front().index == 0);
+    CHECK(loaded.get<EntityGuid>(result.entities.front()).value <
+          loaded.get<EntityGuid>(result.entities.back()).value);
+    NavWorld navigation(loaded, files.streamer.get());
+    navigation.waitIdle(nullptr);
+    REQUIRE(navigation.isReady(0));
+    CHECK(navigation.statistics().tileBuilds == 0);
+    CHECK(navigation.statistics().staleTiles == 0);
 }
 
 TEST_CASE("a rejected or missing .navmesh file is baked at load")
