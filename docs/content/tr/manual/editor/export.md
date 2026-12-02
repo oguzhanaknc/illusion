@@ -167,7 +167,7 @@ anda yalnızca bir modül build'i veya export çalışır; ikincisi yeniden dene
 Linux'ta icon ve desktop dosyası executable'ın yanında durur (bkz. [Linux](#linux)); macOS'ta oyun bir bundle'dır
 (bkz. [macOS bundle](#macos-bundle)).
 
-glTF kaynakları (`.gltf`, `.glb` ve adlandırdıkları buffer'lar) cache onların yerini aldığı için çıkarılır; görüntü
+Model kaynakları (`.gltf`, `.glb`, `.fbx` ve adlandırdıkları buffer'lar) cache onların yerini aldığı için çıkarılır; görüntü
 kaynakları `assets.illpak` içinde kalır. Executable Editor kodu içermez.
 
 ## Paketler

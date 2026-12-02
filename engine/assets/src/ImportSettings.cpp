@@ -640,7 +640,7 @@ ImportSettingsKind importSettingsKindOf(std::string_view path) noexcept
             return ImportSettingsKind::Texture;
         }
     }
-    if (endsWithNoCase(path, ".gltf") || endsWithNoCase(path, ".glb"))
+    if (endsWithNoCase(path, ".gltf") || endsWithNoCase(path, ".glb") || endsWithNoCase(path, ".fbx"))
     {
         return ImportSettingsKind::Model;
     }

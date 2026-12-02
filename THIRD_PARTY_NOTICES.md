@@ -20,6 +20,7 @@ must be included with distributed games (the export pipeline will collect them a
 | [NVRHI](https://github.com/NVIDIA-RTX/NVRHI) | commit `6b96fb0` | MIT | Graphics abstraction | Yes |
 | [Vulkan-Headers](https://github.com/KhronosGroup/Vulkan-Headers) | 1.4.352 | Apache-2.0 OR MIT | Vulkan API headers | Yes (headers only) |
 | [cgltf](https://github.com/jkuhlmann/cgltf) | 1.15 | MIT | glTF 2.0 import | Yes |
+| [ufbx](https://github.com/ufbx/ufbx) | 0.23.1 | MIT or public domain | FBX import | Yes |
 | [yyjson](https://github.com/ibireme/yyjson) | 0.13.0 | MIT | JSON (scene files) | Yes |
 | [meshoptimizer](https://github.com/zeux/meshoptimizer) | 1.3 | MIT | Mesh levels of detail (simplification), vertex cache ordering | Yes |
 | [stb_image, stb_truetype](https://github.com/nothings/stb) | commit `2c980bb` (stb_image v2.30, stb_truetype v1.26) | Public domain or MIT | PNG, JPEG and HDR decoding; TrueType and OpenType fonts baked into distance fields | Yes |

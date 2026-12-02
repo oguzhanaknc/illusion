@@ -1,6 +1,6 @@
 # 0070. FBX import through ufbx into the glTF data path
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-02
 
 ## Context

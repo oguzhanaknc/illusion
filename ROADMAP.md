@@ -2384,11 +2384,48 @@ an engine gap found on the way becomes an engine package first:
   Open: two fixed-step sessions with the same seed make the same EntityGuids, so a slot of one applied in the
   other can clash with an Entity the second made (`applySave` fails); the players' random ids never do, and the
   test loads in a session with another seed.
-- SHOOTER-5c (`implementer`): FBX import (ADR 0070; ufbx, MIT, private to `engine/assets`): meshes, materials,
+- ✅ SHOOTER-5c (`implementer`): FBX import (ADR 0070; ufbx, MIT, private to `engine/assets`): meshes, materials,
   skins and animations from `.fbx` through the same `MeshData`/`Skeleton`/`AnimationClip` path as glTF, units
   and axes converted to the engine's, rig maps generated as for glTF (Mixamo `mixamorig:` names with numeric
   suffixes included). Done: a generated FBX fixture round-trips the glTF fixture's data; a Mixamo-named
   skeleton gets a full humanoid rig map; a clip of one rig plays retargeted on another.
+  Built: ufbx 0.23.1 (MIT or public domain, `illusion::ufbx`, a static library without stdio, private to
+  `engine/assets`; allocations through `alignedAlloc()`, parser memory capped at 64 bytes per file byte between 512
+  MiB and 4 GiB, files above 2 GiB refused, node depth 1024). `loadFbx()` (`Fbx.cpp`) into the `ModelData` of
+  `loadGltf()`: units in metres, +y up, right-handed, pivots moved to the rotation pivot and geometric transforms
+  baked (ufbx's MODIFY_GEOMETRY), polygons triangulated and corners welded (`ufbx_generate_indices`), UVs flipped
+  to a top-left origin, tangent signs flipped with them, missing normals generated; materials from ufbx's PBR view
+  (Blender's metalness and roughness included), separate roughness and metalness files packed into one
+  metallic-roughness image, opacity from the PBR map, the `Opacity` property or the transparency (a cutout when it
+  shares the base colour file); textures embedded or found next to the file (relative path, name, `textures/`
+  folder), a missing one a warning; skins grouped by the node above their root joints into one `Skeleton` with
+  every bone below (end joints included), skinned vertices in bind-time model space, inverse binds from the
+  clusters, four normalised influences; bones no skin binds (Mixamo's "Without Skin" downloads) a skeleton of their
+  own with the nodes' defaults as rest pose; every take with keyframes baked at the file's frame rate from 0 with
+  lossless key reduction, quaternions kept in one hemisphere; cameras, lights, constraints and blend shapes logged
+  as ignored. `isModelFile()` and `loadModelFile()` (`Model.hpp`); the shared conversions (`packInfluences()`,
+  `uniqueClipName()`, `sourceSkeleton()`, `computeJointBounds()`) moved from `Gltf.cpp` to `ModelImport.hpp`. The
+  cooker, the import settings sidecar, the asset database and streamer (cache key `fbx:1` apart from glTF's),
+  `asset.thumbnail`, `animation.rig`, the asset browser kind and the export take `.fbx` like `.glb`. Rig maps
+  already ignored namespaces and numbers; the documentation now says so. Fixtures `tests/data/fbx/generate.py`
+  (ASCII and binary FBX 7.4 written from the data of `../gltf/generate.py`): `quad.fbx` (Blender, z up,
+  centimetres), `embedded.fbx` (embedded texture, a pentagon, no normals), `humanoid_mixamo.fbx` (binary,
+  `mixamorig:Hips_01`, ..., five influences on a vertex, the takes `walk` and `idle`), `humanoid_mixamo_anim.fbx`
+  (binary, the same rig without skin or mesh, the walk as `mixamo.com` beside an empty `Take 001`),
+  `humanoid_ue.fbx` (Unreal names, A-pose, z up, the take `wave`). `TestFbx.cpp`: the quad as the glTF quad in
+  world space, the embedded texture and submeshes, the Mixamo skin (names, 54 bones, weights, two takes), the rig
+  of the file without skin, and the Unreal rig against their glTF counterparts, suffixed names, the extension
+  helpers, truncated and mutated files, a cook to an archive with a sidecar; `TestRetarget.cpp`: the FBX walk
+  samples as the glTF walk, Mixamo and Unreal names retargeted both ways between FBX and glTF rigs,
+  `AnimationWorld` playing `humanoid_mixamo.fbx#animation/walk` on a glTF skin, and the take of the file without
+  skin retargeted onto humanoid_b exactly as the skinned file's take. Checked by hand on the owner's files (not
+  committed): Mixamo `Breathing Idle.fbx` (65 joints `mixamorig1:*`, humanoid, 52 bones, embedded textures, the
+  clip `mixamo.com`, `Take 001` skipped), the Quaternius library's `UAL1_Standard.fbx` (65 joints, humanoid, 53
+  bones, 43 clips), `SM_MAC10.fbx`; clips retargeted among them.
+  Open: FBX files say which way is up but not which way a model faces: the Blender export of the Quaternius
+  library faces -z after conversion where its glTF faces +z (its rig map warns of sides), so packs with a glTF
+  version use it; no per-model facing setting in the sidecar; blend shapes, per-instance materials of one mesh
+  and textures outside the model's folder are not imported.
 - SHOOTER-5d (`implementer`): Real assets on the owner's machine (ADR 0069): `assets/mapping.json` names which
   asset of the override folder replaces which placeholder (models, materials, clips per graph state, sockets,
   hit-volume profiles), and the module and scenes load the mapped asset when it is present, the placeholder

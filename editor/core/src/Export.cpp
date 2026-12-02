@@ -1106,7 +1106,8 @@ struct ProjectExport::Impl
         std::vector<std::string> shipped = cooked;
         std::erase_if(shipped, [&](const std::string& file) {
             const std::string extension = lowerExtension(file);
-            return extension == ".gltf" || extension == ".glb" || replaced.contains(file);
+            return extension == ".gltf" || extension == ".glb" || extension == ".fbx" ||
+                   replaced.contains(file);
         });
         std::vector<std::string> settings = filesBelow(options.projectRoot / "settings");
         // The export settings describe how to export; the game never reads them.

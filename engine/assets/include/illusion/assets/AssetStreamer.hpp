@@ -141,7 +141,7 @@ struct AssetStreamerDesc
 /// Loads images, models and fonts in the background through the import cache (see AssetDatabase).
 ///
 /// File reads and cache writes run on one dedicated I/O thread, so Jobs never block on files. Cache
-/// verification, deserialization and image imports run on the Job System. glTF imports (only when a
+/// verification, deserialization and image imports run on the Job System. Model imports (only when a
 /// model is not cached yet) run on the I/O thread because they read their buffers and images while
 /// parsing. Request and update from one thread (typically the main thread).
 class AssetStreamer : NonCopyable
@@ -157,7 +157,7 @@ public:
     [[nodiscard]] AssetHandle<Image> loadImage(std::string_view virtualPath,
                                                const ImageImportSettings& settings = {});
 
-    /// Requests the glTF model at @p virtualPath. Requests for the same path share a handle.
+    /// Requests the model (.gltf, .glb, .fbx) at @p virtualPath. Requests for the same path share a handle.
     [[nodiscard]] AssetHandle<ModelData> loadModel(std::string_view virtualPath);
 
     /// Requests the font at @p virtualPath (.ttf, .otf), baked with the settings of its import settings

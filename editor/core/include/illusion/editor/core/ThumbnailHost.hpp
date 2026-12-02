@@ -25,7 +25,7 @@ inline constexpr u32 kThumbnailSize = 256;
 /// What a thumbnail shows.
 enum class ThumbnailKind : u8
 {
-    Model,       ///< A glTF model (`.gltf`, `.glb`), framed and lit in a preview World.
+    Model,       ///< A model (`.gltf`, `.glb`, `.fbx`), framed and lit in a preview World.
     Material,    ///< A `.material` file on a sphere, lit in a preview World.
     Texture,     ///< An image (`.png`, `.jpg`, `.jpeg`, `.tga`, `.bmp`), scaled down over a checkerboard.
     Environment, ///< An equirectangular `.hdr` image as the background of a preview World, with a sphere.

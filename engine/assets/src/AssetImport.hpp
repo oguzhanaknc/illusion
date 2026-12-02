@@ -28,8 +28,12 @@ namespace detail
 // levels of detail; model version 4 adds rig maps (with the sidecar's overrides) and source skins of clips.
 inline constexpr std::string_view kImageImporter = "image:2";
 inline constexpr std::string_view kModelImporter = "gltf:4";
+inline constexpr std::string_view kFbxImporter = "fbx:1";
 inline constexpr std::string_view kFontImporter = "font:1";
 inline constexpr std::string_view kShaderImporter = "shader:1";
+
+// The importer of the model at `virtualPath`: kFbxImporter for `.fbx` files, kModelImporter otherwise.
+[[nodiscard]] std::string_view modelImporter(std::string_view virtualPath) noexcept;
 
 [[nodiscard]] std::string imageImportKey(const ImageImportSettings& settings);
 

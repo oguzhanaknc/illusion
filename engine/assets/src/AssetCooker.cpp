@@ -208,7 +208,7 @@ void cookDirectory(VirtualFileSystem& files, AssetDatabase& database, const Shad
                 result.errors.push_back(std::format("{}: the asset {} does not exist", path, owner));
             }
         }
-        else if (extension == ".gltf" || extension == ".glb")
+        else if (extension == ".gltf" || extension == ".glb" || extension == ".fbx")
         {
             if (database.loadModel(path, &error))
             {

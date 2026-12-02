@@ -7,5 +7,6 @@
 *.hdr binary
 *.exr binary
 *.glb binary
+*.fbx binary
 *.navmesh binary
 *.ktx2 binary

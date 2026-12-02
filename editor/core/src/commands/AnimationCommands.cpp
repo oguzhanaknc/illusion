@@ -154,13 +154,13 @@ Expected<void, CommandError> checkModelPath(CommandContext& context, const std::
 {
     const std::string extension = lowerExtension(path);
     std::filesystem::path real;
-    if (!path.starts_with(kAssetsRoot) || (extension != ".gltf" && extension != ".glb") ||
-        !hasStem(path, extension) || path.find('#') != std::string::npos ||
+    if (!path.starts_with(kAssetsRoot) || !isModelFile(path) || !hasStem(path, extension) ||
+        path.find('#') != std::string::npos ||
         context.editor().files().resolve(path, real) != FileError::None)
     {
         return unexpected(CommandError::invalid(
             std::string(pointer),
-            "must be a model (.gltf or .glb) in the assets: mount, e.g. \"assets:/models/hero.glb\""));
+            "must be a model (.gltf, .glb or .fbx) in the assets: mount, e.g. \"assets:/models/hero.glb\""));
     }
     if (!context.editor().files().exists(path))
     {
@@ -184,7 +184,7 @@ Expected<RigModel, CommandError> loadRigModel(CommandContext& context, const std
         return unexpected(std::move(valid).error());
     }
     std::string error;
-    std::optional<ModelData> model = loadGltf(context.editor().files(), path, &error);
+    std::optional<ModelData> model = loadModelFile(context.editor().files(), path, &error);
     if (!model)
     {
         return unexpected(

@@ -57,7 +57,7 @@ public:
                                                  const ImageImportSettings& settings = {},
                                                  std::string* error = nullptr);
 
-    /// Loads the glTF model at @p virtualPath (.gltf or .glb), with the settings of its import settings
+    /// Loads the model at @p virtualPath (.gltf, .glb or .fbx), with the settings of its import settings
     /// sidecar, if it has one.
     [[nodiscard]] std::optional<ModelData> loadModel(std::string_view virtualPath,
                                                      std::string* error = nullptr);
