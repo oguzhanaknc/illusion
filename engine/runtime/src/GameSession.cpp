@@ -72,6 +72,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <unordered_map>
 #include <unordered_set>
 #include <utility>
 #include <vector>
@@ -809,17 +810,45 @@ struct GameSession::Impl
             });
     }
 
+    // The skeleton and profile the hit volumes of an Entity are made from.
+    struct HitVolumeSource
+    {
+        u64 skeleton = 0;
+        u64 profile = 0;
+        bool operator==(const HitVolumeSource&) const = default;
+    };
+
+    [[nodiscard]] static const AssetRef& hitVolumeProfile(const HitVolumes& settings, const Ragdoll* ragdoll)
+    {
+        return settings.profile || ragdoll == nullptr ? settings.profile : ragdoll->profile;
+    }
+
+    [[nodiscard]] HitVolumeSource hitVolumeSource(Entity entity, const HitVolumes& settings) const
+    {
+        const Animator* animator = world.tryGet<Animator>(entity);
+        return HitVolumeSource{animator != nullptr ? animator->skeleton.id.value : 0,
+                               hitVolumeProfile(settings, world.tryGet<Ragdoll>(entity)).id.value};
+    }
+
     // After the hierarchy: HitVolumes get their query bodies once their skeleton is posed, and every update
     // they follow the pose at the Entity's final Transform, so that the next update's queries see what is
-    // drawn.
+    // drawn. A new skeleton or profile makes them anew.
     void updateHitVolumes()
     {
         ILL_PROFILE_SCOPE();
         hitVolumeStarts.clear();
         world.query<const HitVolumes, const AnimationPose, const Transform>().without<Inactive>().each(
-            [this](Entity entity, const HitVolumes&, const AnimationPose& pose, const Transform& transform) {
+            [this](Entity entity, const HitVolumes& settings, const AnimationPose& pose,
+                   const Transform& transform) {
                 if (physics.hasHitVolumes(entity))
                 {
+                    const auto source = hitVolumeSources.find(entity.toBits());
+                    if (source != hitVolumeSources.end() &&
+                        source->second != hitVolumeSource(entity, settings))
+                    {
+                        hitVolumeStarts.push_back(entity);
+                        return;
+                    }
                     physics.poseHitVolumes(entity, transform.matrix(), animation->jointMatrices(pose.slot));
                 }
                 else if (!refusedHitVolumes.contains(entity.toBits()))
@@ -829,6 +858,11 @@ struct GameSession::Impl
             });
         for (const Entity entity : hitVolumeStarts)
         {
+            if (physics.hasHitVolumes(entity))
+            {
+                physics.stopHitVolumes(entity);
+                hitVolumeSources.erase(entity.toBits());
+            }
             startHitVolumes(entity);
         }
     }
@@ -842,8 +876,7 @@ struct GameSession::Impl
             return; // its model loads
         }
         const HitVolumes& settings = world.get<HitVolumes>(entity);
-        const Ragdoll* ragdoll = world.tryGet<Ragdoll>(entity);
-        const AssetRef& asset = settings.profile || ragdoll == nullptr ? settings.profile : ragdoll->profile;
+        const AssetRef& asset = hitVolumeProfile(settings, world.tryGet<Ragdoll>(entity));
         const RagdollProfile* profile = nullptr;
         RagdollProfile generated;
         if (asset && physicsAssets)
@@ -865,7 +898,9 @@ struct GameSession::Impl
                                      placement, animation->jointMatrices(*slot)))
         {
             refusedHitVolumes.insert(entity.toBits());
+            return;
         }
+        hitVolumeSources.insert_or_assign(entity.toBits(), hitVolumeSource(entity, settings));
     }
 
     // The scenes of the session as the saved games see them.
@@ -1075,6 +1110,7 @@ struct GameSession::Impl
         decals.clear();
         refusedRagdolls.clear();
         refusedHitVolumes.clear();
+        hitVolumeSources.clear();
         return {};
     }
 
@@ -1238,6 +1274,7 @@ struct GameSession::Impl
     std::unordered_set<u64> refusedRagdolls; // could not start; tried again once Ragdoll::active turns off
     std::vector<Entity> hitVolumeStarts;
     std::unordered_set<u64> refusedHitVolumes; // could not start; tried again after a scene change
+    std::unordered_map<u64, HitVolumeSource> hitVolumeSources; // what the started hit volumes are made from
     SceneChange change;
     std::vector<Entity> arrived;  // the Persistent Entities the last scene change kept
     bool spawnAfterSaves = false; // a saved game's scene swapped in: the spawns wait for its slot

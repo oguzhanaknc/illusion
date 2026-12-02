@@ -660,19 +660,7 @@ private:
         {
             Mat4 matrix(1.0f);
             std::memcpy(&matrix[0][0], node.matrix, sizeof(matrix));
-            joint.translation = Vec3(matrix[3]);
-            joint.scale = Vec3(glm::length(Vec3(matrix[0])), glm::length(Vec3(matrix[1])),
-                               glm::length(Vec3(matrix[2])));
-            if (glm::determinant(glm::mat3(matrix)) < 0.0f)
-            {
-                joint.scale.x = -joint.scale.x;
-            }
-            if (joint.scale.x != 0.0f && joint.scale.y != 0.0f && joint.scale.z != 0.0f)
-            {
-                const glm::mat3 rotation{Vec3(matrix[0]) / joint.scale.x, Vec3(matrix[1]) / joint.scale.y,
-                                         Vec3(matrix[2]) / joint.scale.z};
-                joint.rotation = glm::normalize(glm::quat_cast(rotation));
-            }
+            decompose(matrix, joint);
             return;
         }
         if (node.has_translation)
@@ -688,6 +676,85 @@ private:
         {
             joint.scale = Vec3(node.scale[0], node.scale[1], node.scale[2]);
         }
+    }
+
+    static void decompose(const Mat4& matrix, SkeletonJoint& joint)
+    {
+        joint.translation = Vec3(matrix[3]);
+        joint.scale =
+            Vec3(glm::length(Vec3(matrix[0])), glm::length(Vec3(matrix[1])), glm::length(Vec3(matrix[2])));
+        if (glm::determinant(glm::mat3(matrix)) < 0.0f)
+        {
+            joint.scale.x = -joint.scale.x;
+        }
+        if (joint.scale.x != 0.0f && joint.scale.y != 0.0f && joint.scale.z != 0.0f)
+        {
+            const glm::mat3 rotation{Vec3(matrix[0]) / joint.scale.x, Vec3(matrix[1]) / joint.scale.y,
+                                     Vec3(matrix[2]) / joint.scale.z};
+            joint.rotation = glm::normalize(glm::quat_cast(rotation));
+        }
+    }
+
+    static bool isIdentity(const Mat4& matrix) noexcept
+    {
+        constexpr f32 kTolerance = 1e-6f;
+        for (glm::length_t c = 0; c < 4; ++c)
+        {
+            for (glm::length_t r = 0; r < 4; ++r)
+            {
+                if (std::abs(matrix[c][r] - (c == r ? 1.0f : 0.0f)) > kTolerance)
+                {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    // Some exporters (Sketchfab among them) leave every joint node of a skin at the identity and keep the
+    // bind pose only in the inverse bind matrices. The rest pose is then rebuilt so that the skinned mesh in
+    // its bind pose lies where the skin's mesh node draws it unskinned.
+    void restoreBindPose(const cgltf_skin& skin, Skeleton& skeleton, const std::vector<usize>& order) const
+    {
+        if (skin.inverse_bind_matrices == nullptr || skeleton.joints.size() < 2)
+        {
+            return;
+        }
+        bool bindsDiffer = false;
+        for (usize k = 0; k < skeleton.joints.size(); ++k)
+        {
+            Mat4 local(1.0f);
+            cgltf_node_transform_local(skin.joints[order.at(k)], &local[0][0]);
+            if (!isIdentity(local))
+            {
+                return;
+            }
+            bindsDiffer = bindsDiffer || !isIdentity(skeleton.joints.at(k).inverseBind);
+        }
+        if (!bindsDiffer)
+        {
+            return;
+        }
+        Mat4 meshNode(1.0f);
+        for (cgltf_size i = 0; i < m_data.nodes_count; ++i)
+        {
+            if (m_data.nodes[i].skin == &skin && m_data.nodes[i].mesh != nullptr)
+            {
+                cgltf_node_transform_world(&m_data.nodes[i], &meshNode[0][0]);
+                break;
+            }
+        }
+        std::vector<Mat4> global(skeleton.joints.size());
+        for (usize k = 0; k < skeleton.joints.size(); ++k)
+        {
+            SkeletonJoint& joint = skeleton.joints.at(k);
+            global.at(k) = meshNode * glm::inverse(joint.inverseBind);
+            const Mat4& parent =
+                joint.parent >= 0 ? global.at(static_cast<usize>(joint.parent)) : skeleton.rootTransform;
+            decompose(glm::inverse(parent) * global.at(k), joint);
+        }
+        ILL_LOG_INFO("Assets", "skin '{}': rest pose rebuilt from its inverse bind matrices",
+                     skin.name != nullptr ? skin.name : "");
     }
 
     void convertSkins(ModelData& model)
@@ -789,6 +856,7 @@ private:
             {
                 cgltf_node_transform_world(ancestor, &skeleton.rootTransform[0][0]);
             }
+            restoreBindPose(skin, skeleton, order);
             RigMapReport report;
             skeleton.rig = generateRigMap(skeleton, &report);
             for (const std::string& warning : report.warnings)

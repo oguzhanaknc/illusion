@@ -376,6 +376,63 @@ TEST_CASE("a session gives HitVolumes capsules that follow the posed Entity and 
     CHECK_FALSE(physics.hasHitVolumes(entity));
 }
 
+TEST_CASE("a session makes HitVolumes anew when their Entity's skeleton or profile changes")
+{
+    constexpr u32 kHitLayer = 3;
+    Session s;
+    // The body's skeleton with every joint 0.5 m higher, and a profile of the head alone.
+    REQUIRE(s.project.files.writeText("game:/tall.gltf",
+                                      R"({"asset": {"version": "2.0"}, "scene": 0, "scenes": [{"nodes": [0]}],
+"nodes": [{"name": "hips", "translation": [0, 1.4, 0], "children": [1, 3]},
+{"name": "thigh_l", "translation": [0.15, 0, 0], "children": [2]}, {"name": "shin_l", "translation": [0, -0.41, 0]},
+{"name": "spine", "translation": [0, 0.15, 0], "children": [4]}, {"name": "head", "translation": [0, 0.45, 0]}],
+"skins": [{"joints": [0, 1, 2, 3, 4]}]})") == FileError::None);
+    REQUIRE(s.project.files.writeText("game:/head.ragdoll", R"({"format": "illusion.ragdoll", "version": 1,
+"parts": [{"joint": "head", "radius": 0.1, "halfHeight": 0, "offset": [0, 0.12, 0]}]})") == FileError::None);
+    World& world = s.world();
+    Ragdoll ragdoll;
+    ragdoll.profile = AssetRef("game:/body.ragdoll");
+    HitVolumes volumes;
+    volumes.parts = {HitBodyPart{.joint = "head", .part = "head", .surface = ""}};
+    volumes.layer = kHitLayer;
+    const Entity entity = world.create(Transform{}, bodyAnimator(), ragdoll, volumes);
+    s.session->animation()->waitIdle();
+    s.session->start();
+    const auto settle = [&] {
+        for (int i = 0; i < 4; ++i)
+        {
+            s.run(1);
+            s.streamer.waitIdle();
+            s.session->animation()->waitIdle();
+        }
+    };
+    settle();
+    PhysicsWorld& physics = s.session->physics();
+    REQUIRE(physics.hasHitVolumes(entity));
+    const auto hitAt = [&](f32 height) {
+        return physics.raycast(Vec3(0.0f, height, -5.0f), Vec3(0.0f, 0.0f, 1.0f), 10.0f, 1u << kHitLayer)
+            .has_value();
+    };
+    CHECK(hitAt(1.62f)); // the head
+    CHECK(hitAt(1.2f));  // the spine
+
+    // The taller skeleton: the capsules move up with it.
+    world.get<Animator>(entity).skeleton = AssetRef("game:/tall.gltf#skin/0");
+    world.markChanged<Animator>();
+    settle();
+    REQUIRE(physics.hasHitVolumes(entity));
+    CHECK(hitAt(2.12f));
+    CHECK(hitAt(1.7f));
+    CHECK_FALSE(hitAt(1.2f));
+
+    // The profile of the head alone: the spine has no capsule any more.
+    world.get<HitVolumes>(entity).profile = AssetRef("game:/head.ragdoll");
+    settle();
+    REQUIRE(physics.hasHitVolumes(entity));
+    CHECK(hitAt(2.12f));
+    CHECK_FALSE(hitAt(1.7f));
+}
+
 TEST_CASE("a session without a readable profile makes one from the skeleton, or leaves the Ragdoll off")
 {
     Session s;

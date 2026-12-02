@@ -14,6 +14,8 @@ The outputs are committed; rerun only when changing the test data.
 - rigged.gltf: a skinned strip with two skins and three animations (see rigged_document()).
 - humanoid_a.gltf, humanoid_b.gltf: humanoid rigs that follow the joint naming and proportions of two common
   CC0 conventions, for rig maps and retargeting (see humanoid_a_joints() and humanoid_b_joints()).
+- bind_only.gltf: a rig whose joint nodes carry no transforms under rotated and scaled non-joint nodes, the bind
+  pose only in its inverse bind matrices, as some exporters write it (see bind_only_document()).
 - textures/checker.png: 2x2 RGBA checker (red, green / blue, white).
 """
 
@@ -169,6 +171,7 @@ def main():
     write("rigged.gltf", (json.dumps(rigged_document(), indent=2) + "\n").encode())
     write("humanoid_a.gltf", (json.dumps(humanoid_a_document(), indent=2) + "\n").encode())
     write("humanoid_b.gltf", (json.dumps(humanoid_b_document(), indent=2) + "\n").encode())
+    write("bind_only.gltf", (json.dumps(bind_only_document(), indent=2) + "\n").encode())
 
 
 class BufferBuilder:
@@ -499,6 +502,46 @@ def humanoid_b_document():
     raised = quat_mul(rest, quat_axis((0, 0, 1), -30))
     wave = [("upperarm_r", "rotation", [0, 1], [rest, raised])]
     return humanoid_document(joints, 1.0, "pelvis", "wave", wave)
+
+
+def bind_only_document():
+    """bind_only.gltf: a z-up strip skinned to "hips" (bind at z = 1) and "head" (bind at z = 1.6, turned 30
+    degrees about z). The joint nodes have no transforms; they hang under "Armature" (scale 0.01, +90 degrees
+    about x) under "Model" (-90 degrees about x), which also holds the mesh node "body"."""
+    b = BufferBuilder()
+    positions = [(-0.2, 0, 1), (0.2, 0, 1), (-0.2, 0, 1.6), (0.2, 0, 1.6)]
+    joints = [(0, 0, 0, 0), (0, 0, 0, 0), (1, 0, 0, 0), (1, 0, 0, 0)]
+    weights = [(1, 0, 0, 0)] * 4
+    position = b.add("3f", positions, 5126, "VEC3", minmax=True)
+    joint = b.add("4B", joints, 5121, "VEC4")
+    weight = b.add("4f", weights, 5126, "VEC4")
+    indices = b.add("H", [0, 1, 3, 0, 3, 2], 5123, "SCALAR")
+    c, s_ = math.cos(math.radians(30)), math.sin(math.radians(30))
+    # Inverses of the bind transforms in the mesh's space (column-major): hips translate(0, 0, 1); head
+    # translate(0, 0, 1.6) * rotateZ(30).
+    hips = (1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, -1, 1)
+    head = (c, -s_, 0, 0, s_, c, 0, 0, 0, 0, 1, 0, 0, 0, -1.6, 1)
+    inverse_bind = b.add("16f", [hips, head], 5126, "MAT4")
+    return {
+        "asset": {"version": "2.0", "generator": "illusion tests"},
+        "scene": 0,
+        "scenes": [{"nodes": [0]}],
+        "nodes": [
+            {"name": "Model", "rotation": list(quat_axis((1, 0, 0), -90)), "children": [1, 4]},
+            {"name": "Armature", "rotation": list(quat_axis((1, 0, 0), 90)), "scale": [0.01, 0.01, 0.01],
+             "children": [2]},
+            {"name": "hips", "children": [3]},
+            {"name": "head"},
+            {"name": "body", "mesh": 0, "skin": 0},
+        ],
+        "meshes": [{"name": "strip", "primitives": [{
+            "attributes": {"POSITION": position, "JOINTS_0": joint, "WEIGHTS_0": weight}, "indices": indices}]}],
+        "skins": [{"name": "rig", "joints": [2, 3], "inverseBindMatrices": inverse_bind}],
+        "buffers": [{"uri": "data:application/octet-stream;base64," + base64.b64encode(b.data).decode(),
+                     "byteLength": len(b.data)}],
+        "bufferViews": b.views,
+        "accessors": b.accessors,
+    }
 
 
 if __name__ == "__main__":

@@ -2426,7 +2426,7 @@ an engine gap found on the way becomes an engine package first:
   library faces -z after conversion where its glTF faces +z (its rig map warns of sides), so packs with a glTF
   version use it; no per-model facing setting in the sidecar; blend shapes, per-instance materials of one mesh
   and textures outside the model's folder are not imported.
-- SHOOTER-5d (`implementer`): Real assets on the owner's machine (ADR 0069): `assets/mapping.json` names which
+- ✅ SHOOTER-5d (`implementer`): Real assets on the owner's machine (ADR 0069): `assets/mapping.json` names which
   asset of the override folder replaces which placeholder (models, materials, clips per graph state, sockets,
   hit-volume profiles), and the module and scenes load the mapped asset when it is present, the placeholder
   otherwise; the owner's SWAT operators, rifles, forest props, slope and soil for the outpost, the Quaternius
@@ -2434,6 +2434,16 @@ an engine gap found on the way becomes an engine package first:
   creature and the facility when the owner supplies them. Nothing fetched is committed; CI keeps the
   placeholders. Done: with the owner's folder both missions play with the real assets; without it every test
   passes unchanged.
+  Built: `assets/mapping.json` (models with mesh, skin, material, rotation, scale, aim forward, joint renames and
+  hit-volume profile; materials; clips per graph state; sockets; props scenes), parsed by the module
+  (`Mapping.hpp`, JSON-path errors) and applied at start, at each scene swap and after a restored slot, each entry
+  only when its file is in `assets:/external/`; `tools/map_assets.py` copies `<override>/shooter` into the pack
+  folder and writes the mapped graphs and props scenes; `GameSession` makes HitVolumes anew when the skeleton or
+  profile of their Entity changes; `loadGltf()` rebuilds the rest pose of skins whose joint nodes carry no
+  transforms from their inverse bind matrices (the owner's Sketchfab SWAT operator stood lying and small). With
+  the owner's packs both missions complete when a policy aims at the real soldiers (the recorded tracks aim at
+  the placeholders). Open: the SWAT operator renders black (its materials), and no autoplay track is recorded
+  for the owner's assets.
 - SHOOTER-6 (`mechanic`): UI flow: main menu, settings (graphics, audio, rebinding with glyphs), HUD (health,
   ammo, crosshair, objective, damage direction, compass), pause, save slots with images, loading screen,
   mission complete; EN/TR strings.

@@ -12,7 +12,10 @@ FBX dosyaları (Mixamo, animasyon kütüphaneleri) aynı skin'lere ve kliplere a
 
 - `ModelData::skins`, glTF skin'i başına en çok `kMaxJoints` (1.024) eklemli bir `Skeleton` tutar.
   Eklemler, ebeveynler çocuklarından önce gelecek şekilde sıralanır; her biri adını, ebeveynini, dinlenme
-  pozunu ve ters bind matrisini korur.
+  pozunu ve ters bind matrisini korur. Kök eklemlerin üstündeki node'lar, dönüşleri ve ölçekleri ne olursa
+  olsun, `Skeleton::rootTransform` olur. Bir skin'in hiçbir eklem node'unda dönüşüm yoksa ama ters bind
+  matrisleri farklıysa (Sketchfab gibi bazı exporter'lar skin'leri böyle yazar), dinlenme pozu ters bind
+  matrislerinden yeniden kurulur; böylece bind pozu Mesh'i, node'unun onu skin'siz çizeceği yerde çizer.
 - `ModelData::animations`, glTF animasyonu başına bir `AnimationClip` tutar. Bir kanal bir eklemin
   konumunu, dönüşünü ya da ölçeğini **adıyla** `Step`, `Linear` ya da `CubicSpline` anahtarlarla hareket
   ettirir; böylece bir klip, eklemleri bu adları taşıyan her iskelette oynar. Adsız klipler

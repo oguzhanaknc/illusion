@@ -1,0 +1,148 @@
+{
+  "format": "shooter.mapping",
+  "version": 1,
+  "comment": "Which file of the pack folder assets/external replaces which placeholder (ADR 0069). Paths of assets are relative to assets/external, placeholders to assets/. An entry applies only when its file is there; tools/map_assets.py copies the owner's packs from the override folder and writes the graphs and props scenes named here. This mapping is for the owner's SWAT operator, rifles, forest props, the Quaternius Universal Animation Library and Mixamo clips (README).",
+  "models": [
+    {
+      "placeholder": "models/player.gltf",
+      "asset": "characters/swat_operator.glb",
+      "mesh": 0,
+      "skin": 0,
+      "rotation": [0, 0, 0],
+      "scale": 1.0,
+      "aimForward": [0, 1, 0],
+      "profile": "",
+      "joints": {
+        "hips": "mixamorig:Hips_01",
+        "spine": "mixamorig:Spine_02",
+        "chest": "mixamorig:Spine1_03",
+        "neck": "mixamorig:Neck_04",
+        "head": "mixamorig:Neck_04",
+        "upperarm_l": "mixamorig:LeftArm_08",
+        "forearm_l": "mixamorig:LeftForeArm_09",
+        "hand_l": "mixamorig:LeftHand_010",
+        "upperarm_r": "mixamorig:RightArm_031",
+        "forearm_r": "mixamorig:RightForeArm_032",
+        "hand_r": "mixamorig:RightHand_033",
+        "thigh_l": "mixamorig:LeftUpLeg_054",
+        "shin_l": "mixamorig:LeftLeg_055",
+        "foot_l": "mixamorig:LeftFoot_056",
+        "thigh_r": "mixamorig:RightUpLeg_059",
+        "shin_r": "mixamorig:RightLeg_060",
+        "foot_r": "mixamorig:RightFoot_061"
+      }
+    },
+    {
+      "placeholder": "models/soldier.gltf",
+      "asset": "characters/swat_operator.glb",
+      "mesh": 0,
+      "skin": 0,
+      "rotation": [0, 0, 0],
+      "scale": 1.0,
+      "aimForward": [0, 1, 0],
+      "profile": "",
+      "joints": {
+        "hips": "mixamorig:Hips_01",
+        "spine": "mixamorig:Spine_02",
+        "chest": "mixamorig:Spine1_03",
+        "neck": "mixamorig:Neck_04",
+        "head": "mixamorig:Neck_04",
+        "upperarm_l": "mixamorig:LeftArm_08",
+        "forearm_l": "mixamorig:LeftForeArm_09",
+        "hand_l": "mixamorig:LeftHand_010",
+        "upperarm_r": "mixamorig:RightArm_031",
+        "forearm_r": "mixamorig:RightForeArm_032",
+        "hand_r": "mixamorig:RightHand_033",
+        "thigh_l": "mixamorig:LeftUpLeg_054",
+        "shin_l": "mixamorig:LeftLeg_055",
+        "foot_l": "mixamorig:LeftFoot_056",
+        "thigh_r": "mixamorig:RightUpLeg_059",
+        "shin_r": "mixamorig:RightLeg_060",
+        "foot_r": "mixamorig:RightFoot_061"
+      }
+    }
+  ],
+  "materials": [],
+  "graphs": [
+    {
+      "placeholder": "animations/player.animgraph",
+      "asset": "mapped/player.animgraph",
+      "clips": {
+        "base/locomotion": [
+          "animations/mixamo/breathing_idle.fbx#animation/mixamo.com",
+          "animations/mixamo/standard_walk.fbx#animation/mixamo.com",
+          "animations/ual/UAL1_Standard.glb#animation/Jog_Fwd_Loop"
+        ],
+        "base/crouch": [
+          "animations/ual/UAL1_Standard.glb#animation/Crouch_Idle_Loop",
+          "animations/ual/UAL1_Standard.glb#animation/Crouch_Fwd_Loop"
+        ],
+        "base/roll": "animations/ual/UAL1_Standard.glb#animation/Roll",
+        "reaction/flinch": "animations/ual/UAL1_Standard.glb#animation/Hit_Chest"
+      }
+    },
+    {
+      "placeholder": "animations/soldier.animgraph",
+      "asset": "mapped/soldier.animgraph",
+      "clips": {
+        "base/locomotion": [
+          "animations/mixamo/breathing_idle.fbx#animation/mixamo.com",
+          "animations/mixamo/standard_walk.fbx#animation/mixamo.com",
+          "animations/ual/UAL1_Standard.glb#animation/Jog_Fwd_Loop"
+        ],
+        "base/cover": "animations/ual/UAL1_Standard.glb#animation/Crouch_Idle_Loop",
+        "reaction/flinch": "animations/ual/UAL1_Standard.glb#animation/Hit_Chest"
+      }
+    },
+    {
+      "placeholder": "animations/npc.animgraph",
+      "asset": "mapped/npc.animgraph",
+      "clips": {
+        "base/rest": "animations/mixamo/breathing_idle.fbx#animation/mixamo.com",
+        "base/talk": "animations/ual/UAL1_Standard.glb#animation/Idle_Talking_Loop"
+      }
+    }
+  ],
+  "sockets": [
+    {
+      "model": "models/player.gltf",
+      "attachment": "rifle",
+      "asset": "weapons/ak47.glb",
+      "translation": [0.0, 0.1, 0.03],
+      "rotation": [0, 0, 180],
+      "scale": [1.0, 1.0, 1.0]
+    },
+    {
+      "model": "models/player.gltf",
+      "attachment": "pistol",
+      "asset": "weapons/mac10/source/SM_MAC10.fbx",
+      "translation": [0.0, 0.08, 0.03],
+      "rotation": [0, 0, 0],
+      "scale": [1.0, 1.0, 1.0]
+    },
+    {
+      "model": "models/soldier.gltf",
+      "attachment": "Rifle",
+      "asset": "weapons/ak47.glb",
+      "translation": [0.0, 0.1, 0.03],
+      "rotation": [0, 0, 180],
+      "scale": [1.0, 1.0, 1.0]
+    }
+  ],
+  "props": [
+    {
+      "scene": "scenes/outpost.scene",
+      "asset": "mapped/outpost_props.scene",
+      "items": [
+        {"name": "Slope", "model": "props/slope_in_the_forest.glb", "position": [0, -0.5, -70], "rotation": [0, 0, 0], "scale": 1.0},
+        {"name": "Tree West", "model": "props/tree.glb", "position": [-24, 0, -10], "rotation": [0, 30, 0], "scale": 1.0},
+        {"name": "Tree East", "model": "props/tree.glb", "position": [26, 0, -4], "rotation": [0, 140, 0], "scale": 1.1},
+        {"name": "Stump", "model": "props/old_stump.glb", "position": [-12, 0, 14], "rotation": [0, 70, 0], "scale": 1.0},
+        {"name": "Log", "model": "props/broken_tree_log.glb", "position": [14, 0, 16], "rotation": [0, 20, 0], "scale": 1.0},
+        {"name": "Roots", "model": "props/tree_root.glb", "position": [20, 0, -18], "rotation": [0, 200, 0], "scale": 1.0},
+        {"name": "Embankment", "model": "props/mossy_embankment.glb", "position": [-28, 0, 6], "rotation": [0, 90, 0], "scale": 1.0},
+        {"name": "Ledge", "model": "props/forest_ledge.glb", "position": [30, 0, 12], "rotation": [0, 270, 0], "scale": 1.0}
+      ]
+    }
+  ]
+}

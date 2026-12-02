@@ -11,7 +11,10 @@ libraries) import into the same skins and clips; see [Importing FBX files](asset
 
 - `ModelData::skins` holds one `Skeleton` per glTF skin, of up to `kMaxJoints` (1,024) joints. Joints are
   sorted so that parents come before their children; each keeps its name, parent, rest pose and inverse
-  bind matrix.
+  bind matrix. The nodes above the root joints, whatever their rotation and scale, become
+  `Skeleton::rootTransform`. When every joint node of a skin has no transform but its inverse bind matrices
+  differ (some exporters, Sketchfab among them, write skins like this), the rest pose is rebuilt from the
+  inverse bind matrices, so that the bind pose draws the mesh where its node would draw it unskinned.
 - `ModelData::animations` holds one `AnimationClip` per glTF animation. A channel moves the translation,
   rotation or scale of a joint **by name** with `Step`, `Linear` or `CubicSpline` keys, so a clip plays on
   every skeleton whose joints have those names. Clips without a name are called `animation<N>`; repeated

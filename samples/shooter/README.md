@@ -15,7 +15,38 @@ python samples/shooter/tools/make_assets.py   # regenerate the placeholder asset
 python samples/shooter/tools/make_scene.py    # regenerate build.jsonl, then replay it:
 illusion_ctl --launch illusion_editor --editor-arg --headless --editor-arg --no-gpu --editor-arg --deterministic --editor-arg --project --editor-arg samples/shooter replay samples/shooter/build.jsonl
 python tools/fetch_assets.py samples/shooter/assets/manifest.json   # the CC0 packs, once they are pinned
+python samples/shooter/tools/map_assets.py --override /path/to/my-packs   # your own packs (below)
 ```
+
+## Real assets
+
+`assets/mapping.json` names which file of the pack folder `assets/external/` (git-ignored; never commit
+anything in it) replaces which placeholder: `models` (with `joints`, the placeholder joint names on the mapped
+skeleton, `rotation`, `scale`, `aimForward` and the hit-volume `profile`), `materials`, `graphs` (with their
+`clips` per `"layer/state"`), `sockets` (the weapon a model holds, its joint and placement) and `props` (scene
+dressing). `modules/shooter/Mapping.cpp` uses every entry whose file is there after each start, scene change and
+load, and keeps the placeholder of every other, so without the folder nothing changes.
+
+`tools/map_assets.py` copies your packs from the override folder `<override>/shooter/` (`--override`, or the
+environment variable `ILLUSION_ASSET_OVERRIDE` of `tools/fetch_assets.py`) into `assets/external/` and writes the
+graphs and the props scene the mapping describes; `--check` only reports what is mapped. The committed mapping
+expects these files (rename them as shown):
+
+| Put it at (under `<override>/shooter/` or `assets/external/`) | Your file |
+| --- | --- |
+| `characters/swat_operator.glb` | `swat_operator_remastered.glb` (the player, the soldiers, the Guide) |
+| `weapons/ak47.glb` | `ak47fbx.glb` (the rifle) |
+| `weapons/mac10/source/SM_MAC10.fbx`, `weapons/mac10/textures/` | `mac_10_smg.zip` unpacked (the pistol) |
+| `animations/ual/UAL1_Standard.glb` | the Quaternius Universal Animation Library, `Unreal-Godot/UAL1_Standard.glb` |
+| `animations/mixamo/breathing_idle.fbx` | Mixamo `Breathing Idle.fbx` |
+| `animations/mixamo/standard_walk.fbx` | Mixamo `Standard Walk.fbx` |
+| `props/slope_in_the_forest.glb`, `props/tree.glb` | `slope_in_the_forest.glb`, `tree.glb` |
+| `props/old_stump.glb`, `props/broken_tree_log.glb` | `old_stump_rcnxx_low.glb`, `broken_tree_log_pcbtf_low.glb` |
+| `props/tree_root.glb` | `forest_american_tree_root_mixed_small_03_xdmnec3_low.glb` |
+| `props/mossy_embankment.glb`, `props/forest_ledge.glb` | `mossy_embankment_ti1fbiifa_low.glb`, `nordic_forest_ledge_dirt_root_medium_tkhtchufa_low.glb` |
+
+The mech, the creature and the facility keep their placeholders until Fab packs for them are mapped. The exported
+game (`shooter_game`) packs whatever is in `assets/external/`.
 
 Controls (keyboard and mouse / gamepad):
 
@@ -135,6 +166,9 @@ Controls (keyboard and mouse / gamepad):
   a `weakpoint` capsule), the `Guide` (the NPC, with a
   `LookAt` on the head of the player's `Body`) and the `Dialogue` canvas (`Talk Prompt` on a `UiAnchor` over
   the Guide with the `Interact` glyph, `Subtitles` with `Subtitle Speaker` and `Subtitle Line`).
+- `assets/mapping.json` and `tools/map_assets.py`: the real assets that replace the placeholders (above);
+  `modules/shooter/Mapping.cpp` reads and applies the mapping (`parseMapping()`, `applyMapping()`), and its
+  runtime Component `shooter.AssetMapping` keeps it for the next scene change and load.
 - `assets/manifest.json`: the pack for the shared fetcher `tools/fetch_assets.py` (a download cache outside the
   repository, `--override` for your own packs), fetched into `assets/external/` (git-ignored). It lists no files
   until the CC0 sources are approved; CI and the tests use only the placeholders.
@@ -148,6 +182,7 @@ Controls (keyboard and mouse / gamepad):
   the Guide's conversation in order, skips and walking away; the outpost to its end, to a death and its
   checkpoint, and a save loaded after the end; both missions in a row, `outpost.json`, the scene change with
   the player's weapons and health carried over and `facility.json` to the extraction, and a checkpoint of the
-  facility loaded after a guard fell; each the same twice); `tools/test_tools.py` tests
-  both scripts and the data (CI runs it). `shooter_game`
+  facility loaded after a guard fell; each the same twice), and the mapping with a small pack folder generated
+  from the placeholders (what it has replaces its placeholder, what it lacks keeps it, nothing changes without
+  it); `tools/test_tools.py` tests the scripts, `map_assets.py` and the data (CI runs it). `shooter_game`
   (`samples/CMakeLists.txt`) is the exported game.
