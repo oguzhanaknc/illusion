@@ -13,6 +13,7 @@
 #include <illusion/physics/PhysicsComponents.hpp>
 #include <illusion/render/Components.hpp>
 #include <illusion/runtime/Footsteps.hpp>
+#include <illusion/runtime/PlayerSpawn.hpp>
 #include <illusion/save/SaveComponents.hpp>
 #include <illusion/ui/UiWorld.hpp>
 
@@ -49,6 +50,7 @@ struct ShowcaseFixture
         registerUiComponents();
         registerSaveComponents();
         registerFootstepsComponents();
+        registerPlayerSpawnComponents();
         const std::filesystem::path project = directory.path / "showcase";
         std::filesystem::copy(utf8Path(ILLUSION_SAMPLES_DIR) / "showcase", project,
                               std::filesystem::copy_options::recursive);

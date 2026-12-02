@@ -56,7 +56,10 @@ Each slot names the scene the game ran when it saved (`SceneService::currentScen
 `GameSessionDesc::scene` or the last [scene change](runtime.md#scene-changes)). Loading a slot of another
 scene loads that scene first, as `SceneService::loadScene()` does (the `Persistent` Entities come along), and
 applies the slot onto it in the first update after the swap; the `Loaded` event comes in the update after
-that. When the scene cannot be loaded, the event is `Failed` with `InvalidScene` and the running scene stays.
+that. `Persistent` Entities that a slot must bring back, such as the player and its cameras, carry `Saved` too:
+then a slot loaded from a scene without them (a main menu) creates them, and one loaded where they exist replaces
+them; `Persistent` Entities that are not `Saved` (a module's own state) stay as they are. The scene's
+[player spawns](runtime.md#player-spawns) run after the slot is applied. When the scene cannot be loaded, the event is `Failed` with `InvalidScene` and the running scene stays.
 Slots written before scenes were named, and slots of a session without a scene path, apply to the running
 scene.
 

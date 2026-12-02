@@ -41,6 +41,7 @@
 #include <illusion/render/UiRenderer.hpp>
 #include <illusion/runtime/Footsteps.hpp>
 #include <illusion/runtime/GameSession.hpp>
+#include <illusion/runtime/PlayerSpawn.hpp>
 #include <illusion/runtime/ProjectSettings.hpp>
 #include <illusion/runtime/UserSettings.hpp>
 #include <illusion/runtime/UserSettingsService.hpp>
@@ -171,6 +172,7 @@ void reflectEngineTypes()
     registerUiComponents();
     registerSaveComponents();
     registerFootstepsComponents();
+    registerPlayerSpawnComponents();
     reflectRuntimeStructs();
 }
 

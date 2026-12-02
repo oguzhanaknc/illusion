@@ -1,5 +1,5 @@
 // Readiness and scene changes of GameSession (ADR 0068): the loading gate, SceneService::loadScene() with
-// Persistent Entities, scene events and saved games of another scene.
+// Persistent Entities, scene events, saved games of another scene and player spawns.
 
 #include "TestSupport.hpp"
 #include "assets/AssetTestProject.hpp"
@@ -16,12 +16,14 @@
 #include <illusion/ecs/Persistent.hpp>
 #include <illusion/ecs/Reflection.hpp>
 #include <illusion/ecs/SceneSerializer.hpp>
+#include <illusion/ecs/Tags.hpp>
 #include <illusion/ecs/Transform.hpp>
 #include <illusion/ecs/World.hpp>
 #include <illusion/modules/ModuleHost.hpp>
 #include <illusion/physics/PhysicsComponents.hpp>
 #include <illusion/platform/FileSystem.hpp>
 #include <illusion/runtime/GameSession.hpp>
+#include <illusion/runtime/PlayerSpawn.hpp>
 #include <illusion/runtime/ProjectSettings.hpp>
 #include <illusion/runtime/SceneService.hpp>
 #include <illusion/save/SaveComponents.hpp>
@@ -50,6 +52,10 @@ namespace
 constexpr f64 kStep = 1.0 / 60.0;
 constexpr std::string_view kSceneA = "game:/a.scene";
 constexpr std::string_view kSceneB = "game:/b.scene";
+constexpr std::string_view kSpawnScene = "game:/spawn.scene";
+constexpr std::string_view kStayScene = "game:/stay.scene";
+constexpr std::string_view kEmptyScene = "game:/empty.scene";
+constexpr Vec3 kStart{5.0f, 0.0f, -2.0f};
 constexpr EntityGuid kPlayerId{100};
 constexpr EntityGuid kHatId{101};
 
@@ -151,6 +157,68 @@ Collider meshFloor()
     return collider;
 }
 
+// The yaw of the spawns: a quarter turn to the left.
+Quat startYaw()
+{
+    return glm::angleAxis(std::numbers::pi_v<f32> / 2.0f, Vec3(0.0f, 1.0f, 0.0f));
+}
+
+PlayerSpawn spawnOf(std::string_view prefab, std::string_view tag, bool placeArriving = true)
+{
+    PlayerSpawn spawn;
+    spawn.prefab = AssetRef(prefab);
+    spawn.tag = std::string(tag);
+    spawn.placeArriving = placeArriving;
+    return spawn;
+}
+
+// The player prefab (a scene of two roots: the Persistent, saved Hero tagged "player" with a hat, and its
+// Hero Eye), a drone prefab, the level that spawns both (a second spawn of the player is ignored), a level
+// whose spawn leaves an arriving player where it is, and an empty scene (the main menu).
+void writeSpawnScenes(VirtualFileSystem& files)
+{
+    {
+        World hero;
+        const Entity body =
+            hero.create(Name{"Hero"}, at(Vec3(0.0f, 0.0f, 1.0f)), Tags{{"player"}}, Persistent{}, Saved{});
+        const Entity hat = hero.create(Name{"Hero Hat"}, at(Vec3(0.0f, 1.8f, 1.0f)));
+        REQUIRE(setParent(hero, hat, body).hasValue());
+        hero.create(Name{"Hero Eye"}, at(Vec3(0.0f, 1.5f, 3.0f)), Persistent{}, Saved{});
+        REQUIRE(files.writeText("game:/hero.scene", sceneJson(hero, 4)) == FileError::None);
+    }
+    {
+        World drone;
+        drone.create(Name{"Drone"}, at(Vec3(0.0f, 2.0f, 0.0f)), EntityGuid{1});
+        SceneSaveOptions options;
+        options.prefabFile = true;
+        const SceneSaveResult prefab = saveScene(drone, options);
+        REQUIRE(prefab.ok());
+        REQUIRE(files.writeText("game:/drone.prefab", prefab.json) == FileError::None);
+    }
+    {
+        World level;
+        test::createGround(level);
+        Transform start = at(kStart);
+        start.rotation = startYaw();
+        level.create(Name{"Start"}, start, EntityGuid{200}, spawnOf("game:/hero.scene", "player"));
+        level.create(Name{"Second Start"}, at(Vec3(-5.0f, 0.0f, 0.0f)), EntityGuid{201},
+                     spawnOf("game:/hero.scene", "player"));
+        level.create(Name{"Drone Start"}, at(Vec3(0.0f, 0.0f, 4.0f)), EntityGuid{202},
+                     spawnOf("game:/drone.prefab", "drone"));
+        REQUIRE(files.writeText(kSpawnScene, sceneJson(level, 5)) == FileError::None);
+    }
+    {
+        World level;
+        test::createGround(level);
+        level.create(Name{"Start"}, at(kStart), spawnOf("game:/hero.scene", "player", false));
+        REQUIRE(files.writeText(kStayScene, sceneJson(level, 6)) == FileError::None);
+    }
+    {
+        World empty;
+        REQUIRE(files.writeText(kEmptyScene, sceneJson(empty, 7)) == FileError::None);
+    }
+}
+
 // Scene A: a box floor (nothing to cook), a crate and the Persistent player with a hat. Scene B: a floor
 // whose collider is cooked from a model (the glTF quad turned up and scaled to 20 x 20) and a saved crate.
 // Also a file that is no scene and a scene with the player's id.
@@ -160,7 +228,8 @@ void writeScenes(VirtualFileSystem& files)
         World a;
         test::createGround(a);
         a.create(Name{"Crate A"}, at(Vec3(0.0f, 3.0f, 0.0f)), body(MotionType::Dynamic), box(Vec3(0.5f)));
-        const Entity player = a.create(Name{"Player"}, at(Vec3(1.0f, 2.0f, 3.0f)), kPlayerId, Persistent{});
+        const Entity player =
+            a.create(Name{"Player"}, at(Vec3(1.0f, 2.0f, 3.0f)), kPlayerId, Persistent{}, Tags{{"player"}});
         const Entity hat = a.create(Name{"Hat"}, Transform{}, kHatId);
         REQUIRE(setParent(a, hat, player).hasValue());
         REQUIRE(files.writeText(kSceneA, sceneJson(a, 1)) == FileError::None);
@@ -181,6 +250,7 @@ void writeScenes(VirtualFileSystem& files)
         REQUIRE(files.writeText("game:/clash.scene", sceneJson(clash, 3)) == FileError::None);
     }
     REQUIRE(files.writeText("game:/broken.scene", "{ not json") == FileError::None);
+    writeSpawnScenes(files);
 }
 
 // A started session with the scene module on @p scene. With fixed steps the host waits for the streamer
@@ -196,6 +266,7 @@ struct SceneFixture
         reflectAudioComponents();
         reflectRuntimeStructs();
         registerSaveComponents();
+        registerPlayerSpawnComponents();
         g_script = {};
         writeScenes(project.files);
         REQUIRE_FALSE(modules.add(kSceneModule));
@@ -470,4 +541,92 @@ TEST_CASE("a saved game of another scene loads that scene first and is applied o
     CHECK(f.scenes().findAll("Crate B", crates) == 1);
     CHECK(f.world().has<Saved>(crates[0]));
     CHECK(f.scenes().isReady());
+}
+
+TEST_CASE("a level played on its own makes its player at the spawn, once per tag, the same every run")
+{
+    const auto run = [] {
+        SceneFixture f(kSpawnScene, true);
+        // start() made them, before the modules start.
+        std::array<Entity, 4> found{};
+        CHECK(f.scenes().findAll("Hero", found) == 1);
+        CHECK(f.scenes().findAll("Hero Eye", found) == 1);
+        CHECK(f.scenes().findAll("Drone", found) == 1);
+        const Transform hero = f.world().get<Transform>(f.find("Hero"));
+        CHECK(glm::length(hero.position - (kStart + Vec3(1.0f, 0.0f, 0.0f))) < 1e-5f);
+        CHECK(glm::abs(glm::dot(hero.rotation, startYaw())) == doctest::Approx(1.0f));
+        CHECK(glm::length(f.world().get<Transform>(f.find("Hero Eye")).position -
+                          (kStart + Vec3(3.0f, 1.5f, 0.0f))) < 1e-5f);
+        CHECK(glm::length(f.world().get<Transform>(f.find("Drone")).position - Vec3(0.0f, 2.0f, 4.0f)) <
+              1e-5f);
+        CHECK(f.world().get<Hierarchy>(f.find("Hero Hat")).parent == f.find("Hero"));
+        f.update(3);
+        CHECK(f.scenes().findAll("Hero", found) == 1);
+        CHECK(glm::length(f.world().get<Transform>(f.find("Hero Hat")).position -
+                          (kStart + Vec3(1.0f, 1.8f, 0.0f))) < 1e-4f);
+        return f.world().get<EntityGuid>(f.find("Hero"));
+    };
+    const EntityGuid first = run();
+    CHECK(run() == first);
+}
+
+TEST_CASE("a Persistent player that comes along stands at the spawn, and no other is made")
+{
+    SceneFixture f(kSceneA, true);
+    f.update();
+    const Entity player = f.find("Player");
+    const Entity hat = f.find("Hat");
+    const Vec3 hatOffset = f.world().get<Transform>(hat).position - f.world().get<Transform>(player).position;
+    g_script.load = std::string(kSpawnScene);
+    f.update(2); // asks, then swaps
+    REQUIRE(g_script.scene == kSpawnScene);
+    REQUIRE(f.world().isAlive(player));
+    CHECK(f.world().get<Transform>(player).position == kStart);
+    CHECK(f.find("Hero").isNull());
+    CHECK_FALSE(f.find("Drone").isNull()); // no Persistent drone came along
+    f.update();
+    CHECK(glm::length(f.world().get<Transform>(hat).position - (kStart + startYaw() * hatOffset)) < 1e-4f);
+}
+
+TEST_CASE("a spawn that does not place arriving players leaves the Persistent player where it was")
+{
+    SceneFixture f(kSceneA, true);
+    f.update();
+    g_script.load = std::string(kStayScene);
+    f.update(2);
+    REQUIRE(g_script.scene == kStayScene);
+    CHECK(f.world().get<Transform>(f.find("Player")).position == Vec3(1.0f, 2.0f, 3.0f));
+    CHECK(f.find("Hero").isNull());
+}
+
+TEST_CASE(
+    "a slot of a spawned player loaded from an empty scene brings back its Persistent Entities, made once")
+{
+    SceneFixture f(kSpawnScene, true, {}, true);
+    f.update();
+    const Vec3 moved(9.0f, 0.0f, 9.0f);
+    f.world().get<Transform>(f.find("Hero")).position = moved;
+    f.world().markChanged<Transform>();
+    g_script.save = "slot1";
+    f.update(3); // update 2 saves
+
+    g_script.load = std::string(kEmptyScene);
+    g_script.options.keepPersistent = false; // back to the main menu
+    f.update(2);
+    REQUIRE(g_script.scene == kEmptyScene);
+    CHECK(f.find("Hero").isNull());
+    CHECK(f.find("Hero Eye").isNull());
+
+    g_script.options = {};
+    g_script.reload = "slot1";
+    f.update(4); // sends the load, reads it, swaps to the spawn level and applies the slot
+    REQUIRE(g_script.scene == kSpawnScene);
+    CHECK(g_script.saveEvents.find("Loaded:slot1") != std::string::npos);
+    std::array<Entity, 4> found{};
+    REQUIRE(f.scenes().findAll("Hero", found) == 1);
+    CHECK(f.world().get<Transform>(found[0]).position == moved);
+    CHECK(f.world().has<Persistent>(found[0]));
+    CHECK(f.scenes().findAll("Hero Eye", found) == 1);
+    CHECK(f.scenes().findAll("Hero Hat", found) == 1);
+    CHECK(f.scenes().findAll("Drone", found) == 1); // not saved: its spawn makes it again
 }

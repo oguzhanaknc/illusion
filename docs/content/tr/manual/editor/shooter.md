@@ -78,10 +78,13 @@ oyuncu ölünce bu yuva üç saniye sonra yüklenir ve kayıttan önce düşen d
   pistine ulaş.
 
 Sonraki görevi adlandıran (`next`) bir görev, tamamlandıktan `nextSeconds` saniye sonra onun sahnesini
-`SceneService::loadScene()` ile yükler. `Player`, kameraları ve modülün kendi durumu `Persistent`'tır
-([sahne değişimleri](../runtime.md#sahne-degisiklikleri)); böylece aynı oyuncu silahları, cephanesi ve canıyla
-gelir: tesisin kendi oyuncusu yoktur, yalnızca modülün gelen oyuncuyu yerleştirdiği bir `Player Start` vardır.
-Tesisin kayıtlı oyunları oyuncuyu da düşmanlar gibi tutar.
+`SceneService::loadScene()` ile yükler. İki görev sahnesinin de kendi oyuncusu yoktur: her birinde, seviye tek
+başına oynandığında `Player`'ı ve kameralarını `assets/prefabs/player.scene`'den yapan bir
+[oyuncu doğma noktası](../runtime.md#oyuncu-dogma-noktalar) olan `Player Start` vardır. Bunlar, modülün kendi
+durumu gibi `Persistent`'tır ([sahne değişimleri](../runtime.md#sahne-degisiklikleri)); böylece aynı oyuncu
+silahları, cephanesi ve canıyla tesise gelir ve tesisin `Player Start`'ı onu oraya koyar. Ayrıca `Saved`'dırlar:
+kayıtlı oyunlar oyuncuyu ve kameralarını düşmanlar gibi tutar, tesisin bir slot'u onların olmadığı bir sahneden
+yüklendiğinde onları geri getirir.
 
 ## Veri dosyaları
 

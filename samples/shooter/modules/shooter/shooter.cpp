@@ -28,10 +28,11 @@
 //   objectives in order (talk to an NPC, reach a sensor, clear the enemies with a tag), the marker of the
 //   active one, checkpoints saved through SaveService and loaded after the player's death. Every load makes
 //   the saved entities anew: this file finds the player, its health, the enemies and the NPCs' look again.
-//   A complete mission that names the next one loads its scene (SceneService::loadScene()): the Player and
-//   its cameras are Persistent, and so is the "Shooter" Entity of this module, so the player comes along
-//   with its weapons, ammunition and health; when the new scene swaps in, this file stands the player at the
-//   scene's "Player Start" and starts the new level's enemies, NPCs and mission.
+//   Each level makes the player and its cameras (assets:/prefabs/player.scene) at its "Player Start", a
+//   PlayerSpawn. A complete mission that names the next one loads its scene (SceneService::loadScene()): the
+//   Player and its cameras are Persistent, and so is the "Shooter" Entity of this module, so the player comes
+//   along with its weapons, ammunition and health and the new level's spawn stands it at its start; this file
+//   then starts the new level's enemies, NPCs and mission.
 // Hot reload keeps the state in the shooter.Player, shooter.Arsenal, shooter.Target, shooter.Health,
 // shooter.Soldier, shooter.Mech, shooter.Creature, shooter.Roster, shooter.Combat, shooter.DialogueBook,
 // shooter.Talk, shooter.MissionBook and shooter.Mission Components; shooter.MissionProgress and
@@ -243,13 +244,15 @@ void startModule(ModuleContext& context)
     healPlayer(world, roster, player);
     const Combat combat = startEnemies(context, roster);
     const Talk talk = shooter::startDialogue(context, book);
+    // The NPCs look at the player that the scene's PlayerSpawn made.
+    shooter::lookAtPlayer(context, book, talk, player.model);
     const Mission mission = shooter::startMission(context, missions);
     world.create(Name{"Shooter"}, Persistent{}, player, arsenal, roster, combat, book, talk, missions,
                  mission);
 }
 
-// A new scene swapped in with the Persistent player: it stands at the "Player Start", and the targets,
-// enemies, NPCs and mission are those of the new level.
+// A new scene swapped in with the Persistent player, which its PlayerSpawn stood at the "Player Start": the
+// targets, enemies, NPCs and mission are those of the new level.
 void enterScene(ModuleContext& context, Entity self)
 {
     World& world = context.world();
@@ -269,7 +272,7 @@ void enterScene(ModuleContext& context, Entity self)
     const f32 fought = world.get<Combat>(self).seconds;
     const u32 changes = world.get<Mission>(self).sceneChanges + 1;
     Player player = world.get<Player>(self);
-    shooter::placePlayer(context, player, scenes->find("Player Start"));
+    shooter::settlePlayer(context, player);
     startTargets(context, *scenes);
     Combat combat = startEnemies(context, tuning);
     combat.seconds = fought;

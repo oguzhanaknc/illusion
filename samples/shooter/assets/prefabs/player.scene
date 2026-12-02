@@ -1,0 +1,387 @@
+{
+  "format": "illusion.scene",
+  "version": 2,
+  "types": {
+    "illusion.AiStimulus": 1,
+    "illusion.Aim": 1,
+    "illusion.Animator": 1,
+    "illusion.AudioListener": 1,
+    "illusion.BoneAttachment": 1,
+    "illusion.Camera": 4,
+    "illusion.CameraBrain": 1,
+    "illusion.CameraSpringArm": 1,
+    "illusion.CharacterController": 1,
+    "illusion.CharacterMovement": 1,
+    "illusion.Footsteps": 1,
+    "illusion.Hierarchy": 1,
+    "illusion.HitVolumes": 1,
+    "illusion.LocalTransform": 1,
+    "illusion.MeshRenderer": 1,
+    "illusion.Name": 1,
+    "illusion.Persistent": 1,
+    "illusion.Ragdoll": 1,
+    "illusion.Saved": 1,
+    "illusion.Tags": 1,
+    "illusion.Transform": 1,
+    "illusion.VirtualCamera": 2
+  },
+  "settings": {},
+  "entities": [
+    {
+      "id": "bf8c59bb003553c1",
+      "components": {
+        "illusion.AiStimulus": {
+          "team": 0,
+          "offset": [0.0, 1.2, 0.0],
+          "visible": true
+        },
+        "illusion.CharacterController": {
+          "radius": 0.35,
+          "height": 1.8,
+          "maxSlope": 0.87266463,
+          "stepHeight": 0.35,
+          "mass": 80.0,
+          "maxPushForce": 100.0,
+          "gravityFactor": 2.0,
+          "layer": 1
+        },
+        "illusion.CharacterMovement": {
+          "walkSpeed": 3.0,
+          "runSpeed": 6.0,
+          "crouchSpeed": 1.5,
+          "acceleration": 30.0,
+          "airControl": 0.3,
+          "jumpSpeed": 0.0,
+          "turnRate": 2.6,
+          "head": null,
+          "headHeight": 1.65,
+          "crouchHeadHeight": 1.0,
+          "bobAmplitude": 0.0,
+          "bobStride": 1.428,
+          "moveAction": "",
+          "lookAction": "",
+          "turnAction": "",
+          "jumpAction": "",
+          "sprintAction": "",
+          "crouchAction": ""
+        },
+        "illusion.Footsteps": {
+          "source": "Stride",
+          "stride": 0.8,
+          "event": "footstep",
+          "sounds": [],
+          "volume": 1.0,
+          "walkNoise": 7.0,
+          "runNoise": 15.0,
+          "runSpeed": 4.5
+        },
+        "illusion.Hierarchy": {
+          "parent": null,
+          "order": 0
+        },
+        "illusion.Name": {
+          "value": "Player"
+        },
+        "illusion.Persistent": {},
+        "illusion.Saved": {},
+        "illusion.Tags": {
+          "values": ["player", "", "", ""]
+        },
+        "illusion.Transform": {
+          "position": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        }
+      }
+    },
+    {
+      "id": "d16aa4b296eb9d18",
+      "components": {
+        "illusion.Aim": {
+          "joint": "hand_r",
+          "forward": [0.0, -1.0, 0.0],
+          "spine": "chest",
+          "chainLength": 2,
+          "weights": [0.4, 0.6, 0.0, 0.0],
+          "target": null,
+          "point": [0.0, 0.0, 0.0],
+          "maxYaw": 0.8,
+          "maxPitch": 1.0,
+          "weight": 0.0,
+          "speed": 8.0,
+          "yawParameter": "",
+          "pitchParameter": ""
+        },
+        "illusion.Animator": {
+          "skeleton": "assets:/models/player.gltf#skin/0",
+          "clip": "",
+          "graph": "assets:/animations/player.animgraph",
+          "speed": 1.0,
+          "time": 0.0,
+          "loop": true,
+          "playing": true
+        },
+        "illusion.Hierarchy": {
+          "parent": "bf8c59bb003553c1",
+          "order": 0
+        },
+        "illusion.HitVolumes": {
+          "profile": "",
+          "fromProfile": true,
+          "padding": 0.0,
+          "parts": [
+            {
+              "joint": "hips",
+              "part": "torso",
+              "surface": ""
+            },
+            {
+              "joint": "head",
+              "part": "head",
+              "surface": ""
+            }
+          ],
+          "volumes": [],
+          "layer": 4
+        },
+        "illusion.LocalTransform": {
+          "position": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 1.0, 0.0, 0.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.MeshRenderer": {
+          "mesh": "assets:/models/player.gltf#mesh/0",
+          "submesh": 0,
+          "material": "assets:/materials/player.material",
+          "layers": 1,
+          "castShadows": true,
+          "visible": true,
+          "lodBias": 1.0,
+          "decalLayers": 1
+        },
+        "illusion.Name": {
+          "value": "Body"
+        },
+        "illusion.Ragdoll": {
+          "profile": "assets:/animations/humanoid.ragdoll",
+          "active": false,
+          "blendSeconds": 0.2,
+          "mass": 80.0,
+          "layer": 2
+        }
+      }
+    },
+    {
+      "id": "ab27a171be5b133c",
+      "components": {
+        "illusion.BoneAttachment": {
+          "joint": "hand_r",
+          "translation": [0.0, -0.3, 0.03],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [0.06, 0.75, 0.12]
+        },
+        "illusion.Hierarchy": {
+          "parent": "d16aa4b296eb9d18",
+          "order": 0
+        },
+        "illusion.LocalTransform": {
+          "position": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.MeshRenderer": {
+          "mesh": "builtin:/mesh/cube",
+          "submesh": 0,
+          "material": "assets:/materials/weapon.material",
+          "layers": 1,
+          "castShadows": true,
+          "visible": true,
+          "lodBias": 1.0,
+          "decalLayers": 1
+        },
+        "illusion.Name": {
+          "value": "rifle"
+        }
+      }
+    },
+    {
+      "id": "dca0c749607e2c86",
+      "components": {
+        "illusion.BoneAttachment": {
+          "joint": "hand_r",
+          "translation": [0.0, -0.1, 0.03],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [0.04, 0.22, 0.12]
+        },
+        "illusion.Hierarchy": {
+          "parent": "d16aa4b296eb9d18",
+          "order": 1
+        },
+        "illusion.LocalTransform": {
+          "position": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.MeshRenderer": {
+          "mesh": "builtin:/mesh/cube",
+          "submesh": 0,
+          "material": "assets:/materials/weapon.material",
+          "layers": 1,
+          "castShadows": true,
+          "visible": true,
+          "lodBias": 1.0,
+          "decalLayers": 1
+        },
+        "illusion.Name": {
+          "value": "pistol"
+        }
+      }
+    },
+    {
+      "id": "3c821fbf59108163",
+      "components": {
+        "illusion.CameraSpringArm": {
+          "shoulderOffset": [0.55, 1.6, 0.0],
+          "side": 1.0,
+          "sideDamping": 0.2,
+          "armLength": 1.1,
+          "collisionRadius": 0.15,
+          "collisionLayers": 4294967295,
+          "pullInSpeed": 0.0,
+          "recoverySpeed": 4.0,
+          "alignToTarget": true,
+          "yaw": 0.0,
+          "pitch": -0.1,
+          "minPitch": -1.0,
+          "maxPitch": 0.9,
+          "lookAction": "",
+          "lookSpeed": [3.0, 2.0]
+        },
+        "illusion.Name": {
+          "value": "Aim Camera"
+        },
+        "illusion.Persistent": {},
+        "illusion.Saved": {},
+        "illusion.Transform": {
+          "position": [0.55, 1.7, 1.1],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.VirtualCamera": {
+          "priority": 0,
+          "enabled": true,
+          "follow": "bf8c59bb003553c1",
+          "lookAt": null,
+          "fovY": 0.8,
+          "nearPlane": 0.05,
+          "dutch": 0.0,
+          "customBlend": false,
+          "blendIn": {
+            "style": "EaseInOut",
+            "duration": 1.0,
+            "control1": [0.42, 0.0],
+            "control2": [0.58, 1.0]
+          },
+          "focusDistance": 10.0,
+          "fStop": 5.6,
+          "shutterAngle": 3.1415927,
+          "focusTarget": null,
+          "focusOffset": 0.0,
+          "focusDamping": 0.2
+        }
+      }
+    },
+    {
+      "id": "a7ff0d388687ffb2",
+      "components": {
+        "illusion.AudioListener": {},
+        "illusion.Camera": {
+          "fovY": 1.05,
+          "nearPlane": 0.05,
+          "exposure": 1.0,
+          "projection": "Perspective",
+          "orthoHeight": 10.0,
+          "farPlane": 1000.0,
+          "priority": 0,
+          "focusDistance": 10.0,
+          "fStop": 5.6,
+          "sensorHeight": 0.024,
+          "shutterAngle": 3.1415927
+        },
+        "illusion.CameraBrain": {
+          "defaultBlend": {
+            "style": "EaseInOut",
+            "duration": 0.15,
+            "control1": [0.42, 0.0],
+            "control2": [0.58, 1.0]
+          },
+          "blends": []
+        },
+        "illusion.Name": {
+          "value": "Camera"
+        },
+        "illusion.Persistent": {},
+        "illusion.Saved": {},
+        "illusion.Transform": {
+          "position": [0.45, 1.8, 2.6],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        }
+      }
+    },
+    {
+      "id": "b54b3c40881e2907",
+      "components": {
+        "illusion.CameraSpringArm": {
+          "shoulderOffset": [0.45, 1.55, 0.0],
+          "side": 1.0,
+          "sideDamping": 0.2,
+          "armLength": 2.6,
+          "collisionRadius": 0.2,
+          "collisionLayers": 4294967295,
+          "pullInSpeed": 0.0,
+          "recoverySpeed": 4.0,
+          "alignToTarget": true,
+          "yaw": 0.0,
+          "pitch": -0.1,
+          "minPitch": -1.0,
+          "maxPitch": 0.9,
+          "lookAction": "",
+          "lookSpeed": [3.0, 2.0]
+        },
+        "illusion.Name": {
+          "value": "Shoulder Camera"
+        },
+        "illusion.Persistent": {},
+        "illusion.Saved": {},
+        "illusion.Transform": {
+          "position": [0.45, 1.8, 2.6],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.VirtualCamera": {
+          "priority": 10,
+          "enabled": true,
+          "follow": "bf8c59bb003553c1",
+          "lookAt": null,
+          "fovY": 1.05,
+          "nearPlane": 0.05,
+          "dutch": 0.0,
+          "customBlend": false,
+          "blendIn": {
+            "style": "EaseInOut",
+            "duration": 1.0,
+            "control1": [0.42, 0.0],
+            "control2": [0.58, 1.0]
+          },
+          "focusDistance": 10.0,
+          "fStop": 5.6,
+          "shutterAngle": 3.1415927,
+          "focusTarget": null,
+          "focusOffset": 0.0,
+          "focusDamping": 0.2
+        }
+      }
+    }
+  ]
+}

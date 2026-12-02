@@ -18,6 +18,7 @@
 #include <illusion/platform/FileSystem.hpp>
 #include <illusion/render/Components.hpp>
 #include <illusion/runtime/Footsteps.hpp>
+#include <illusion/runtime/PlayerSpawn.hpp>
 #include <illusion/save/SaveComponents.hpp>
 #include <illusion/ui/UiWorld.hpp>
 
@@ -52,6 +53,7 @@ void reflectEngine()
     registerUiComponents();
     registerSaveComponents();
     registerFootstepsComponents();
+    registerPlayerSpawnComponents();
 }
 
 std::vector<const TypeReflection*> engineComponents()

@@ -86,11 +86,23 @@ bool SceneLoaderService::exists(std::string_view virtualPath) const
 
 std::optional<u32> SceneLoaderService::instantiate(std::string_view virtualPath, std::span<Entity> created)
 {
+    std::vector<Entity> entities;
+    if (!instantiateAll(virtualPath, entities))
+    {
+        return std::nullopt;
+    }
+    std::copy_n(entities.begin(), std::min(created.size(), entities.size()), created.begin());
+    return static_cast<u32>(entities.size());
+}
+
+bool SceneLoaderService::instantiateAll(std::string_view virtualPath, std::vector<Entity>& created)
+{
     m_error.clear();
+    created.clear();
     if (const FileError error = m_files.readText(virtualPath, m_text); error != FileError::None)
     {
         m_error = std::format("cannot read '{}': {}", virtualPath, fileErrorName(error));
-        return std::nullopt;
+        return false;
     }
     const PrefabSource prefabs = [this](std::string_view path) -> std::optional<std::string> {
         std::string text;
@@ -98,7 +110,6 @@ std::optional<u32> SceneLoaderService::instantiate(std::string_view virtualPath,
                                                                : std::nullopt;
     };
     GuidGenerator& guids = m_guids != nullptr ? *m_guids : GuidGenerator::shared();
-    std::vector<Entity> entities;
     if (virtualPath.ends_with(kPrefabExtension))
     {
         PrefabInstantiateResult placed = instantiatePrefab(
@@ -106,26 +117,23 @@ std::optional<u32> SceneLoaderService::instantiate(std::string_view virtualPath,
         if (!placed.ok())
         {
             m_error = std::format("cannot load '{}': {}", virtualPath, placed.error);
-            return std::nullopt;
+            return false;
         }
-        entities = std::move(placed.entities);
+        created = std::move(placed.entities);
+        return true;
     }
-    else
+    SceneLoadOptions options;
+    options.ids = IdPolicy::Regenerate;
+    options.guids = &guids;
+    options.prefabs = prefabs;
+    SceneLoadResult result = illusion::loadScene(m_world, m_text, options);
+    if (!result.ok())
     {
-        SceneLoadOptions options;
-        options.ids = IdPolicy::Regenerate;
-        options.guids = &guids;
-        options.prefabs = prefabs;
-        SceneLoadResult result = illusion::loadScene(m_world, m_text, options);
-        if (!result.ok())
-        {
-            m_error = std::format("cannot load '{}': {}", virtualPath, result.error);
-            return std::nullopt;
-        }
-        entities = std::move(result.entities);
+        m_error = std::format("cannot load '{}': {}", virtualPath, result.error);
+        return false;
     }
-    std::copy_n(entities.begin(), std::min(created.size(), entities.size()), created.begin());
-    return static_cast<u32>(entities.size());
+    created = std::move(result.entities);
+    return true;
 }
 
 std::string_view SceneLoaderService::lastError() const

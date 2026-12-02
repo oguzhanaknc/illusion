@@ -262,6 +262,43 @@ not touched. The [tutorial](../tutorials/settings-menu-and-loading-screen.md) bu
 {"method": "game.load_scene", "params": {"scene": "assets:/scenes/level2.scene", "holdCurrent": true}}
 ```
 
+### Player spawns
+
+A level whose player comes from another one cannot be played on its own, and a main menu has no player to
+bring along. The saved `PlayerSpawn` Component (`illusion/runtime/PlayerSpawn.hpp`) is where a level makes its
+player: when the scene starts (`GameSession::start()`, before the modules start) or swaps in, each active
+`PlayerSpawn`, in the order of its id and once per tag:
+
+- when an Entity tagged `tag` (`Tags`) is `Persistent`, or under a `Persistent` parent, and came along through
+  the scene change, stands its root at the spawn (its position and facing; a character also stops) if
+  `placeArriving` is on;
+- otherwise instantiates `prefab`, a `.prefab` or a scene file (a scene file may hold several roots: the player
+  and its cameras), with new ids and places each root relative to the spawn, so a root at the origin of the file
+  stands at the spawn.
+
+| Field | Default | Meaning |
+| --- | --- | --- |
+| `prefab` | none | What to instantiate |
+| `tag` | `player` | The tag of the Entity that stands for the player |
+| `placeArriving` | true | Moves a player that came from the last scene to the spawn |
+
+```cpp
+// The level's "Player Start": the player prefab holds the Player (tagged "player") and its cameras, all
+// illusion::Persistent and illusion::Saved, placed about the origin.
+illusion::PlayerSpawn spawn;
+spawn.prefab = illusion::AssetRef("assets:/prefabs/player.scene");
+spawn.tag = "player";
+illusion::Transform at;
+at.position = {0.0f, 0.0f, 26.0f};
+world.create(illusion::Name{"Player Start"}, at, spawn);
+```
+
+The spawn runs in Play mode only, and once per scene: a player made by it carries `Persistent` (it comes along
+into the next level, whose spawn then places it instead) and `Saved` (saved games hold it). When a
+[saved game](saved-games.md) of another scene loads that scene, the spawns wait until the slot is applied in the
+same update, so a slot that holds the player brings it back without a second one. A prefab that cannot be read
+is logged and nothing is made.
+
 ## Input and focus
 
 The game sees the keyboard and mouse that the host writes into `keyboardMouse()`: the window's input in the

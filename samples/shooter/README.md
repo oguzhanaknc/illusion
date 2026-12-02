@@ -89,9 +89,10 @@ Controls (keyboard and mouse / gamepad):
   (`parseMissions()`); `MissionRun.cpp` runs the mission of the running scene: the HUD's objective and marker,
   sensors through contact events, the slot `checkpoint` saved at the start and after checkpoint objectives and
   loaded `respawnSeconds` after the player's death, enemies tagged `shooter.Fallen` as they die, and
-  `SceneService::loadScene()` of the next mission's scene. When it swaps in, `shooter.cpp` stands the player at
-  the scene's `Player Start` and starts the new level's enemies, NPCs and mission; the `Player`, its cameras and
-  the module's `Shooter` Entity are `Persistent`, so the weapons, ammunition and health come along.
+  `SceneService::loadScene()` of the next mission's scene. When it swaps in, its `Player Start` (a
+  `PlayerSpawn`) stands the player there and `shooter.cpp` starts the new level's enemies, NPCs and mission; the
+  `Player`, its cameras and the module's `Shooter` Entity are `Persistent`, so the weapons, ammunition and health
+  come along.
 - `assets/data/autoplay/*.json`: the scripted input tracks of the tests (`input.inject` params by frame):
   `range.json` (the weapons and the movement), `fight_won.json` and `fight_lost.json` (the fight with the
   soldier, won and lost), `mech_won.json` and `mech_lost.json`, `creature_won.json` and `creature_lost.json`
@@ -117,7 +118,9 @@ Controls (keyboard and mouse / gamepad):
   the outpost at sunset (the Guide, three soldiers, the gate and tower sensors) and the facility at night (a
   fenced compound with floodlights that follow the `DayNightCycle`, one failing, and a pulsing beacon; two
   guards, the mech in the courtyard on a navmesh of its own, the `Entry Trigger` and the `Extraction Trigger` on
-  the `Extraction Pad`; no player of its own, only the `Player Start`); their navmeshes
+  the `Extraction Pad`). Neither has a player of its own, only the `Player Start`, a `PlayerSpawn` that makes the
+  player from `assets/prefabs/player.scene` (also built by `build.jsonl`: the `Player`, tagged `player`, and its
+  three cameras, all `Persistent` and `Saved`) unless one came from the last mission; their navmeshes
   (`outpost.navmesh`, `facility.navmesh`, `facility_mech.navmesh`) leave out the sensors' layer `Triggers`.
 - `assets/scenes/range.scene`, built by `build.jsonl` (`make_scene.py`): a floor, walls, cover and three
   targets of built-in meshes, two cover points (tagged `cover`), the navmesh of the range

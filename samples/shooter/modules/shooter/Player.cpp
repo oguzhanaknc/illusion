@@ -266,6 +266,10 @@ void restorePlayer(ModuleContext& context, Player& player, const Arsenal& arsena
     CameraService* cameras = context.service<CameraService>();
     player.body = findNamed(scenes, "Player");
     player.model = findNamed(scenes, "Body");
+    // Saved games hold the cameras too: a load makes them anew.
+    player.camera = findNamed(scenes, "Shoulder Camera");
+    player.aimCamera = findNamed(scenes, "Aim Camera");
+    player.view = findNamed(scenes, "Camera");
     if (cameras != nullptr)
     {
         static_cast<void>(cameras->setFollow(player.camera, player.body));
@@ -294,22 +298,12 @@ void restorePlayer(ModuleContext& context, Player& player, const Arsenal& arsena
     }
 }
 
-void placePlayer(ModuleContext& context, Player& player, Entity start)
+void settlePlayer(ModuleContext& context, Player& player)
 {
     World& world = context.world();
-    const Transform* at = world.isAlive(start) ? world.tryGet<Transform>(start) : nullptr;
-    Transform* body = world.isAlive(player.body) ? world.tryGet<Transform>(player.body) : nullptr;
-    if (at == nullptr || body == nullptr)
+    if (!world.isAlive(player.body))
     {
         return;
-    }
-    // Physics teleports a character whose Transform game code moved.
-    body->position = at->position;
-    body->rotation = at->rotation;
-    world.markChanged<Transform>();
-    if (PhysicsService* physics = context.service<PhysicsService>())
-    {
-        physics->setCharacterVelocity(player.body, Vec3(0.0f));
     }
     if (CharacterMovementInput* request = world.tryGet<CharacterMovementInput>(player.body))
     {

@@ -82,6 +82,10 @@ public:
     /// @name Host side of scene changes and loading
     /// @{
 
+    /// instantiate() for the host: fills @p created (replacing its contents) with every Entity made,
+    /// a prefab's root first. Returns false, with the reason in lastError(), when nothing was made.
+    bool instantiateAll(std::string_view virtualPath, std::vector<Entity>& created);
+
     /// Takes the scene change of the last loadScene() call since the previous take, if there was one.
     [[nodiscard]] std::optional<SceneRequest> takeSceneRequest();
     /// Sets the path that currentScene() returns.

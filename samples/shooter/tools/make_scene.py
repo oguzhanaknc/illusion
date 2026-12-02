@@ -1,6 +1,7 @@
 """Writes build.jsonl: the editor commands that build the shooter's scenes (ADR 0069): the test range,
-assets:/scenes/range.scene, the first mission, the outpost at sunset, assets:/scenes/outpost.scene, and the
-second, the facility at night, assets:/scenes/facility.scene.
+assets:/scenes/range.scene, the player that the missions spawn, assets:/prefabs/player.scene, the first mission,
+the outpost at sunset, assets:/scenes/outpost.scene, and the second, the facility at night,
+assets:/scenes/facility.scene.
 
 A greybox firing range of built-in meshes: a floor, side walls, cover crates and three targets (tagged
 "target") down range, and the player with its over-the-shoulder cameras and two weapons. The player is the
@@ -25,13 +26,16 @@ sunset (the Sky's DayNightCycle runs slowly from late afternoon). The player sta
 beside the Guide, who gives the mission; the "Gate Trigger" sensor in the "Outpost Gate" and the "Tower Trigger"
 before the "Radio Tower" are the places the objectives send the player to, and three soldiers (tagged
 "soldier" and "outpost", without cover points: they fight where they stand) hold the yard on a navmesh baked
-into OUTPOST_NAVMESH. The Player and the soldiers carry illusion.Saved: checkpoints and saved games hold them. The
+into OUTPOST_NAVMESH. The soldiers carry illusion.Saved: checkpoints and saved games hold them. The
 "Mission HUD" canvas shows the mission's title, the active objective, the "Objective Marker" (a UiAnchor the
-module points at the objective, held at the screen edge) and the notices. The Player and its three cameras are
-illusion.Persistent: when the outpost is done, they move into the facility.
+module points at the objective, held at the screen edge) and the notices. The player is not in the scene: the
+"Player Start" (an illusion.PlayerSpawn) makes it from PLAYER_PREFAB, assets:/prefabs/player.scene, the Player
+(tagged "player") with its three cameras, all illusion.Persistent and illusion.Saved: when the outpost is done
+they move into the facility, and a saved game brings them back from any scene.
 
 The facility (the mission "facility", which follows the outpost) is a fenced compound at night: no Player of its
-own, but a "Player Start" where the player who comes from the outpost stands, the "Entry Trigger" inside the
+own, but a "Player Start" (a PlayerSpawn too) where the player who comes from the outpost stands, or where it is
+made when the facility is played on its own, the "Entry Trigger" inside the
 "Facility Gate", two guards (tagged "soldier" and "facility") in the yard, a low wall before the courtyard where
 the mech (tagged "mech" and "guardian") holds its post on a navmesh of its own, and the "Extraction Trigger" on
 the "Extraction Pad" behind it. Floodlights on posts follow the day and night (bright after dusk), one of them
@@ -83,6 +87,7 @@ CREATURE_START = (-8.0, -30.0)
 # The friendly NPC behind the firing line on the left, facing the player's start (+x).
 GUIDE_START = (-4.0, 1.0)
 OUTPOST_SCENE = "assets:/scenes/outpost.scene"
+PLAYER_PREFAB = "assets:/prefabs/player.scene"
 OUTPOST_NAVMESH = "assets:/navigation/outpost.navmesh"
 # The outpost: the player starts on the road (x, z) south of the compound, facing it (-z), beside the Guide.
 OUTPOST_START = (0.0, 22.0)
@@ -266,15 +271,17 @@ def build():
     build_guide(m)
     build_cameras()
     call("scene.save_as", {"path": RANGE_SCENE, "overwrite": True})
+    build_player_prefab(m)
     build_outpost(m)
     build_facility(m)
 
 
 def build_player(m, start=None, saved=False):
     """The Player with its Body and weapons; @p start is (x, z), the origin when None. A @p saved player is also
-    Persistent: it moves into the scene of the next mission."""
+    Persistent (it moves into the scene of the next mission) and tagged "player" (the PlayerSpawns find it)."""
     transform = {"position": [start[0], 0.0, start[1]]} if start else {}
-    components = {"illusion.Saved": {}, "illusion.Persistent": {}} if saved else {}
+    components = {"illusion.Saved": {}, "illusion.Persistent": {},
+                  "illusion.Tags": {"values": ["player", "", "", ""]}} if saved else {}
     components.update({"illusion.Transform": transform,
                       "illusion.CharacterController": {"radius": 0.35, "height": 1.8, "stepHeight": 0.35,
                                                        "mass": 80, "gravityFactor": 2.0, "layer": CHARACTER_LAYER},
@@ -304,11 +311,11 @@ def build_player(m, start=None, saved=False):
 
 def build_cameras(start=(0.0, 0.0), persistent=False):
     """The over-the-shoulder cameras that follow the Player standing at @p start (x, z), and the real Camera;
-    @p persistent ones move into the scene of the next mission with the Player."""
+    @p persistent ones move into the scene of the next mission with the Player, and saved games hold them."""
     def at(x, y, z):
         return [x + start[0], y, z + start[1]]
 
-    kept = {"illusion.Persistent": {}} if persistent else {}
+    kept = {"illusion.Persistent": {}, "illusion.Saved": {}} if persistent else {}
     entity("Shoulder Camera", dict(kept, **{
         "illusion.Transform": {"position": at(0.45, 1.8, 2.6)},
         "illusion.VirtualCamera": {"priority": 10, "follow": "${player}", "fovY": 1.05, "nearPlane": 0.05},
@@ -451,17 +458,19 @@ def glyph(name, parent):
                   "illusion.UiGlyph": {"action": "Interact"}}, parent)
 
 
-def build_guide(m, start=GUIDE_START):
+def build_guide(m, start=GUIDE_START, look_at=True):
     """The friendly NPC at @p start (x, z), facing +x, its talk prompt over its head and the subtitles of its lines
-    (assets/data/dialogue.json); the module hides both elements until they are needed."""
+    (assets/data/dialogue.json); the module hides both elements until they are needed. Without @p look_at its
+    LookAt has no target until the module points it at the player's Body."""
+    look = {"joint": "head", "chainLength": 2, "targetJoint": "head", "targetOffset": [0.0, 0.05, 0.08],
+            "forward": [0.0, 0.0, 1.0], "maxAngle": 1.2, "weight": 0.0, "speed": 4.0}
+    if look_at:
+        look["target"] = "${body}"
     entity("Guide", {"illusion.Transform": {"position": [start[0], 0.0, start[1]],
                                             "rotation": yaw_quaternion(math.pi / 2.0)},
                      "illusion.MeshRenderer": {"mesh": f"{PLAYER_MODEL}#mesh/0", "material": m["guide"]},
                      "illusion.Animator": {"skeleton": f"{PLAYER_MODEL}#skin/0", "graph": NPC_GRAPH},
-                     "illusion.LookAt": {"joint": "head", "chainLength": 2, "target": "${body}",
-                                         "targetJoint": "head", "targetOffset": [0.0, 0.05, 0.08],
-                                         "forward": [0.0, 0.0, 1.0], "maxAngle": 1.2, "weight": 0.0,
-                                         "speed": 4.0},
+                     "illusion.LookAt": look,
                      "illusion.CharacterController": {"radius": 0.35, "height": 1.8, "stepHeight": 0.35, "mass": 80,
                                                       "layer": CHARACTER_LAYER}},
            capture="guide")
@@ -549,11 +558,26 @@ def build_outpost(m):
     for name, start, yaw, patrol_points in OUTPOST_SOLDIERS:
         soldier(m, name, start, yaw, patrol_points, ["soldier", "outpost"], saved=True)
 
-    build_player(m, OUTPOST_START, saved=True)
-    build_guide(m, OUTPOST_GUIDE)
+    player_start(OUTPOST_START)
+    build_guide(m, OUTPOST_GUIDE, look_at=False)
     build_mission_hud()
-    build_cameras(OUTPOST_START, persistent=True)
     call("scene.save_as", {"path": OUTPOST_SCENE, "overwrite": True})
+
+
+def player_start(start):
+    """The "Player Start" at @p start (x, z): the PlayerSpawn that makes the player from PLAYER_PREFAB, or stands
+    the one that came from the last mission there."""
+    entity("Player Start", {"illusion.Transform": {"position": [start[0], 0.0, start[1]]},
+                            "illusion.PlayerSpawn": {"prefab": PLAYER_PREFAB, "tag": "player"}})
+
+
+def build_player_prefab(m):
+    """PLAYER_PREFAB: the Player, its Body and weapons and its three cameras about the origin, all Persistent and
+    Saved, which the mission scenes' PlayerSpawns place at their starts."""
+    call("scene.new", {"discardChanges": True})
+    build_player(m, saved=True)
+    build_cameras(persistent=True)
+    call("scene.save_as", {"path": PLAYER_PREFAB, "overwrite": True})
 
 
 def lamp(name, x, z, light, animator, post_material):
@@ -565,7 +589,7 @@ def lamp(name, x, z, light, animator, post_material):
 
 def build_facility(m):
     """The second mission's scene: the fenced facility at night, its guards and the mech, the floodlights, the
-    extraction pad, the "Player Start" of the player who comes from the outpost and the mission HUD."""
+    extraction pad, the "Player Start" of the player and the mission HUD."""
     call("scene.new", {"discardChanges": True})
     m = dict(m)
     m["concrete"] = material("Facility Ground", {"baseColorFactor": [0.3, 0.31, 0.33, 1.0], "metallicFactor": 0.0,
@@ -580,7 +604,7 @@ def build_facility(m):
                       "illusion.MeshRenderer": {"mesh": "builtin:/mesh/cube", "material": m["concrete"]},
                       "illusion.RigidBody": {"motionType": "Static"},
                       "illusion.Collider": {"shape": "Box"}})
-    entity("Player Start", {"illusion.Transform": {"position": [FACILITY_START[0], 0.0, FACILITY_START[1]]}})
+    player_start(FACILITY_START)
 
     # The fence with the gate, the wall before the courtyard, the buildings, the crates and the extraction pad.
     half_height = FENCE_HEIGHT / 2.0
@@ -674,6 +698,7 @@ def build_mission_hud():
 def main():
     build()
     header = {"comment": "Builds assets:/scenes/range.scene, the test range of the shooter, "
+                         "assets:/prefabs/player.scene, the player its missions spawn, "
                          "assets:/scenes/outpost.scene, its first mission, and assets:/scenes/facility.scene, its "
                          "second, through editor commands. "
                          "Generated by tools/make_scene.py: edit that and run it again instead of editing this file."}

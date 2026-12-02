@@ -307,8 +307,8 @@ class MakeSceneTest(unittest.TestCase):
                          "build.jsonl is out of date: run tools/make_scene.py and replay it")
 
     def test_each_scene_starts_empty_saves_once_and_creates_parents_first(self):
-        self.assertEqual(list(self.scenes), [make_scene.RANGE_SCENE, make_scene.OUTPOST_SCENE,
-                                             make_scene.FACILITY_SCENE])
+        self.assertEqual(list(self.scenes), [make_scene.RANGE_SCENE, make_scene.PLAYER_PREFAB,
+                                             make_scene.OUTPOST_SCENE, make_scene.FACILITY_SCENE])
         self.assertEqual(sum(len(commands) for commands in self.scenes.values()), len(make_scene.commands))
         for scene, commands in self.scenes.items():
             self.assertEqual(commands[0]["call"], "scene.new", scene)
@@ -324,22 +324,29 @@ class MakeSceneTest(unittest.TestCase):
     def test_names_are_unique_and_the_module_finds_every_entity_it_needs_in_every_scene(self):
         weapons = json.loads((PROJECT / "assets" / "data" / "weapons.json").read_text(encoding="utf-8"))
         dialogue = json.loads((PROJECT / "assets" / "data" / "dialogue.json").read_text(encoding="utf-8"))
-        needed = {"Player", "Body", "Shoulder Camera", "Aim Camera", "Camera", "Talk Prompt", "Subtitles",
-                  "Subtitle Speaker", "Subtitle Line"}
-        needed |= {weapon["name"] for weapon in weapons["weapons"]}
-        needed |= {conversation["npc"] for conversation in dialogue["conversations"]}
-        # The facility has no player of its own: the outpost's Persistent one comes in at the "Player Start".
-        arriving = {"Player Start", "Mission HUD", "Mission Title", "Objective Text", "Objective Marker",
-                    "Marker Distance", "Mission Notice"}
+        player = {"Player", "Body", "Shoulder Camera", "Aim Camera", "Camera"}
+        player |= {weapon["name"] for weapon in weapons["weapons"]}
+        talk = {"Talk Prompt", "Subtitles", "Subtitle Speaker", "Subtitle Line"}
+        talk |= {conversation["npc"] for conversation in dialogue["conversations"]}
+        # The missions have no player of their own: their "Player Start" makes it from the player prefab, or
+        # the Persistent one of the last mission comes in there.
+        mission = {"Player Start", "Mission HUD", "Mission Title", "Objective Text", "Objective Marker",
+                   "Marker Distance", "Mission Notice"}
         for scene in self.scenes:
             names = [params["name"] for params in self.created_in(scene)]
             self.assertEqual(len(names), len(set(names)), scene)
-            if scene == make_scene.FACILITY_SCENE:
-                canvases = {c["params"]["name"] for c in self.scenes[scene] if c["call"] == "gameui.create"}
-                self.assertEqual(arriving - set(names) - canvases, set(), scene)
-                self.assertEqual(needed & set(names), set(), scene)
+            canvases = {c["params"]["name"] for c in self.scenes[scene] if c["call"] == "gameui.create"}
+            if scene == make_scene.PLAYER_PREFAB:
+                self.assertEqual(set(names), player, scene)
+            elif scene == make_scene.RANGE_SCENE:
+                self.assertEqual((player | talk) - set(names), set(), scene)
             else:
-                self.assertEqual(needed - set(names), set(), scene)
+                self.assertEqual(mission - set(names) - canvases, set(), scene)
+                self.assertEqual(player & set(names), set(), scene)
+                start = next(p for p in self.created_in(scene) if p["name"] == "Player Start")
+                self.assertEqual(start["components"]["illusion.PlayerSpawn"],
+                                 {"prefab": make_scene.PLAYER_PREFAB, "tag": "player"}, scene)
+        self.assertEqual(talk - {params["name"] for params in self.created_in(make_scene.OUTPOST_SCENE)}, set())
 
     def test_each_mission_scene_holds_everything_its_mission_names_and_saves_its_enemies(self):
         missions = json.loads((PROJECT / "assets" / "data" / "missions.json").read_text(encoding="utf-8"))
@@ -379,13 +386,19 @@ class MakeSceneTest(unittest.TestCase):
                     for name in tagged:
                         self.assertIn("illusion.Saved", created[name])
             saved = [n for n, c in created.items() if "illusion.Saved" in c]
-            self.assertEqual(saved, enemies[scene] + (["Player"] if scene == make_scene.OUTPOST_SCENE else []))
+            self.assertEqual(saved, enemies[scene])
             self.assertFalse([n for n, c in created.items() if "cover" in c.get("illusion.Tags", {}).get("values", [])])
             self.assertIn("illusion.DayNightCycle", created["Sky"])
         outpost = {params["name"]: params["components"] for params in self.created_in(make_scene.OUTPOST_SCENE)}
         self.assertTrue(17.0 <= outpost["Sky"]["illusion.SkyAtmosphere"]["timeOfDay"] < 18.0)
-        self.assertEqual([n for n, c in outpost.items() if "illusion.Persistent" in c],
-                         ["Player", "Shoulder Camera", "Aim Camera", "Camera"])
+        self.assertFalse([n for n, c in outpost.items() if "illusion.Persistent" in c])
+        # The player prefab: the Player and its cameras move into the next mission and saved games hold them.
+        prefab = {params["name"]: params["components"] for params in self.created_in(make_scene.PLAYER_PREFAB)}
+        kept = ["Player", "Shoulder Camera", "Aim Camera", "Camera"]
+        self.assertEqual([n for n, c in prefab.items() if "illusion.Persistent" in c], kept)
+        self.assertEqual([n for n, c in prefab.items() if "illusion.Saved" in c], kept)
+        self.assertEqual(prefab["Player"]["illusion.Tags"]["values"][0], "player")
+        self.assertNotIn("target", outpost["Guide"]["illusion.LookAt"])
         facility = {params["name"]: params["components"] for params in self.created_in(make_scene.FACILITY_SCENE)}
         self.assertTrue(facility["Sky"]["illusion.SkyAtmosphere"]["timeOfDay"] >= 21.0)
         self.assertFalse([n for n, c in facility.items() if "illusion.Persistent" in c])

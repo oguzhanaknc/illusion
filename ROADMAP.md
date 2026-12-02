@@ -2362,6 +2362,28 @@ an engine gap found on the way becomes an engine package first:
   but no cameras, since cameras are Persistent, not Saved; the policy that recorded the tracks is not committed;
   the HUD beyond the objective and the loading screen of the scene change are SHOOTER-6; night fog, light shafts
   and the mech's effects are SHOOTER-7.
+- ✅ SHOOTER-5b (`implementer`): Engine gaps found by SHOOTER-5, as engine features: a player spawn point that
+  instantiates a prefab when no Persistent player came along (so every level plays on its own and from the
+  main menu), and Persistent Entities that a saved game brings back with their cameras. Done: the facility
+  plays on its own; a facility slot loaded from an empty scene has a player and working cameras.
+  Built (ADR 0068 addendum): the saved `illusion.PlayerSpawn` (`PlayerSpawn.hpp`: `prefab`, a `.prefab` or a
+  scene file of several roots; `tag`; `placeArriving`; `registerPlayerSpawnComponents()`), run by `GameSession` in
+  Play mode at `start()` (before the modules start) and at each scene swap, in EntityGuid order and once per tag:
+  a Persistent Entity with the tag that came along is stood at the spawn, otherwise the prefab is instantiated
+  (`SceneLoaderService::instantiateAll()`) and its roots placed relative to the spawn, the hierarchy updated at
+  once; after a swap made by a saved game the spawns wait for the slot's Saves step. The rule for saved games:
+  `Persistent` Entities a slot must bring back are also `Saved` (no engine capture of every Persistent Entity,
+  which would recreate a module's state Entity without its runtime Components). `TestSceneLoading.cpp` (a level
+  on its own, once per tag, the same every run; an arriving player placed; `placeArriving` off; a slot loaded
+  from an empty scene brings its Persistent Entities back without a second spawn); showcase `Player Spawn`. The
+  shooter: `assets/prefabs/player.scene` (the `Player`, tagged `player`, and its three cameras, Persistent and
+  Saved) made by `build.jsonl`, a `Player Start` spawn in the outpost and the facility, the module's teleport
+  dropped (`settlePlayer()` resets aim and roll), its NPCs pointed at the player at start, its cameras found
+  again after every load; `TestShooter.cpp`: the facility on its own with a player and cameras, a facility slot
+  loaded from an empty scene with the player and working cameras; `test_tools.py`.
+  Open: two fixed-step sessions with the same seed make the same EntityGuids, so a slot of one applied in the
+  other can clash with an Entity the second made (`applySave` fails); the players' random ids never do, and the
+  test loads in a session with another seed.
 - SHOOTER-6 (`mechanic`): UI flow: main menu, settings (graphics, audio, rebinding with glyphs), HUD (health,
   ammo, crosshair, objective, damage direction, compass), pause, save slots with images, loading screen,
   mission complete; EN/TR strings.

@@ -165,6 +165,12 @@ struct GameSessionDesc
 /// another scene (SaveFileMetadata::scene) load it this way first; the slot is applied in the Saves step
 /// after the swap.
 ///
+/// **Player spawns** (ADR 0068 addendum, Play mode): start() and each swap run the PlayerSpawn Entities, in
+/// EntityGuid order and once per tag: a Persistent Entity with the spawn's tag that the swap kept is stood at
+/// the spawn (PlayerSpawn::placeArriving), and without such an Entity the spawn's prefab is instantiated and
+/// its roots placed relative to the spawn; the hierarchy is updated at once. For a swap made by a saved game,
+/// they run after the Saves step of that update instead, once the slot is applied.
+///
 /// Each update() runs, in this order:
 /// 0. **Scene:** the SettingsService changes made since the last update go into settings() and their
 ///    volumes into audio(); a scene change whose file is there swaps in; the loaders sync with a new scene
@@ -180,7 +186,8 @@ struct GameSessionDesc
 ///    SaveService::pollEvents() for the next update; then the save(), load() and remove() calls of the
 ///    Modules step are sent in call order, each save() capturing the World now (captureSave()). A load is
 ///    therefore applied in a later update than its request; with fixedStep the step first waits for the save
-///    thread, so it is always the next one and fixed-step runs repeat.
+///    thread, so it is always the next one and fixed-step runs repeat. After a swap made by a saved game, the
+///    PlayerSpawns run here.
 /// 4. **Characters:** while started and the clock runs, the input actions named by each CharacterMovement
 ///    (Play mode) fill its CharacterMovementInput, and updateCharacterMovement() (ADR 0068) turns the
 ///    characters and sets their velocities (standing still while held by readiness), with the head bob. Then,
@@ -276,8 +283,9 @@ public:
     /// The World the game plays in.
     [[nodiscard]] const World& world() const noexcept;
 
-    /// Attaches the World to the ModuleHost (Play mode with modules), which runs each module's start().
-    /// Does nothing when already started.
+    /// Runs the PlayerSpawns of the host's scene the first time (Play mode), then attaches the World to the
+    /// ModuleHost (Play mode with modules), which runs each module's start(). Does nothing when already
+    /// started.
     void start();
 
     /// Detaches the World from the ModuleHost, which runs each module's stop(). Does nothing when not

@@ -48,6 +48,7 @@
     "illusion.NavObstacle": 1,
     "illusion.ParticleEmitter": 1,
     "illusion.Persistent": 1,
+    "illusion.PlayerSpawn": 1,
     "illusion.PointLight": 1,
     "illusion.PostEffects": 2,
     "illusion.ProceduralSky": 1,
@@ -459,6 +460,9 @@
         },
         "illusion.Persistent": {},
         "illusion.Saved": {},
+        "illusion.Tags": {
+          "values": ["hero", "", "", ""]
+        },
         "illusion.Transform": {
           "position": [0.0, 0.1, 6.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
@@ -4150,6 +4154,24 @@
         },
         "illusion.Transform": {
           "position": [31.0, 0.0, 4.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        }
+      }
+    },
+    {
+      "id": "852c7e934ff96a96",
+      "components": {
+        "illusion.Name": {
+          "value": "Player Spawn"
+        },
+        "illusion.PlayerSpawn": {
+          "prefab": "assets:/prefabs/lantern.prefab",
+          "tag": "hero",
+          "placeArriving": false
+        },
+        "illusion.Transform": {
+          "position": [0.0, 0.1, 6.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "scale": [1.0, 1.0, 1.0]
         }
