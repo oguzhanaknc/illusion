@@ -2447,6 +2447,12 @@ an engine gap found on the way becomes an engine package first:
 - SHOOTER-6 (`mechanic`): UI flow: main menu, settings (graphics, audio, rebinding with glyphs), HUD (health,
   ammo, crosshair, objective, damage direction, compass), pause, save slots with images, loading screen,
   mission complete; EN/TR strings.
+  - ✅ SHOOTER-6a (`implementer`): Engine gaps of the UI flow (ADR 0012 and ADR 0057 addenda): rebinding capture
+    for modules (`InputService::beginCapture()`, `pollCapture()`, `cancelCapture()`, with a device filter and
+    cancel inputs; the game sees no input while it runs), binding labels and glyph ids (`bindingLabel()`,
+    `bindingGlyph()`), saved bindings (`saveBindings()` to `user:/input/bindings.txt`, `cache:/` in Play mode,
+    read at the session's start, all or nothing; `resetBindings()`), `UiService::setImage()` and
+    `reloadImage()` for overwritten slot images, and an LRU image table in `UiRenderAssets`. Module API 24.
 - SHOOTER-7 (`implementer`): Presentation: sky, fog, light shafts, muzzle flashes, tracers, sparks, smoke,
   explosions, decals, weapon and footstep sounds, ambience, music; GPU goldens of key moments on lavapipe;
   export smoke test.

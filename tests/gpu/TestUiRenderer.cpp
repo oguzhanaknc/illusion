@@ -595,6 +595,81 @@ void buildTextEffects(World& world)
 
 } // namespace
 
+TEST_CASE("UiRenderAssets replaces the least recently used image when full and reloads a changed file")
+{
+    auto device = RenderDevice::create(headless());
+    REQUIRE(device != nullptr);
+    {
+        const test::TempDirectory directory;
+        VirtualFileSystem files;
+        REQUIRE(files.mount("assets", directory.path, MountAccess::ReadWrite) == FileError::None);
+        const auto square = [](u32 side) {
+            Image image;
+            image.format = ImageFormat::RGBA8Srgb;
+            image.mips.push_back(ImageMip{side, side, 0, usize{side} * side * 4});
+            image.data.assign(image.mips[0].size, std::byte{200});
+            return encodePng(image);
+        };
+        REQUIRE(files.writeFile("assets:/ui/a.png", square(2)) == FileError::None);
+        REQUIRE(files.writeFile("assets:/ui/b.png", square(4)) == FileError::None);
+        REQUIRE(files.writeFile("assets:/ui/c.png", square(8)) == FileError::None);
+        JobSystem jobs(JobSystemDesc{2, 256});
+        AssetStreamer streamer(files, jobs, AssetStreamerDesc{.cacheMount = ""});
+        RenderResources resources(*device);
+        auto renderer = UiRenderer::create(*device, resources, srgbDesc());
+        REQUIRE(renderer != nullptr);
+        UiRenderAssets assets(streamer, resources, *renderer,
+                              UiRenderAssetsDesc{.maxFonts = 1, .maxImages = 2});
+        const AssetRef a("assets:/ui/a.png");
+        const AssetRef b("assets:/ui/b.png");
+        const AssetRef c("assets:/ui/c.png");
+        const auto load = [&](const AssetRef& image) {
+            static_cast<void>(assets.image(image));
+            streamer.waitIdle();
+            return assets.image(image);
+        };
+        CHECK(load(a).size == Vec2(2.0f));
+        CHECK(load(b).size == Vec2(4.0f));
+        CHECK(assets.image(a).texture.value != 0); // a is used after b now
+        {
+            test::ScopedAllocationCounter counter;
+            for (int i = 0; i < 4; ++i)
+            {
+                static_cast<void>(assets.image(a));
+                static_cast<void>(assets.image(b));
+            }
+            CHECK(counter.count() == 0);
+        }
+        static_cast<void>(assets.image(a));
+
+        // c replaces b, the least recently used; a stays on the GPU.
+        CHECK(load(c).size == Vec2(8.0f));
+        CHECK(assets.statistics().evicted == 1);
+        CHECK(assets.statistics().images == 2);
+        CHECK(assets.image(a).size == Vec2(2.0f));
+        // b comes back in place of c.
+        CHECK(assets.image(b).texture.value == 0);
+        CHECK(assets.statistics().evicted == 2);
+        streamer.waitIdle();
+        CHECK(assets.image(b).size == Vec2(4.0f));
+        CHECK(assets.image(a).size == Vec2(2.0f));
+
+        // The file of a changes on disk: after reloadImage() the next requests show the new pixels.
+        REQUIRE(files.writeFile("assets:/ui/a.png", square(16)) == FileError::None);
+        CHECK(assets.image(a).size == Vec2(2.0f));
+        assets.reloadImage(a);
+        CHECK(assets.image(a).texture.value == 0);
+        streamer.waitIdle();
+        CHECK(assets.image(a).size == Vec2(16.0f));
+        CHECK(assets.statistics().images == 2);
+        CHECK(assets.statistics().failed == 0);
+        assets.reloadImage(c); // not kept: only the streamer forgets it
+        CHECK(assets.statistics().images == 2);
+        device->waitIdle();
+    }
+    CHECK(device->validationErrorCount() == 0);
+}
+
 TEST_CASE("text outlines and drop shadows from the distance field draw over bright and dark backgrounds")
 {
     auto device = RenderDevice::create(headless());

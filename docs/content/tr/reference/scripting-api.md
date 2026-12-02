@@ -122,6 +122,9 @@ döner; ad başka bir türce alınmışsa nullopt döner.
 | `bindings`, `setBindings` | Yeniden atama |
 | `isDown`, `wasPressed`, `wasReleased`, `value`, `vector` | Geçerli karedeki durum |
 | `lastDevice`, `lastGamepadType` | Hangi glyph'lerin gösterileceği |
+| `beginCapture`, `pollCapture`, `cancelCapture` | Oyuncunun bir sonraki input'unu cihaz filtresi ve iptal input'larıyla binding olarak yakalar; bu sırada oyun hiçbir input görmez ([Game module'den yeniden atama](../manual/actions.md#rebinding-from-a-game-module)) |
+| `bindingLabel`, `bindingGlyph` | Bir binding'in oyuncuya gösterilen etiketi ve glyph kimliği, bir tampona kopyalanır; tam uzunluğu döner |
+| `saveBindings`, `resetBindings` | Binding'leri oyuncunun, bir sonraki başlangıçta okunan binding dosyasına yazar; varsayılanları geri verir ([Atamaları kaydetme](../manual/actions.md#atamalari-kaydetme)) |
 
 ## ParticleService
 
@@ -188,6 +191,8 @@ döndürür. Değişiklikler `World::markChanged()` olmadan yerleşime ulaşır.
 | `transitionProgress` | Bir elemanın `UiTransition` ilerlemesi: dinlenmede 0, değişmiş durumda 1 |
 | `pollEvents` | Önceki karenin UI update'indeki olayları bir span'e kopyalar; sığandan fazla olabilen toplamı döndürür |
 | `setLanguage`, `language` | Oyunun dili; projede locale dosyası olan bir BCP 47 etiketi |
+| `setImage` | Bir elemanın `UiImage`'ında bir görüntü gösterir; yoksa bir tane ekler |
+| `reloadImage` | Oyunun üzerine yazdığı bir görüntü dosyasını yeniden okur; örneğin bir slot görüntüsü ([Görüntüler](../manual/ui.md#setting-images)) |
 
 ## SaveService
 

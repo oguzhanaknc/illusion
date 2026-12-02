@@ -119,6 +119,9 @@ same name and type, and nullopt if the name is taken by another type.
 | `bindings`, `setBindings` | Rebinding |
 | `isDown`, `wasPressed`, `wasReleased`, `value`, `vector` | State in the current frame |
 | `lastDevice`, `lastGamepadType` | Which glyphs to show |
+| `beginCapture`, `pollCapture`, `cancelCapture` | Capture the player's next input as a binding, with a device filter and cancel inputs; the game sees no input meanwhile ([Rebinding from a game module](../manual/actions.md#rebinding-from-a-game-module)) |
+| `bindingLabel`, `bindingGlyph` | The player-facing label and the glyph id of a binding, copied into a buffer; returns the whole length |
+| `saveBindings`, `resetBindings` | Write the bindings to the player's bindings file, read at the next start; give back the defaults ([Saving bindings](../manual/actions.md#saving-bindings)) |
 
 ## ParticleService
 
@@ -185,6 +188,8 @@ layout without `World::markChanged()`.
 | `transitionProgress` | Progress of an element's `UiTransition`: 0 at rest, 1 in the changed state |
 | `pollEvents` | Copies the events of the previous frame's UI update into a span; returns the total, which may be more than fit |
 | `setLanguage`, `language` | The game's language, a BCP 47 tag with a locale file in the project |
+| `setImage` | Shows an image in the `UiImage` of an element, adding one when it has none |
+| `reloadImage` | Reads an image file again that the game overwrote, such as a slot image ([Images](../manual/ui.md#setting-images)) |
 
 ## SaveService
 

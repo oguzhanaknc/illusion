@@ -58,6 +58,32 @@ public:
         m_slots[i] = Slot{id.value, entry};
     }
 
+    // Removes @p id, shifting the later slots of its probe run back so that find() needs no tombstones.
+    void erase(AssetId id) noexcept
+    {
+        usize hole = id.value & m_mask;
+        while (m_slots[hole].id != id.value)
+        {
+            if (m_slots[hole].entry == kNoEntry)
+            {
+                return;
+            }
+            hole = (hole + 1) & m_mask;
+        }
+        for (usize next = (hole + 1) & m_mask; m_slots[next].entry != kNoEntry; next = (next + 1) & m_mask)
+        {
+            const usize home = m_slots[next].id & m_mask;
+            // The slot stays when its home lies cyclically in (hole, next].
+            const bool stays = hole <= next ? hole < home && home <= next : hole < home || home <= next;
+            if (!stays)
+            {
+                m_slots[hole] = m_slots[next];
+                hole = next;
+            }
+        }
+        m_slots[hole] = Slot{};
+    }
+
 private:
     struct Slot
     {
@@ -82,6 +108,8 @@ struct ImageEntry
     TextureHandle texture{};
     UiTextureId id{};
     Vec2 size{0.0f};
+    AssetId asset{};
+    u64 lastUse = 0; // Impl::useClock at the last image() request
     EntryState state = EntryState::Loading;
 };
 
@@ -111,17 +139,62 @@ struct UiRenderAssets::Impl
                 renderer.remove(entry.atlas);
             }
         }
-        for (const ImageEntry& entry : images)
+        for (ImageEntry& entry : images)
         {
-            if (entry.id.value != 0)
-            {
-                renderer.remove(entry.id);
-            }
-            if (entry.texture.index != 0)
-            {
-                resources.releaseTexture(entry.texture);
-            }
+            release(entry);
         }
+    }
+
+    // Gives back the GPU texture and the UI renderer's id of @p entry.
+    void release(ImageEntry& entry)
+    {
+        if (entry.id.value != 0)
+        {
+            renderer.remove(entry.id);
+            entry.id = {};
+        }
+        if (entry.texture.index != 0)
+        {
+            resources.releaseTexture(entry.texture);
+            entry.texture = {};
+        }
+        entry.handle = {};
+    }
+
+    // Starts loading @p ref into @p entry.
+    void request(ImageEntry& entry, const AssetRef& ref)
+    {
+        entry.asset = ref.id;
+        entry.size = Vec2(0.0f);
+        entry.state = EntryState::Loading;
+        const std::string_view path = ref.path();
+        if (path.empty())
+        {
+            fail("image", ref.id, "its path is unknown");
+            entry.state = EntryState::Failed;
+            return;
+        }
+        entry.handle = streamer.loadImage(path);
+    }
+
+    // The entry for a new image: a free one, or the least recently used one, released; kNoEntry for none.
+    u32 imageSlot()
+    {
+        if (images.size() < desc.maxImages)
+        {
+            images.emplace_back();
+            return static_cast<u32>(images.size() - 1);
+        }
+        if (images.empty())
+        {
+            return kNoEntry;
+        }
+        const auto oldest = std::ranges::min_element(images, {}, &ImageEntry::lastUse);
+        release(*oldest);
+        imageIds.erase(oldest->asset);
+        *oldest = ImageEntry{};
+        ++evicted;
+        return static_cast<u32>(oldest - images.begin());
     }
 
     Impl(const Impl&) = delete;
@@ -232,33 +305,46 @@ struct UiRenderAssets::Impl
         u32 index = imageIds.find(ref.id);
         if (index == kNoEntry)
         {
-            if (images.size() >= desc.maxImages)
+            index = imageSlot();
+            if (index == kNoEntry)
             {
                 if (!imagesFull)
                 {
-                    fail("image", ref.id, "UiRenderAssetsDesc::maxImages images are in use");
+                    fail("image", ref.id, "UiRenderAssetsDesc::maxImages is 0");
                     imagesFull = true;
                 }
                 return {};
             }
-            index = static_cast<u32>(images.size());
-            ImageEntry& entry = images.emplace_back();
             imageIds.insert(ref.id, index);
-            const std::string_view path = ref.path();
-            if (path.empty())
-            {
-                fail("image", ref.id, "its path is unknown");
-                entry.state = EntryState::Failed;
-                return {};
-            }
-            entry.handle = streamer.loadImage(path);
+            request(images[index], ref);
         }
         ImageEntry& entry = images[index];
+        entry.lastUse = ++useClock;
         if (entry.state == EntryState::Loading)
         {
             imageReady(entry, ref.id);
         }
         return entry.state == EntryState::Ready ? UiImageSource{entry.id, entry.size} : UiImageSource{};
+    }
+
+    void reloadImage(const AssetRef& ref)
+    {
+        if (ref.empty())
+        {
+            return;
+        }
+        if (const std::string_view path = ref.path(); !path.empty())
+        {
+            static_cast<void>(streamer.invalidate(path));
+        }
+        const u32 index = imageIds.find(ref.id);
+        if (index == kNoEntry)
+        {
+            return;
+        }
+        ImageEntry& entry = images[index];
+        release(entry);
+        request(entry, ref);
     }
 
     AssetStreamer& streamer;
@@ -269,6 +355,8 @@ struct UiRenderAssets::Impl
     IdTable imageIds;
     std::vector<FontEntry> fonts;
     std::vector<ImageEntry> images;
+    u64 useClock = 0;
+    u32 evicted = 0;
     bool fontsFull = false;
     bool imagesFull = false;
 };
@@ -291,9 +379,15 @@ UiImageSource UiRenderAssets::image(const AssetRef& image)
     return m_impl->image(image);
 }
 
+void UiRenderAssets::reloadImage(const AssetRef& image)
+{
+    m_impl->reloadImage(image);
+}
+
 UiRenderAssetsStatistics UiRenderAssets::statistics() const noexcept
 {
     UiRenderAssetsStatistics statistics;
+    statistics.evicted = m_impl->evicted;
     for (const FontEntry& entry : m_impl->fonts)
     {
         statistics.fonts += entry.state == EntryState::Ready ? 1u : 0u;

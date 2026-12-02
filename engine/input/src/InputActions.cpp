@@ -1310,4 +1310,9 @@ std::optional<InputBinding> BindingCapture::poll(const InputState* keyboardMouse
     return std::nullopt;
 }
 
+bool anyInputHeld(const InputState* keyboardMouse, std::span<const GamepadState* const> gamepads) noexcept
+{
+    return anyHeld(keyboardMouse, gamepads);
+}
+
 } // namespace illusion

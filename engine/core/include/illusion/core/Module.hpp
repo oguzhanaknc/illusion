@@ -70,8 +70,9 @@ class World;
 /// Collider, RaycastHit, ShapeCastHit and ContactEvent; version 21 added AudioService::playMusic(),
 /// stopMusic(), music(), blendSnapshot() and snapshotWeight(); version 22 added SceneService::fileSize() and
 /// readFile(); version 23 added the body parts of RaycastHit and ShapeCastHit (HitVolumes) and the target
-/// joint and offsets of LookAt and TwoBoneIk.
-inline constexpr u32 kModuleApiVersion = 23;
+/// joint and offsets of LookAt and TwoBoneIk; version 24 added binding capture, labels and persistence to
+/// InputService and UiService::setImage() and reloadImage().
+inline constexpr u32 kModuleApiVersion = 24;
 
 /// What a World attached to a ModuleHost is for.
 enum class WorldRole : u8

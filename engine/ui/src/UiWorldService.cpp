@@ -299,6 +299,38 @@ void UiWorldService::invalidateLayout()
     m_ui.invalidateLayout();
 }
 
+bool UiWorldService::setImage(Entity entity, const AssetRef& image)
+{
+    if (componentOf<UiElement>(m_world, entity) == nullptr || m_world.has<UiText>(entity))
+    {
+        return false;
+    }
+    if (UiImage* shown = m_world.tryGet<UiImage>(entity))
+    {
+        if (shown->image != image)
+        {
+            shown->image = image;
+            m_world.markChanged<UiImage>();
+        }
+        return true;
+    }
+    UiImage added;
+    added.image = image;
+    m_world.emplace<UiImage>(entity, added);
+    return true;
+}
+
+bool UiWorldService::reloadImage(std::string_view path)
+{
+    const AssetRef image(path);
+    if (image.empty())
+    {
+        return false;
+    }
+    m_ui.reloadImage(image);
+    return true;
+}
+
 bool UiWorldService::playTransition(Entity entity, bool towardsChanged)
 {
     if (componentOf<UiTransition>(m_world, entity) == nullptr)

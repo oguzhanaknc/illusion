@@ -344,4 +344,9 @@ private:
     bool m_armed = false; // becomes true once nothing is held, so the key that opened the menu is ignored
 };
 
+/// True while a key, a mouse button, a gamepad button or a gamepad axis (beyond the press threshold) is held
+/// on @p keyboardMouse (may be null) or one of @p gamepads.
+[[nodiscard]] bool anyInputHeld(const InputState* keyboardMouse,
+                                std::span<const GamepadState* const> gamepads) noexcept;
+
 } // namespace illusion

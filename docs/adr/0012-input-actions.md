@@ -31,3 +31,24 @@ code makes all of this impossible to add later.
   which are therefore part of the stable API.
 - Localized labels are a UI concern; the engine only supplies identifiers and English fallbacks.
 - Action evaluation is linear in bindings per action; fine for the dozens of actions games use.
+
+## Addendum: SHOOTER-6a, rebinding and saved bindings for game modules
+
+- Modules rebind through `InputService`: `beginCapture(action, slot, devices, cancel)` starts the existing
+  `BindingCapture` in the host's adapter (`InputActionsService`), which the host feeds with the raw keyboard,
+  mouse and gamepad states after the action update (`updateCapture()`). `pollCapture()` reports `Waiting`,
+  then `Bound` (the binding is already in the slot) or `Cancelled` once; `cancelCapture()` drops it. The
+  device filter is the capture's (`KeyboardMouse`, `Gamepad` or `Any`); the cancel inputs (keys, mouse and
+  gamepad buttons, up to four) are read on every device, so Escape cancels a gamepad capture.
+- While a capture waits, and until the input that ended it is released, the session gives no action and no UI
+  pointer any input. Otherwise the press that becomes the binding would also submit the focused menu button
+  and start the capture again.
+- `bindingLabel()` and `bindingGlyph()` copy the localized label and the glyph id of a binding into a caller
+  buffer, since the glyph functions are host code a shared module cannot link.
+- Bindings persist in the existing text format (`InputActions::serialize()`): `saveBindings()` writes them
+  with `VirtualFileSystem::writeFileAtomic()` (a temporary file renamed over the old one), on request only,
+  to `user:/input/bindings.txt` in the player and `cache:/input/bindings.txt` in Play mode
+  (`GameSessionDesc::bindingsFile`). `GameSession::start()` reads the file once, after the modules' start
+  so that the actions they add are defaults the file may name; the bindings of that moment are what
+  `resetBindings()` restores. The file applies all or nothing: one that cannot be read, is damaged or names
+  an action or binding that does not exist is ignored with a warning, and the defaults stay.

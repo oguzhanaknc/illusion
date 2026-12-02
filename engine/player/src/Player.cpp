@@ -80,6 +80,7 @@ using detail::PlayerProblem;
 constexpr nvrhi::Format kViewFormat = nvrhi::Format::RGBA8_UNORM;
 // The slot files of the game's saved games (ADR 0058).
 constexpr std::string_view kPlayerSaveDirectory = "user:/saves";
+constexpr std::string_view kPlayerBindingsFile = "user:/input/bindings.txt";
 
 std::FILE* openForWriting(const std::filesystem::path& path)
 {
@@ -452,6 +453,8 @@ int runGame(const PlayerDesc& desc, const PlayerOptions& options, VirtualFileSys
     sessionDesc.storeCloudIsRemote = store->cloudIsRemote();
     sessionDesc.saves = &saves;
     sessionDesc.uiAssets = &uiAssets;
+    sessionDesc.bindingsFile = std::string(kPlayerBindingsFile);
+    sessionDesc.userFiles = &files;
     sessionDesc.fixedStep = options.fixedStep;
     sessionDesc.scene = std::string(desc.startupScene);
     Expected<std::unique_ptr<GameSession>, std::string> created = GameSession::create(sessionDesc);
