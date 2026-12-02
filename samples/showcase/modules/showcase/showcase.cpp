@@ -128,6 +128,7 @@ struct Runtime
     Entity hudButton{};
     Entity hudToggle{};
     Entity hudSlider{};
+    Entity hudPanel{}; ///< The UiImage "Status Panel".
     Entity column{};
     u32 animationEvents = 0;   ///< "peak" events of the Column's graph seen so far.
     f32 columnTime = 0.0f;     ///< Normalized time of the Column's state at the last update.
@@ -233,6 +234,8 @@ constexpr std::string_view kTuning = "assets:/data/tuning.json"; // read with Sc
 constexpr std::string_view kSave = "showcase.save";              // cloud file with the number of runs
 constexpr std::string_view kScratch = "showcase.tmp";
 constexpr std::string_view kSaveSlot = "showcase"; // saved-game slot, removed again in the same frame
+constexpr std::string_view kPanelImage = "assets:/textures/panel.png";
+constexpr std::string_view kSlotImage = "user:/saves/showcase.png"; // the player's image of kSaveSlot
 constexpr std::string_view kStartedAchievement = "SHOWCASE_STARTED";
 constexpr std::string_view kWalkerAchievement = "SHOWCASE_WALKER";
 constexpr u32 kWalkerSteps = 4;     // the walker achievement unlocks after 4 x 60 frames
@@ -498,6 +501,7 @@ void startUi(UiService& ui, Runtime& runtime)
     runtime.hudButton = ui.find(runtime.hud, "Button");
     runtime.hudToggle = ui.find(runtime.hud, "Toggle");
     runtime.hudSlider = ui.find(runtime.hud, "Slider");
+    runtime.hudPanel = ui.find(runtime.hud, "Status Panel");
     static_cast<void>(ui.setTextKey(ui.find(runtime.hud, "Title"), "showcase.hud.title"));
     static_cast<void>(ui.setText(runtime.hudScore, "Score 0120"));
     static_cast<void>(ui.setInteractable(ui.find(runtime.hud, "Locked"), false));
@@ -1235,6 +1239,15 @@ void updateUi(UiService& ui, SceneService* scenes, Runtime& runtime, u32 frame)
     {
         static_cast<void>(ui.setFocus({}));
     }
+    // The panel keeps its image; the slot image of the save at frame 240 would be read again where it shows.
+    if (frame == 230)
+    {
+        static_cast<void>(ui.setImage(runtime.hudPanel, AssetRef(kPanelImage)));
+    }
+    if (frame == 250)
+    {
+        static_cast<void>(ui.reloadImage(kSlotImage));
+    }
     // The Go button's transition plays to its changed state and back, at rest again before frame 300.
     if (frame == 215 || frame == 225)
     {
@@ -1261,6 +1274,38 @@ void updateUi(UiService& ui, SceneService* scenes, Runtime& runtime, u32 frame)
             ILL_LOG_INFO("Showcase", "paused: {}, time scale {}", scenes->isPaused(), scenes->timeScale());
             scenes->requestExit();
         }
+    }
+}
+
+// What a rebinding menu calls: at frame 60 a capture of a second Jump binding starts and is dropped in the
+// same update, so no input is held back, and the labels of the Jump bindings are logged; at frame 280 the
+// bindings are saved (to the host's bindings file, if it keeps one) and reset to the defaults, which they
+// are.
+void updateRebinding(InputService& input, const Runtime& runtime, u32 frame)
+{
+    if (frame == 60)
+    {
+        const std::array<InputBinding, 2> cancel{InputBinding::key(Key::Escape),
+                                                 InputBinding::gamepadButton(GamepadButton::East)};
+        const bool began = input.beginCapture(runtime.jump, 1, BindingCapture::Devices::Gamepad, cancel);
+        const InputCaptureStatus status = input.pollCapture().status;
+        input.cancelCapture();
+        ILL_LOG_INFO("Showcase", "Jump capture began: {}, waiting: {}", began,
+                     status == InputCaptureStatus::Waiting);
+        for (const InputBinding& binding : input.bindings(runtime.jump))
+        {
+            std::array<char, 32> label{};
+            std::array<char, 32> glyph{};
+            const u32 labelBytes = std::min<u32>(input.bindingLabel(binding, label), 32);
+            const u32 glyphBytes = std::min<u32>(input.bindingGlyph(binding, glyph), 32);
+            ILL_LOG_INFO("Showcase", "Jump: {} ({})", std::string_view(label.data(), labelBytes),
+                         std::string_view(glyph.data(), glyphBytes));
+        }
+    }
+    if (frame == 280)
+    {
+        static_cast<void>(input.saveBindings());
+        input.resetBindings();
     }
 }
 
@@ -1335,6 +1380,10 @@ void updateModule(ModuleContext& context, f64)
         updateBodies(world, *physics, runtime, stats);
         updateQueries(world, *physics, runtime, stats);
         updateContacts(*physics, audio, particles, runtime, stats);
+    }
+    if (input != nullptr)
+    {
+        updateRebinding(*input, runtime, stats.frames);
     }
     if (audio != nullptr)
     {

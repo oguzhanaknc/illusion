@@ -2691,6 +2691,15 @@ UiWorld::UiWorld(World& world, const UiWorldDesc& desc)
 
 UiWorld::~UiWorld() = default;
 
+void UiWorld::reloadImage(const AssetRef& image)
+{
+    if (m_impl->assets != nullptr && !image.empty())
+    {
+        m_impl->assets->reloadImage(image);
+    }
+    invalidateLayout();
+}
+
 void UiWorld::setAssets(UiAssets* assets) noexcept
 {
     m_impl->assets = assets;

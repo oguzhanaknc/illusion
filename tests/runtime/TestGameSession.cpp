@@ -1483,3 +1483,169 @@ TEST_CASE("a session destroyed right after an update that saved leaves the slot 
     }
     CHECK(cloud.files.contains("quit.save"));
 }
+
+namespace
+{
+
+// A static module that rebinds Jump when asked and records what the InputService reports.
+struct CaptureLog
+{
+    bool begin = false;
+    bool save = false;
+    bool saved = false;
+    InputCapture result{};
+    bool jumpPressed = false;
+    bool submitPressed = false;
+};
+
+CaptureLog g_capture;
+
+void updateCapturing(ModuleContext& context, f64)
+{
+    InputService* input = context.service<InputService>();
+    if (input == nullptr)
+    {
+        return;
+    }
+    const std::optional<ActionId> jump = input->findAction("Jump");
+    const std::optional<ActionId> submit = input->findAction("ui.submit");
+    if (!jump || !submit)
+    {
+        return;
+    }
+    if (g_capture.begin)
+    {
+        g_capture.begin = false;
+        const std::array cancel{InputBinding::key(Key::Escape)};
+        REQUIRE(input->beginCapture(*jump, 0, BindingCapture::Devices::Gamepad, cancel));
+    }
+    if (g_capture.save)
+    {
+        g_capture.save = false;
+        g_capture.saved = input->saveBindings();
+    }
+    if (const InputCapture capture = input->pollCapture();
+        capture.status == InputCaptureStatus::Bound || capture.status == InputCaptureStatus::Cancelled)
+    {
+        g_capture.result = capture;
+    }
+    g_capture.jumpPressed = g_capture.jumpPressed || input->wasPressed(*jump);
+    g_capture.submitPressed = g_capture.submitPressed || input->wasPressed(*submit);
+}
+
+constexpr ModuleApi kCaptureModule =
+    makeModuleApi("session_capture", "1.0.0", {.load = &loadLogged, .update = &updateCapturing});
+
+constexpr std::string_view kBindingsFile = "user:/input/bindings.txt";
+
+} // namespace
+
+TEST_CASE("a module rebinds an action with a virtual gamepad while the game sees none of the input")
+{
+    Fixture f;
+    g_capture = {};
+    writeActions(f.files, "assets:/game.input");
+    f.desc.settings.input.actions = AssetRef("assets:/game.input");
+    ModuleHost modules(f.jobs);
+    REQUIRE_FALSE(modules.add(kCaptureModule));
+    f.desc.modules = &modules;
+    auto gamepads = GamepadSystem::create();
+    REQUIRE(gamepads != nullptr);
+    f.desc.gamepads = gamepads.get();
+    auto pad = gamepads->attachVirtualGamepad();
+    REQUIRE(pad != nullptr);
+    const auto updateUntil = [&](auto predicate) {
+        for (int i = 0; i < 10 && !predicate(); ++i)
+        {
+            gamepads->update();
+        }
+        return predicate();
+    };
+    REQUIRE(updateUntil([&] { return gamepads->find(pad->id()) != nullptr; }));
+    const auto hold = [&](GamepadButton button, bool down) {
+        pad->setButton(button, down);
+        REQUIRE(updateUntil([&] { return gamepads->find(pad->id())->state().isDown(button) == down; }));
+    };
+    auto session = f.create();
+    session->start();
+    const ActionId jump = *session->actions().findAction("Jump");
+    InputState& keys = session->keyboardMouse();
+
+    g_capture.begin = true;
+    session->update(kStep); // the module begins; the session listens from the next update on
+    session->update(kStep);
+
+    SUBCASE("the filter leaves the keyboard out, and a gamepad button is bound")
+    {
+        keys.setKey(Key::Space, true);
+        session->update(kStep);
+        keys.setKey(Key::Space, false);
+        session->update(kStep);
+        CHECK(g_capture.result.status == InputCaptureStatus::Idle);
+        hold(GamepadButton::South, true);
+        session->update(kStep);
+        session->update(kStep);
+        CHECK(g_capture.result.status == InputCaptureStatus::Bound);
+        CHECK(g_capture.result.binding == InputBinding::gamepadButton(GamepadButton::South));
+        CHECK(session->actions().bindings(jump)[0] == InputBinding::gamepadButton(GamepadButton::South));
+        // Neither Space nor the captured button reached Jump or ui.submit, also while still held.
+        CHECK_FALSE(g_capture.jumpPressed);
+        CHECK_FALSE(g_capture.submitPressed);
+        hold(GamepadButton::South, false);
+        session->update(kStep);
+        session->update(kStep);
+        hold(GamepadButton::South, true);
+        session->update(kStep);
+        CHECK(g_capture.jumpPressed);
+    }
+    SUBCASE("Escape cancels")
+    {
+        keys.setKey(Key::Escape, true);
+        session->update(kStep);
+        session->update(kStep);
+        CHECK(g_capture.result.status == InputCaptureStatus::Cancelled);
+        CHECK(session->actions().bindings(jump)[0] == InputBinding::key(Key::Space));
+    }
+}
+
+TEST_CASE("a game session reads the player's bindings at its start and ignores a damaged file")
+{
+    Fixture f;
+    g_capture = {};
+    const test::TempDirectory user;
+    REQUIRE(f.files.mount("user", user.path, MountAccess::ReadWrite) == FileError::None);
+    writeActions(f.files, "assets:/game.input");
+    f.desc.settings.input.actions = AssetRef("assets:/game.input");
+    f.desc.bindingsFile = std::string(kBindingsFile);
+    f.desc.userFiles = &f.files;
+    ModuleHost modules(f.jobs);
+    REQUIRE_FALSE(modules.add(kCaptureModule));
+    f.desc.modules = &modules;
+    const std::array rebound{InputBinding::key(Key::J)};
+    {
+        auto session = f.create();
+        session->start();
+        session->actions().setBindings(*session->actions().findAction("Jump"), rebound);
+        g_capture.save = true;
+        session->update(kStep);
+        CHECK(g_capture.saved);
+    }
+    REQUIRE(f.files.exists(kBindingsFile));
+
+    SUBCASE("the next session starts with the saved bindings")
+    {
+        auto session = f.create();
+        const ActionId jump = *session->actions().findAction("Jump");
+        CHECK(session->actions().bindings(jump)[0] == InputBinding::key(Key::Space));
+        session->start();
+        CHECK(std::ranges::equal(session->actions().bindings(jump), rebound));
+    }
+    SUBCASE("a damaged file leaves the defaults")
+    {
+        REQUIRE(f.files.writeText(kBindingsFile, "Jump = Key.J\nMove = Keys.W\n") == FileError::None);
+        auto session = f.create();
+        session->start();
+        const ActionId jump = *session->actions().findAction("Jump");
+        CHECK(session->actions().bindings(jump)[0] == InputBinding::key(Key::Space));
+    }
+}

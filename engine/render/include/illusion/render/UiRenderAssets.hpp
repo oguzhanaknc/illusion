@@ -29,8 +29,10 @@ class UiRenderer;
 /// Capacities of a UiRenderAssets, reserved at construction.
 struct UiRenderAssetsDesc
 {
-    u32 maxFonts = 32;   ///< Distinct fonts requested; later ones draw nothing (logged once).
-    u32 maxImages = 512; ///< Distinct images requested; later ones draw nothing (logged once).
+    u32 maxFonts = 32; ///< Distinct fonts requested; later ones draw nothing (logged once).
+    /// Images kept at once; a new one then replaces the least recently used one, so it bounds the distinct
+    /// images of one frame.
+    u32 maxImages = 512;
 };
 
 /// Counters of a UiRenderAssets.
@@ -40,12 +42,15 @@ struct UiRenderAssetsStatistics
     u32 images = 0;  ///< Images on the GPU.
     u32 loading = 0; ///< Fonts and images still loading.
     u32 failed = 0;  ///< Fonts and images that failed to load or to register.
+    u32 evicted = 0; ///< Images replaced by newer ones since construction (UiRenderAssetsDesc::maxImages).
 };
 
 /// Resolves the AssetRefs of UI Components: fonts with AssetStreamer::loadFont(), images with
 /// AssetStreamer::loadImage() (sRGB, uploaded whole to the RenderResources, never mip-streamed), both
 /// registered with the UiRenderer. The first request of an asset starts its load; until it is loaded nothing
-/// is returned, and an asset that fails is logged once and never drawn. Lookups of requested assets go
+/// is returned, and an asset that fails is logged once and never drawn (until reloadImage() for an image).
+/// With UiRenderAssetsDesc::maxImages images kept, a new image replaces the least recently requested one
+/// (ADR 0057 addendum). Lookups of requested assets go
 /// through pre-reserved tables and do not allocate. The streamer, the resources and the renderer outlive it;
 /// the host calls AssetStreamer::update(). Use on the render thread.
 class UiRenderAssets final : public UiAssets
@@ -61,6 +66,9 @@ public:
     [[nodiscard]] UiFontFace font(const AssetRef& font) override;
     /// The image of @p image once it is loaded and on the GPU.
     [[nodiscard]] UiImageSource image(const AssetRef& image) override;
+    /// Releases the texture of @p image and loads its file again (AssetStreamer::invalidate() first), so
+    /// that nothing is drawn for it until the new pixels are on the GPU.
+    void reloadImage(const AssetRef& image) override;
 
     /// Counters.
     [[nodiscard]] UiRenderAssetsStatistics statistics() const noexcept;

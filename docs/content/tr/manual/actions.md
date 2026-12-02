@@ -100,7 +100,41 @@ if (auto binding = capture.poll(&window->input(), pads))
 }
 ```
 
-## Atamaları kaydetme
+### Game module'den yeniden atama {#rebinding-from-a-game-module}
+
+Bir module bunun yerine host'un `InputService`'inden yakalama ister: `beginCapture(action, slot, devices,
+cancel)`, cihaz filtresinin bir sonraki input'unu bekler ve onu action'ın `slot` numaralı binding'ine koyar
+(`slot` binding'lerin ötesindeyse sona eklenir; action'ın başka bir yerindeki aynı binding kaldırılır).
+`pollCapture()` önce `Waiting`, sonra yeni binding ile `Bound` ya da `Cancelled` durumunu tam bir kez, ardından
+`Idle` bildirir; host Input adımında dinlediği için sonuç bir sonraki update'ten itibaren görünür. `cancel`
+içindeki (en fazla dört) yeni basılmış bir tuş ya da düğme, yakalamayı her cihazda bitirir; böylece Escape bir
+gamepad yakalamasını iptal eder. `cancelCapture()` yakalamayı bırakır; örneğin menü kapandığında.
+
+Yakalama beklerken ve onu bitiren input bırakılana kadar hiçbir action ve hiçbir UI işaretçisi input almaz:
+oyuncunun "Jump" için bastığı düğme ne zıplatır ne de odaktaki menü düğmesine yeniden tıklar.
+
+```cpp
+// When the player picks "Jump" in the controls menu:
+const std::array cancel{illusion::InputBinding::key(illusion::Key::Escape),
+                        illusion::InputBinding::gamepadButton(illusion::GamepadButton::East)};
+input->beginCapture(jump, 0, illusion::BindingCapture::Devices::Gamepad, cancel);
+
+// every update while "Press a button" is shown:
+const illusion::InputCapture capture = input->pollCapture();
+if (capture.status == illusion::InputCaptureStatus::Bound)
+{
+    std::array<char, 32> label{};
+    const u32 length = std::min<u32>(input->bindingLabel(capture.binding, label), 32);
+    ui->setText(jumpLabel, std::string_view(label.data(), length));
+    input->saveBindings();
+}
+```
+
+`bindingLabel(binding, out)` ve `bindingGlyph(binding, out)`, bir binding'in oyuncuya gösterilen etiketini
+(oyunun dilinde) ve glyph kimliğini ([Glyph'ler](#glyphler) bölümüne bakın) bir tampona kopyalar ve tam
+uzunluğu döner.
+
+## Atamaları kaydetme {#atamalari-kaydetme}
 
 `serialize()` okunabilir metin yazar, `deserialize()` ise onu geri okur. Action'lar kodda tanımlanır;
 dosya yalnızca binding'lerini saklar:
@@ -115,6 +149,15 @@ Throttle = Axis.RightTrigger, Key.S*-1
 Bilinmeyen action'lar ve hatalı binding'ler atlanır ve bildirilir; böylece eski veya elle düzenlenmiş
 bir dosya oyunun başlamasını asla engellemez. Metni [dosya sistemi](filesystem.md) ile saklayın; örneğin
 `user:/input.cfg` içinde.
+
+Bir oyun oturumu bunu module'leri için yapar. `InputService::saveBindings()` her action'ın binding'lerini
+player'da `user:/input/bindings.txt`, editor'ün Play modunda `cache:/input/bindings.txt` dosyasına, eskisinin
+yerine geçen geçici bir dosya üzerinden yazar; her karede değil, oyuncu kontroller menüsünü onayladığında
+çağırın. Oturum dosyayı başlarken, module'lerin `start()`'ından sonra okur; böylece module'lerin eklediği
+action'lar da kaydedilebilir. Dosyayı ya tümüyle uygular ya hiç: okunamayan, bozuk ya da artık olmayan bir
+action'ı veya binding'i adlandıran bir dosya log'da bir uyarıyla yok sayılır ve varsayılan binding'ler
+kalır. `resetBindings()` action'lara dosya okunmadan önceki binding'lerini verir; dosyanın kendisi ancak bir
+sonraki `saveBindings()` ile değişir.
 
 ## Input action Asset'leri
 

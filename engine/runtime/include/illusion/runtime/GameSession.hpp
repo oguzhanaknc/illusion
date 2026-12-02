@@ -125,6 +125,13 @@ struct GameSessionDesc
     /// World.
     bool fixedStep = false;
     u64 seed = 0; ///< Seed of the EntityGuids of Entities created while running (fixedStep).
+    /// The player's bindings file (ADR 0012 addendum): InputService::saveBindings() writes it and start()
+    /// reads it over the default bindings (all or nothing; a missing, damaged or outdated file leaves the
+    /// defaults, with a log line). `user:/input/bindings.txt` in the player, `cache:/input/bindings.txt` in
+    /// Play mode; empty keeps the bindings for this session only.
+    std::string bindingsFile;
+    /// Reads and writes bindingsFile; required with it, and must outlive the session.
+    VirtualFileSystem* userFiles = nullptr;
     /// Virtual path of the scene file the host loads into world() before start():
     /// SceneService::currentScene() and the scene saved games name. Empty when the scene is not a file (the
     /// editor's unsaved scene).
@@ -178,7 +185,8 @@ struct GameSessionDesc
 ///    SceneService::pollEvents().
 /// 1. **Input:** the InputActions read keyboardMouse() and the gamepads (Play mode, with the focus). While
 ///    the last update showed a modal canvas (UiWorld::modalActive()) or left a UiTextField with the focus,
-///    only the `ui.*` actions get input.
+///    only the `ui.*` actions get input. A binding capture of InputService::beginCapture() then listens;
+///    while it waits, and until the input that ended it is released, no action and no UI pointer get input.
 /// 2. **Modules:** ModuleHost::update() on the World (Play mode); then Entities created without an
 ///    EntityGuid get one.
 /// 3. **Saves:** (Play mode, with GameSessionDesc::saves, while started) the loads that the save thread
@@ -284,8 +292,9 @@ public:
     [[nodiscard]] const World& world() const noexcept;
 
     /// Runs the PlayerSpawns of the host's scene the first time (Play mode), then attaches the World to the
-    /// ModuleHost (Play mode with modules), which runs each module's start(). Does nothing when already
-    /// started.
+    /// ModuleHost (Play mode with modules), which runs each module's start(). The first time, the bindings
+    /// then become the defaults of InputService::resetBindings() and GameSessionDesc::bindingsFile is read
+    /// over them. Does nothing when already started.
     void start();
 
     /// Detaches the World from the ModuleHost, which runs each module's stop(). Does nothing when not

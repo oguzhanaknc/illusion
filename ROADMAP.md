@@ -2452,10 +2452,14 @@ an engine gap found on the way becomes an engine package first:
   settings, controls, save slots, mission complete; instantiated at start and `Persistent`) and `menu.scene`, all
   built by `build.jsonl`; the main menu starts the first mission (or continues a slot, loading its mission's
   scene before the slot), Escape pauses (`ui.cancel`), the pause menu saves into and loads the three slots,
-  leaving for the menu removes the Persistent game. The startup scene is `menu.scene`. Open (SHOOTER-6a): the
-  Rebind buttons and Reset to defaults of the controls screen are disabled until `InputService` can capture a
-  binding and persist bindings, and the slot images wait for `UiService::setImage()` and `reloadImage()`; the
-  test that a rebinding persists is written then.
+  leaving for the menu removes the Persistent game. The startup scene is `menu.scene`. The Rebind
+  buttons and Reset to defaults of the controls screen and the slot images wait for the merged SHOOTER-6a API.
+  - ✅ SHOOTER-6a (`implementer`): Engine gaps of the UI flow (ADR 0012 and ADR 0057 addenda): rebinding capture
+    for modules (`InputService::beginCapture()`, `pollCapture()`, `cancelCapture()`, with a device filter and
+    cancel inputs; the game sees no input while it runs), binding labels and glyph ids (`bindingLabel()`,
+    `bindingGlyph()`), saved bindings (`saveBindings()` to `user:/input/bindings.txt`, `cache:/` in Play mode,
+    read at the session's start, all or nothing; `resetBindings()`), `UiService::setImage()` and
+    `reloadImage()` for overwritten slot images, and an LRU image table in `UiRenderAssets`. Module API 24.
 - SHOOTER-7 (`implementer`): Presentation: sky, fog, light shafts, muzzle flashes, tracers, sparks, smoke,
   explosions, decals, weapon and footstep sounds, ambience, music; GPU goldens of key moments on lavapipe;
   export smoke test.

@@ -59,6 +59,8 @@ public:
     [[nodiscard]] Entity focused() const override;
     [[nodiscard]] std::optional<UiRect> rect(Entity entity) const override;
     void invalidateLayout() override;
+    bool setImage(Entity entity, const AssetRef& image) override;
+    bool reloadImage(std::string_view path) override;
     bool playTransition(Entity entity, bool towardsChanged) override;
     [[nodiscard]] std::optional<f32> transitionProgress(Entity entity) const override;
     u32 pollEvents(std::span<UiEvent> events) const override;

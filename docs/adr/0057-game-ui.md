@@ -149,3 +149,17 @@ Options considered for text:
   resizing writes `UiElement::size`.
 - Not in this package: zooming and panning the Game view to frame a small element (the UI would have to be
   drawn at another scale than the game's), and drawing the UI in the Scene view.
+
+## Addendum: SHOOTER-6a, images set and reloaded by modules
+
+- `UiService::setImage(entity, image)` writes `UiImage::image` of a UI element (adding a `UiImage` when it has
+  none, refusing a text element), so a module does not write the Component through the World and mark it.
+- `UiService::reloadImage(path)` makes the UI read a file again that the game overwrote while it runs, such as
+  the slot images of `SaveSystem`. It reaches `UiAssets::reloadImage()` (a no-op by default) through
+  `UiWorld::reloadImage()`, which also lays out again; `UiRenderAssets` makes the streamer forget the file
+  (`AssetStreamer::invalidate()`), releases the texture and requests the file again. Until it has loaded,
+  the element draws nothing, as on its first load.
+- The image table of `UiRenderAssets` no longer refuses images past `UiRenderAssetsDesc::maxImages`: a new
+  image replaces the least recently requested one (a request clock per entry, a linear search only on a miss
+  of a full table, backward-shift deletion in the open-addressing id table). `maxImages` therefore bounds the
+  images of one frame rather than of the whole game; a menu that shows many slot images stays within it.

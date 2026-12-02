@@ -18,6 +18,15 @@ version changes are in the contributor guide ("Versions and releases"). The vers
   that mission's scene first), a loading screen and a mission-complete panel. The canvases are
   `assets/scenes/ui.scene`, instantiated by the module and `Persistent`; the texts are in the English and
   Turkish string tables. The rebinding itself and the slot images wait for SHOOTER-6a.
+- Rebinding, saved bindings and image refresh for game modules (SHOOTER-6a, ADR 0012 and ADR 0057 addenda):
+  `InputService::beginCapture()`, `pollCapture()` and `cancelCapture()` capture the player's next input as a
+  binding (device filter, cancel inputs on any device; actions and the UI pointer get no input until it is
+  released), `bindingLabel()` and `bindingGlyph()` give a binding's label and glyph id, `saveBindings()` writes
+  the bindings to `user:/input/bindings.txt` (`cache:/input/bindings.txt` in Play mode,
+  `GameSessionDesc::bindingsFile`), which `GameSession::start()` reads all or nothing over the defaults, and
+  `resetBindings()` restores them. `UiService::setImage()` shows an image on a UI element and `reloadImage()`
+  reads an overwritten file (a slot image) again. `UiRenderAssets` replaces the least recently used image
+  instead of refusing new ones past `maxImages`. Module API version 24.
 - Real assets for the shooter (SHOOTER-5d, ADR 0069): `samples/shooter/assets/mapping.json` names which file of
   the git-ignored pack folder `assets/external` replaces which placeholder (models with their joint names,
   rotation, scale, aim axis and hit-volume profile; materials; animation graphs with their clips per state;

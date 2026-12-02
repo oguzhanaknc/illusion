@@ -22,6 +22,7 @@
 /// }
 /// @endcode
 
+#include <illusion/core/AssetRef.hpp>
 #include <illusion/core/Base.hpp>
 #include <illusion/ecs/Entity.hpp>
 #include <illusion/ui/UiGeometry.hpp>
@@ -100,6 +101,13 @@ public:
     [[nodiscard]] virtual std::optional<UiRect> rect(Entity entity) const = 0;
     /// Tells the UI that Components of UI Entities were written directly through the World.
     virtual void invalidateLayout() = 0;
+    /// Shows @p image in the UiImage of the UI element @p entity (a UiElement without a UiText), adding a
+    /// UiImage when it has none; none shows its tint as a solid colour.
+    virtual bool setImage(Entity entity, const AssetRef& image) = 0;
+    /// Forgets the loaded image file @p path (a virtual path such as `user:/saves/slot1.png`), so that the
+    /// elements showing it draw the file as it is now, once it has loaded again: for files the game
+    /// overwrites, such as the slot images of SaveService. False for a malformed path.
+    virtual bool reloadImage(std::string_view path) = 0;
     /// Moves the UiTransition of @p entity towards its changed state or back to rest, whatever its trigger;
     /// false without one.
     virtual bool playTransition(Entity entity, bool towardsChanged) = 0;

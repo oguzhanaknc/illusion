@@ -26,6 +26,25 @@
 namespace illusion
 {
 
+/// Where a binding capture of InputService::beginCapture() is.
+enum class InputCaptureStatus : u8
+{
+    Idle,      ///< No capture runs, or its result was taken.
+    Waiting,   ///< Waiting for the player's input.
+    Bound,     ///< The input became the binding; reported once.
+    Cancelled, ///< A cancel input ended the capture; reported once.
+};
+
+/// What InputService::pollCapture() returns.
+struct InputCapture
+{
+    InputCaptureStatus status = InputCaptureStatus::Idle; ///< Where the capture is.
+    InputBinding binding{};                               ///< The new binding, with Bound.
+};
+
+/// Most cancel inputs of InputService::beginCapture().
+inline constexpr u32 kMaxCaptureCancelInputs = 4;
+
 /// Input actions of the game, implemented by the host (InputActionsService over an InputActions that the
 /// host updates every frame) and found by modules with `context.service<InputService>()`. The functions
 /// behave like the InputActions functions of the same name. Adding a function changes the module API
@@ -64,6 +83,35 @@ public:
     [[nodiscard]] virtual InputDevice lastDevice() const = 0;
     /// Type of the gamepad used last, for glyphs.
     [[nodiscard]] virtual GamepadType lastGamepadType() const = 0;
+
+    /// Starts listening for the player's next input on @p devices (BindingCapture) to become binding
+    /// @p slot of @p action (appended when @p slot is past its bindings; the same binding elsewhere in the
+    /// action is removed). A newly pressed key, mouse button or gamepad button of @p cancel (up to
+    /// kMaxCaptureCancelInputs) ends it without a binding, on any device. Replaces a running capture. While
+    /// it waits, and until the input that ended it is released, no action and no UI pointer sees input, so
+    /// that the pressed input does nothing else. False for an unknown action or an invalid @p cancel.
+    virtual bool beginCapture(ActionId action, u32 slot, BindingCapture::Devices devices,
+                              std::span<const InputBinding> cancel) = 0;
+    /// Where the capture is; Bound (with the binding, already set) and Cancelled are reported once, then
+    /// Idle. The host listens in its input step, so a result shows from the next update on.
+    [[nodiscard]] virtual InputCapture pollCapture() = 0;
+    /// Ends a waiting capture without a binding and drops a result not taken yet.
+    virtual void cancelCapture() = 0;
+    /// Writes the label of @p binding for players (the input string table in the game's language, gamepad
+    /// glyphs of the gamepad used last, e.g. "Space", "Cross") into @p out, cut to its size, and returns its
+    /// whole length in bytes (UTF-8).
+    virtual u32 bindingLabel(const InputBinding& binding, std::span<char> out) const = 0;
+    /// Writes the glyph id of @p binding for UI art (glyphId(), e.g. "key_space", "ps_cross") into @p out,
+    /// cut to its size, and returns its whole length in bytes.
+    virtual u32 bindingGlyph(const InputBinding& binding, std::span<char> out) const = 0;
+    /// Writes every action's bindings to the player's bindings file (`user:/input/bindings.txt` in the
+    /// player, `cache:/input/bindings.txt` in Play mode), which the next session reads at its start; false
+    /// (with a log line) when the host keeps no file or it cannot be written. Call it on request, not every
+    /// frame.
+    virtual bool saveBindings() = 0;
+    /// Gives every action that existed at the session's start its bindings of then, before the bindings file
+    /// was read; the file is not changed (saveBindings() writes it).
+    virtual void resetBindings() = 0;
 
 protected:
     InputService() = default;
