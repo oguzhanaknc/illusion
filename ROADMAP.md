@@ -2453,7 +2453,10 @@ an engine gap found on the way becomes an engine package first:
   built by `build.jsonl`; the main menu starts the first mission (or continues a slot, loading its mission's
   scene before the slot), Escape pauses (`ui.cancel`), the pause menu saves into and loads the three slots,
   leaving for the menu removes the Persistent game. The startup scene is `menu.scene`. The Rebind
-  buttons and Reset to defaults of the controls screen and the slot images wait for the merged SHOOTER-6a API.
+  buttons of the controls screen capture the next key or button (`beginCapture()`, Escape cancels), save the
+  bindings (`saveBindings()`, read again by the next session) and Reset to defaults restores them
+  (`resetBindings()`); the slot list shows each slot's image (`UiService::setImage()`, `reloadImage()` after a
+  save). The tests cover a rebinding that the next session starts with, Reset, and the slot image.
   - ✅ SHOOTER-6a (`implementer`): Engine gaps of the UI flow (ADR 0012 and ADR 0057 addenda): rebinding capture
     for modules (`InputService::beginCapture()`, `pollCapture()`, `cancelCapture()`, with a device filter and
     cancel inputs; the game sees no input while it runs), binding labels and glyph ids (`bindingLabel()`,

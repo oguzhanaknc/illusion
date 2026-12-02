@@ -47,6 +47,7 @@
 #include <illusion/runtime/UserSettingsService.hpp>
 #include <illusion/save/SaveComponents.hpp>
 #include <illusion/save/SaveService.hpp>
+#include <illusion/save/SaveSystem.hpp>
 #include <illusion/ui/UiComponents.hpp>
 #include <illusion/ui/UiWidgets.hpp>
 
@@ -244,6 +245,7 @@ struct RangeOptions
     std::string mapping{}; // written as assets/mapping.json when not empty
     // Files of the pack folder assets/external: a path in it and the bytes.
     std::vector<std::pair<std::string, std::string>> external{};
+    bool thumbnails = false; // saves get a small slot image
 };
 
 // The enemies of the range but @p kept.
@@ -326,6 +328,15 @@ struct RangeFixture
         play = std::make_unique<PlaySession>(
             *base.editor,
             PlaySessionDesc{.jobs = &jobs, .streamer = streamer.get(), .audioOutput = AudioOutput::Offline});
+        if (options.thumbnails)
+        {
+            play->setSaveThumbnail([](SaveThumbnail& thumbnail) {
+                thumbnail.width = 4;
+                thumbnail.height = 4;
+                thumbnail.rgba.assign(4 * 4 * 4, std::byte{0x80});
+                return true;
+            });
+        }
         const Expected<std::string, CommandError> loaded = play->loadModule(SHOOTER_MODULE);
         REQUIRE_MESSAGE(loaded.hasValue(), (loaded ? std::string() : loaded.error().message));
         ok(editor(), "play.start", R"({"fixedStep":true})");
@@ -3660,4 +3671,99 @@ TEST_CASE("the settings screen changes the game's graphics and audio settings an
     uiClick(f, "/Settings/Panel/Settings Back");
     CHECK(uiShown(f, "/Main Menu/Panel/Menu Start"));
     CHECK(f.play->game()->ui().statistics().missingKeys == 0);
+}
+
+// The first binding of the action @p name in the running game.
+InputBinding firstBinding(RangeFixture& f, std::string_view name)
+{
+    const InputActions& actions = f.play->game()->actions();
+    const std::optional<ActionId> action = actions.findAction(name);
+    REQUIRE_MESSAGE(action.has_value(), std::string(name));
+    const std::span<const InputBinding> bindings = actions.bindings(*action);
+    REQUIRE(!bindings.empty());
+    return bindings.front();
+}
+
+// The string table key of the Label of the button @p button.
+std::string labelKeyOf(RangeFixture& f, std::string_view button)
+{
+    const Entity parent = current(f, button);
+    std::string key;
+    f.world().query<const UiText>().each([&](Entity entity, const UiText& text) {
+        if (parentOf(f.world(), entity) == parent)
+        {
+            key = text.key;
+        }
+    });
+    return key;
+}
+
+// Opens the controls screen from the pause menu.
+void openControls(RangeFixture& f)
+{
+    pressKey(f, "Escape");
+    uiClick(f, "/Pause Menu/Panel/Pause Settings");
+    uiClick(f, "/Settings/Panel/Columns/Audio Column/Settings Controls");
+    REQUIRE(uiShown(f, "/Controls/Panel/Row Reload"));
+}
+
+TEST_CASE("a rebinding of the controls screen is applied, saved and read by the next session, and Reset "
+          "restores the defaults")
+{
+    RangeFixture f({.missions = clearOutpostMissions(false), .scene = std::string(kOutpostScenePath)});
+    f.step(5);
+    CHECK(firstBinding(f, "Reload") == InputBinding::key(Key::R));
+    openControls(f);
+    CHECK(uiInteractable(f, "/Controls/Panel/Row Reload/Rebind Reload"));
+    CHECK(uiInteractable(f, "/Controls/Panel/Controls Footer/Controls Reset"));
+
+    // Escape cancels a capture and keeps the binding.
+    uiClick(f, "/Controls/Panel/Row Reload/Rebind Reload");
+    CHECK(labelKeyOf(f, "Rebind Reload") == "shooter.controls.listening");
+    pressKey(f, "Escape");
+    CHECK(firstBinding(f, "Reload") == InputBinding::key(Key::R));
+    CHECK(labelKeyOf(f, "Rebind Reload") == "shooter.controls.rebind");
+    CHECK(uiShown(f, "/Controls/Panel/Row Reload"));
+
+    // A pressed key becomes the binding while the button shows the prompt.
+    uiClick(f, "/Controls/Panel/Row Reload/Rebind Reload");
+    CHECK(labelKeyOf(f, "Rebind Reload") == "shooter.controls.listening");
+    pressKey(f, "G");
+    CHECK(labelKeyOf(f, "Rebind Reload") == "shooter.controls.rebind");
+    CHECK(firstBinding(f, "Reload") == InputBinding::key(Key::G));
+    CHECK(uiShown(f, "/Controls/Panel/Row Reload"));
+
+    // The next session starts with it.
+    ok(f.editor(), "play.stop");
+    ok(f.editor(), "play.start", R"({"fixedStep":true})");
+    f.step(5);
+    CHECK(firstBinding(f, "Reload") == InputBinding::key(Key::G));
+
+    // Reset to defaults gives the keys back, also for the session after.
+    adoptPlayer(f);
+    openControls(f);
+    uiClick(f, "/Controls/Panel/Controls Footer/Controls Reset");
+    CHECK(firstBinding(f, "Reload") == InputBinding::key(Key::R));
+    ok(f.editor(), "play.stop");
+    ok(f.editor(), "play.start", R"({"fixedStep":true})");
+    f.step(5);
+    CHECK(firstBinding(f, "Reload") == InputBinding::key(Key::R));
+}
+
+TEST_CASE("a saved game shows the image of its slot in the slot list")
+{
+    RangeFixture f({.missions = clearOutpostMissions(false),
+                    .scene = std::string(kOutpostScenePath),
+                    .thumbnails = true});
+    f.step(5);
+    pressKey(f, "Escape");
+    uiClick(f, "/Pause Menu/Panel/Pause Save");
+    CHECK(f.world().get<UiImage>(current(f, "Slot 1 Image")).image.empty());
+    uiClick(f, "/Save Slots/Panel/Slot 1 Row/Slot 1 Button");
+    REQUIRE(stepUntil(f, [&] { return textKeyOf(f, "Slots Status") == "shooter.slots.saved"; }, 60));
+    const std::optional<SaveSlotInfo> slot = f.play->saves()->slot("slot1");
+    REQUIRE(slot.has_value());
+    REQUIRE_FALSE(slot->screenshot.empty());
+    CHECK(f.world().get<UiImage>(current(f, "Slot 1 Image")).image.path() == slot->screenshot);
+    CHECK(f.world().get<UiImage>(current(f, "Slot 2 Image")).image.empty());
 }

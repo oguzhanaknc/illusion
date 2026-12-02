@@ -31,6 +31,7 @@
     "shooter.complete.kills": "Etkisiz hale getirilen: {kills}",
     "shooter.complete.next": "Sonraki görev yükleniyor",
     "shooter.complete.time": "Süre: {minutes} dk {seconds} sn",
+    "shooter.controls.listening": "Bir tuşa basın",
     "shooter.controls.prompt": "Oyunun şu an kullandığı tuşlar",
     "shooter.controls.rebind": "Değiştir",
     "shooter.controls.reset": "Varsayılanlara dön",

@@ -228,7 +228,8 @@ inline constexpr std::array<std::string_view, 4> kQualityKeys{
     "shooter.settings.quality.low", "shooter.settings.quality.medium", "shooter.settings.quality.high",
     "shooter.settings.quality.ultra"};
 /// @copydoc kCompassKeys
-inline constexpr std::array<std::string_view, 17> kUiKeys{"shooter.hud.health",
+inline constexpr std::array<std::string_view, 18> kUiKeys{"shooter.hud.health",
+                                                          "shooter.controls.listening",
                                                           "shooter.hud.ammo",
                                                           "shooter.hud.reloading",
                                                           "shooter.weapon.rifle",
@@ -258,10 +259,12 @@ struct Ui
     std::array<illusion::Entity, kSlotCount> slotButtons{};
     std::array<illusion::Entity, kSlotCount> slotMissions{};
     std::array<illusion::Entity, kSlotCount> slotTimes{};
+    std::array<illusion::Entity, kSlotCount> slotImages{};
     std::array<illusion::Entity, kControlRows.size()> rebinds{};
     MissionBook missions{};
     Screen screen = Screen::None;
     Screen settingsFrom = Screen::MainMenu; ///< Where Back leaves the settings to.
+    illusion::i32 rebinding = -1;           ///< The control row whose binding is being captured, or -1.
     bool slotsSaving = false;               ///< The slots screen saves (the pause menu) or loads.
     bool hudShown = false;
     bool loadingShown = false;

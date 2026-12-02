@@ -17,7 +17,8 @@ version changes are in the contributor guide ("Versions and releases"). The vers
   language), a controls screen with the glyph of each action, three save slots (a slot of another mission loads
   that mission's scene first), a loading screen and a mission-complete panel. The canvases are
   `assets/scenes/ui.scene`, instantiated by the module and `Persistent`; the texts are in the English and
-  Turkish string tables. The rebinding itself and the slot images wait for SHOOTER-6a.
+  Turkish string tables. The controls screen rebinds an action (the next key or button, Escape cancels; saved for the
+  next start) and resets to the defaults, and each save slot shows its image (SHOOTER-6a API).
 - Rebinding, saved bindings and image refresh for game modules (SHOOTER-6a, ADR 0012 and ADR 0057 addenda):
   `InputService::beginCapture()`, `pollCapture()` and `cancelCapture()` capture the player's next input as a
   binding (device filter, cancel inputs on any device; actions and the UI pointer get no input until it is

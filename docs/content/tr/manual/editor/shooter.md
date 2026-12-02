@@ -104,14 +104,15 @@ table'larının bir anahtarıdır (`assets/locales/en.json` ve `tr.json`), her e
 | HUD | Can (bir çubuk ve sayı), eldeki silah ve şarjör ile yedek mermi (ya da "Reloading"), silahın saçılmasıyla açılan nişangâh, son vuruşun geldiği yöne dönen ve sönen kırmızı bir gösterge, derece cinsinden yönü gösteren bir pusula, görevin hedefi ve işareti. |
 | Duraklatma menüsü | Escape (`ui.cancel`) oyun saatini durdurur ve **Resume**, **Save game**, **Load game**, **Settings**, **Main menu** ve **Quit**'i gösterir; Escape kapatır. |
 | Ayarlar | Pencere modu, çözünürlük, VSync, çizim ölçeği, kalite, alan derinliği ve hareket bulanıklığı (grafik); ana, müzik ve efekt sesi (ses); dil. Çalışan oyunun [ayarlarını](../runtime.md#runtime-settings) değiştirirler, oyuncu onları sonraki başlangıç için kaydeder. |
-| Kontroller | Oyuncunun kullanabildiği her eylem, en son kullanılan aygıttaki bağının etiketiyle; klavye ile gamepad arasında geçişi izler. |
-| Kayıt slot'ları | Duraklatma menüsünden yazılan, duraklatma ya da ana menüden okunan üç slot; her biri görevi ve oynanan süreyle. Başka bir görevin slot'u önce o görevin sahnesini, sonra kayıtlı oyunu yükler. |
+| Kontroller | Oyuncunun kullanabildiği her eylem, en son kullanılan aygıttaki bağının etiketiyle; klavye ile gamepad arasında geçişi izler. **Rebind** eylemin ilk bağı için bir sonraki tuş ya da düğmeyi bekler (Escape iptal eder), uygular ve bağları sonraki başlangıç için kaydeder; **Reset to defaults** her eyleme ilk bağlarını geri verir ve kaydeder. |
+| Kayıt slot'ları | Duraklatma menüsünden yazılan, duraklatma ya da ana menüden okunan üç slot; her biri görüntüsü, görevi ve oynanan süreyle. Başka bir görevin slot'u önce o görevin sahnesini, sonra kayıtlı oyunu yükler. |
 | Yükleme ekranı | Bir sahne yüklenirken görünür: başlık, bir ipucu ve bir ilerleme çubuğu. |
 | Görev tamamlandı | Görev, etkisiz hale getirilen düşmanlar, süre ve oyuncunun yere düşme sayısı. Devam eden bir görev bunu menüsüz gösterir, sonraki seviye yüklenene kadar; sonuncusu **Main menu** ve **Quit** ile bekler. |
 
 Ana menüye dönmek oyunu (Persistent oyuncuyu, kameralarını ve modülün durumunu) kaldırır ve UI'ı korur. Kontroller
-ekranının **Rebind** düğmeleri ve **Reset to defaults**, ve kayıt slot'larının görüntüleri, motorun bağ yakalama ve
-görüntü yeniden yükleme özelliklerini bekler (SHOOTER-6a).
+ekranı modül API'sinin `InputService::beginCapture()`, `pollCapture()`, `saveBindings()` ve `resetBindings()`
+fonksiyonlarını kullanır ([actions](../actions.md#rebinding-from-a-game-module) sayfası), slot listesi her kayıttan sonra
+slot görüntülerini `UiService::setImage()` ve `reloadImage()` ile gösterir.
 
 ## Veri dosyaları
 

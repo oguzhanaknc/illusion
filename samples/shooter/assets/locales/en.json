@@ -30,6 +30,7 @@
     "shooter.complete.kills": "Enemies down: {kills}",
     "shooter.complete.next": "The next mission is loading",
     "shooter.complete.time": "Time: {minutes} min {seconds} s",
+    "shooter.controls.listening": "Press a key or button",
     "shooter.controls.prompt": "The buttons and keys the game uses now",
     "shooter.controls.rebind": "Rebind",
     "shooter.controls.reset": "Reset to defaults",

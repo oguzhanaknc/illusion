@@ -6,6 +6,7 @@
 #include <illusion/ecs/Persistent.hpp>
 #include <illusion/ecs/Transform.hpp>
 #include <illusion/ecs/World.hpp>
+#include <illusion/input/InputService.hpp>
 #include <illusion/runtime/SceneService.hpp>
 #include <illusion/runtime/SettingsService.hpp>
 #include <illusion/save/SaveService.hpp>
@@ -30,6 +31,8 @@ namespace
 constexpr std::array<std::string_view, kSlotCount> kSlotNames{"slot1", "slot2", "slot3"};
 constexpr std::array<std::string_view, kSlotCount> kSlotButtonNames{"Slot 1 Button", "Slot 2 Button",
                                                                     "Slot 3 Button"};
+constexpr std::array<std::string_view, kSlotCount> kSlotImageNames{"Slot 1 Image", "Slot 2 Image",
+                                                                   "Slot 3 Image"};
 constexpr std::array<std::string_view, kSlotCount> kSlotMissionNames{"Slot 1 Mission", "Slot 2 Mission",
                                                                      "Slot 3 Mission"};
 constexpr std::array<std::string_view, kSlotCount> kSlotTimeNames{"Slot 1 Time", "Slot 2 Time",
@@ -282,6 +285,8 @@ void refreshSlots(UiService& ui, SaveService* saves, const Ui& state)
         {
             static_cast<void>(ui.setText(state.slotTimes.at(i), {}));
         }
+        static_cast<void>(
+            ui.setImage(state.slotImages.at(i), loadable && info ? AssetRef(info->screenshot) : AssetRef{}));
         const bool usable = saves != nullptr && saves->available() && (state.slotsSaving || loadable);
         static_cast<void>(ui.setInteractable(state.slotButtons.at(i), usable));
     }
@@ -414,6 +419,11 @@ void pollSaves(ModuleContext& context, UiService& ui, Ui& state, bool inGame)
         }
         if (event.type == SaveEventType::Saved)
         {
+            if (const std::optional<SaveSlotInfo> info = saves->slot(event.slot);
+                info && !info->screenshot.empty())
+            {
+                static_cast<void>(ui.reloadImage(info->screenshot));
+            }
             static_cast<void>(ui.setTextKey(element(state, Element::SlotsStatus), kSavedKey));
             refreshSlots(ui, saves, state);
         }
@@ -460,6 +470,92 @@ Screen backFrom(const Ui& state)
         return state.settingsFrom;
     default:
         return Screen::None;
+    }
+}
+
+// ---- Controls --------------------------------------------------------------------------------------------
+
+void showRebindLabel(UiService& ui, const Ui& state, u32 row, bool listening)
+{
+    static_cast<void>(ui.setTextKey(ui.find(state.rebinds.at(row), "Label"),
+                                    listening ? "shooter.controls.listening" : "shooter.controls.rebind"));
+}
+
+// Ends a running capture (the player left the screen) and restores the button.
+void endRebind(ModuleContext& context, UiService& ui, Ui& state)
+{
+    if (state.rebinding < 0)
+    {
+        return;
+    }
+    if (InputService* input = context.service<InputService>())
+    {
+        input->cancelCapture();
+    }
+    showRebindLabel(ui, state, static_cast<u32>(state.rebinding), false);
+    state.rebinding = -1;
+}
+
+void beginRebind(ModuleContext& context, UiService& ui, Ui& state, u32 row)
+{
+    InputService* input = context.service<InputService>();
+    if (input == nullptr)
+    {
+        return;
+    }
+    const std::optional<ActionId> action = input->findAction(kControlRows.at(row).action);
+    if (!action)
+    {
+        return;
+    }
+    endRebind(context, ui, state);
+    // The first binding is the one that is replaced, on the device it uses.
+    const std::span<const InputBinding> current = input->bindings(*action);
+    const bool gamepad = !current.empty() && (current.front().source == BindingSource::GamepadButton ||
+                                              current.front().source == BindingSource::GamepadAxis ||
+                                              current.front().source == BindingSource::GamepadStick);
+    const std::array cancel{InputBinding::key(Key::Escape)};
+    if (input->beginCapture(
+            *action, 0, gamepad ? BindingCapture::Devices::Gamepad : BindingCapture::Devices::KeyboardMouse,
+            cancel))
+    {
+        state.rebinding = static_cast<i32>(row);
+        showRebindLabel(ui, state, row, true);
+    }
+}
+
+// Takes the result of a capture: a new binding is saved for the next start.
+void pollRebind(ModuleContext& context, UiService& ui, Ui& state)
+{
+    if (state.rebinding < 0)
+    {
+        return;
+    }
+    InputService* input = context.service<InputService>();
+    if (input == nullptr || state.screen != Screen::Controls)
+    {
+        endRebind(context, ui, state);
+        return;
+    }
+    const InputCapture capture = input->pollCapture();
+    if (capture.status == InputCaptureStatus::Bound)
+    {
+        static_cast<void>(input->saveBindings());
+    }
+    if (capture.status == InputCaptureStatus::Bound || capture.status == InputCaptureStatus::Cancelled)
+    {
+        showRebindLabel(ui, state, static_cast<u32>(state.rebinding), false);
+        state.rebinding = -1;
+    }
+}
+
+void resetControls(ModuleContext& context, UiService& ui, Ui& state)
+{
+    endRebind(context, ui, state);
+    if (InputService* input = context.service<InputService>())
+    {
+        input->resetBindings();
+        static_cast<void>(input->saveBindings());
     }
 }
 
@@ -530,12 +626,24 @@ void handleClick(ModuleContext& context, UiService& ui, Ui& state, const GameVie
     {
         showScreen(ui, scenes, state, Screen::Controls, inGame);
     }
+    else if (is(Element::ControlsReset))
+    {
+        resetControls(context, ui, state);
+    }
     else if (is(Element::SettingsBack) || is(Element::ControlsBack) || is(Element::SlotsBack))
     {
+        endRebind(context, ui, state);
         showScreen(ui, scenes, state, backFrom(state), inGame);
     }
     else
     {
+        for (u32 i = 0; i < kControlRows.size(); ++i)
+        {
+            if (target == state.rebinds.at(i))
+            {
+                beginRebind(context, ui, state, i);
+            }
+        }
         for (u32 i = 0; i < kSlotCount; ++i)
         {
             if (target == state.slotButtons.at(i))
@@ -816,14 +924,12 @@ Ui startUi(ModuleContext& context, const MissionBook& missions)
         state.slotButtons.at(i) = ui->find({}, kSlotButtonNames.at(i));
         state.slotMissions.at(i) = ui->find({}, kSlotMissionNames.at(i));
         state.slotTimes.at(i) = ui->find({}, kSlotTimeNames.at(i));
+        state.slotImages.at(i) = ui->find({}, kSlotImageNames.at(i));
     }
     for (u32 i = 0; i < kControlRows.size(); ++i)
     {
         state.rebinds.at(i) = ui->find({}, kControlRows.at(i).row);
-        // The rebind buttons wait for the engine's binding capture.
-        static_cast<void>(ui->setInteractable(state.rebinds.at(i), false));
     }
-    static_cast<void>(ui->setInteractable(element(state, Element::ControlsReset), false));
     if (scenes->currentScene() == kMenuScene)
     {
         showScreen(*ui, scenes, state, Screen::MainMenu, false);
@@ -906,6 +1012,7 @@ void updateUi(ModuleContext& context, Ui& ui, const GameView& game)
         return;
     }
     handleEvents(context, *service, ui, game);
+    pollRebind(context, *service, ui);
     pollSaves(context, *service, ui, game.player != nullptr);
     loadPending(context, ui, game);
     updateHud(context, *service, ui, game);

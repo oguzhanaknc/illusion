@@ -103,14 +103,15 @@ game's string tables (`assets/locales/en.json` and `tr.json`), and each screen i
 | HUD | Health (a bar and the number), the weapon in hand and its magazine and reserve (or "Reloading"), a crosshair that opens with the weapon's spread, a red indicator that turns to where the last hit came from and fades, a compass with the heading in degrees, and the mission's objective and marker. |
 | Pause menu | Escape (`ui.cancel`) stops the game clock and shows **Resume**, **Save game**, **Load game**, **Settings**, **Main menu** and **Quit**; Escape closes it. |
 | Settings | Window mode, resolution, VSync, render scale, quality, depth of field and motion blur (graphics); master, music and effects volume (audio); language. They change the [settings](../runtime.md#runtime-settings) of the running game, which the player saves for the next start. |
-| Controls | Every action the player can use with the label of its binding on the device used last, which follows the keyboard and the gamepad. |
-| Save slots | Three slots, written from the pause menu and read from the pause or the main menu, each with its mission and the time played. A slot of another mission loads that mission's scene first, then the saved game. |
+| Controls | Every action the player can use with the label of its binding on the device used last, which follows the keyboard and the gamepad. **Rebind** waits for the next key or button of the action's first binding (Escape cancels), applies it and saves the bindings for the next start; **Reset to defaults** gives every action its first bindings back and saves them. |
+| Save slots | Three slots, written from the pause menu and read from the pause or the main menu, each with its image, its mission and the time played. A slot of another mission loads that mission's scene first, then the saved game. |
 | Loading screen | Shown while a scene loads: the title, a hint and a progress bar. |
 | Mission complete | The mission, the enemies down, the time and the times the player was down. A mission that leads on shows it without a menu, until the next level loads; the last one waits with **Main menu** and **Quit**. |
 
 Going back to the main menu removes the game (the Persistent player, its cameras and the module's state) and
-keeps the UI. The **Rebind** buttons and **Reset to defaults** of the controls screen, and the images of the save
-slots, wait for the engine's binding capture and image reload (SHOOTER-6a).
+keeps the UI. The controls screen uses the module API's `InputService::beginCapture()`, `pollCapture()`,
+`saveBindings()` and `resetBindings()` (the [actions](../actions.md#rebinding-from-a-game-module) page), and the slot
+list shows the slot images with `UiService::setImage()` and `reloadImage()` after each save.
 
 ## Data files
 
