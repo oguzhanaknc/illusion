@@ -83,3 +83,30 @@ data in for the module.
   mounts: player files go through `SaveService` and `SettingsService`. The calls are the same in Play mode
   (project folders) and in the player (the packed archives).
 - The module API version is 22.
+
+## Addendum: player spawns and saved Persistent Entities (SHOOTER-5b)
+
+SHOOTER-5 found two gaps. A level whose player came from the previous one could not be played on its own (the
+facility had only a "Player Start" where the module moved the arriving player), and a saved game of such a level
+loaded from a scene without the player's cameras (a main menu) brought the saved player but no cameras, since
+the cameras were `Persistent` but not `Saved`.
+
+- **Player spawns.** A saved `PlayerSpawn` Component (engine/runtime: `prefab`, `tag`, `placeArriving`) marks
+  where a level makes its player. `GameSession` runs every active spawn, in EntityGuid order and once per tag,
+  in `start()` (before the modules start) and at each scene swap (before the modules see `Swapped`), in Play
+  mode only: when a `Persistent` Entity (or one under a `Persistent` parent) carries the tag, a player that came
+  along through the swap has its root moved to the spawn (`placeArriving`, a character's velocity cleared);
+  otherwise the prefab (a `.prefab`, or a scene file for several roots such as a player and its cameras) is
+  instantiated with ids from the session's generator and each root is placed relative to the spawn. The
+  hierarchy is updated at once, so no step reads stale children. The tag, not a name or a type, says which
+  Entity stands for the player, so any game (or several roles: a player and a companion) can use it.
+- **Saved Persistent Entities.** `Persistent` says where an Entity lives (the game, not a scene); `Saved` says
+  what a slot holds. They stay separate rules: a `Persistent` Entity that a slot must bring back (the player and
+  its cameras) is also `Saved`, so a load replaces it like any saved Entity and creates it when the slot's scene
+  lacks it; a `Persistent` Entity that is not `Saved` (a module's own state with runtime-only Components) is
+  never captured, so a load cannot recreate it without that state. Capturing every `Persistent` Entity was
+  rejected for that reason.
+- **Order with saved games.** When a slot of another scene loads that scene, the spawns of the swap wait until
+  the Saves step of the same update has applied the slot: a slot that holds the player brings it back without a
+  spawned duplicate, and a slot that fails to apply still leaves the level with a player.
+- No scripting API changes; the module API version stays.

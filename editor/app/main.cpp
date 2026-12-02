@@ -46,6 +46,7 @@
 #include <illusion/render/RenderDevice.hpp>
 #include <illusion/render/Swapchain.hpp>
 #include <illusion/runtime/Footsteps.hpp>
+#include <illusion/runtime/PlayerSpawn.hpp>
 #include <illusion/save/SaveComponents.hpp>
 #include <illusion/save/SaveSystem.hpp>
 #include <illusion/ui/UiWorld.hpp>
@@ -584,6 +585,7 @@ int run(const std::vector<std::string>& args)
     registerUiComponents();
     registerSaveComponents();
     registerFootstepsComponents();
+    registerPlayerSpawnComponents();
 
     // The window needs the windowing system before the editor starts (the server wakes its event loop).
     EventBus events;

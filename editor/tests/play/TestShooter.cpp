@@ -4,9 +4,9 @@
 // fight_won.json and fight_lost.json: the fight with the soldier; mech_*.json and creature_*.json: the fights
 // with the mech and the creature; talk.json: the conversation with the friendly NPC; outpost.json and
 // outpost_death.json: the first mission, to its end and to a death; facility.json: the second mission, played
-// after outpost.json once the outpost led into the facility). The project holds only the generated
-// placeholder assets; the module reads its tuning from assets:/data/weapons.json, enemies.json, dialogue.json
-// and missions.json.
+// after outpost.json once the outpost led into the facility), and the facility played on its own and loaded
+// from an empty scene. The project holds only the generated placeholder assets; the module reads its tuning
+// from assets:/data/weapons.json, enemies.json, dialogue.json and missions.json.
 
 #include "core/EditorCoreTestSupport.hpp"
 #include "shooter/Creatures.hpp"
@@ -39,6 +39,7 @@
 #include <illusion/render/SceneComponents.hpp>
 #include <illusion/runtime/Footsteps.hpp>
 #include <illusion/runtime/GameSession.hpp>
+#include <illusion/runtime/PlayerSpawn.hpp>
 #include <illusion/runtime/SceneService.hpp>
 #include <illusion/save/SaveComponents.hpp>
 #include <illusion/save/SaveService.hpp>
@@ -262,6 +263,7 @@ struct RangeFixture
         registerAnimationComponents(ComponentRegistry::instance());
         registerSaveComponents();
         registerFootstepsComponents();
+        registerPlayerSpawnComponents();
         const std::filesystem::path assets = base.directory.path / "project" / "assets";
         for (const std::filesystem::directory_entry& entry :
              std::filesystem::directory_iterator(shooterAssets()))
@@ -2081,8 +2083,9 @@ DeathRun runDeath()
             run.ragdollAfterRestore =
                 world.get<Ragdoll>(player.model).active || f.play->game()->physics().hasRagdoll(player.model);
             run.lookAtFollows = world.get<LookAt>(f.named("Guide")).target == player.model;
-            run.camerasFollow = world.get<VirtualCamera>(f.named("Shoulder Camera")).follow == player.body &&
-                                world.get<VirtualCamera>(f.named("Aim Camera")).follow == player.body;
+            run.camerasFollow =
+                world.get<VirtualCamera>(current(f, "Shoulder Camera")).follow == player.body &&
+                world.get<VirtualCamera>(current(f, "Aim Camera")).follow == player.body;
             run.rifleAmmo = player.weapons[0].ammo;
             run.noticeAfterRestore = isEnabledInHierarchy(world, f.named("Mission Notice"));
             for (usize i = 0; i < kOutpostSoldiers.size(); ++i)
@@ -2680,13 +2683,60 @@ TEST_CASE("the facility's checkpoint at the gate, loaded after a guard fell, put
     CHECK(second.playerAfterLoad == first.playerAfterLoad);
 }
 
-TEST_CASE("the facility is a saved mission level at night without a player of its own: lights follow the "
-          "night, its sensors are left out of both navmeshes, and the guards and the mech are saved")
+namespace
+{
+
+// The player's Persistent and saved cameras, each following the Player.
+void checkCameras(RangeFixture& f, Entity player)
+{
+    World& world = f.world();
+    for (const std::string_view name : {"Shoulder Camera", "Aim Camera", "Camera"})
+    {
+        CAPTURE(name);
+        std::array<Entity, 2> found{};
+        REQUIRE(f.play->game()->scenes().findAll(name, found) == 1);
+        CHECK(world.has<Persistent>(found[0]));
+        CHECK(world.has<Saved>(found[0]));
+    }
+    CHECK(world.get<VirtualCamera>(current(f, "Shoulder Camera")).follow == player);
+    CHECK(world.get<VirtualCamera>(current(f, "Aim Camera")).follow == player);
+    CHECK(f.player().camera == current(f, "Shoulder Camera"));
+    CHECK(f.player().view == current(f, "Camera"));
+}
+
+// Walks forward for a second: the player moves and the brain's Camera stays over its shoulder.
+void checkWalking(RangeFixture& f)
+{
+    World& world = f.world();
+    const Entity player = f.player().body;
+    const Vec3 from = world.get<Transform>(player).position;
+    ok(f.editor(), "input.inject", R"({"keys": [{"key": "W", "down": true}]})");
+    f.step(60);
+    ok(f.editor(), "input.inject", R"({"keys": [{"key": "W", "down": false}]})");
+    const Vec3 to = world.get<Transform>(player).position;
+    CHECK(glm::length(to - from) > 1.5f);
+    const Entity view = current(f, "Camera");
+    CHECK(world.get<CameraBrainState>(view).live == current(f, "Shoulder Camera"));
+    CHECK(glm::length(world.get<Transform>(view).position - to) < 5.0f);
+}
+
+} // namespace
+
+TEST_CASE(
+    "the facility played on its own makes the player and its cameras at the Player Start; lights follow "
+    "the night, its sensors are left out of both navmeshes, and the guards and the mech are saved")
 {
     RangeFixture f({.scene = std::string(kFacilityScene)});
     World& world = f.world();
-    CHECK(current(f, "Player").isNull());
-    CHECK_FALSE(world.isAlive(f.player().body));
+    const Entity player = current(f, "Player");
+    REQUIRE(world.isAlive(player));
+    CHECK(f.player().body == player);
+    CHECK(world.has<Persistent>(player));
+    CHECK(world.has<Saved>(player));
+    CHECK(world.has<PlayerSpawn>(f.named("Player Start")));
+    CHECK(glm::length(world.get<Transform>(player).position -
+                      world.get<Transform>(f.named("Player Start")).position) < 0.01f);
+    checkCameras(f, player);
     CHECK(world.has<Persistent>(f.self));
     const Entity sky = f.named("Sky");
     CHECK(world.get<SkyAtmosphere>(sky).timeOfDay == doctest::Approx(22.5).epsilon(0.001));
@@ -2719,9 +2769,54 @@ TEST_CASE("the facility is a saved mission level at night without a player of it
     CHECK(mission.index == 1);
     CHECK(mission.targets[0] == f.named("Entry Trigger"));
     CHECK(mission.markers[3] == f.named("Extraction Pad"));
-    // Without a player the mission waits: no checkpoint, no objective done.
-    f.step(5);
+    // The mission runs with the player it made: the checkpoint of its start is saved.
+    f.step(10);
     CHECK(world.get<UiText>(f.named("Mission Title")).key == "shooter.mission.facility");
-    CHECK(progressOf(f).objective == 0);
-    CHECK(missionOf(f).checkpointsSaved == 0);
+    CHECK(missionOf(f).checkpointsSaved == 1);
+    CHECK(markerTarget(f) == "Facility Gate");
+    checkWalking(f);
+    std::array<Entity, 2> players{};
+    CHECK(f.play->game()->scenes().findAll("Player", players) == 1);
+}
+
+TEST_CASE("a slot of the facility loaded from an empty scene brings back the player and its working cameras")
+{
+    RangeFixture f({.scene = std::string(kFacilityScene)});
+    f.step(10);
+    REQUIRE(missionOf(f).checkpointsSaved == 1);
+    const Vec3 saved = f.world().get<Transform>(current(f, "Player")).position;
+
+    // The main menu of a later launch: a scene without a player, where the module keeps only its own state.
+    // Another seed, as every launch of the player has its own ids.
+    ok(f.editor(), "play.stop");
+    ok(f.editor(), "scene.new", R"({"discardChanges":true})");
+    ok(f.editor(), "scene.save_as", R"({"path":"assets:/scenes/menu.scene","overwrite":true})");
+    ok(f.editor(), "play.start", R"({"fixedStep":true,"seed":7})");
+    World& world = f.world();
+    f.self = Entity{};
+    world.query<const shooter::Player>().each(
+        [&f](Entity entity, const shooter::Player&) { f.self = entity; });
+    REQUIRE(world.isAlive(f.self));
+    CHECK(current(f, "Player").isNull());
+    CHECK(current(f, "Camera").isNull());
+
+    REQUIRE(f.play->saves()->load(shooter::kCheckpointSlot).hasValue());
+    for (u32 i = 0; i < 20 && missionOf(f).loads == 0; ++i)
+    {
+        f.step();
+    }
+    f.step(2);
+    CHECK(missionOf(f).loads == 1);
+    CHECK(f.play->game()->scenes().currentScene() == kFacilityScene);
+    std::array<Entity, 2> players{};
+    REQUIRE(f.play->game()->scenes().findAll("Player", players) == 1);
+    const Entity player = players[0];
+    CHECK(f.player().body == player);
+    CHECK(world.has<Persistent>(player));
+    CHECK(glm::length(world.get<Transform>(player).position - saved) < 0.25f);
+    CHECK(world.get<shooter::Health>(player).current == doctest::Approx(100.0));
+    checkCameras(f, player);
+    CHECK(progressOf(f).mission == 1);
+    CHECK(markerTarget(f) == "Facility Gate");
+    checkWalking(f);
 }

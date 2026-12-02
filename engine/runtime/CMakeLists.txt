@@ -7,6 +7,7 @@ add_library(illusion_runtime STATIC
     src/Footsteps.cpp
     src/GameLocalization.cpp
     src/GameSession.cpp
+    src/PlayerSpawn.cpp
     src/PhysicsCameraCollision.cpp
     src/ProjectSettings.cpp
     src/SceneLoaderService.cpp

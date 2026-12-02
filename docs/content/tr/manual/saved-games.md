@@ -57,7 +57,10 @@ Her slot, oyunun kaydederken çalıştırdığı sahneyi adlandırır (`SceneSer
 `GameSessionDesc::scene`'i ya da son [sahne değişikliği](runtime.md#sahne-degisiklikleri)). Başka bir sahnenin
 slot'unu yüklemek, `SceneService::loadScene()`'in yaptığı gibi önce o sahneyi yükler (`Persistent` Entity'ler de
 gelir) ve slot'u değişimden sonraki ilk update'te onun üzerine uygular; `Loaded` olayı ondan sonraki update'te
-gelir. Sahne yüklenemezse olay `InvalidScene` ile `Failed` olur ve çalışan sahne kalır. Sahneler adlandırılmadan
+gelir. Bir slot'un geri getirmesi gereken `Persistent` Entity'ler, örneğin oyuncu ve kameraları, `Saved` da
+taşır: o zaman onların olmadığı bir sahneden (bir ana menü) yüklenen slot onları oluşturur, var oldukları yerde
+yüklenen slot ise onları değiştirir; `Saved` olmayan `Persistent` Entity'ler (bir modülün kendi durumu) oldukları
+gibi kalır. Sahnenin [oyuncu doğma noktaları](runtime.md#oyuncu-dogma-noktalar) slot uygulandıktan sonra çalışır. Sahne yüklenemezse olay `InvalidScene` ile `Failed` olur ve çalışan sahne kalır. Sahneler adlandırılmadan
 önce yazılmış slot'lar ve sahne yolu olmayan bir session'ın slot'ları çalışan sahneye uygulanır.
 
 Kayıtlı Component'ler sahne dosyaları gibi sürümlenir ve taşınır ([Reflection](reflection.md#surumler-ve-migrationlar)):

@@ -270,6 +270,43 @@ olaylar üzerine kurar:
 {"method": "game.load_scene", "params": {"scene": "assets:/scenes/level2.scene", "holdCurrent": true}}
 ```
 
+### Oyuncu doğma noktaları
+
+Oyuncusu başka bir seviyeden gelen bir seviye tek başına oynanamaz, bir ana menünün de yanında getireceği bir
+oyuncusu yoktur. Kaydedilen `PlayerSpawn` Component'i (`illusion/runtime/PlayerSpawn.hpp`) bir seviyenin oyuncusunu
+yaptığı yerdir: sahne başladığında (`GameSession::start()`, modüller başlamadan önce) ya da yerine geçtiğinde, her
+etkin `PlayerSpawn`, id sırasıyla ve her etiket için bir kez:
+
+- `tag` etiketli (`Tags`) bir Entity `Persistent` ise ya da `Persistent` bir ebeveynin altındaysa ve sahne
+  değişikliğiyle geldiyse, `placeArriving` açıksa onun kökünü doğma noktasına koyar (konumu ve yönü; bir karakter
+  ayrıca durur);
+- yoksa `prefab`'ı, bir `.prefab` ya da sahne dosyasını (bir sahne dosyası birkaç kök tutabilir: oyuncu ve
+  kameraları) yeni id'lerle oluşturur ve her kökü doğma noktasına göre yerleştirir; dosyanın orijinindeki bir kök
+  doğma noktasında durur.
+
+| Alan | Varsayılan | Anlamı |
+| --- | --- | --- |
+| `prefab` | yok | Oluşturulacak olan |
+| `tag` | `player` | Oyuncuyu temsil eden Entity'nin etiketi |
+| `placeArriving` | true | Önceki sahneden gelen oyuncuyu doğma noktasına taşır |
+
+```cpp
+// The level's "Player Start": the player prefab holds the Player (tagged "player") and its cameras, all
+// illusion::Persistent and illusion::Saved, placed about the origin.
+illusion::PlayerSpawn spawn;
+spawn.prefab = illusion::AssetRef("assets:/prefabs/player.scene");
+spawn.tag = "player";
+illusion::Transform at;
+at.position = {0.0f, 0.0f, 26.0f};
+world.create(illusion::Name{"Player Start"}, at, spawn);
+```
+
+Doğma noktası yalnızca Play modunda ve her sahne için bir kez çalışır: onun yaptığı bir oyuncu `Persistent`
+(sonraki seviyeye gelir, oradaki doğma noktası da onu yerleştirir) ve `Saved` (kayıtlı oyunlar onu tutar) taşır.
+Başka bir sahnenin [kayıtlı oyunu](saved-games.md) o sahneyi yüklediğinde, doğma noktaları slot aynı update'te
+uygulanana kadar bekler; oyuncuyu tutan bir slot onu ikinci bir oyuncu olmadan geri getirir. Okunamayan bir prefab
+loglanır ve hiçbir şey oluşturulmaz.
+
 ## Input ve odak
 
 Oyun, host'un `keyboardMouse()` içine yazdığı klavye ve fareyi görür: oyuncuda pencerenin input'u,

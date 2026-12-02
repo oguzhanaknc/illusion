@@ -1,4 +1,5 @@
 #include "CharacterBodies.hpp"
+#include "PlayerSpawns.hpp"
 
 #include <illusion/ai/AiWorld.hpp>
 #include <illusion/ai/AiWorldService.hpp>
@@ -68,6 +69,7 @@
 #include <cmath>
 #include <format>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <unordered_set>
@@ -88,8 +90,6 @@ constexpr f64 kKeyRepeatInterval = 0.05;
 
 // Decoder name of the scene files that SceneService::loadScene() streams.
 constexpr std::string_view kSceneTextDecoder = "illusion.scene-text";
-// Ancestors looked at for a Persistent tag; deeper chains are not kept.
-constexpr u32 kMaxPersistentDepth = 256;
 // loadingProgress() stays below 1 until the scene is ready.
 constexpr f32 kMaxLoadingProgress = 0.99f;
 
@@ -877,6 +877,7 @@ struct GameSession::Impl
                 return false;
             }
             m_impl.takeSceneRequest();
+            m_impl.change.forSave = true;
             return true;
         }
 
@@ -893,6 +894,7 @@ struct GameSession::Impl
         LoadSceneOptions options{};
         AssetHandle<std::string> file; // streamed with GameSessionDesc::streamer
         bool active = false;
+        bool forSave = false; // asked by a saved game of another scene, whose slot brings its player
     };
 
     // Starts the scene change asked for since the last call: its file streams from now on.
@@ -911,6 +913,7 @@ struct GameSession::Impl
         change.options = request->options;
         change.file = {};
         change.active = true;
+        change.forSave = false;
         if (desc.streamer != nullptr)
         {
             change.file =
@@ -975,6 +978,15 @@ struct GameSession::Impl
             return;
         }
         ILL_LOG_INFO("Game", "the scene {} replaced the running one", change.path);
+        // The player spawns see the new scene before the modules do; a saved game's slot is applied first.
+        if (change.forSave)
+        {
+            spawnAfterSaves = true;
+        }
+        else
+        {
+            spawnPlayers(arrived);
+        }
         sceneService.setCurrentScene(change.path);
         sceneService.addEvent(SceneEventType::Swapped, change.path, 0.0f);
         armed = true;
@@ -984,19 +996,19 @@ struct GameSession::Impl
         publishLoadingState();
     }
 
-    // True if @p entity or one of its ancestors is Persistent.
-    [[nodiscard]] bool persistent(Entity entity) const
+    // The PlayerSpawn pass (Play mode): the scene's player made or the one in @p kept placed.
+    void spawnPlayers(std::span<const Entity> kept)
     {
-        for (u32 depth = 0; world.isAlive(entity) && depth < kMaxPersistentDepth; ++depth)
+        if (desc.mode != GameSessionMode::Play)
         {
-            if (world.has<Persistent>(entity))
-            {
-                return true;
-            }
-            const Hierarchy* place = world.tryGet<Hierarchy>(entity);
-            entity = place != nullptr ? place->parent : Entity{};
+            return;
         }
-        return false;
+        const detail::PlayerSpawnPass pass = detail::runPlayerSpawns(world, sceneService, physics, kept);
+        if (pass.spawned + pass.placed > 0)
+        {
+            // The children of what moved or was made follow before any step reads them.
+            updateTransformHierarchy(world, hierarchy, desc.jobs);
+        }
     }
 
     // Replaces every Entity but the kept ones with the scene @p text; returns why it failed, or nothing.
@@ -1006,10 +1018,11 @@ struct GameSession::Impl
         std::vector<Entity> all;
         world.entities(all);
         std::vector<Entity> replaced;
-        std::vector<Entity> kept;
+        std::vector<Entity>& kept = arrived;
+        kept.clear();
         for (const Entity entity : all)
         {
-            if (change.options.keepPersistent && persistent(entity))
+            if (change.options.keepPersistent && detail::isPersistent(world, entity))
             {
                 kept.push_back(entity);
             }
@@ -1214,7 +1227,10 @@ struct GameSession::Impl
     std::vector<Entity> hitVolumeStarts;
     std::unordered_set<u64> refusedHitVolumes; // could not start; tried again after a scene change
     SceneChange change;
-    std::string sceneText; // a scene file read without a streamer, kept for its capacity
+    std::vector<Entity> arrived;  // the Persistent Entities the last scene change kept
+    bool spawnAfterSaves = false; // a saved game's scene swapped in: the spawns wait for its slot
+    bool startSpawned = false;    // the host's scene had its PlayerSpawn pass
+    std::string sceneText;        // a scene file read without a streamer, kept for its capacity
     f32 loadingProgress = 0.0f;
     u32 peakLoads = 0;   // the most loads outstanding since the scene loaded
     bool armed = true;   // a scene loaded and is not ready yet: the host's at first
@@ -1284,6 +1300,11 @@ void GameSession::start()
         return;
     }
     impl.started = true;
+    if (!impl.startSpawned)
+    {
+        impl.startSpawned = true;
+        impl.spawnPlayers({});
+    }
     if (impl.desc.modules != nullptr && impl.desc.mode == GameSessionMode::Play)
     {
         ServiceSet services;
@@ -1365,6 +1386,11 @@ void GameSession::update(f64 deltaSeconds)
     if (impl.desc.mode == GameSessionMode::Play && impl.started && impl.desc.saves != nullptr)
     {
         impl.saveService.update(impl.world, &impl.guids(), impl.desc.fixedStep);
+    }
+    if (impl.spawnAfterSaves)
+    {
+        impl.spawnAfterSaves = false;
+        impl.spawnPlayers({});
     }
     if (running)
     {

@@ -77,10 +77,13 @@ enemies that fell before the save stay dead.
   volleys and aim for its sensor head) and reach the extraction pad.
 
 A mission that names the next one (`next`) loads its scene `nextSeconds` after it is complete with
-`SceneService::loadScene()`. The `Player`, its cameras and the module's own state are `Persistent`
-([scene changes](../runtime.md#scene-changes)), so the same player comes along with its weapons, ammunition and
-health: the facility has no player of its own, only a `Player Start` where the module stands the player who
-arrives. Saved games of the facility hold the player as they hold the enemies.
+`SceneService::loadScene()`. Neither mission scene has a player of its own: each has a `Player Start`, a
+[player spawn](../runtime.md#player-spawns) that makes the `Player` and its cameras from
+`assets/prefabs/player.scene` when the level is played on its own. They are `Persistent`, as the module's own
+state is ([scene changes](../runtime.md#scene-changes)), so the same player comes along into the facility with
+its weapons, ammunition and health, and the facility's `Player Start` stands it there. They are also `Saved`:
+saved games hold the player and its cameras as they hold the enemies, and a slot of the facility loaded from a
+scene without them brings them back.
 
 ## Data files
 
