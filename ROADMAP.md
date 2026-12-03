@@ -2480,8 +2480,20 @@ an engine gap found on the way becomes an engine package first:
   rifle in the hands and plays both missions.
   Open: the operator's helmet and eyelashes are separate meshes the mapping cannot draw yet; mixer snapshots;
   impact decals per surface type; the frame-time work of the quality/performance package.
+- SHOOTER-7b (`implementer`): Quality and performance (the owner's bar: AAA look with original art, 120 fps or
+  more without hitches): a Tracy profile of both missions in Release at 1920 x 1080 with and without the owner's
+  packs; the costs it shows fixed in the engine (LOD selection and culling of props and characters, instanced
+  foliage, shadow cascade budgets, skinning and animation jobs, particle and decal batching, no per-frame
+  allocation or loading on the frame path); image quality (TAA tuned for thin geometry, an upscaler or
+  resolution scale for weaker GPUs, exposure, colour grading, contact shadows or GTAO strength per scene,
+  material fixes); editor gaps met on the way become editor features. Done: a frame-time benchmark of a shooter
+  scene in CI with a budget, both missions at 120 fps or more on the owner's machine with the packs, no frame
+  over twice the median in the autoplay tracks, GPU goldens updated.
 - SHOOTER-8 (`mechanic`): Documentation (a "How the shooter is built" walkthrough, EN/TR), the README,
   `CHANGELOG.md`; the CC0 packs with stable URLs pinned in the manifest.
+- SHOOTER-9 (architect + owner): A tutorial video of at most three minutes, in Turkish and English: the
+  storyboard and both narration scripts (same shots and timings), the owner's two narration recordings, footage
+  captured by the engine itself (fixed-step player runs, editor transcripts) and cut to each recording.
 
 A playable game in `samples/shooter` (beside the forest tech demo) that shows the engine at its best; it is
 built only from engine features and game-module code, and exported with `export.build`.
