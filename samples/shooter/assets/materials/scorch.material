@@ -1,0 +1,15 @@
+{
+  "format": "illusion.material",
+  "version": 2,
+  "shader": "builtin:/shader/decal",
+  "material": {
+    "name": "Scorch"
+  },
+  "parameters": {
+    "baseColorTexture": "assets:/textures/scorch.png",
+    "baseColorFactor": [1.0, 1.0, 1.0, 0.9],
+    "roughnessFactor": 1.0,
+    "atlasColumns": 1,
+    "atlasRows": 1
+  }
+}

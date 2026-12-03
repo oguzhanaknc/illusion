@@ -82,8 +82,17 @@
           "source": "Stride",
           "stride": 0.8,
           "event": "footstep",
-          "sounds": [],
-          "volume": 1.0,
+          "sounds": [
+            {
+              "surface": "concrete",
+              "clip": "assets:/audio/step_concrete.wav"
+            },
+            {
+              "surface": "",
+              "clip": "assets:/audio/step_dirt.wav"
+            }
+          ],
+          "volume": 0.6,
           "walkNoise": 7.0,
           "runNoise": 15.0,
           "runSpeed": 4.5

@@ -4,6 +4,7 @@
 // points of the level, the outcome of the fight, and what every enemy does alike (perceive the player, turn
 // to it, shoot at it).
 
+#include "Effects.hpp"
 #include "Enemies.hpp"
 
 #include <illusion/core/Random.hpp>
@@ -87,10 +88,10 @@ void turnTowards(illusion::Transform& transform, const illusion::Vec3& point, f3
 [[nodiscard]] illusion::Vec3 eyeOf(const illusion::ModuleContext& context, illusion::Entity entity,
                                    const illusion::Transform& transform, f32 fallback);
 
-/// Fires one hitscan shot of @p weapon from @p eye at @p aim with its spread (from @p random); true if it
-/// hurt @p player.
+/// Fires one hitscan shot of @p weapon from @p eye at @p aim with its spread (from @p random), with its
+/// flash, tracer, impact and @p sound; true if it hurt @p player.
 bool shootAt(illusion::ModuleContext& context, const EnemyWeaponSpec& weapon, illusion::Entity shooter,
              const illusion::Vec3& eye, const illusion::Vec3& aim, illusion::Entity player,
-             illusion::Random& random);
+             illusion::Random& random, Sound sound);
 
 } // namespace shooter

@@ -154,6 +154,12 @@ FLOODLIGHTS = [("Floodlight Gate West", (-5.0, 18.0)), ("Floodlight Gate East", 
                ("Floodlight Courtyard West", (-9.0, -28.0)), ("Floodlight Courtyard East", (9.0, -32.0)),
                ("Floodlight Pad", (6.0, -50.0))]
 FAILING_LIGHT = "Floodlight Laboratory"
+EFFECTS_PREFAB = "assets:/prefabs/effects.scene"
+# The music of both missions: one clip, "explore" (the module plays it when a level starts) and "combat"
+# (while shots are fired), each looping on its own (tools/make_effects.py).
+MUSIC_SECTION_SECONDS = 8.0
+FOOTSTEP_SOUNDS = [{"surface": "concrete", "clip": "assets:/audio/step_concrete.wav"},
+                   {"surface": "", "clip": "assets:/audio/step_dirt.wav"}]
 UI_SCENE = "assets:/scenes/ui.scene"
 MENU_SCENE = "assets:/scenes/menu.scene"
 FONT = "assets:/fonts/Roboto-Regular.ttf"
@@ -284,6 +290,7 @@ def build():
     build_cameras()
     call("scene.save_as", {"path": RANGE_SCENE, "overwrite": True})
     build_player_prefab(m)
+    build_effects_prefab()
     build_outpost(m)
     build_facility(m)
     build_ui()
@@ -302,7 +309,8 @@ def build_player(m, start=None, saved=False):
                       "illusion.CharacterMovement": {"walkSpeed": WALK_SPEED, "runSpeed": RUN_SPEED,
                                                      "crouchSpeed": CROUCH_SPEED, "acceleration": 30.0,
                                                      "airControl": 0.3, "jumpSpeed": 0.0, "bobAmplitude": 0.0},
-                      "illusion.Footsteps": {"stride": 0.8, "walkNoise": 7.0, "runNoise": 15.0, "runSpeed": 4.5},
+                      "illusion.Footsteps": {"stride": 0.8, "walkNoise": 7.0, "runNoise": 15.0, "runSpeed": 4.5,
+                                             "sounds": FOOTSTEP_SOUNDS, "volume": 0.6},
                       "illusion.AiStimulus": {"team": 0, "offset": [0.0, 1.2, 0.0]}})
     entity("Player", components, capture="player")
     # The placeholder faces +z; the Body turns it to the Player's forward, -z.
@@ -536,6 +544,14 @@ def build_outpost(m):
     m["mast"] = material("Radio Mast", {"baseColorFactor": [0.7, 0.18, 0.12, 1.0], "metallicFactor": 0.6,
                                         "roughnessFactor": 0.5})
     entity("Sky", {"illusion.SkyAtmosphere": SUNSET, "illusion.DayNightCycle": SUNSET_CYCLE})
+    # Dust in the low sun: light shafts through the gate and past the buildings.
+    entity("Haze", {"illusion.VolumetricFog": {"density": 0.012, "heightFalloff": 0.18, "baseHeight": 0.0,
+                                               "albedo": [1.0, 0.86, 0.7], "anisotropy": 0.6, "lightIntensity": 3.0,
+                                               "ambientIntensity": 0.5, "maxDistance": 90.0, "noiseAmount": 0.5,
+                                               "noiseSize": 10.0, "windFactor": 0.4}})
+    entity("Wind", {"illusion.Wind": {"direction": [0.7, 0.0, -0.7], "speed": 2.5, "gustStrength": 0.5,
+                                      "gustFrequency": 0.1}})
+    soundscape("assets:/audio/ambience_outpost.wav")
     (gx, gz), (hx, hz) = OUTPOST_GROUND
     entity("Ground", {"illusion.Transform": {"position": [gx, -0.5, gz], "scale": [2.0 * hx, 1.0, 2.0 * hz]},
                       "illusion.MeshRenderer": {"mesh": "builtin:/mesh/cube", "material": m["ground"]},
@@ -613,11 +629,18 @@ def build_facility(m):
     m["pad"] = material("Extraction Pad", {"baseColorFactor": [0.85, 0.7, 0.12, 1.0], "metallicFactor": 0.0,
                                            "roughnessFactor": 0.6})
     entity("Sky", {"illusion.SkyAtmosphere": NIGHT, "illusion.DayNightCycle": NIGHT_CYCLE})
+    # Night mist that the floodlights cut cones into.
+    entity("Night Mist", {"illusion.VolumetricFog": {"density": 0.02, "heightFalloff": 0.25, "baseHeight": 0.0,
+                                                     "albedo": [0.8, 0.85, 0.95], "anisotropy": 0.45,
+                                                     "lightIntensity": 2.5, "ambientIntensity": 0.3,
+                                                     "maxDistance": 70.0, "noiseAmount": 0.6, "noiseSize": 8.0,
+                                                     "windFactor": 0.3}})
+    soundscape("assets:/audio/ambience_facility.wav")
     (gx, gz), (hx, hz) = FACILITY_GROUND
     entity("Ground", {"illusion.Transform": {"position": [gx, -0.5, gz], "scale": [2.0 * hx, 1.0, 2.0 * hz]},
                       "illusion.MeshRenderer": {"mesh": "builtin:/mesh/cube", "material": m["concrete"]},
                       "illusion.RigidBody": {"motionType": "Static"},
-                      "illusion.Collider": {"shape": "Box"}})
+                      "illusion.Collider": {"shape": "Box", "surface": "concrete"}})
     player_start(FACILITY_START)
 
     # The fence with the gate, the wall before the courtyard, the buildings, the crates and the extraction pad.
@@ -674,6 +697,59 @@ def build_facility(m):
 
     build_mission_hud()
     call("scene.save_as", {"path": FACILITY_SCENE, "overwrite": True})
+
+
+def soundscape(ambience):
+    """The level's "Ambience" loop and its "Music", which the module starts in its "explore" section."""
+    entity("Ambience", {"illusion.Transform": {},
+                        "illusion.AudioSource": {"clip": ambience, "bus": "Ambience", "volume": 0.5, "loop": True,
+                                                 "spatial": False, "stream": True}})
+    entity("Music", {"illusion.MusicTrack": {
+        "clip": "assets:/audio/music.wav", "volume": 0.45,
+        "sections": [{"name": "explore", "start": 0.0, "end": MUSIC_SECTION_SECONDS},
+                     {"name": "combat", "start": MUSIC_SECTION_SECONDS, "end": 2.0 * MUSIC_SECTION_SECONDS}]}})
+
+
+def effect(name, emitter):
+    """An emitter of EFFECTS_PREFAB: it emits only the bursts the module asks for."""
+    entity(name, {"illusion.Transform": {},
+                  "illusion.ParticleEmitter": dict(emitter, rate=0.0, burst=0, loop=False, playOnStart=False)})
+
+
+def build_effects_prefab():
+    """EFFECTS_PREFAB: the emitters the module moves to where shots leave and land and where the mech explodes,
+    and the light of the muzzle flash; each level instantiates it once and keeps it (Persistent)."""
+    call("scene.new", {"discardChanges": True})
+    effect("Muzzle Flash", {"maxParticles": 64, "lifetimeMin": 0.04, "lifetimeMax": 0.07, "speedMin": 1.0,
+                            "speedMax": 3.0, "spread": 0.35, "sizeStart": 0.35, "sizeEnd": 0.1,
+                            "colorStart": [9.0, 5.5, 2.0, 1.0], "colorEnd": [4.0, 1.2, 0.2, 0.0],
+                            "texture": "assets:/textures/flash.png", "seed": 71})
+    effect("Tracer", {"maxParticles": 256, "lifetimeMin": 0.04, "lifetimeMax": 0.06, "speedMin": 0.0,
+                      "speedMax": 0.1, "shape": "Box", "boxExtents": [0.01, 1.0, 0.01], "sizeStart": 0.05,
+                      "sizeEnd": 0.02, "colorStart": [8.0, 6.0, 2.5, 1.0], "colorEnd": [3.0, 1.5, 0.3, 0.0],
+                      "texture": "assets:/textures/spark.png", "seed": 72})
+    effect("Impact Sparks", {"maxParticles": 512, "lifetimeMin": 0.15, "lifetimeMax": 0.4, "speedMin": 2.5,
+                             "speedMax": 7.0, "spread": 0.9, "gravityFactor": 1.0, "drag": 0.5, "sizeStart": 0.04,
+                             "sizeEnd": 0.01, "colorStart": [7.0, 4.0, 1.5, 1.0], "colorEnd": [2.0, 0.5, 0.1, 0.0],
+                             "texture": "assets:/textures/spark.png", "seed": 73})
+    effect("Impact Dust", {"maxParticles": 256, "lifetimeMin": 0.6, "lifetimeMax": 1.2, "speedMin": 0.4,
+                           "speedMax": 1.4, "spread": 0.6, "gravityFactor": -0.05, "drag": 2.0, "windFactor": 0.5,
+                           "sizeStart": 0.12, "sizeEnd": 0.6, "colorStart": [0.5, 0.46, 0.4, 0.6],
+                           "colorEnd": [0.55, 0.52, 0.48, 0.0], "blend": "Alpha",
+                           "texture": "assets:/textures/smoke.png", "seed": 74})
+    effect("Explosion Fire", {"maxParticles": 256, "lifetimeMin": 0.3, "lifetimeMax": 0.8, "speedMin": 2.0,
+                              "speedMax": 8.0, "shape": "Sphere", "radius": 0.6, "drag": 3.0,
+                              "gravityFactor": -0.3, "sizeStart": 0.9, "sizeEnd": 2.2,
+                              "colorStart": [10.0, 4.0, 1.0, 1.0], "colorEnd": [1.5, 0.2, 0.0, 0.0],
+                              "texture": "assets:/textures/smoke.png", "seed": 75})
+    effect("Explosion Smoke", {"maxParticles": 128, "lifetimeMin": 2.0, "lifetimeMax": 4.0, "speedMin": 1.0,
+                               "speedMax": 3.0, "shape": "Sphere", "radius": 0.8, "drag": 1.0,
+                               "gravityFactor": -0.15, "windFactor": 0.4, "sizeStart": 1.2, "sizeEnd": 4.5,
+                               "colorStart": [0.12, 0.11, 0.1, 0.8], "colorEnd": [0.25, 0.24, 0.23, 0.0],
+                               "blend": "Alpha", "texture": "assets:/textures/smoke.png", "seed": 76})
+    entity("Muzzle Light", {"illusion.Transform": {},
+                            "illusion.PointLight": {"color": [1.0, 0.7, 0.35], "intensity": 25.0, "range": 7.0}})
+    call("scene.save_as", {"path": EFFECTS_PREFAB, "overwrite": True})
 
 
 def build_mission_hud():

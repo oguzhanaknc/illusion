@@ -142,6 +142,26 @@ bir dosya, sorunun JSON yoluyla günlüğe yazılır ve oyunun o kısmı dışar
 Metinler oyunun [string table](../localization.md)'ları olan `assets/locales/en.json` ve `tr.json`
 dosyalarındadır; ipucu ve altyazılar oyuncunun seçtiği dilde görünür.
 
+## Sunum
+
+Bir çatışmanın efektleri `assets:/prefabs/effects.scene`'in kökleridir: yalnızca modülün istediği patlamaları
+yayan altı `ParticleEmitter` (namlu alevi, iz mermisi, isabet kıvılcımları, isabet tozu, patlama ateşi ve
+dumanı) ve namlunun `PointLight`'ı. Her seviye prefab'ı bir kez örnekler ve tutar (`Persistent`); `Effects.cpp`
+bir emitter'ı atışın çıktığı ya da indiği yere taşır ve orada `ParticleService` ile yayar, böylece hiçbir atış
+Entity, havuz ya da Material oluşturmaz. Seviyeye isabet eden bir atış bir kurşun deliği bırakır (`DecalService`,
+2 x 2 bir atlas, hareketli cisimlere bağlı, 30 sn sonra solar); karakterlere delik açılmaz. Mech'in enkazı bir kez
+patlar ve bir yanık izi bırakır.
+
+Sesler, seviye başlarken çözülen `AudioService` tek seferlik klip'leridir: tüfek, tabanca, mech'in topu ve dolma
+vınlaması, şarjör değiştirme, isabetler, patlama ve yaratığın ısırığı. Oyuncunun `Footsteps`'i zeminin
+`Collider`'ındaki `surface`'e göre toprak ya da beton klip'i çalar. Her seviyenin bir `Ambience` döngüsü ve
+`explore` ile `combat` bölümleri olan bir `Music` parçası vardır: modül ateş edilirken `combat`'ı çalar ve son
+atıştan 8 saniye sonra `explore`'a döner. Karakolda tozlu bir `VolumetricFog` (alçak güneşten ışık huzmeleri) ve
+`Wind`, tesiste projektörlerin yardığı bir gece sisi vardır.
+
+Hepsi sabit tohumlarla `tools/make_effects.py` tarafından üretilir (üçüncü taraf lisansı yok); `make_assets.py`
+onu çağırır.
+
 ## Gerçek Asset'ler
 
 Yer tutucular, sahnelere dokunmadan kendi makinenizde gerçek çizimlerle değiştirilebilir: `assets/mapping.json`,
@@ -152,9 +172,9 @@ kayıt yer tutucusunu korur, böylece oyun klasör olmadan da eksiksizdir ve CI 
 
 | Liste | Bir kaydın içerdiği | Neyin değiştiği |
 | --- | --- | --- |
-| `models` | `placeholder` (`assets/` altında bir model), `asset`, `mesh`, `submesh`, `skin`, `material` (boş: modelin kendi Material'i), `rotation` (x, y, z etrafında derece), `scale`, `aimForward`, `joints` (yer tutucu eklemden eşlenmiş ekleme), `profile` | `MeshRenderer`'ı yer tutucuyu çizen her Entity: Mesh'i ve Material'i, `Animator`'ünün iskeleti, yerel dönüşü ve ölçeği, `Aim`, `LookAt` ve `HitVolumes` eklemleri, `Ragdoll` ve `HitVolumes`'un `.ragdoll` profili (boş ya da bulunmayan bir dosya iskeletten bir profil yapar) |
+| `models` | `placeholder` (`assets/` altında bir model), `asset`, `mesh`, `submesh`, `skin`, `material` (boş: modelin kendi Material'i), `materialFrom` (`material`, `baseColorScale`: `map_assets.py`, `material`'i modelin kendi glTF Material'inden temel rengi ölçeklenmiş olarak yazar), `rotation` (x, y, z etrafında derece), `scale`, `aimForward`, `joints` (yer tutucu eklemden eşlenmiş ekleme), `profile` | `MeshRenderer`'ı yer tutucuyu çizen her Entity: Mesh'i ve Material'i, `Animator`'ünün iskeleti, yerel dönüşü ve ölçeği, `Aim`, `LookAt` ve `HitVolumes` eklemleri, `Ragdoll` ve `HitVolumes`'un `.ragdoll` profili (boş ya da bulunmayan bir dosya iskeletten bir profil yapar) |
 | `materials` | `placeholder`, `asset` (bir `.material` ya da `model.glb#material/N`) | yer tutucu Material'i kullanan her `MeshRenderer` |
-| `graphs` | `placeholder`, `asset`, `clips` (durum başına, `"layer/state"`, bir klip ya da blend noktalarının sırasıyla bir klip listesi) | yer tutucu grafı oynatan her `Animator` |
+| `graphs` | `placeholder`, `asset`, `clips` (durum başına, `"layer/state"`, bir klip ya da blend noktalarının sırasıyla bir klip listesi), `blends` (katman başına, `Override` ya da `Additive`) | yer tutucu grafı oynatan her `Animator` |
 | `sockets` | `model` (ebeveynin yer tutucu modeli), `attachment` (eklentinin Entity adı ya da son kelimesi), `asset`, `mesh`, `material`, `joint`, `translation`, `rotation`, `scale` | eşlenmiş modellerin `BoneAttachment` çocukları (eldeki bir silah); Asset olmadan yalnızca eklem, modelin `joints` tablosuyla yeniden adlandırılır |
 | `props` | `scene`, `asset`, `items` (`name`, `model`, `position`, `rotation`, `scale`) | sahne dekorlarla donatılır: içine bir kez örneklenen bir sahne dosyası |
 
@@ -181,6 +201,12 @@ Commit edilen eşleme şu paketler içindir; her dosyayı `<override>/shooter/` 
 | `animations/mixamo/breathing_idle.fbx`, `standard_walk.fbx` | Mixamo klipleri Breathing Idle ve Standard Walk |
 | `props/*.glb` | karakolun orman dekorları: `slope_in_the_forest`, `tree`, `old_stump`, `broken_tree_log`, `tree_root`, `mossy_embankment`, `forest_ledge` (düşük ayrıntı seviyeleri) |
 
+Operatörün kendi temel rengi neredeyse siyahtır (yaklaşık %2 yansıtma), bu yüzden işlenmiş eşleme onu
+`mapped/swat_operator.material` ile, temel rengi beş katına çıkarılmış glTF Material'iyle çizer; kaskı ve kendi
+tüfeği dosyanın ayrı Mesh'leridir ve çizilmez. Paketin klip'leri silah tutmaz, bu yüzden eşlenmiş oyuncu ve asker
+grafları `aim` katmanlarını `Override` yapar: yer tutucunun tutuş ve nişan pozları üst gövdenin yerine geçer ve
+tüfek yanda sarkmak yerine iki eldedir.
+
 Mech, yaratık ve tesis, paketleri eşlenene kadar yer tutucularını korur. Kayıtlı bir oyun, kaydedilen
 Entity'lerinin Asset yollarını saklar; bu yüzden paket klasörüyle kaydedilmiş bir slot, klasörün olmadığı yerde
 onlar için hiçbir şey göstermez.
@@ -189,7 +215,7 @@ onlar için hiçbir şey göstermez.
 
 - `tools/make_assets.py` yer tutucuları yazar: oyuncunun, askerin, insan klip'lerini taşıyan mankenin ve kendi
   klip'leriyle mech'in ve yaratığın rig'li figürlerini, animasyon graflarını, ragdoll profillerini ve davranış
-  ağaçlarını.
+  ağaçlarını; `tools/make_effects.py` ile sesleri, müziği, sprite'ları ve decal'ları.
 - `tools/make_scene.py`, `assets/scenes/range.scene`, `outpost.scene` ve `facility.scene` sahnelerini kuran
   ve navmesh'lerini pişiren (mech kendine ait birinde yürür) ve UI sahneleri `ui.scene` ile `menu.scene`'i kuran
   editör komutlarını, `build.jsonl`'ı yazar.
@@ -199,7 +225,7 @@ onlar için hiçbir şey göstermez.
   silahlar ve hasar), `Enemies.cpp` (düşmanların ayarı ve saf kuralları), `Soldiers.cpp`, `Mechs.cpp` ve
   `Creatures.cpp` (düşmanlar), `Dialogue.cpp` ve `Npc.cpp` (konuşmalar), `Missions.cpp` ve `MissionRun.cpp`
   (görevler, kontrol noktaları ve sonraki göreve sahne değişimi), `Ui.cpp` ve `UiRules.cpp` (UI akışı ve saf kuralları),
-  `Mapping.cpp` (`mapping.json`'ın gerçek Asset'leri).
+  `Effects.cpp` (efektler, sesler ve müzik), `Mapping.cpp` (`mapping.json`'ın gerçek Asset'leri).
 
 ```bash
 python samples/shooter/tools/make_assets.py
@@ -219,5 +245,11 @@ adlarıyla oyuncu olarak asker, tüfek olarak yaratık) eşlemeyi iş başında 
 yerine geçer, olmayan onu korur, klasör olmadan hiçbir şey değişmez. UI akışı ana menüden test edilir: ilk görevi yükleme ekranının arkasında
 başlatır, HUD canı, cephaneyi, vuruşları ve bakışı izler, duraklatma menüsü bir slot'a kaydeder ve geri yükler,
 görev tamamlandı paneli görünür ve ana menüye döner, Continue kayıtlı oyunu görevinin sahnesi üzerinden
-yükler, ayarlar oyunun ayarlarını değiştirir ve her string İngilizce ve Türkçe çözülür. `tools/test_tools.py` betikleri,
+yükler, ayarlar oyunun ayarlarını değiştirir ve her string İngilizce ve Türkçe çözülür. Sunum sayılır: her atış
+alev, iz ve ses verir, seviyeye her isabet bir kurşun deliği bırakır, mech'in uyarıları vınlar ve enkazı bir kez
+patlar, müzik combat'a geçip geri döner, adımlar her zeminde ses çıkarır. Sahibinin paket klasörünün olduğu yerde
+bir test daha operatörün Material'ini ve tüfeğin ellerinde olduğunu denetler ve iki görevi onunla oynar.
+`editor/tests/gpu/TestShooterGpu.cpp` karakolu, tesisi ve atış alanında bir seriyi golden görüntülerle karşılaştırır,
+`tests/gpu/TestShooterGame.cpp` dışa aktarılmış `shooter_game`'i bir ekran görüntüsüyle sabit kareler boyunca
+çalıştırır. `tools/test_tools.py` betikleri,
 `map_assets.py`'yi ve verileri test eder; CI onu çalıştırır.

@@ -75,7 +75,7 @@ void fire(ModuleContext& context, const EnemySpec& spec, Entity entity, const Tr
         return;
     }
     ++soldier.shots;
-    if (shootAt(context, spec.weapon, entity, eye, aim, player, soldier.random))
+    if (shootAt(context, spec.weapon, entity, eye, aim, player, soldier.random, Sound::RifleShot))
     {
         ++soldier.hits;
     }

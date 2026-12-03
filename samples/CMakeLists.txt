@@ -43,7 +43,8 @@ if(ILLUSION_BUILD_TOOLS)
                 shooter/modules/shooter/Npc.cpp shooter/modules/shooter/Missions.cpp
                 shooter/modules/shooter/MissionRun.cpp shooter/modules/shooter/Mapping.cpp
                 shooter/modules/shooter/Ui.cpp shooter/modules/shooter/UiRules.cpp
-        USES physics animation camera input runtime ai nav ui save render audio)
+                shooter/modules/shooter/Effects.cpp
+        USES physics animation camera input runtime ai nav ui save render audio particles)
     illusion_add_game(shooter_game
         MODULES shooter_game_module
         NAME "Shooter"

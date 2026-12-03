@@ -41,14 +41,19 @@
 //   settings, the controls screen, three save slots, the loading screen and the mission-complete panel, the
 //   canvases of assets:/scenes/ui.scene, which are Persistent. Leaving for the menu removes the Persistent
 //   game.
+// - Effects (Effects.cpp): muzzle flashes, tracers, sparks, dust and bullet holes where shots land, the
+// mech's
+//   wreck explodes; shots, reloads, impacts, the mech's charge and the creature's bite sound, and the level's
+//   music turns to its combat section while shots are fired. The emitters are assets:/prefabs/effects.scene.
 // Hot reload keeps the state in the shooter.Player, shooter.Arsenal, shooter.Target, shooter.Health,
 // shooter.Soldier, shooter.Mech, shooter.Creature, shooter.Roster, shooter.Combat, shooter.DialogueBook,
-// shooter.Ui, shooter.Talk, shooter.MissionBook, shooter.Mission and shooter.AssetMapping Components;
-// shooter.MissionProgress and shooter.Fallen are saved with the game.
+// shooter.Ui, shooter.Effects, shooter.Talk, shooter.MissionBook, shooter.Mission and shooter.AssetMapping
+// Components; shooter.MissionProgress and shooter.Fallen are saved with the game.
 
 #include "Shooter.hpp"
 
 #include "Creatures.hpp"
+#include "Effects.hpp"
 #include "Mapping.hpp"
 #include "Mechs.hpp"
 #include "MissionRun.hpp"
@@ -83,6 +88,7 @@ using shooter::AssetMapping;
 using shooter::Combat;
 using shooter::Creature;
 using shooter::DialogueBook;
+using shooter::Effects;
 using shooter::Health;
 using shooter::Mech;
 using shooter::Mission;
@@ -240,6 +246,7 @@ bool loadModule(ModuleContext& context)
     reflectRuntime<Mission>("shooter.Mission", {.displayName = "Shooter mission"});
     reflectRuntime<AssetMapping>("shooter.AssetMapping", {.displayName = "Shooter asset mapping"});
     reflectRuntime<Ui>("shooter.Ui", {.displayName = "Shooter UI"});
+    reflectRuntime<Effects>("shooter.Effects", {.displayName = "Shooter effects"});
     reflect<MissionProgress>("shooter.MissionProgress")
         .meta({.displayName = "Shooter mission progress",
                .icon = "flag",
@@ -286,8 +293,9 @@ void startLevel(ModuleContext& context)
     shooter::lookAtPlayer(context, book, talk, player.model);
     mapAssets(context, mapping);
     const Mission mission = shooter::startMission(context, missions);
+    const Effects effects = shooter::startEffects(context);
     world.create(Name{"Shooter"}, Persistent{}, player, arsenal, roster, combat, book, talk, missions,
-                 mission, std::move(mapping));
+                 mission, std::move(mapping), effects);
 }
 
 void startModule(ModuleContext& context)
@@ -348,6 +356,10 @@ void enterScene(ModuleContext& context, Entity self)
     world.get<Combat>(self) = combat;
     world.get<Talk>(self) = talk;
     world.get<Mission>(self) = mission;
+    if (Effects* effects = world.tryGet<Effects>(self))
+    {
+        shooter::enterEffects(context, *effects);
+    }
     ILL_LOG_INFO("Shooter", "entered {} with {} enemies", scenes->currentScene(), combat.enemies);
 }
 
@@ -434,6 +446,10 @@ void updateGame(ModuleContext& context, Entity self, bool entered)
         Mission mission = world.get<Mission>(self);
         shooter::updateMission(context, plan, mission, talk, player, seconds);
         world.get<Mission>(self) = mission;
+    }
+    if (Effects* effects = world.tryGet<Effects>(self))
+    {
+        shooter::updateEffects(context, *effects, seconds);
     }
 }
 

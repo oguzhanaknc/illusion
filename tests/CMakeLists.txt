@@ -452,6 +452,12 @@ if(ILLUSION_BUILD_SAMPLES AND ILLUSION_BUILD_TOOLS)
         SHOWCASE_GAME_CAPTURE="${CMAKE_CURRENT_BINARY_DIR}/captures/$<CONFIG>/showcase-game.png"
         SHOWCASE_GAME_GOLDEN="${PROJECT_SOURCE_DIR}/editor/tests/data/golden/showcase-play-300.png")
     add_dependencies(illusion_gpu_tests showcase_game)
+    # The exported shooter (samples/CMakeLists.txt): its smoke test.
+    target_sources(illusion_gpu_tests PRIVATE gpu/TestShooterGame.cpp)
+    target_compile_definitions(illusion_gpu_tests PRIVATE
+        SHOOTER_GAME="$<TARGET_FILE:shooter_game>"
+        SHOOTER_GAME_CAPTURE="${CMAKE_CURRENT_BINARY_DIR}/captures/$<CONFIG>/shooter-game.png")
+    add_dependencies(illusion_gpu_tests shooter_game)
 endif()
 doctest_discover_tests(illusion_gpu_tests
     PROPERTIES LABELS "gpu"

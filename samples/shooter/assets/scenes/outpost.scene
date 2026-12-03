@@ -4,6 +4,7 @@
   "types": {
     "illusion.AiPerception": 1,
     "illusion.Animator": 1,
+    "illusion.AudioSource": 1,
     "illusion.BehaviorAgent": 1,
     "illusion.BoneAttachment": 1,
     "illusion.CharacterController": 1,
@@ -14,6 +15,7 @@
     "illusion.LocalTransform": 1,
     "illusion.LookAt": 1,
     "illusion.MeshRenderer": 1,
+    "illusion.MusicTrack": 1,
     "illusion.Name": 1,
     "illusion.NavAgent": 1,
     "illusion.NavMeshSurface": 1,
@@ -30,12 +32,14 @@
     "illusion.UiGlyph": 1,
     "illusion.UiImage": 1,
     "illusion.UiStack": 1,
-    "illusion.UiText": 1
+    "illusion.UiText": 1,
+    "illusion.VolumetricFog": 1,
+    "illusion.Wind": 1
   },
   "settings": {},
   "entities": [
     {
-      "id": "47a9dc6739325fac",
+      "id": "9fbd96359554aa53",
       "components": {
         "illusion.AiPerception": {
           "sightRadius": 22.0,
@@ -158,7 +162,7 @@
       }
     },
     {
-      "id": "099545b4ca73e0f3",
+      "id": "dc3320bb97ca63be",
       "components": {
         "illusion.BoneAttachment": {
           "joint": "hand_r",
@@ -167,7 +171,7 @@
           "scale": [0.06, 0.75, 0.12]
         },
         "illusion.Hierarchy": {
-          "parent": "47a9dc6739325fac",
+          "parent": "9fbd96359554aa53",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -191,7 +195,7 @@
       }
     },
     {
-      "id": "05a2e18941c3936b",
+      "id": "ce45a342c10ffb55",
       "components": {
         "illusion.AiPerception": {
           "sightRadius": 22.0,
@@ -314,7 +318,7 @@
       }
     },
     {
-      "id": "91866d4d0cde66a9",
+      "id": "1bea994d2e7d779d",
       "components": {
         "illusion.BoneAttachment": {
           "joint": "hand_r",
@@ -323,7 +327,7 @@
           "scale": [0.06, 0.75, 0.12]
         },
         "illusion.Hierarchy": {
-          "parent": "05a2e18941c3936b",
+          "parent": "ce45a342c10ffb55",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -347,7 +351,7 @@
       }
     },
     {
-      "id": "1eb967d7929813bb",
+      "id": "a64b31c22cc57f39",
       "components": {
         "illusion.AiPerception": {
           "sightRadius": 22.0,
@@ -470,7 +474,7 @@
       }
     },
     {
-      "id": "29663e9ea0ec2561",
+      "id": "388495061eb06ce1",
       "components": {
         "illusion.BoneAttachment": {
           "joint": "hand_r",
@@ -479,7 +483,7 @@
           "scale": [0.06, 0.75, 0.12]
         },
         "illusion.Hierarchy": {
-          "parent": "1eb967d7929813bb",
+          "parent": "a64b31c22cc57f39",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -503,7 +507,7 @@
       }
     },
     {
-      "id": "b0eb094e6f1dcf73",
+      "id": "af60baae69576109",
       "components": {
         "illusion.Hierarchy": {
           "parent": null,
@@ -525,10 +529,10 @@
       }
     },
     {
-      "id": "90ccb6a06cd2330e",
+      "id": "f0dad8272e600eb1",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "b0eb094e6f1dcf73",
+          "parent": "af60baae69576109",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -540,7 +544,7 @@
           "value": "Talk Prompt"
         },
         "illusion.UiAnchor": {
-          "target": "f902155aa328d575",
+          "target": "e31d5ce0684b83f2",
           "offset": [0.0, 2.1, 0.0],
           "clampToEdge": false,
           "edgeMargin": 32.0,
@@ -575,10 +579,10 @@
       }
     },
     {
-      "id": "7878834768668743",
+      "id": "c0257e403811c379",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "90ccb6a06cd2330e",
+          "parent": "f0dad8272e600eb1",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -625,10 +629,10 @@
       }
     },
     {
-      "id": "9fbd96359554aa53",
+      "id": "2072b26dfe81f26e",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "90ccb6a06cd2330e",
+          "parent": "f0dad8272e600eb1",
           "order": 1
         },
         "illusion.LocalTransform": {
@@ -672,10 +676,10 @@
       }
     },
     {
-      "id": "dc3320bb97ca63be",
+      "id": "2d4de979b560315c",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "b0eb094e6f1dcf73",
+          "parent": "af60baae69576109",
           "order": 1
         },
         "illusion.LocalTransform": {
@@ -726,10 +730,10 @@
       }
     },
     {
-      "id": "ce45a342c10ffb55",
+      "id": "bcf35b6db5f3ba40",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "dc3320bb97ca63be",
+          "parent": "2d4de979b560315c",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -773,10 +777,10 @@
       }
     },
     {
-      "id": "1bea994d2e7d779d",
+      "id": "c7c9572ddea951a8",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "dc3320bb97ca63be",
+          "parent": "2d4de979b560315c",
           "order": 1
         },
         "illusion.LocalTransform": {
@@ -820,10 +824,10 @@
       }
     },
     {
-      "id": "a64b31c22cc57f39",
+      "id": "635b0b7e74f0c83e",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "dc3320bb97ca63be",
+          "parent": "2d4de979b560315c",
           "order": 2
         },
         "illusion.LocalTransform": {
@@ -862,10 +866,10 @@
       }
     },
     {
-      "id": "388495061eb06ce1",
+      "id": "18c80a5e762810c2",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "a64b31c22cc57f39",
+          "parent": "635b0b7e74f0c83e",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -912,10 +916,10 @@
       }
     },
     {
-      "id": "6c38537a931e49d7",
+      "id": "f3f0a4b172d1294b",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "a64b31c22cc57f39",
+          "parent": "635b0b7e74f0c83e",
           "order": 1
         },
         "illusion.LocalTransform": {
@@ -959,7 +963,7 @@
       }
     },
     {
-      "id": "e31d5ce0684b83f2",
+      "id": "98d0ff43e17386ae",
       "components": {
         "illusion.Hierarchy": {
           "parent": null,
@@ -981,10 +985,10 @@
       }
     },
     {
-      "id": "af60baae69576109",
+      "id": "180a2bd6343d01f8",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "e31d5ce0684b83f2",
+          "parent": "98d0ff43e17386ae",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -1035,10 +1039,10 @@
       }
     },
     {
-      "id": "f0dad8272e600eb1",
+      "id": "db20290ac13e4a81",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "af60baae69576109",
+          "parent": "180a2bd6343d01f8",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -1082,10 +1086,10 @@
       }
     },
     {
-      "id": "c0257e403811c379",
+      "id": "d80391ffb30d1390",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "af60baae69576109",
+          "parent": "180a2bd6343d01f8",
           "order": 1
         },
         "illusion.LocalTransform": {
@@ -1129,10 +1133,10 @@
       }
     },
     {
-      "id": "2072b26dfe81f26e",
+      "id": "00077ba99ea524f2",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "e31d5ce0684b83f2",
+          "parent": "98d0ff43e17386ae",
           "order": 1
         },
         "illusion.LocalTransform": {
@@ -1179,10 +1183,10 @@
       }
     },
     {
-      "id": "2d4de979b560315c",
+      "id": "4f05f03735c3b951",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "2072b26dfe81f26e",
+          "parent": "00077ba99ea524f2",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -1222,10 +1226,10 @@
       }
     },
     {
-      "id": "bcf35b6db5f3ba40",
+      "id": "bc73014050141d01",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "2072b26dfe81f26e",
+          "parent": "00077ba99ea524f2",
           "order": 1
         },
         "illusion.LocalTransform": {
@@ -1269,10 +1273,10 @@
       }
     },
     {
-      "id": "c7c9572ddea951a8",
+      "id": "96bf5d405151ec53",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "e31d5ce0684b83f2",
+          "parent": "98d0ff43e17386ae",
           "order": 2
         },
         "illusion.LocalTransform": {
@@ -1316,514 +1320,7 @@
       }
     },
     {
-      "id": "1180b23a1075b77f",
-      "components": {
-        "illusion.Collider": {
-          "shape": "Box",
-          "halfExtents": [0.5, 0.5, 0.5],
-          "radius": 0.5,
-          "halfHeight": 0.5,
-          "offset": [0.0, 0.0, 0.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "mesh": "",
-          "meshIndex": 0,
-          "surface": ""
-        },
-        "illusion.MeshRenderer": {
-          "mesh": "builtin:/mesh/cube",
-          "submesh": 0,
-          "material": "assets:/materials/radio_mast.material",
-          "layers": 1,
-          "castShadows": true,
-          "visible": true,
-          "lodBias": 1.0,
-          "decalLayers": 1
-        },
-        "illusion.Name": {
-          "value": "Radio Tower"
-        },
-        "illusion.RigidBody": {
-          "motionType": "Static",
-          "mass": 0.0,
-          "friction": 0.5,
-          "restitution": 0.0,
-          "linearDamping": 0.05,
-          "angularDamping": 0.05,
-          "gravityFactor": 1.0,
-          "layer": 0,
-          "sensor": false,
-          "allowSleeping": true,
-          "continuousCollision": false
-        },
-        "illusion.Transform": {
-          "position": [0.0, 5.0, -38.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [0.8, 10.0, 0.8]
-        }
-      }
-    },
-    {
-      "id": "167587272751ecaf",
-      "components": {
-        "illusion.Collider": {
-          "shape": "Box",
-          "halfExtents": [0.5, 0.5, 0.5],
-          "radius": 0.5,
-          "halfHeight": 0.5,
-          "offset": [0.0, 0.0, 0.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "mesh": "",
-          "meshIndex": 0,
-          "surface": ""
-        },
-        "illusion.MeshRenderer": {
-          "mesh": "builtin:/mesh/cube",
-          "submesh": 0,
-          "material": "assets:/materials/outpost_wall.material",
-          "layers": 1,
-          "castShadows": true,
-          "visible": true,
-          "lodBias": 1.0,
-          "decalLayers": 1
-        },
-        "illusion.Name": {
-          "value": "Barracks"
-        },
-        "illusion.RigidBody": {
-          "motionType": "Static",
-          "mass": 0.0,
-          "friction": 0.5,
-          "restitution": 0.0,
-          "linearDamping": 0.05,
-          "angularDamping": 0.05,
-          "gravityFactor": 1.0,
-          "layer": 0,
-          "sensor": false,
-          "allowSleeping": true,
-          "continuousCollision": false
-        },
-        "illusion.Transform": {
-          "position": [9.0, 1.75, -30.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [8.0, 3.5, 6.0]
-        }
-      }
-    },
-    {
-      "id": "21af8cfd4c4cbee5",
-      "components": {
-        "illusion.Collider": {
-          "shape": "Box",
-          "halfExtents": [0.5, 0.5, 0.5],
-          "radius": 0.5,
-          "halfHeight": 0.5,
-          "offset": [0.0, 0.0, 0.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "mesh": "",
-          "meshIndex": 0,
-          "surface": ""
-        },
-        "illusion.MeshRenderer": {
-          "mesh": "builtin:/mesh/cube",
-          "submesh": 0,
-          "material": "assets:/materials/range_wall.material",
-          "layers": 1,
-          "castShadows": true,
-          "visible": true,
-          "lodBias": 1.0,
-          "decalLayers": 1
-        },
-        "illusion.Name": {
-          "value": "Gate Post Left"
-        },
-        "illusion.RigidBody": {
-          "motionType": "Static",
-          "mass": 0.0,
-          "friction": 0.5,
-          "restitution": 0.0,
-          "linearDamping": 0.05,
-          "angularDamping": 0.05,
-          "gravityFactor": 1.0,
-          "layer": 0,
-          "sensor": false,
-          "allowSleeping": true,
-          "continuousCollision": false
-        },
-        "illusion.Transform": {
-          "position": [-2.8, 2.0, -8.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [0.6, 4.0, 0.8]
-        }
-      }
-    },
-    {
-      "id": "27cd5f9ec8c694cc",
-      "components": {
-        "illusion.Collider": {
-          "shape": "Box",
-          "halfExtents": [0.5, 0.5, 0.5],
-          "radius": 0.5,
-          "halfHeight": 0.5,
-          "offset": [0.0, 0.0, 0.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "mesh": "",
-          "meshIndex": 0,
-          "surface": ""
-        },
-        "illusion.MeshRenderer": {
-          "mesh": "builtin:/mesh/cube",
-          "submesh": 0,
-          "material": "assets:/materials/cover.material",
-          "layers": 1,
-          "castShadows": true,
-          "visible": true,
-          "lodBias": 1.0,
-          "decalLayers": 1
-        },
-        "illusion.Name": {
-          "value": "Crate 0"
-        },
-        "illusion.RigidBody": {
-          "motionType": "Static",
-          "mass": 0.0,
-          "friction": 0.5,
-          "restitution": 0.0,
-          "linearDamping": 0.05,
-          "angularDamping": 0.05,
-          "gravityFactor": 1.0,
-          "layer": 0,
-          "sensor": false,
-          "allowSleeping": true,
-          "continuousCollision": false
-        },
-        "illusion.Transform": {
-          "position": [-4.0, 0.6, -16.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [1.2, 1.2, 1.2]
-        }
-      }
-    },
-    {
-      "id": "28bff9ea304d9f96",
-      "components": {
-        "illusion.Collider": {
-          "shape": "Box",
-          "halfExtents": [0.5, 0.5, 0.5],
-          "radius": 0.5,
-          "halfHeight": 0.5,
-          "offset": [0.0, 0.0, 0.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "mesh": "",
-          "meshIndex": 0,
-          "surface": ""
-        },
-        "illusion.MeshRenderer": {
-          "mesh": "builtin:/mesh/cube",
-          "submesh": 0,
-          "material": "assets:/materials/outpost_wall.material",
-          "layers": 1,
-          "castShadows": true,
-          "visible": true,
-          "lodBias": 1.0,
-          "decalLayers": 1
-        },
-        "illusion.Name": {
-          "value": "Wall Front Right"
-        },
-        "illusion.RigidBody": {
-          "motionType": "Static",
-          "mass": 0.0,
-          "friction": 0.5,
-          "restitution": 0.0,
-          "linearDamping": 0.05,
-          "angularDamping": 0.05,
-          "gravityFactor": 1.0,
-          "layer": 0,
-          "sensor": false,
-          "allowSleeping": true,
-          "continuousCollision": false
-        },
-        "illusion.Transform": {
-          "position": [9.25, 1.5, -8.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [13.5, 3.0, 0.5]
-        }
-      }
-    },
-    {
-      "id": "4d4673ef77ba0574",
-      "components": {
-        "illusion.Collider": {
-          "shape": "Box",
-          "halfExtents": [0.5, 0.5, 0.5],
-          "radius": 0.5,
-          "halfHeight": 0.5,
-          "offset": [0.0, 0.0, 0.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "mesh": "",
-          "meshIndex": 0,
-          "surface": ""
-        },
-        "illusion.MeshRenderer": {
-          "mesh": "builtin:/mesh/cube",
-          "submesh": 0,
-          "material": "assets:/materials/outpost_wall.material",
-          "layers": 1,
-          "castShadows": true,
-          "visible": true,
-          "lodBias": 1.0,
-          "decalLayers": 1
-        },
-        "illusion.Name": {
-          "value": "Wall Back"
-        },
-        "illusion.RigidBody": {
-          "motionType": "Static",
-          "mass": 0.0,
-          "friction": 0.5,
-          "restitution": 0.0,
-          "linearDamping": 0.05,
-          "angularDamping": 0.05,
-          "gravityFactor": 1.0,
-          "layer": 0,
-          "sensor": false,
-          "allowSleeping": true,
-          "continuousCollision": false
-        },
-        "illusion.Transform": {
-          "position": [0.0, 1.5, -44.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [32.0, 3.0, 0.5]
-        }
-      }
-    },
-    {
-      "id": "530e0e6118e9685e",
-      "components": {
-        "illusion.Collider": {
-          "shape": "Box",
-          "halfExtents": [0.5, 0.5, 0.5],
-          "radius": 0.5,
-          "halfHeight": 0.5,
-          "offset": [0.0, 0.0, 0.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "mesh": "",
-          "meshIndex": 0,
-          "surface": ""
-        },
-        "illusion.MeshRenderer": {
-          "mesh": "builtin:/mesh/cube",
-          "submesh": 0,
-          "material": "assets:/materials/outpost_wall.material",
-          "layers": 1,
-          "castShadows": true,
-          "visible": true,
-          "lodBias": 1.0,
-          "decalLayers": 1
-        },
-        "illusion.Name": {
-          "value": "Wall Front Left"
-        },
-        "illusion.RigidBody": {
-          "motionType": "Static",
-          "mass": 0.0,
-          "friction": 0.5,
-          "restitution": 0.0,
-          "linearDamping": 0.05,
-          "angularDamping": 0.05,
-          "gravityFactor": 1.0,
-          "layer": 0,
-          "sensor": false,
-          "allowSleeping": true,
-          "continuousCollision": false
-        },
-        "illusion.Transform": {
-          "position": [-9.25, 1.5, -8.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [13.5, 3.0, 0.5]
-        }
-      }
-    },
-    {
-      "id": "536000f4bd6ae8f8",
-      "components": {
-        "illusion.Collider": {
-          "shape": "Box",
-          "halfExtents": [0.5, 0.5, 0.5],
-          "radius": 0.5,
-          "halfHeight": 0.5,
-          "offset": [0.0, 0.0, 0.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "mesh": "",
-          "meshIndex": 0,
-          "surface": ""
-        },
-        "illusion.MeshRenderer": {
-          "mesh": "builtin:/mesh/cube",
-          "submesh": 0,
-          "material": "assets:/materials/range_wall.material",
-          "layers": 1,
-          "castShadows": true,
-          "visible": true,
-          "lodBias": 1.0,
-          "decalLayers": 1
-        },
-        "illusion.Name": {
-          "value": "Gate Post Right"
-        },
-        "illusion.RigidBody": {
-          "motionType": "Static",
-          "mass": 0.0,
-          "friction": 0.5,
-          "restitution": 0.0,
-          "linearDamping": 0.05,
-          "angularDamping": 0.05,
-          "gravityFactor": 1.0,
-          "layer": 0,
-          "sensor": false,
-          "allowSleeping": true,
-          "continuousCollision": false
-        },
-        "illusion.Transform": {
-          "position": [2.8, 2.0, -8.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [0.6, 4.0, 0.8]
-        }
-      }
-    },
-    {
-      "id": "64c70b0b0c5b4a8f",
-      "components": {
-        "illusion.Collider": {
-          "shape": "Box",
-          "halfExtents": [0.5, 0.5, 0.5],
-          "radius": 0.5,
-          "halfHeight": 0.5,
-          "offset": [0.0, 0.0, 0.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "mesh": "",
-          "meshIndex": 0,
-          "surface": ""
-        },
-        "illusion.MeshRenderer": {
-          "mesh": "builtin:/mesh/cube",
-          "submesh": 0,
-          "material": "assets:/materials/outpost_wall.material",
-          "layers": 1,
-          "castShadows": true,
-          "visible": true,
-          "lodBias": 1.0,
-          "decalLayers": 1
-        },
-        "illusion.Name": {
-          "value": "Watchtower"
-        },
-        "illusion.RigidBody": {
-          "motionType": "Static",
-          "mass": 0.0,
-          "friction": 0.5,
-          "restitution": 0.0,
-          "linearDamping": 0.05,
-          "angularDamping": 0.05,
-          "gravityFactor": 1.0,
-          "layer": 0,
-          "sensor": false,
-          "allowSleeping": true,
-          "continuousCollision": false
-        },
-        "illusion.Transform": {
-          "position": [-11.0, 3.0, -14.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [3.0, 6.0, 3.0]
-        }
-      }
-    },
-    {
-      "id": "86c5d1b05ce2ce14",
-      "components": {
-        "illusion.Collider": {
-          "shape": "Box",
-          "halfExtents": [0.5, 0.5, 0.5],
-          "radius": 0.5,
-          "halfHeight": 0.5,
-          "offset": [0.0, 0.0, 0.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "mesh": "",
-          "meshIndex": 0,
-          "surface": ""
-        },
-        "illusion.MeshRenderer": {
-          "mesh": "builtin:/mesh/cube",
-          "submesh": 0,
-          "material": "assets:/materials/cover.material",
-          "layers": 1,
-          "castShadows": true,
-          "visible": true,
-          "lodBias": 1.0,
-          "decalLayers": 1
-        },
-        "illusion.Name": {
-          "value": "Crate 3"
-        },
-        "illusion.RigidBody": {
-          "motionType": "Static",
-          "mass": 0.0,
-          "friction": 0.5,
-          "restitution": 0.0,
-          "linearDamping": 0.05,
-          "angularDamping": 0.05,
-          "gravityFactor": 1.0,
-          "layer": 0,
-          "sensor": false,
-          "allowSleeping": true,
-          "continuousCollision": false
-        },
-        "illusion.Transform": {
-          "position": [-6.0, 0.6, -26.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [2.0, 1.2, 1.0]
-        }
-      }
-    },
-    {
-      "id": "88b894e1401ed25b",
-      "components": {
-        "illusion.Collider": {
-          "shape": "Box",
-          "halfExtents": [3.0, 1.0, 2.0],
-          "radius": 0.5,
-          "halfHeight": 0.5,
-          "offset": [0.0, 0.0, 0.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "mesh": "",
-          "meshIndex": 0,
-          "surface": ""
-        },
-        "illusion.Name": {
-          "value": "Tower Trigger"
-        },
-        "illusion.RigidBody": {
-          "motionType": "Static",
-          "mass": 0.0,
-          "friction": 0.5,
-          "restitution": 0.0,
-          "linearDamping": 0.05,
-          "angularDamping": 0.05,
-          "gravityFactor": 1.0,
-          "layer": 5,
-          "sensor": true,
-          "allowSleeping": true,
-          "continuousCollision": false
-        },
-        "illusion.Transform": {
-          "position": [0.0, 1.0, -34.5],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [1.0, 1.0, 1.0]
-        }
-      }
-    },
-    {
-      "id": "9b679c859acd7aaf",
+      "id": "05a2e18941c3936b",
       "components": {
         "illusion.Collider": {
           "shape": "Box",
@@ -1870,222 +1367,7 @@
       }
     },
     {
-      "id": "b86c9a98359e0b62",
-      "components": {
-        "illusion.Name": {
-          "value": "Outpost Navigation"
-        },
-        "illusion.NavMeshSurface": {
-          "size": [63.0, 6.0, 95.0],
-          "agentType": 0,
-          "agentRadius": 0.4,
-          "agentHeight": 1.8,
-          "agentMaxClimb": 0.35,
-          "agentMaxSlope": 0.87266463,
-          "build": {
-            "cellSize": 0.25,
-            "cellHeight": 0.1,
-            "tileSize": 64,
-            "minRegionArea": 1.0,
-            "mergeRegionArea": 4.0,
-            "maxEdgeLength": 12.0,
-            "maxSimplificationError": 1.3,
-            "detailSampleDistance": 6.0,
-            "detailSampleMaxError": 1.0
-          },
-          "layerMask": 4294967263,
-          "areaCosts": [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0],
-          "data": "assets:/navigation/outpost.navmesh",
-          "rebuildAtRuntime": false
-        },
-        "illusion.Transform": {
-          "position": [0.0, 1.0, -12.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [1.0, 1.0, 1.0]
-        }
-      }
-    },
-    {
-      "id": "c09a1a817914ffbc",
-      "components": {
-        "illusion.Collider": {
-          "shape": "Box",
-          "halfExtents": [2.5, 1.0, 1.5],
-          "radius": 0.5,
-          "halfHeight": 0.5,
-          "offset": [0.0, 0.0, 0.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "mesh": "",
-          "meshIndex": 0,
-          "surface": ""
-        },
-        "illusion.Name": {
-          "value": "Gate Trigger"
-        },
-        "illusion.RigidBody": {
-          "motionType": "Static",
-          "mass": 0.0,
-          "friction": 0.5,
-          "restitution": 0.0,
-          "linearDamping": 0.05,
-          "angularDamping": 0.05,
-          "gravityFactor": 1.0,
-          "layer": 5,
-          "sensor": true,
-          "allowSleeping": true,
-          "continuousCollision": false
-        },
-        "illusion.Transform": {
-          "position": [0.0, 1.0, -4.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [1.0, 1.0, 1.0]
-        }
-      }
-    },
-    {
-      "id": "d2c61eeb27a21187",
-      "components": {
-        "illusion.Name": {
-          "value": "Player Start"
-        },
-        "illusion.PlayerSpawn": {
-          "prefab": "assets:/prefabs/player.scene",
-          "tag": "player",
-          "placeArriving": true
-        },
-        "illusion.Transform": {
-          "position": [0.0, 0.0, 22.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [1.0, 1.0, 1.0]
-        }
-      }
-    },
-    {
-      "id": "d6de6acd12c87e38",
-      "components": {
-        "illusion.Collider": {
-          "shape": "Box",
-          "halfExtents": [0.5, 0.5, 0.5],
-          "radius": 0.5,
-          "halfHeight": 0.5,
-          "offset": [0.0, 0.0, 0.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "mesh": "",
-          "meshIndex": 0,
-          "surface": ""
-        },
-        "illusion.MeshRenderer": {
-          "mesh": "builtin:/mesh/cube",
-          "submesh": 0,
-          "material": "assets:/materials/outpost_ground.material",
-          "layers": 1,
-          "castShadows": true,
-          "visible": true,
-          "lodBias": 1.0,
-          "decalLayers": 1
-        },
-        "illusion.Name": {
-          "value": "Ground"
-        },
-        "illusion.RigidBody": {
-          "motionType": "Static",
-          "mass": 0.0,
-          "friction": 0.5,
-          "restitution": 0.0,
-          "linearDamping": 0.05,
-          "angularDamping": 0.05,
-          "gravityFactor": 1.0,
-          "layer": 0,
-          "sensor": false,
-          "allowSleeping": true,
-          "continuousCollision": false
-        },
-        "illusion.Transform": {
-          "position": [0.0, -0.5, -12.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [64.0, 1.0, 96.0]
-        }
-      }
-    },
-    {
-      "id": "de70d1019fc66081",
-      "components": {
-        "illusion.DayNightCycle": {
-          "dayLength": 7200.0,
-          "speed": 1.0,
-          "duskStart": 0.15,
-          "duskEnd": -0.1,
-          "nightFalls": -0.04,
-          "dayBreaks": 0.02
-        },
-        "illusion.Name": {
-          "value": "Sky"
-        },
-        "illusion.SkyAtmosphere": {
-          "timeOfDay": 17.6,
-          "sunAzimuth": 0.9,
-          "sunTilt": 0.5,
-          "moonOffset": 0.0,
-          "turbidity": 4.0,
-          "skyIntensity": 1.0,
-          "sunIntensity": 4.0,
-          "moonIntensity": 0.15,
-          "starIntensity": 1.0,
-          "groundAlbedo": [0.2, 0.18, 0.15],
-          "castShadows": true,
-          "lightingResolution": 64
-        }
-      }
-    },
-    {
-      "id": "e02852925a4dc852",
-      "components": {
-        "illusion.Collider": {
-          "shape": "Box",
-          "halfExtents": [0.5, 0.5, 0.5],
-          "radius": 0.5,
-          "halfHeight": 0.5,
-          "offset": [0.0, 0.0, 0.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "mesh": "",
-          "meshIndex": 0,
-          "surface": ""
-        },
-        "illusion.MeshRenderer": {
-          "mesh": "builtin:/mesh/cube",
-          "submesh": 0,
-          "material": "assets:/materials/cover.material",
-          "layers": 1,
-          "castShadows": true,
-          "visible": true,
-          "lodBias": 1.0,
-          "decalLayers": 1
-        },
-        "illusion.Name": {
-          "value": "Crate 2"
-        },
-        "illusion.RigidBody": {
-          "motionType": "Static",
-          "mass": 0.0,
-          "friction": 0.5,
-          "restitution": 0.0,
-          "linearDamping": 0.05,
-          "angularDamping": 0.05,
-          "gravityFactor": 1.0,
-          "layer": 0,
-          "sensor": false,
-          "allowSleeping": true,
-          "continuousCollision": false
-        },
-        "illusion.Transform": {
-          "position": [3.0, 0.6, -25.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [1.2, 1.2, 1.2]
-        }
-      }
-    },
-    {
-      "id": "e4d9303221373073",
+      "id": "099545b4ca73e0f3",
       "components": {
         "illusion.Collider": {
           "shape": "Box",
@@ -2109,7 +1391,7 @@
           "decalLayers": 1
         },
         "illusion.Name": {
-          "value": "Wall West"
+          "value": "Barracks"
         },
         "illusion.RigidBody": {
           "motionType": "Static",
@@ -2125,14 +1407,14 @@
           "continuousCollision": false
         },
         "illusion.Transform": {
-          "position": [-16.0, 1.5, -26.0],
+          "position": [9.0, 1.75, -30.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [0.5, 3.0, 36.0]
+          "scale": [8.0, 3.5, 6.0]
         }
       }
     },
     {
-      "id": "e9a6100461edd57a",
+      "id": "1180b23a1075b77f",
       "components": {
         "illusion.Collider": {
           "shape": "Box",
@@ -2156,7 +1438,7 @@
           "decalLayers": 1
         },
         "illusion.Name": {
-          "value": "Wall East"
+          "value": "Wall Back"
         },
         "illusion.RigidBody": {
           "motionType": "Static",
@@ -2172,27 +1454,47 @@
           "continuousCollision": false
         },
         "illusion.Transform": {
-          "position": [16.0, 1.5, -26.0],
+          "position": [0.0, 1.5, -44.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [0.5, 3.0, 36.0]
+          "scale": [32.0, 3.0, 0.5]
         }
       }
     },
     {
-      "id": "f0af3ce429ca1790",
+      "id": "167587272751ecaf",
       "components": {
-        "illusion.Name": {
-          "value": "Outpost Gate"
+        "illusion.MusicTrack": {
+          "clip": "assets:/audio/music.wav",
+          "sections": [
+            {
+              "name": "explore",
+              "start": 0.0,
+              "end": 8.0,
+              "loopStart": 0.0,
+              "loop": true
+            },
+            {
+              "name": "combat",
+              "start": 8.0,
+              "end": 16.0,
+              "loopStart": 0.0,
+              "loop": true
+            }
+          ],
+          "bus": "Music",
+          "volume": 0.45,
+          "stream": true,
+          "playOnStart": false,
+          "startSection": "",
+          "fadeIn": 1.0
         },
-        "illusion.Transform": {
-          "position": [0.0, 0.0, -8.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [1.0, 1.0, 1.0]
+        "illusion.Name": {
+          "value": "Music"
         }
       }
     },
     {
-      "id": "f55540b2bff06252",
+      "id": "1eb967d7929813bb",
       "components": {
         "illusion.Collider": {
           "shape": "Box",
@@ -2239,7 +1541,704 @@
       }
     },
     {
-      "id": "f902155aa328d575",
+      "id": "21af8cfd4c4cbee5",
+      "components": {
+        "illusion.DayNightCycle": {
+          "dayLength": 7200.0,
+          "speed": 1.0,
+          "duskStart": 0.15,
+          "duskEnd": -0.1,
+          "nightFalls": -0.04,
+          "dayBreaks": 0.02
+        },
+        "illusion.Name": {
+          "value": "Sky"
+        },
+        "illusion.SkyAtmosphere": {
+          "timeOfDay": 17.6,
+          "sunAzimuth": 0.9,
+          "sunTilt": 0.5,
+          "moonOffset": 0.0,
+          "turbidity": 4.0,
+          "skyIntensity": 1.0,
+          "sunIntensity": 4.0,
+          "moonIntensity": 0.15,
+          "starIntensity": 1.0,
+          "groundAlbedo": [0.2, 0.18, 0.15],
+          "castShadows": true,
+          "lightingResolution": 64
+        }
+      }
+    },
+    {
+      "id": "27cd5f9ec8c694cc",
+      "components": {
+        "illusion.Collider": {
+          "shape": "Box",
+          "halfExtents": [0.5, 0.5, 0.5],
+          "radius": 0.5,
+          "halfHeight": 0.5,
+          "offset": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "mesh": "",
+          "meshIndex": 0,
+          "surface": ""
+        },
+        "illusion.MeshRenderer": {
+          "mesh": "builtin:/mesh/cube",
+          "submesh": 0,
+          "material": "assets:/materials/outpost_wall.material",
+          "layers": 1,
+          "castShadows": true,
+          "visible": true,
+          "lodBias": 1.0,
+          "decalLayers": 1
+        },
+        "illusion.Name": {
+          "value": "Wall Front Left"
+        },
+        "illusion.RigidBody": {
+          "motionType": "Static",
+          "mass": 0.0,
+          "friction": 0.5,
+          "restitution": 0.0,
+          "linearDamping": 0.05,
+          "angularDamping": 0.05,
+          "gravityFactor": 1.0,
+          "layer": 0,
+          "sensor": false,
+          "allowSleeping": true,
+          "continuousCollision": false
+        },
+        "illusion.Transform": {
+          "position": [-9.25, 1.5, -8.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [13.5, 3.0, 0.5]
+        }
+      }
+    },
+    {
+      "id": "29663e9ea0ec2561",
+      "components": {
+        "illusion.Collider": {
+          "shape": "Box",
+          "halfExtents": [0.5, 0.5, 0.5],
+          "radius": 0.5,
+          "halfHeight": 0.5,
+          "offset": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "mesh": "",
+          "meshIndex": 0,
+          "surface": ""
+        },
+        "illusion.MeshRenderer": {
+          "mesh": "builtin:/mesh/cube",
+          "submesh": 0,
+          "material": "assets:/materials/cover.material",
+          "layers": 1,
+          "castShadows": true,
+          "visible": true,
+          "lodBias": 1.0,
+          "decalLayers": 1
+        },
+        "illusion.Name": {
+          "value": "Crate 2"
+        },
+        "illusion.RigidBody": {
+          "motionType": "Static",
+          "mass": 0.0,
+          "friction": 0.5,
+          "restitution": 0.0,
+          "linearDamping": 0.05,
+          "angularDamping": 0.05,
+          "gravityFactor": 1.0,
+          "layer": 0,
+          "sensor": false,
+          "allowSleeping": true,
+          "continuousCollision": false
+        },
+        "illusion.Transform": {
+          "position": [3.0, 0.6, -25.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.2, 1.2, 1.2]
+        }
+      }
+    },
+    {
+      "id": "47a9dc6739325fac",
+      "components": {
+        "illusion.Collider": {
+          "shape": "Box",
+          "halfExtents": [0.5, 0.5, 0.5],
+          "radius": 0.5,
+          "halfHeight": 0.5,
+          "offset": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "mesh": "",
+          "meshIndex": 0,
+          "surface": ""
+        },
+        "illusion.MeshRenderer": {
+          "mesh": "builtin:/mesh/cube",
+          "submesh": 0,
+          "material": "assets:/materials/outpost_wall.material",
+          "layers": 1,
+          "castShadows": true,
+          "visible": true,
+          "lodBias": 1.0,
+          "decalLayers": 1
+        },
+        "illusion.Name": {
+          "value": "Watchtower"
+        },
+        "illusion.RigidBody": {
+          "motionType": "Static",
+          "mass": 0.0,
+          "friction": 0.5,
+          "restitution": 0.0,
+          "linearDamping": 0.05,
+          "angularDamping": 0.05,
+          "gravityFactor": 1.0,
+          "layer": 0,
+          "sensor": false,
+          "allowSleeping": true,
+          "continuousCollision": false
+        },
+        "illusion.Transform": {
+          "position": [-11.0, 3.0, -14.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [3.0, 6.0, 3.0]
+        }
+      }
+    },
+    {
+      "id": "536000f4bd6ae8f8",
+      "components": {
+        "illusion.Name": {
+          "value": "Haze"
+        },
+        "illusion.VolumetricFog": {
+          "density": 0.012,
+          "heightFalloff": 0.18,
+          "baseHeight": 0.0,
+          "albedo": [1.0, 0.86, 0.7],
+          "anisotropy": 0.6,
+          "lightIntensity": 3.0,
+          "ambientIntensity": 0.5,
+          "maxDistance": 90.0,
+          "noiseAmount": 0.5,
+          "noiseSize": 10.0,
+          "windFactor": 0.4
+        }
+      }
+    },
+    {
+      "id": "64c70b0b0c5b4a8f",
+      "components": {
+        "illusion.AudioSource": {
+          "clip": "assets:/audio/ambience_outpost.wav",
+          "bus": "Ambience",
+          "volume": 0.5,
+          "pitch": 1.0,
+          "pan": 0.0,
+          "loop": true,
+          "playOnStart": true,
+          "spatial": false,
+          "stream": true,
+          "attenuation": "Inverse",
+          "minDistance": 1.0,
+          "maxDistance": 1000.0,
+          "rolloff": 1.0,
+          "dopplerFactor": 1.0,
+          "priority": 128,
+          "lowPassCutoff": 0.0,
+          "reverbSend": 0.0,
+          "coneInnerAngle": 6.2831855,
+          "coneOuterAngle": 6.2831855,
+          "coneOuterVolume": 0.0
+        },
+        "illusion.Name": {
+          "value": "Ambience"
+        },
+        "illusion.Transform": {
+          "position": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        }
+      }
+    },
+    {
+      "id": "6c38537a931e49d7",
+      "components": {
+        "illusion.Name": {
+          "value": "Player Start"
+        },
+        "illusion.PlayerSpawn": {
+          "prefab": "assets:/prefabs/player.scene",
+          "tag": "player",
+          "placeArriving": true
+        },
+        "illusion.Transform": {
+          "position": [0.0, 0.0, 22.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        }
+      }
+    },
+    {
+      "id": "7878834768668743",
+      "components": {
+        "illusion.Name": {
+          "value": "Outpost Navigation"
+        },
+        "illusion.NavMeshSurface": {
+          "size": [63.0, 6.0, 95.0],
+          "agentType": 0,
+          "agentRadius": 0.4,
+          "agentHeight": 1.8,
+          "agentMaxClimb": 0.35,
+          "agentMaxSlope": 0.87266463,
+          "build": {
+            "cellSize": 0.25,
+            "cellHeight": 0.1,
+            "tileSize": 64,
+            "minRegionArea": 1.0,
+            "mergeRegionArea": 4.0,
+            "maxEdgeLength": 12.0,
+            "maxSimplificationError": 1.3,
+            "detailSampleDistance": 6.0,
+            "detailSampleMaxError": 1.0
+          },
+          "layerMask": 4294967263,
+          "areaCosts": [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0],
+          "data": "assets:/navigation/outpost.navmesh",
+          "rebuildAtRuntime": false
+        },
+        "illusion.Transform": {
+          "position": [0.0, 1.0, -12.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        }
+      }
+    },
+    {
+      "id": "86c5d1b05ce2ce14",
+      "components": {
+        "illusion.Collider": {
+          "shape": "Box",
+          "halfExtents": [0.5, 0.5, 0.5],
+          "radius": 0.5,
+          "halfHeight": 0.5,
+          "offset": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "mesh": "",
+          "meshIndex": 0,
+          "surface": ""
+        },
+        "illusion.MeshRenderer": {
+          "mesh": "builtin:/mesh/cube",
+          "submesh": 0,
+          "material": "assets:/materials/outpost_wall.material",
+          "layers": 1,
+          "castShadows": true,
+          "visible": true,
+          "lodBias": 1.0,
+          "decalLayers": 1
+        },
+        "illusion.Name": {
+          "value": "Wall East"
+        },
+        "illusion.RigidBody": {
+          "motionType": "Static",
+          "mass": 0.0,
+          "friction": 0.5,
+          "restitution": 0.0,
+          "linearDamping": 0.05,
+          "angularDamping": 0.05,
+          "gravityFactor": 1.0,
+          "layer": 0,
+          "sensor": false,
+          "allowSleeping": true,
+          "continuousCollision": false
+        },
+        "illusion.Transform": {
+          "position": [16.0, 1.5, -26.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [0.5, 3.0, 36.0]
+        }
+      }
+    },
+    {
+      "id": "88b894e1401ed25b",
+      "components": {
+        "illusion.Collider": {
+          "shape": "Box",
+          "halfExtents": [0.5, 0.5, 0.5],
+          "radius": 0.5,
+          "halfHeight": 0.5,
+          "offset": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "mesh": "",
+          "meshIndex": 0,
+          "surface": ""
+        },
+        "illusion.MeshRenderer": {
+          "mesh": "builtin:/mesh/cube",
+          "submesh": 0,
+          "material": "assets:/materials/range_wall.material",
+          "layers": 1,
+          "castShadows": true,
+          "visible": true,
+          "lodBias": 1.0,
+          "decalLayers": 1
+        },
+        "illusion.Name": {
+          "value": "Gate Post Right"
+        },
+        "illusion.RigidBody": {
+          "motionType": "Static",
+          "mass": 0.0,
+          "friction": 0.5,
+          "restitution": 0.0,
+          "linearDamping": 0.05,
+          "angularDamping": 0.05,
+          "gravityFactor": 1.0,
+          "layer": 0,
+          "sensor": false,
+          "allowSleeping": true,
+          "continuousCollision": false
+        },
+        "illusion.Transform": {
+          "position": [2.8, 2.0, -8.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [0.6, 4.0, 0.8]
+        }
+      }
+    },
+    {
+      "id": "90ccb6a06cd2330e",
+      "components": {
+        "illusion.Collider": {
+          "shape": "Box",
+          "halfExtents": [3.0, 1.0, 2.0],
+          "radius": 0.5,
+          "halfHeight": 0.5,
+          "offset": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "mesh": "",
+          "meshIndex": 0,
+          "surface": ""
+        },
+        "illusion.Name": {
+          "value": "Tower Trigger"
+        },
+        "illusion.RigidBody": {
+          "motionType": "Static",
+          "mass": 0.0,
+          "friction": 0.5,
+          "restitution": 0.0,
+          "linearDamping": 0.05,
+          "angularDamping": 0.05,
+          "gravityFactor": 1.0,
+          "layer": 5,
+          "sensor": true,
+          "allowSleeping": true,
+          "continuousCollision": false
+        },
+        "illusion.Transform": {
+          "position": [0.0, 1.0, -34.5],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        }
+      }
+    },
+    {
+      "id": "91866d4d0cde66a9",
+      "components": {
+        "illusion.Collider": {
+          "shape": "Box",
+          "halfExtents": [0.5, 0.5, 0.5],
+          "radius": 0.5,
+          "halfHeight": 0.5,
+          "offset": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "mesh": "",
+          "meshIndex": 0,
+          "surface": ""
+        },
+        "illusion.MeshRenderer": {
+          "mesh": "builtin:/mesh/cube",
+          "submesh": 0,
+          "material": "assets:/materials/cover.material",
+          "layers": 1,
+          "castShadows": true,
+          "visible": true,
+          "lodBias": 1.0,
+          "decalLayers": 1
+        },
+        "illusion.Name": {
+          "value": "Crate 0"
+        },
+        "illusion.RigidBody": {
+          "motionType": "Static",
+          "mass": 0.0,
+          "friction": 0.5,
+          "restitution": 0.0,
+          "linearDamping": 0.05,
+          "angularDamping": 0.05,
+          "gravityFactor": 1.0,
+          "layer": 0,
+          "sensor": false,
+          "allowSleeping": true,
+          "continuousCollision": false
+        },
+        "illusion.Transform": {
+          "position": [-4.0, 0.6, -16.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.2, 1.2, 1.2]
+        }
+      }
+    },
+    {
+      "id": "9b679c859acd7aaf",
+      "components": {
+        "illusion.Collider": {
+          "shape": "Box",
+          "halfExtents": [0.5, 0.5, 0.5],
+          "radius": 0.5,
+          "halfHeight": 0.5,
+          "offset": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "mesh": "",
+          "meshIndex": 0,
+          "surface": ""
+        },
+        "illusion.MeshRenderer": {
+          "mesh": "builtin:/mesh/cube",
+          "submesh": 0,
+          "material": "assets:/materials/outpost_ground.material",
+          "layers": 1,
+          "castShadows": true,
+          "visible": true,
+          "lodBias": 1.0,
+          "decalLayers": 1
+        },
+        "illusion.Name": {
+          "value": "Ground"
+        },
+        "illusion.RigidBody": {
+          "motionType": "Static",
+          "mass": 0.0,
+          "friction": 0.5,
+          "restitution": 0.0,
+          "linearDamping": 0.05,
+          "angularDamping": 0.05,
+          "gravityFactor": 1.0,
+          "layer": 0,
+          "sensor": false,
+          "allowSleeping": true,
+          "continuousCollision": false
+        },
+        "illusion.Transform": {
+          "position": [0.0, -0.5, -12.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [64.0, 1.0, 96.0]
+        }
+      }
+    },
+    {
+      "id": "b0eb094e6f1dcf73",
+      "components": {
+        "illusion.Collider": {
+          "shape": "Box",
+          "halfExtents": [2.5, 1.0, 1.5],
+          "radius": 0.5,
+          "halfHeight": 0.5,
+          "offset": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "mesh": "",
+          "meshIndex": 0,
+          "surface": ""
+        },
+        "illusion.Name": {
+          "value": "Gate Trigger"
+        },
+        "illusion.RigidBody": {
+          "motionType": "Static",
+          "mass": 0.0,
+          "friction": 0.5,
+          "restitution": 0.0,
+          "linearDamping": 0.05,
+          "angularDamping": 0.05,
+          "gravityFactor": 1.0,
+          "layer": 5,
+          "sensor": true,
+          "allowSleeping": true,
+          "continuousCollision": false
+        },
+        "illusion.Transform": {
+          "position": [0.0, 1.0, -4.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        }
+      }
+    },
+    {
+      "id": "b86c9a98359e0b62",
+      "components": {
+        "illusion.Name": {
+          "value": "Outpost Gate"
+        },
+        "illusion.Transform": {
+          "position": [0.0, 0.0, -8.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        }
+      }
+    },
+    {
+      "id": "c09a1a817914ffbc",
+      "components": {
+        "illusion.Collider": {
+          "shape": "Box",
+          "halfExtents": [0.5, 0.5, 0.5],
+          "radius": 0.5,
+          "halfHeight": 0.5,
+          "offset": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "mesh": "",
+          "meshIndex": 0,
+          "surface": ""
+        },
+        "illusion.MeshRenderer": {
+          "mesh": "builtin:/mesh/cube",
+          "submesh": 0,
+          "material": "assets:/materials/range_wall.material",
+          "layers": 1,
+          "castShadows": true,
+          "visible": true,
+          "lodBias": 1.0,
+          "decalLayers": 1
+        },
+        "illusion.Name": {
+          "value": "Gate Post Left"
+        },
+        "illusion.RigidBody": {
+          "motionType": "Static",
+          "mass": 0.0,
+          "friction": 0.5,
+          "restitution": 0.0,
+          "linearDamping": 0.05,
+          "angularDamping": 0.05,
+          "gravityFactor": 1.0,
+          "layer": 0,
+          "sensor": false,
+          "allowSleeping": true,
+          "continuousCollision": false
+        },
+        "illusion.Transform": {
+          "position": [-2.8, 2.0, -8.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [0.6, 4.0, 0.8]
+        }
+      }
+    },
+    {
+      "id": "d2c61eeb27a21187",
+      "components": {
+        "illusion.Collider": {
+          "shape": "Box",
+          "halfExtents": [0.5, 0.5, 0.5],
+          "radius": 0.5,
+          "halfHeight": 0.5,
+          "offset": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "mesh": "",
+          "meshIndex": 0,
+          "surface": ""
+        },
+        "illusion.MeshRenderer": {
+          "mesh": "builtin:/mesh/cube",
+          "submesh": 0,
+          "material": "assets:/materials/cover.material",
+          "layers": 1,
+          "castShadows": true,
+          "visible": true,
+          "lodBias": 1.0,
+          "decalLayers": 1
+        },
+        "illusion.Name": {
+          "value": "Crate 3"
+        },
+        "illusion.RigidBody": {
+          "motionType": "Static",
+          "mass": 0.0,
+          "friction": 0.5,
+          "restitution": 0.0,
+          "linearDamping": 0.05,
+          "angularDamping": 0.05,
+          "gravityFactor": 1.0,
+          "layer": 0,
+          "sensor": false,
+          "allowSleeping": true,
+          "continuousCollision": false
+        },
+        "illusion.Transform": {
+          "position": [-6.0, 0.6, -26.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [2.0, 1.2, 1.0]
+        }
+      }
+    },
+    {
+      "id": "e02852925a4dc852",
+      "components": {
+        "illusion.Collider": {
+          "shape": "Box",
+          "halfExtents": [0.5, 0.5, 0.5],
+          "radius": 0.5,
+          "halfHeight": 0.5,
+          "offset": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "mesh": "",
+          "meshIndex": 0,
+          "surface": ""
+        },
+        "illusion.MeshRenderer": {
+          "mesh": "builtin:/mesh/cube",
+          "submesh": 0,
+          "material": "assets:/materials/outpost_wall.material",
+          "layers": 1,
+          "castShadows": true,
+          "visible": true,
+          "lodBias": 1.0,
+          "decalLayers": 1
+        },
+        "illusion.Name": {
+          "value": "Wall West"
+        },
+        "illusion.RigidBody": {
+          "motionType": "Static",
+          "mass": 0.0,
+          "friction": 0.5,
+          "restitution": 0.0,
+          "linearDamping": 0.05,
+          "angularDamping": 0.05,
+          "gravityFactor": 1.0,
+          "layer": 0,
+          "sensor": false,
+          "allowSleeping": true,
+          "continuousCollision": false
+        },
+        "illusion.Transform": {
+          "position": [-16.0, 1.5, -26.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [0.5, 3.0, 36.0]
+        }
+      }
+    },
+    {
+      "id": "e31d5ce0684b83f2",
       "components": {
         "illusion.Animator": {
           "skeleton": "assets:/models/player.gltf#skin/0",
@@ -2289,6 +2288,115 @@
           "position": [-2.0, 0.0, 16.0],
           "rotation": [0.0, 0.7071068, 0.0, 0.7071068],
           "scale": [1.0, 1.0, 1.0]
+        }
+      }
+    },
+    {
+      "id": "f0af3ce429ca1790",
+      "components": {
+        "illusion.Name": {
+          "value": "Wind"
+        },
+        "illusion.Wind": {
+          "direction": [0.7, 0.0, -0.7],
+          "speed": 2.5,
+          "gustStrength": 0.5,
+          "gustFrequency": 0.1,
+          "turbulence": 1.0
+        }
+      }
+    },
+    {
+      "id": "f55540b2bff06252",
+      "components": {
+        "illusion.Collider": {
+          "shape": "Box",
+          "halfExtents": [0.5, 0.5, 0.5],
+          "radius": 0.5,
+          "halfHeight": 0.5,
+          "offset": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "mesh": "",
+          "meshIndex": 0,
+          "surface": ""
+        },
+        "illusion.MeshRenderer": {
+          "mesh": "builtin:/mesh/cube",
+          "submesh": 0,
+          "material": "assets:/materials/outpost_wall.material",
+          "layers": 1,
+          "castShadows": true,
+          "visible": true,
+          "lodBias": 1.0,
+          "decalLayers": 1
+        },
+        "illusion.Name": {
+          "value": "Wall Front Right"
+        },
+        "illusion.RigidBody": {
+          "motionType": "Static",
+          "mass": 0.0,
+          "friction": 0.5,
+          "restitution": 0.0,
+          "linearDamping": 0.05,
+          "angularDamping": 0.05,
+          "gravityFactor": 1.0,
+          "layer": 0,
+          "sensor": false,
+          "allowSleeping": true,
+          "continuousCollision": false
+        },
+        "illusion.Transform": {
+          "position": [9.25, 1.5, -8.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [13.5, 3.0, 0.5]
+        }
+      }
+    },
+    {
+      "id": "f902155aa328d575",
+      "components": {
+        "illusion.Collider": {
+          "shape": "Box",
+          "halfExtents": [0.5, 0.5, 0.5],
+          "radius": 0.5,
+          "halfHeight": 0.5,
+          "offset": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "mesh": "",
+          "meshIndex": 0,
+          "surface": ""
+        },
+        "illusion.MeshRenderer": {
+          "mesh": "builtin:/mesh/cube",
+          "submesh": 0,
+          "material": "assets:/materials/radio_mast.material",
+          "layers": 1,
+          "castShadows": true,
+          "visible": true,
+          "lodBias": 1.0,
+          "decalLayers": 1
+        },
+        "illusion.Name": {
+          "value": "Radio Tower"
+        },
+        "illusion.RigidBody": {
+          "motionType": "Static",
+          "mass": 0.0,
+          "friction": 0.5,
+          "restitution": 0.0,
+          "linearDamping": 0.05,
+          "angularDamping": 0.05,
+          "gravityFactor": 1.0,
+          "layer": 0,
+          "sensor": false,
+          "allowSleeping": true,
+          "continuousCollision": false
+        },
+        "illusion.Transform": {
+          "position": [0.0, 5.0, -38.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [0.8, 10.0, 0.8]
         }
       }
     }

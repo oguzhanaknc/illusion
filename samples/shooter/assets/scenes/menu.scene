@@ -12,7 +12,29 @@
   "settings": {},
   "entities": [
     {
-      "id": "08893469f121183b",
+      "id": "49edccd1af45550d",
+      "components": {
+        "illusion.Name": {
+          "value": "Sky"
+        },
+        "illusion.SkyAtmosphere": {
+          "timeOfDay": 17.6,
+          "sunAzimuth": 0.9,
+          "sunTilt": 0.5,
+          "moonOffset": 0.0,
+          "turbidity": 4.0,
+          "skyIntensity": 1.0,
+          "sunIntensity": 4.0,
+          "moonIntensity": 0.15,
+          "starIntensity": 1.0,
+          "groundAlbedo": [0.2, 0.18, 0.15],
+          "castShadows": true,
+          "lightingResolution": 64
+        }
+      }
+    },
+    {
+      "id": "7df2d1bfb5d7df1c",
       "components": {
         "illusion.AudioListener": {},
         "illusion.Camera": {
@@ -39,29 +61,7 @@
       }
     },
     {
-      "id": "aee49ed5eb5e2f99",
-      "components": {
-        "illusion.Name": {
-          "value": "Sky"
-        },
-        "illusion.SkyAtmosphere": {
-          "timeOfDay": 17.6,
-          "sunAzimuth": 0.9,
-          "sunTilt": 0.5,
-          "moonOffset": 0.0,
-          "turbidity": 4.0,
-          "skyIntensity": 1.0,
-          "sunIntensity": 4.0,
-          "moonIntensity": 0.15,
-          "starIntensity": 1.0,
-          "groundAlbedo": [0.2, 0.18, 0.15],
-          "castShadows": true,
-          "lightingResolution": 64
-        }
-      }
-    },
-    {
-      "id": "d9db43d21c0e7fc6",
+      "id": "c830ac51d7377e1c",
       "components": {
         "illusion.MeshRenderer": {
           "mesh": "builtin:/mesh/cube",

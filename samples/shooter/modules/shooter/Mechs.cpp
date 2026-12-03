@@ -166,6 +166,10 @@ void updateMech(ModuleContext& context, const Services& services, std::span<cons
             mech.deathLeft = 0.0f;
             mech.wrecked = true;
             ILL_LOG_INFO("Shooter", "mech {} is a wreck", entity.index);
+            if (Effects* effects = findEffects(world))
+            {
+                explosionEffect(context, *effects, transform->position);
+            }
         }
         world.get<Mech>(entity) = mech;
         return;
@@ -208,7 +212,12 @@ void updateMech(ModuleContext& context, const Services& services, std::span<cons
         agent->maxSpeed = hurrying ? spec.runSpeed : spec.walkSpeed;
     }
 
+    const u32 telegraphs = mech.telegraphs;
     serveActions(services, actions, spec, entity, playerFeet + Vec3(0.0f, spec.weapon.aimHeight, 0.0f), mech);
+    if (Effects* effects = findEffects(world); effects != nullptr && mech.telegraphs != telegraphs)
+    {
+        playSound(context, *effects, Sound::MechCharge, transform->position);
+    }
     if (mech.volleying && !mech.engaged)
     {
         endVolley(services, entity, mech, false);
@@ -226,7 +235,8 @@ void updateMech(ModuleContext& context, const Services& services, std::span<cons
         for (u32 shot = 0; shot < shots; ++shot)
         {
             ++mech.shots;
-            if (shootAt(context, spec.weapon, entity, eye, mech.volley.aimPoint, player, mech.random))
+            if (shootAt(context, spec.weapon, entity, eye, mech.volley.aimPoint, player, mech.random,
+                        Sound::MechCannon))
             {
                 ++mech.hits;
             }
