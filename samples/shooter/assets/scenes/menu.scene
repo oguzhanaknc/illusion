@@ -1,0 +1,87 @@
+{
+  "format": "illusion.scene",
+  "version": 2,
+  "types": {
+    "illusion.AudioListener": 1,
+    "illusion.Camera": 4,
+    "illusion.MeshRenderer": 1,
+    "illusion.Name": 1,
+    "illusion.SkyAtmosphere": 1,
+    "illusion.Transform": 1
+  },
+  "settings": {},
+  "entities": [
+    {
+      "id": "08893469f121183b",
+      "components": {
+        "illusion.AudioListener": {},
+        "illusion.Camera": {
+          "fovY": 1.05,
+          "nearPlane": 0.05,
+          "exposure": 1.0,
+          "projection": "Perspective",
+          "orthoHeight": 10.0,
+          "farPlane": 1000.0,
+          "priority": 0,
+          "focusDistance": 10.0,
+          "fStop": 5.6,
+          "sensorHeight": 0.024,
+          "shutterAngle": 3.1415927
+        },
+        "illusion.Name": {
+          "value": "Camera"
+        },
+        "illusion.Transform": {
+          "position": [0.0, 1.7, 0.0],
+          "rotation": [0.0399893, 0.0, 0.0, 0.9992001],
+          "scale": [1.0, 1.0, 1.0]
+        }
+      }
+    },
+    {
+      "id": "aee49ed5eb5e2f99",
+      "components": {
+        "illusion.Name": {
+          "value": "Sky"
+        },
+        "illusion.SkyAtmosphere": {
+          "timeOfDay": 17.6,
+          "sunAzimuth": 0.9,
+          "sunTilt": 0.5,
+          "moonOffset": 0.0,
+          "turbidity": 4.0,
+          "skyIntensity": 1.0,
+          "sunIntensity": 4.0,
+          "moonIntensity": 0.15,
+          "starIntensity": 1.0,
+          "groundAlbedo": [0.2, 0.18, 0.15],
+          "castShadows": true,
+          "lightingResolution": 64
+        }
+      }
+    },
+    {
+      "id": "d9db43d21c0e7fc6",
+      "components": {
+        "illusion.MeshRenderer": {
+          "mesh": "builtin:/mesh/cube",
+          "submesh": 0,
+          "material": "assets:/materials/menu_ground.material",
+          "layers": 1,
+          "castShadows": true,
+          "visible": true,
+          "lodBias": 1.0,
+          "decalLayers": 1
+        },
+        "illusion.Name": {
+          "value": "Plain"
+        },
+        "illusion.Transform": {
+          "position": [0.0, -0.5, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [200.0, 1.0, 200.0]
+        }
+      }
+    }
+  ]
+}

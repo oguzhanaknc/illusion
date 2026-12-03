@@ -7,7 +7,8 @@ reactions and death into a ragdoll; a soldier that patrols, hears shots and foot
 and shoots back; a heavy mech with armour, weak points, telegraphed volleys, staggers and a death sequence; a
 fast melee creature that flanks and lunges; a friendly NPC who gives the mission in subtitled lines; and two
 missions played in a row, the outpost at sunset and the facility at night, with objectives, markers, checkpoints
-and the scene change between them. The manual page is
+and the scene change between them, behind a main menu with the HUD, pause menu, settings, save slots, loading
+screen and mission summary of its UI flow. The manual page is
 [Shooter Project](../../docs/content/en/manual/editor/shooter.md).
 
 ```bash
@@ -64,6 +65,14 @@ Controls (keyboard and mouse / gamepad):
 | Weapons | 1 (rifle), 2 (pistol) | North (Y / Triangle): next weapon |
 | Talk, next line | E | D-pad up |
 
+- `Ui.cpp` and `UiRules.cpp` (the module): the UI flow. `assets/scenes/ui.scene` holds its canvases (the HUD, the
+  loading screen, the main menu, the pause menu, the settings and controls screens, the save slots and the
+  mission-complete panel), which the module instantiates in every scene and makes `Persistent`;
+  `assets/scenes/menu.scene` is the backdrop of the main menu, the startup scene. Both are built by `build.jsonl`
+  like the others; every text is a key of `assets/locales/en.json` and `tr.json`. The module routes the events
+  of the widgets (`UiService::pollEvents()`), pauses with `SceneService::setPaused()`, changes the settings
+  through `SettingsService`, saves and loads through `SaveService` (a slot of another mission loads that
+  mission's scene first) and leaves for the menu by removing its `Persistent` game.
 - `modules/shooter`: the game module. `Player.cpp` makes the input actions (their bindings stay as the player
   rebinds them), writes the `CharacterMovementInput` of the `Player` (sprint, crouch and a roll that holds its
   direction for `kRollSeconds`), tilts both virtual cameras with `CameraService::setAngles()`, raises the Aim

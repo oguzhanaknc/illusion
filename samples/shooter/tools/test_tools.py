@@ -5,6 +5,7 @@
 
 import json
 import math
+import re
 import shutil
 import sys
 import tempfile
@@ -310,7 +311,8 @@ class MakeSceneTest(unittest.TestCase):
 
     def test_each_scene_starts_empty_saves_once_and_creates_parents_first(self):
         self.assertEqual(list(self.scenes), [make_scene.RANGE_SCENE, make_scene.PLAYER_PREFAB,
-                                             make_scene.OUTPOST_SCENE, make_scene.FACILITY_SCENE])
+                                             make_scene.OUTPOST_SCENE, make_scene.FACILITY_SCENE,
+                                             make_scene.UI_SCENE, make_scene.MENU_SCENE])
         self.assertEqual(sum(len(commands) for commands in self.scenes.values()), len(make_scene.commands))
         for scene, commands in self.scenes.items():
             self.assertEqual(commands[0]["call"], "scene.new", scene)
@@ -334,8 +336,23 @@ class MakeSceneTest(unittest.TestCase):
         # the Persistent one of the last mission comes in there.
         mission = {"Player Start", "Mission HUD", "Mission Title", "Objective Text", "Objective Marker",
                    "Marker Distance", "Mission Notice"}
+        # Every screen of the UI scene has a Dim, a Panel and a Heading; the module finds the others by name.
+        structure = {"Dim", "Panel", "Heading"}
+        header = (PROJECT / "modules" / "shooter" / "Ui.hpp").read_text(
+            encoding="utf-8")
+        elements = re.search(r"kElementNames[{](.*?)[}];", header, re.S).group(1)
+        element_names = set(re.findall(r'"([^"]+)"', elements))
         for scene in self.scenes:
             names = [params["name"] for params in self.created_in(scene)]
+            if scene == make_scene.UI_SCENE:
+                canvases = {c["params"]["name"] for c in self.scenes[scene] if c["call"] == "gameui.create"}
+                found = [name for name in names if name not in structure]
+                self.assertEqual(len(found), len(set(found)), scene)
+                self.assertEqual(element_names - set(found) - canvases, set(), scene)
+                continue
+            if scene == make_scene.MENU_SCENE:
+                self.assertEqual(len(names), len(set(names)), scene)
+                continue
             self.assertEqual(len(names), len(set(names)), scene)
             canvases = {c["params"]["name"] for c in self.scenes[scene] if c["call"] == "gameui.create"}
             if scene == make_scene.PLAYER_PREFAB:

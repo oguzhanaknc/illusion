@@ -2444,9 +2444,19 @@ an engine gap found on the way becomes an engine package first:
   the owner's packs both missions complete when a policy aims at the real soldiers (the recorded tracks aim at
   the placeholders). Open: the SWAT operator renders black (its materials), and no autoplay track is recorded
   for the owner's assets.
-- SHOOTER-6 (`mechanic`): UI flow: main menu, settings (graphics, audio, rebinding with glyphs), HUD (health,
+- ✅ SHOOTER-6 (`mechanic`): UI flow: main menu, settings (graphics, audio, rebinding with glyphs), HUD (health,
   ammo, crosshair, objective, damage direction, compass), pause, save slots with images, loading screen,
-  mission complete; EN/TR strings.
+  mission complete; EN/TR strings. Done: menu → mission start → pause → save → load → mission complete runs
+  deterministically in the tests; the HUD follows the game state; every string resolves in English and Turkish.
+  Built: `Ui.cpp` / `UiRules.cpp` and `assets/scenes/ui.scene` (the canvases: HUD, loading, main menu, pause,
+  settings, controls, save slots, mission complete; instantiated at start and `Persistent`) and `menu.scene`, all
+  built by `build.jsonl`; the main menu starts the first mission (or continues a slot, loading its mission's
+  scene before the slot), Escape pauses (`ui.cancel`), the pause menu saves into and loads the three slots,
+  leaving for the menu removes the Persistent game. The startup scene is `menu.scene`. The Rebind
+  buttons of the controls screen capture the next key or button (`beginCapture()`, Escape cancels), save the
+  bindings (`saveBindings()`, read again by the next session) and Reset to defaults restores them
+  (`resetBindings()`); the slot list shows each slot's image (`UiService::setImage()`, `reloadImage()` after a
+  save). The tests cover a rebinding that the next session starts with, Reset, and the slot image.
   - ✅ SHOOTER-6a (`implementer`): Engine gaps of the UI flow (ADR 0012 and ADR 0057 addenda): rebinding capture
     for modules (`InputService::beginCapture()`, `pollCapture()`, `cancelCapture()`, with a device filter and
     cancel inputs; the game sees no input while it runs), binding labels and glyph ids (`bindingLabel()`,

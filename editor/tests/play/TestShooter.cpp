@@ -16,6 +16,7 @@
 #include "shooter/Npc.hpp"
 #include "shooter/Shooter.hpp"
 #include "shooter/Soldiers.hpp"
+#include "shooter/Ui.hpp"
 
 #include <illusion/ai/AiComponents.hpp>
 #include <illusion/ai/AiWorld.hpp>
@@ -43,8 +44,10 @@
 #include <illusion/runtime/GameSession.hpp>
 #include <illusion/runtime/PlayerSpawn.hpp>
 #include <illusion/runtime/SceneService.hpp>
+#include <illusion/runtime/UserSettingsService.hpp>
 #include <illusion/save/SaveComponents.hpp>
 #include <illusion/save/SaveService.hpp>
+#include <illusion/save/SaveSystem.hpp>
 #include <illusion/ui/UiComponents.hpp>
 #include <illusion/ui/UiWidgets.hpp>
 
@@ -242,6 +245,7 @@ struct RangeOptions
     std::string mapping{}; // written as assets/mapping.json when not empty
     // Files of the pack folder assets/external: a path in it and the bytes.
     std::vector<std::pair<std::string, std::string>> external{};
+    bool thumbnails = false; // saves get a small slot image
 };
 
 // The enemies of the range but @p kept.
@@ -324,12 +328,22 @@ struct RangeFixture
         play = std::make_unique<PlaySession>(
             *base.editor,
             PlaySessionDesc{.jobs = &jobs, .streamer = streamer.get(), .audioOutput = AudioOutput::Offline});
+        if (options.thumbnails)
+        {
+            play->setSaveThumbnail([](SaveThumbnail& thumbnail) {
+                thumbnail.width = 4;
+                thumbnail.height = 4;
+                thumbnail.rgba.assign(4 * 4 * 4, std::byte{0x80});
+                return true;
+            });
+        }
         const Expected<std::string, CommandError> loaded = play->loadModule(SHOOTER_MODULE);
         REQUIRE_MESSAGE(loaded.hasValue(), (loaded ? std::string() : loaded.error().message));
         ok(editor(), "play.start", R"({"fixedStep":true})");
         world().query<const shooter::Player>().each(
             [this](Entity entity, const shooter::Player&) { self = entity; });
-        REQUIRE(world().isAlive(self));
+        // The main menu has no player.
+        REQUIRE((options.scene == shooter::kMenuScene || world().isAlive(self)));
         world().query<const Name>().each(
             [this](Entity entity, const Name& name) { names[name.value] = entity; });
     }
@@ -2802,11 +2816,11 @@ TEST_CASE("a slot of the facility loaded from an empty scene brings back the pla
     REQUIRE(missionOf(f).checkpointsSaved == 1);
     const Vec3 saved = f.world().get<Transform>(current(f, "Player")).position;
 
-    // The main menu of a later launch: a scene without a player, where the module keeps only its own state.
+    // The scene of a later launch that has no player: the module keeps only its own state.
     // Another seed, as every launch of the player has its own ids.
     ok(f.editor(), "play.stop");
     ok(f.editor(), "scene.new", R"({"discardChanges":true})");
-    ok(f.editor(), "scene.save_as", R"({"path":"assets:/scenes/menu.scene","overwrite":true})");
+    ok(f.editor(), "scene.save_as", R"({"path":"assets:/scenes/empty.scene","overwrite":true})");
     ok(f.editor(), "play.start", R"({"fixedStep":true,"seed":7})");
     World& world = f.world();
     f.self = Entity{};
@@ -3136,4 +3150,620 @@ TEST_CASE(
     f.step(10);
     CHECK(missionOf(f).checkpointsSaved == 1);
     checkWalking(f);
+}
+
+// ---- The UI flow: the main menu, the HUD, the pause menu, the save slots and the mission-complete panel
+// -------
+
+namespace
+{
+
+constexpr std::string_view kMenuScenePath = shooter::kMenuScene;
+constexpr std::string_view kOutpostScenePath = "assets:/scenes/outpost.scene";
+
+// A missions.json whose first mission, the outpost, is done once its three soldiers are dead; it ends the
+// game, or leads into the facility with @p next.
+std::string clearOutpostMissions(bool next)
+{
+    std::string text =
+        R"({"format":"shooter.missions","version":1,"missions":[{"name":"outpost","scene":"assets:/scenes/outpost.scene",)"
+        R"("title":"shooter.mission.outpost","respawnSeconds":3.0,"noticeSeconds":3.0,)";
+    if (next)
+    {
+        text += R"("next":"facility","nextSeconds":5.0,)";
+    }
+    text +=
+        R"("objectives":[{"id":"clear","kind":"clear","text":"shooter.objective.clear","target":"outpost"}]})";
+    if (next)
+    {
+        text +=
+            R"(,{"name":"facility","scene":"assets:/scenes/facility.scene","title":"shooter.mission.facility",)"
+            R"("respawnSeconds":3.0,"noticeSeconds":3.0,"objectives":[{"id":"entry","kind":"reach",)"
+            R"("text":"shooter.objective.entry","target":"Entry Trigger","marker":"Facility Gate"}]})";
+    }
+    return text + "]}";
+}
+
+// The player of the running game (the menu has none), found again after a scene change.
+bool adoptPlayer(RangeFixture& f)
+{
+    f.self = Entity{};
+    f.world().query<const shooter::Player>().each(
+        [&f](Entity entity, const shooter::Player&) { f.self = entity; });
+    return f.world().isAlive(f.self);
+}
+
+// Whether the element at @p path is laid out and drawn in the play World.
+bool uiShown(RangeFixture& f, std::string_view path)
+{
+    const JsonDocument layout = ok(f.editor(), "gameui.layout", std::format(R"({{"entity":"{}"}})", path));
+    const JsonValue elements = layout.root().find("elements");
+    return elements.size() > 0 && elements[0].find("visible").asBool().value_or(false);
+}
+
+bool uiInteractable(RangeFixture& f, std::string_view path)
+{
+    const JsonDocument layout = ok(f.editor(), "gameui.layout", std::format(R"({{"entity":"{}"}})", path));
+    return layout.root().pointer("/elements/0/interactable").asBool().value_or(false);
+}
+
+// Clicks the element at @p path and gives the module the updates that read the click and show its screen.
+void uiClick(RangeFixture& f, std::string_view path)
+{
+    ok(f.editor(), "gameui.click", std::format(R"({{"entity":"{}"}})", path));
+    f.step(2);
+}
+
+// Presses and releases the key @p name, then gives the module the updates that read the UI's events.
+void pressKey(RangeFixture& f, std::string_view name)
+{
+    ok(f.editor(), "input.inject", std::format(R"({{"keys":[{{"key":"{}","down":true}}]}})", name));
+    f.step();
+    ok(f.editor(), "input.inject", std::format(R"({{"keys":[{{"key":"{}","down":false}}]}})", name));
+    f.step(2);
+}
+
+// Steps until @p done, at most @p limit steps; returns whether it was done.
+bool stepUntil(RangeFixture& f, const std::function<bool()>& done, u32 limit = 900)
+{
+    for (u32 i = 0; i < limit && !done(); ++i)
+    {
+        f.step();
+    }
+    return done();
+}
+
+const std::string& textKeyOf(RangeFixture& f, std::string_view name)
+{
+    const UiText* text = f.world().tryGet<UiText>(current(f, name));
+    REQUIRE_MESSAGE(text != nullptr, std::string(name));
+    return text->key;
+}
+
+f64 textArgument(RangeFixture& f, std::string_view element, std::string_view name)
+{
+    const UiTextArguments* arguments = f.world().tryGet<UiTextArguments>(current(f, element));
+    REQUIRE_MESSAGE(arguments != nullptr, std::string(element));
+    for (u32 i = 0; i < arguments->count; ++i)
+    {
+        const UiTextArgumentValue& argument = arguments->arguments.at(i);
+        if (std::string_view(argument.name.data(), argument.nameLength) == name)
+        {
+            return argument.value;
+        }
+    }
+    const std::string message = std::string(element) + " has no argument " + std::string(name);
+    FAIL(message);
+    return 0.0;
+}
+
+SceneService& scenesOf(RangeFixture& f)
+{
+    return f.play->game()->scenes();
+}
+
+bool inScene(RangeFixture& f, std::string_view scene)
+{
+    return scenesOf(f).currentScene() == scene && scenesOf(f).isReady();
+}
+
+// The element's UiElement, for the placement the module writes (fills, crosshair, damage indicator).
+const UiElement& placementOf(RangeFixture& f, std::string_view name)
+{
+    const UiElement* element = f.world().tryGet<UiElement>(current(f, name));
+    REQUIRE_MESSAGE(element != nullptr, std::string(name));
+    return *element;
+}
+
+} // namespace
+
+TEST_CASE("the HUD rules: health fraction, compass points and damage direction")
+{
+    shooter::Health health{};
+    CHECK(shooter::healthFraction(health) == doctest::Approx(1.0));
+    health.current = 25.0f;
+    CHECK(shooter::healthFraction(health) == doctest::Approx(0.25));
+    health.current = -5.0f;
+    CHECK(shooter::healthFraction(health) == doctest::Approx(0.0));
+    health.max = 0.0f;
+    CHECK(shooter::healthFraction(health) == doctest::Approx(0.0));
+
+    // North is -z, east is +x, and the heading grows clockwise.
+    CHECK(shooter::compassHeading(Vec3(0.0f, 0.0f, -1.0f)) == doctest::Approx(0.0));
+    CHECK(shooter::compassHeading(Vec3(1.0f, 0.0f, 0.0f)) == doctest::Approx(90.0));
+    CHECK(shooter::compassHeading(Vec3(0.0f, 0.0f, 1.0f)) == doctest::Approx(180.0));
+    CHECK(shooter::compassHeading(Vec3(-1.0f, 0.3f, 0.0f)) == doctest::Approx(270.0));
+    CHECK(shooter::compassHeading(Vec3(0.0f, 1.0f, 0.0f)) == doctest::Approx(0.0));
+    CHECK(shooter::compassPoint(0.0f) == 0);
+    CHECK(shooter::compassPoint(22.0f) == 0);
+    CHECK(shooter::compassPoint(23.0f) == 1);
+    CHECK(shooter::compassPoint(90.0f) == 2);
+    CHECK(shooter::compassPoint(225.0f) == 5);
+    CHECK(shooter::compassPoint(359.0f) == 0);
+
+    // A hit from ahead is 0, from the right a quarter turn clockwise, from behind a half turn.
+    const Vec3 forward(0.0f, 0.0f, -1.0f);
+    const Vec3 at(2.0f, 0.0f, 3.0f);
+    CHECK(shooter::damageAngle(forward, at, at + Vec3(0.0f, 0.0f, -5.0f)) == doctest::Approx(0.0));
+    CHECK(shooter::damageAngle(forward, at, at + Vec3(5.0f, 1.0f, 0.0f)) ==
+          doctest::Approx(std::numbers::pi / 2.0));
+    CHECK(shooter::damageAngle(forward, at, at + Vec3(-5.0f, 0.0f, 0.0f)) ==
+          doctest::Approx(-std::numbers::pi / 2.0));
+    CHECK(std::abs(shooter::damageAngle(forward, at, at + Vec3(0.0f, 0.0f, 5.0f))) ==
+          doctest::Approx(std::numbers::pi));
+    CHECK(shooter::damageAngle(forward, at, at) == doctest::Approx(0.0));
+    CHECK(shooter::damageOpacity(0.0f) == doctest::Approx(1.0));
+    CHECK(shooter::damageOpacity(shooter::kDamageFadeSeconds / 2.0f) == doctest::Approx(0.5));
+    CHECK(shooter::damageOpacity(shooter::kDamageFadeSeconds) == doctest::Approx(0.0));
+    CHECK(shooter::damageOpacity(10.0f) == doctest::Approx(0.0));
+}
+
+TEST_CASE("every string of the shooter's UI resolves in English and Turkish with the same arguments")
+{
+    const JsonDocument english =
+        JsonDocument::parse(readText(shooterAssets() / "locales" / "en.json")).value();
+    const JsonDocument turkish =
+        JsonDocument::parse(readText(shooterAssets() / "locales" / "tr.json")).value();
+    const JsonValue englishStrings = english.root().find("strings");
+    const JsonValue turkishStrings = turkish.root().find("strings");
+
+    // Both languages hold the same keys.
+    CHECK(englishStrings.size() == turkishStrings.size());
+    for (const JsonMember member : englishStrings.members())
+    {
+        CAPTURE(member.key);
+        CHECK(turkishStrings.find(member.key).isString());
+    }
+
+    // The keys the scenes show and the module sets.
+    RangeFixture f(outpost());
+    std::vector<std::string> keys;
+    f.world().query<const UiText>().each([&keys](Entity, const UiText& text) {
+        if (!text.key.empty())
+        {
+            keys.push_back(text.key);
+        }
+    });
+    CHECK(keys.size() > 70);
+    const auto addAll = [&keys](auto&& list) {
+        for (const std::string_view key : list)
+        {
+            keys.emplace_back(key);
+        }
+    };
+    addAll(shooter::kCompassKeys);
+    addAll(shooter::kWindowModeKeys);
+    addAll(shooter::kQualityKeys);
+    addAll(shooter::kUiKeys);
+    addAll(shooter::kSlotKeys);
+    for (const shooter::ControlRow& row : shooter::kControlRows)
+    {
+        keys.emplace_back(row.key);
+    }
+    const shooter::MissionBook missions = shippedMissions();
+    for (const shooter::MissionSpec& mission : std::span(missions.missions).first(missions.count))
+    {
+        keys.emplace_back(mission.titleKey());
+    }
+
+    const auto arguments = [](std::string_view message) {
+        std::vector<std::string> names;
+        for (usize at = message.find('{'); at != std::string_view::npos; at = message.find('{', at + 1))
+        {
+            const usize end = message.find_first_of(",}", at);
+            names.emplace_back(message.substr(at + 1, end - at - 1));
+        }
+        std::sort(names.begin(), names.end());
+        return names;
+    };
+    for (const std::string& key : keys)
+    {
+        CAPTURE(key);
+        const std::string_view inEnglish = englishStrings.find(key).asString().value_or("");
+        const std::string_view inTurkish = turkishStrings.find(key).asString().value_or("");
+        CHECK_FALSE(inEnglish.empty());
+        CHECK_FALSE(inTurkish.empty());
+        CHECK(arguments(inEnglish) == arguments(inTurkish));
+    }
+
+    // The game's own string table has all of them, and the screens made no missing key.
+    f.step(5);
+    for (const std::string& key : keys)
+    {
+        CAPTURE(key);
+        CHECK(f.play->game()->localization().find(key) != nullptr);
+    }
+    CHECK(f.play->game()->ui().statistics().missingKeys == 0);
+}
+
+TEST_CASE("the shooter starts in its main menu and the first mission loads behind a loading screen")
+{
+    RangeFixture f({.missions = clearOutpostMissions(false), .scene = std::string(kMenuScenePath)});
+    f.step(3);
+    CHECK_FALSE(adoptPlayer(f));
+    CHECK(uiShown(f, "/Main Menu/Panel/Menu Start"));
+    CHECK(f.play->gameUi()->modalActive());
+    CHECK(f.play->gameUi()->focused() == current(f, "Menu Start"));
+    CHECK_FALSE(uiShown(f, "/Shooter HUD/Compass"));
+    CHECK_FALSE(uiShown(f, "/Loading/Loading Title"));
+    // Nothing to continue or load yet.
+    CHECK_FALSE(uiInteractable(f, "/Main Menu/Panel/Menu Continue"));
+    CHECK_FALSE(uiInteractable(f, "/Main Menu/Panel/Menu Load"));
+    CHECK(uiInteractable(f, "/Main Menu/Panel/Menu Start"));
+
+    // The loading screen shows from the click on, one update at a time.
+    ok(f.editor(), "gameui.click", R"({"entity":"/Main Menu/Panel/Menu Start"})");
+    bool loadingShown = false;
+    REQUIRE(stepUntil(f, [&] {
+        loadingShown = loadingShown || uiShown(f, "/Loading/Loading Title");
+        return loadingShown || (inScene(f, kOutpostScenePath) && adoptPlayer(f));
+    }));
+    CHECK_FALSE(uiShown(f, "/Main Menu/Panel/Menu Start"));
+    REQUIRE(stepUntil(f, [&] { return inScene(f, kOutpostScenePath) && adoptPlayer(f); }));
+    CHECK(loadingShown);
+    f.step(3);
+    CHECK_FALSE(uiShown(f, "/Loading/Loading Title"));
+    CHECK(uiShown(f, "/Shooter HUD/Compass"));
+    CHECK_FALSE(f.play->gameUi()->modalActive());
+    CHECK(missionOf(f).index == 0);
+    CHECK(f.world().isAlive(f.player().body));
+}
+
+TEST_CASE("the HUD shows the health, the weapon and ammunition, the crosshair, the damage direction and the "
+          "compass "
+          "of the game state")
+{
+    RangeFixture f({.missions = clearOutpostMissions(false), .scene = std::string(kOutpostScenePath)});
+    World& world = f.world();
+    f.step(5);
+    CHECK(uiShown(f, "/Shooter HUD/Compass"));
+    CHECK(textKeyOf(f, "Health Text") == "shooter.hud.health");
+    CHECK(textArgument(f, "Health Text", "health") == doctest::Approx(100.0));
+    CHECK(placementOf(f, "Health Fill").placement.anchorMax.x == doctest::Approx(1.0));
+    CHECK(textKeyOf(f, "Weapon Text") == "shooter.weapon.rifle");
+    CHECK(textKeyOf(f, "Ammo Text") == "shooter.hud.ammo");
+    CHECK(textArgument(f, "Ammo Text", "ammo") == doctest::Approx(30.0));
+    CHECK(textArgument(f, "Ammo Text", "reserve") == doctest::Approx(120.0));
+    CHECK(placementOf(f, "Damage Indicator").opacity == doctest::Approx(0.0));
+
+    // A hit from the right takes health, turns the indicator to the right and fades it.
+    const Vec3 feet = world.get<Transform>(f.player().body).position;
+    shooter::Health& health = world.get<shooter::Health>(f.player().body);
+    health.current = 40.0f;
+    health.hits += 1;
+    health.sinceHit = 0.0f;
+    health.lastFrom = feet + Vec3(10.0f, 0.0f, 0.0f);
+    f.step();
+    CHECK(textArgument(f, "Health Text", "health") == doctest::Approx(40.0));
+    CHECK(placementOf(f, "Health Fill").placement.anchorMax.x == doctest::Approx(0.4));
+    const Vec3 forward = world.get<Transform>(f.player().view).rotation * Vec3(0.0f, 0.0f, -1.0f);
+    const UiElement& indicator = placementOf(f, "Damage Indicator");
+    CHECK(indicator.opacity > 0.9f);
+    CHECK(indicator.rotation ==
+          doctest::Approx(shooter::damageAngle(forward, feet, health.lastFrom)).epsilon(0.05));
+    f.step(static_cast<u32>(shooter::kDamageFadeSeconds * 60.0f) + 10);
+    CHECK(placementOf(f, "Damage Indicator").opacity == doctest::Approx(0.0));
+
+    // The magazine, then a reload.
+    shooter::Player& player = world.get<shooter::Player>(f.self);
+    player.weapons[0].ammo = 12;
+    f.step();
+    CHECK(textArgument(f, "Ammo Text", "ammo") == doctest::Approx(12.0));
+    player.weapons[0].reloadLeft = 1.0f;
+    f.step();
+    CHECK(textKeyOf(f, "Ammo Text") == "shooter.hud.reloading");
+
+    // The second weapon, and the crosshair opens with its spread.
+    player = world.get<shooter::Player>(f.self);
+    player.weapons[0].reloadLeft = 0.0f;
+    player.weapons[0].spread = 0.1f;
+    f.step();
+    CHECK(textKeyOf(f, "Ammo Text") == "shooter.hud.ammo");
+    CHECK(placementOf(f, "Crosshair").scale.x > 1.5f);
+    world.get<shooter::Player>(f.self).weapons[0].spread = 0.0f;
+    f.step();
+    CHECK(placementOf(f, "Crosshair").scale.x == doctest::Approx(1.0));
+
+    // The compass follows the view.
+    const f32 heading =
+        shooter::compassHeading(world.get<Transform>(f.player().view).rotation * Vec3(0.0f, 0.0f, -1.0f));
+    CHECK(textKeyOf(f, "Compass") == shooter::kCompassKeys.at(shooter::compassPoint(heading)));
+    CHECK(textArgument(f, "Compass", "heading") == doctest::Approx(std::round(heading)).epsilon(0.02));
+}
+
+TEST_CASE(
+    "the main menu's mission pauses, saves into a slot, loads it back and completes, then leaves for the "
+    "main menu and continues")
+{
+    RangeFixture f({.missions = clearOutpostMissions(false), .scene = std::string(kMenuScenePath)});
+    f.step(3);
+    uiClick(f, "/Main Menu/Panel/Menu Start");
+    REQUIRE(stepUntil(f, [&] { return inScene(f, kOutpostScenePath) && adoptPlayer(f); }));
+    f.step(3);
+    World& world = f.world();
+
+    // The pause menu stops the game and hides the HUD; Escape closes it again.
+    world.get<shooter::Player>(f.self).weapons[0].ammo = 7;
+    f.step(2);
+    pressKey(f, "Escape");
+    CHECK(uiShown(f, "/Pause Menu/Panel/Pause Resume"));
+    CHECK(scenesOf(f).isPaused());
+    CHECK(f.play->gameUi()->focused() == current(f, "Pause Resume"));
+    CHECK(f.play->gameUi()->modalActive());
+    CHECK_FALSE(uiShown(f, "/Shooter HUD/Compass"));
+    pressKey(f, "Escape");
+    CHECK_FALSE(uiShown(f, "/Pause Menu/Panel"));
+    CHECK_FALSE(scenesOf(f).isPaused());
+    f.step(2);
+    CHECK(uiShown(f, "/Shooter HUD/Compass"));
+
+    // Save into the first slot.
+    pressKey(f, "Escape");
+    uiClick(f, "/Pause Menu/Panel/Pause Save");
+    CHECK(uiShown(f, "/Save Slots/Panel/Slot 1 Row/Slot 1 Button"));
+    CHECK(textKeyOf(f, "Slots Title") == "shooter.slots.saveTitle");
+    CHECK(textKeyOf(f, "Slot 1 Mission") == "shooter.slots.empty");
+    uiClick(f, "/Save Slots/Panel/Slot 1 Row/Slot 1 Button");
+    REQUIRE(stepUntil(f, [&] { return textKeyOf(f, "Slots Status") == "shooter.slots.saved"; }, 60));
+    const std::optional<SaveSlotInfo> slot = f.play->saves()->slot("slot1");
+    REQUIRE(slot.has_value());
+    CHECK(slot->metadata.custom == "outpost");
+    CHECK(textKeyOf(f, "Slot 1 Mission") == "shooter.mission.outpost");
+    CHECK(textKeyOf(f, "Slot 1 Time") == "shooter.slots.time");
+    CHECK(textKeyOf(f, "Slot 2 Mission") == "shooter.slots.empty");
+    uiClick(f, "/Save Slots/Panel/Slots Back");
+    CHECK(uiShown(f, "/Pause Menu/Panel/Pause Resume"));
+    pressKey(f, "Escape");
+    CHECK_FALSE(scenesOf(f).isPaused());
+
+    // The game goes on, then the slot puts it back.
+    world.get<shooter::Player>(f.self).weapons[0].ammo = 25;
+    f.step(2);
+    CHECK(f.player().weapons[0].ammo == 25);
+    pressKey(f, "Escape");
+    uiClick(f, "/Pause Menu/Panel/Pause Load");
+    CHECK(textKeyOf(f, "Slots Title") == "shooter.slots.loadTitle");
+    CHECK(uiInteractable(f, "/Save Slots/Panel/Slot 1 Row/Slot 1 Button"));
+    CHECK_FALSE(uiInteractable(f, "/Save Slots/Panel/Slot 2 Row/Slot 2 Button"));
+    uiClick(f, "/Save Slots/Panel/Slot 1 Row/Slot 1 Button");
+    REQUIRE(stepUntil(f, [&] { return f.world().isAlive(f.self) && f.player().weapons[0].ammo == 7; }, 120));
+    f.step(3);
+    CHECK_FALSE(uiShown(f, "/Save Slots/Panel"));
+    CHECK_FALSE(scenesOf(f).isPaused());
+    CHECK(uiShown(f, "/Shooter HUD/Compass"));
+    CHECK(textArgument(f, "Ammo Text", "ammo") == doctest::Approx(7.0));
+
+    // The soldiers fall: the mission is complete, and the last one waits for the player's choice.
+    CHECK_FALSE(uiShown(f, "/Mission Complete/Complete Panel"));
+    for (const std::string_view name : kOutpostSoldiers)
+    {
+        shooter::Health& health = world.get<shooter::Health>(current(f, name));
+        health.dead = true;
+        health.current = 0.0f;
+    }
+    REQUIRE(stepUntil(f, [&] { return missionOf(f).completedAt > 0.0f; }, 60));
+    f.step(3);
+    CHECK(uiShown(f, "/Mission Complete/Complete Panel"));
+    CHECK(textKeyOf(f, "Complete Mission") == "shooter.mission.outpost");
+    CHECK(textKeyOf(f, "Complete Kills") == "shooter.complete.kills");
+    CHECK(textKeyOf(f, "Complete Time") == "shooter.complete.time");
+    CHECK(textArgument(f, "Complete Deaths", "deaths") == doctest::Approx(0.0));
+    CHECK(uiShown(f, "/Mission Complete/Complete Panel/Complete Buttons/Complete Main Menu"));
+    CHECK_FALSE(uiShown(f, "/Mission Complete/Complete Panel/Complete Next"));
+    CHECK(world.get<UiCanvas>(current(f, "Mission Complete")).modal);
+
+    // Back to the main menu: the game is gone and the saved game can be continued.
+    uiClick(f, "/Mission Complete/Complete Panel/Complete Buttons/Complete Main Menu");
+    REQUIRE(stepUntil(f, [&] { return inScene(f, kMenuScenePath) && !adoptPlayer(f); }));
+    f.step(3);
+    CHECK(uiShown(f, "/Main Menu/Panel/Menu Start"));
+    CHECK_FALSE(uiShown(f, "/Mission Complete/Complete Panel"));
+    CHECK_FALSE(uiShown(f, "/Shooter HUD/Compass"));
+    CHECK(uiInteractable(f, "/Main Menu/Panel/Menu Continue"));
+    CHECK(uiInteractable(f, "/Main Menu/Panel/Menu Load"));
+    uiClick(f, "/Main Menu/Panel/Menu Continue");
+    REQUIRE(stepUntil(
+        f, [&] { return inScene(f, kOutpostScenePath) && adoptPlayer(f) && missionOf(f).loads == 1; }));
+    f.step(3);
+    CHECK(f.player().weapons[0].ammo <= 30);
+    CHECK(progressOf(f).mission == 0);
+    CHECK(uiShown(f, "/Shooter HUD/Compass"));
+    CHECK_FALSE(uiShown(f, "/Main Menu/Panel"));
+}
+
+TEST_CASE("a mission that leads on shows its summary without a menu and loads the next level")
+{
+    RangeFixture f({.missions = clearOutpostMissions(true), .scene = std::string(kOutpostScenePath)});
+    f.step(5);
+    for (const std::string_view name : kOutpostSoldiers)
+    {
+        shooter::Health& health = f.world().get<shooter::Health>(current(f, name));
+        health.dead = true;
+        health.current = 0.0f;
+    }
+    REQUIRE(stepUntil(f, [&] { return missionOf(f).completedAt > 0.0f; }, 60));
+    f.step(3);
+    CHECK(uiShown(f, "/Mission Complete/Complete Panel"));
+    CHECK(uiShown(f, "/Mission Complete/Complete Panel/Complete Next"));
+    CHECK_FALSE(uiShown(f, "/Mission Complete/Complete Panel/Complete Buttons/Complete Quit"));
+    CHECK_FALSE(f.world().get<UiCanvas>(current(f, "Mission Complete")).modal);
+    CHECK_FALSE(f.play->gameUi()->modalActive());
+    REQUIRE(stepUntil(f, [&] { return inScene(f, kFacilityScene); }, 1200));
+    f.step(5);
+    CHECK_FALSE(uiShown(f, "/Mission Complete/Complete Panel"));
+    CHECK(uiShown(f, "/Shooter HUD/Compass"));
+    CHECK(missionOf(f).index == 1);
+}
+
+TEST_CASE("the settings screen changes the game's graphics and audio settings and its language")
+{
+    RangeFixture f({.scene = std::string(kMenuScenePath)});
+    f.step(3);
+    SettingsService& settings = f.play->game()->userSettings();
+    uiClick(f, "/Main Menu/Panel/Menu Settings");
+    CHECK(uiShown(f, "/Settings/Panel/Columns/Graphics Column/Window Mode"));
+    CHECK_FALSE(uiShown(f, "/Main Menu/Panel/Menu Start"));
+
+    const std::string graphics = "/Settings/Panel/Columns/Graphics Column/";
+    const std::string audio = "/Settings/Panel/Columns/Audio Column/";
+    const WindowMode mode = settings.windowMode();
+    uiClick(f, graphics + "Window Mode");
+    CHECK(settings.windowMode() != mode);
+    const bool vsync = settings.vsync();
+    uiClick(f, graphics + "Vsync");
+    CHECK(settings.vsync() == !vsync);
+    const RenderQuality quality = settings.quality();
+    uiClick(f, graphics + "Quality");
+    CHECK(settings.quality() != quality);
+    const bool blur = settings.motionBlur();
+    uiClick(f, graphics + "Motion Blur");
+    CHECK(settings.motionBlur() == !blur);
+    const bool depth = settings.depthOfField();
+    uiClick(f, graphics + "Depth Of Field");
+    CHECK(settings.depthOfField() == !depth);
+
+    // The sliders: a click at the middle of a track.
+    uiClick(f, audio + "Master Volume");
+    CHECK(settings.masterVolume() == doctest::Approx(0.5));
+    CHECK(textArgument(f, "Master Label", "percent") == doctest::Approx(50.0));
+    uiClick(f, audio + "Music Volume");
+    CHECK(settings.busVolume(AudioBus::Music) == doctest::Approx(0.5));
+    uiClick(f, audio + "Effects Volume");
+    CHECK(settings.busVolume(AudioBus::Sfx) == doctest::Approx(0.5));
+    uiClick(f, graphics + "Render Scale");
+    CHECK(settings.renderScale() == doctest::Approx(1.0));
+
+    CHECK(f.play->game()->localization().locale().tag() == "en");
+    uiClick(f, audio + "Language");
+    CHECK(f.play->game()->localization().locale().tag() == "tr");
+    uiClick(f, audio + "Language");
+    CHECK(f.play->game()->localization().locale().tag() == "en");
+
+    // Controls lists the actions with their glyphs; Back leads back through the screens.
+    uiClick(f, audio + "Settings Controls");
+    CHECK(uiShown(f, "/Controls/Panel/Row Fire"));
+    const UiText& fire = f.world().get<UiText>(current(f, "Glyph Fire"));
+    CHECK_FALSE(fire.text.empty());
+    CHECK(f.world().get<UiGlyph>(current(f, "Glyph Fire")).action == "Fire");
+    CHECK(f.world().get<UiGlyph>(current(f, "Glyph Next Weapon")).action == "Next Weapon");
+    uiClick(f, "/Controls/Panel/Controls Footer/Controls Back");
+    CHECK(uiShown(f, "/Settings/Panel/Settings Back"));
+    uiClick(f, "/Settings/Panel/Settings Back");
+    CHECK(uiShown(f, "/Main Menu/Panel/Menu Start"));
+    CHECK(f.play->game()->ui().statistics().missingKeys == 0);
+}
+
+// The first binding of the action @p name in the running game.
+InputBinding firstBinding(RangeFixture& f, std::string_view name)
+{
+    const InputActions& actions = f.play->game()->actions();
+    const std::optional<ActionId> action = actions.findAction(name);
+    REQUIRE_MESSAGE(action.has_value(), std::string(name));
+    const std::span<const InputBinding> bindings = actions.bindings(*action);
+    REQUIRE(!bindings.empty());
+    return bindings.front();
+}
+
+// The string table key of the Label of the button @p button.
+std::string labelKeyOf(RangeFixture& f, std::string_view button)
+{
+    const Entity parent = current(f, button);
+    std::string key;
+    f.world().query<const UiText>().each([&](Entity entity, const UiText& text) {
+        if (parentOf(f.world(), entity) == parent)
+        {
+            key = text.key;
+        }
+    });
+    return key;
+}
+
+// Opens the controls screen from the pause menu.
+void openControls(RangeFixture& f)
+{
+    pressKey(f, "Escape");
+    uiClick(f, "/Pause Menu/Panel/Pause Settings");
+    uiClick(f, "/Settings/Panel/Columns/Audio Column/Settings Controls");
+    REQUIRE(uiShown(f, "/Controls/Panel/Row Reload"));
+}
+
+TEST_CASE("a rebinding of the controls screen is applied, saved and read by the next session, and Reset "
+          "restores the defaults")
+{
+    RangeFixture f({.missions = clearOutpostMissions(false), .scene = std::string(kOutpostScenePath)});
+    f.step(5);
+    CHECK(firstBinding(f, "Reload") == InputBinding::key(Key::R));
+    openControls(f);
+    CHECK(uiInteractable(f, "/Controls/Panel/Row Reload/Rebind Reload"));
+    CHECK(uiInteractable(f, "/Controls/Panel/Controls Footer/Controls Reset"));
+
+    // Escape cancels a capture and keeps the binding.
+    uiClick(f, "/Controls/Panel/Row Reload/Rebind Reload");
+    CHECK(labelKeyOf(f, "Rebind Reload") == "shooter.controls.listening");
+    pressKey(f, "Escape");
+    CHECK(firstBinding(f, "Reload") == InputBinding::key(Key::R));
+    CHECK(labelKeyOf(f, "Rebind Reload") == "shooter.controls.rebind");
+    CHECK(uiShown(f, "/Controls/Panel/Row Reload"));
+
+    // A pressed key becomes the binding while the button shows the prompt.
+    uiClick(f, "/Controls/Panel/Row Reload/Rebind Reload");
+    CHECK(labelKeyOf(f, "Rebind Reload") == "shooter.controls.listening");
+    pressKey(f, "G");
+    CHECK(labelKeyOf(f, "Rebind Reload") == "shooter.controls.rebind");
+    CHECK(firstBinding(f, "Reload") == InputBinding::key(Key::G));
+    CHECK(uiShown(f, "/Controls/Panel/Row Reload"));
+
+    // The next session starts with it.
+    ok(f.editor(), "play.stop");
+    ok(f.editor(), "play.start", R"({"fixedStep":true})");
+    f.step(5);
+    CHECK(firstBinding(f, "Reload") == InputBinding::key(Key::G));
+
+    // Reset to defaults gives the keys back, also for the session after.
+    adoptPlayer(f);
+    openControls(f);
+    uiClick(f, "/Controls/Panel/Controls Footer/Controls Reset");
+    CHECK(firstBinding(f, "Reload") == InputBinding::key(Key::R));
+    ok(f.editor(), "play.stop");
+    ok(f.editor(), "play.start", R"({"fixedStep":true})");
+    f.step(5);
+    CHECK(firstBinding(f, "Reload") == InputBinding::key(Key::R));
+}
+
+TEST_CASE("a saved game shows the image of its slot in the slot list")
+{
+    RangeFixture f({.missions = clearOutpostMissions(false),
+                    .scene = std::string(kOutpostScenePath),
+                    .thumbnails = true});
+    f.step(5);
+    pressKey(f, "Escape");
+    uiClick(f, "/Pause Menu/Panel/Pause Save");
+    CHECK(f.world().get<UiImage>(current(f, "Slot 1 Image")).image.empty());
+    uiClick(f, "/Save Slots/Panel/Slot 1 Row/Slot 1 Button");
+    REQUIRE(stepUntil(f, [&] { return textKeyOf(f, "Slots Status") == "shooter.slots.saved"; }, 60));
+    const std::optional<SaveSlotInfo> slot = f.play->saves()->slot("slot1");
+    REQUIRE(slot.has_value());
+    REQUIRE_FALSE(slot->screenshot.empty());
+    CHECK(f.world().get<UiImage>(current(f, "Slot 1 Image")).image.path() == slot->screenshot);
+    CHECK(f.world().get<UiImage>(current(f, "Slot 2 Image")).image.empty());
 }

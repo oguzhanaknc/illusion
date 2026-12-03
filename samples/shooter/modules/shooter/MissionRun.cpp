@@ -26,8 +26,7 @@ namespace
 {
 
 constexpr std::string_view kProgressName = "Mission Progress";
-constexpr u32 kMaxTagged = 64;  // enemies one Clear objective counts
-constexpr u32 kSaveVersion = 1; // SaveMetadata::gameVersion of the shooter's saved games
+constexpr u32 kMaxTagged = 64; // enemies one Clear objective counts
 
 constexpr std::string_view kCheckpointNotice = "shooter.mission.checkpoint";
 constexpr std::string_view kCompleteNotice = "shooter.mission.complete";
