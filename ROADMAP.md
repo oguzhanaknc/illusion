@@ -2531,7 +2531,7 @@ an engine gap found on the way becomes an engine package first:
   detail stripped the cards, which left the trees bare) at 28 instead of 40. Tests in `test_tools.py` (the
   light budget of both levels, the marks and the grass, `lodBias` in a props scene).
   Open: from the player's camera the wet ground still reads as an even blue-grey sheen at a grazing angle (puddles and lines are there, as a top-down probe shows) and the operator stays nearly black at night; puddles reflect only the lamps' highlights (no screen-space or planar reflections in the renderer); no lights were dropped in either level, but the facility had no room left for more lamps within the 16 point lights; single forced frames at 1920 x 1080 with the packs (MSVC Release, validation on, RTX 4070 SUPER) take about 40 ms of GPU at the outpost (2.1 million triangles) and 26 ms at the facility, for SHOOTER-7b; NVRHI logs "Volatile constant buffer ... maxVersions = 16" errors while the editor renders the facility's Game view.
-- SHOOTER-8 (`mechanic`): Documentation (a "How the shooter is built" walkthrough, EN/TR), the README,
+- ✅ SHOOTER-8 (`mechanic`): Documentation (a "How the shooter is built" walkthrough, EN/TR), the README,
   `CHANGELOG.md`; the CC0 packs with stable URLs pinned in the manifest.
 - SHOOTER-9 (architect + owner): A tutorial video of at most three minutes, in Turkish and English: the
   storyboard and both narration scripts (same shots and timings), the owner's two narration recordings, footage
