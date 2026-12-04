@@ -33,8 +33,8 @@ TEST_CASE("cooked assets load from an archive without their sources")
     test::AssetProject project;
     const CookResult result = cookAssets(project.files, "game:/", "cache");
     // two_nodes.gltf, binary.glb, embedded.gltf, translucent.gltf, rigged.gltf, colors.gltf, humanoid_a.gltf,
-    // humanoid_b.gltf, bind_only.gltf
-    CHECK(result.models == 9);
+    // humanoid_b.gltf, bind_only.gltf, texture_transform.gltf, texture_transform_mixed.gltf
+    CHECK(result.models == 11);
     CHECK(result.images == 1);        // textures/checker.png
     CHECK(result.errors.size() == 2); // unsupported.gltf and scene/bad_image_uri.gltf are broken on purpose
 
