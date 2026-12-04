@@ -925,6 +925,11 @@ def facility_pieces():
     return pieces
 
 
+def quantize(value):
+    """value to four decimals; -0.0 becomes 0.0, so every platform writes the same bytes."""
+    return round(value, 4) + 0.0
+
+
 def write_kit(path):
     """kit.gltf and kit.bin: one node and mesh per piece and slot, named "<piece>.<slot>"."""
     gltf = Gltf()
@@ -937,13 +942,13 @@ def write_kit(path):
                 continue
             if len(mesh.positions) > 65535:
                 raise ValueError(f"{piece}.{slot}: {len(mesh.positions)} vertices, more than 16-bit indices hold")
-            rounded = [tuple(round(c, 4) for c in p) for p in mesh.positions]
+            rounded = [tuple(quantize(c) for c in p) for p in mesh.positions]
             attributes = {"POSITION": gltf.accessor("3f", rounded, 5126, "VEC3", minmax=True),
-                          "NORMAL": gltf.accessor("3f", [tuple(round(c, 4) for c in n) for n in mesh.normals],
+                          "NORMAL": gltf.accessor("3f", [tuple(quantize(c) for c in n) for n in mesh.normals],
                                                   5126, "VEC3"),
-                          "TANGENT": gltf.accessor("4f", [tuple(round(c, 4) for c in t) for t in mesh.tangents()],
+                          "TANGENT": gltf.accessor("4f", [tuple(quantize(c) for c in t) for t in mesh.tangents()],
                                                    5126, "VEC4"),
-                          "TEXCOORD_0": gltf.accessor("2f", [tuple(round(c, 4) for c in uv) for uv in mesh.uvs],
+                          "TEXCOORD_0": gltf.accessor("2f", [tuple(quantize(c) for c in uv) for uv in mesh.uvs],
                                                       5126, "VEC2")}
             indices = gltf.accessor("H", mesh.indices, 5123, "SCALAR")
             meshes.append({"name": f"{piece}.{slot}", "primitives": [{"attributes": attributes, "indices": indices}]})
