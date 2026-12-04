@@ -296,14 +296,17 @@ Mat4 parentModel(const Skeleton& skeleton, u32 joint, Local&& local) noexcept
     return skeleton.rootTransform * matrix;
 }
 
+// The twist of the rotation of @p model about +y (swing-twist decomposition). Unlike the heading of a forward
+// axis it stays put while the joint pitches or rolls, so a somersault does not flip the extracted yaw.
 f32 yawOf(const Mat4& model) noexcept
 {
-    const Vec3 forward(model[2]);
-    if (forward.x * forward.x + forward.z * forward.z < 1.0e-12f)
+    const Quat rotation = glm::quat_cast(
+        Mat3(glm::normalize(Vec3(model[0])), glm::normalize(Vec3(model[1])), glm::normalize(Vec3(model[2]))));
+    if (rotation.y * rotation.y + rotation.w * rotation.w < 1.0e-12f)
     {
         return 0.0f;
     }
-    return std::atan2(forward.x, forward.z);
+    return 2.0f * std::atan2(rotation.y, rotation.w);
 }
 
 f32 wrapAngle(f32 angle) noexcept

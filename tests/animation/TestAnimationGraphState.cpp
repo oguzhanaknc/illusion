@@ -129,6 +129,12 @@ std::map<std::string, AnimationClip, std::less<>> makeClips()
               channel("root", AnimationPath::Rotation, {0.0f, 1.0f},
                       {quatValue(Quat(1.0f, 0.0f, 0.0f, 0.0f)),
                        quatValue(glm::angleAxis(kPi / 2.0f, Vec3(0.0f, 1.0f, 0.0f)))})}));
+    // A somersault: the root pitches 170 degrees about +x without turning about +y.
+    add(clip("flip", 1.0f,
+             {channel("root", AnimationPath::Rotation, {0.0f, 0.5f, 1.0f},
+                      {quatValue(Quat(1.0f, 0.0f, 0.0f, 0.0f)),
+                       quatValue(glm::angleAxis(kPi * 17.0f / 36.0f, Vec3(1.0f, 0.0f, 0.0f))),
+                       quatValue(glm::angleAxis(kPi * 17.0f / 18.0f, Vec3(1.0f, 0.0f, 0.0f)))})}));
     return clips;
 }
 
@@ -789,6 +795,17 @@ TEST_CASE("Root motion is taken from the clips across a loop wrap and removed fr
     evaluateGraph(*rig.binding, rig.state, rig.scratch, rig.pose, nullptr);
     checkVec(rig.pose.at(0).translation, Vec3(0.0f, 0.125f, 0.5f));
     checkRotation(rig.pose.at(0).rotation, glm::angleAxis(kPi / 8.0f, Vec3(0.0f, 1.0f, 0.0f)));
+}
+
+TEST_CASE("Root motion yaw stays zero while the root pitches past vertical, and the pitch stays in the pose")
+{
+    // Regression: the yaw used to be the heading of the root's forward axis, which flips by 180 degrees once
+    // the joint pitches past vertical, so a roll turned the character around in mid-air.
+    Rig rig(graphJson("", singleLayer(R"({"name": "a", "clip": "@flip"})"), R"("rootMotion": "root", )"));
+    rig.step(0.9f);
+    CHECK(rig.root.yaw == doctest::Approx(0.0f));
+    checkRotation(rig.pose.at(0).rotation,
+                  glm::angleAxis(kPi * 0.9f * 17.0f / 18.0f, Vec3(1.0f, 0.0f, 0.0f)));
 }
 
 TEST_CASE("Root motion is weighted by the clips' blend weights")
