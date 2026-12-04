@@ -824,10 +824,12 @@ class MapAssetsTest(unittest.TestCase):
             (assets / "external" / "characters" / "hero.glb").write_bytes(glb)
             mapping = {"format": "shooter.mapping", "version": 1, "models": [{
                 "placeholder": "models/player.gltf", "asset": "characters/hero.glb",
-                "material": "mapped/hero.material", "materialFrom": {"baseColorScale": 2.0}}]}
+                "material": "mapped/hero.material",
+                "materialFrom": {"baseColorScale": 2.0, "baseColorTint": [1.0, 2.0, 0.5], "normalScale": 1.5}}]}
             map_assets.prepare(assets, mapping, log=lambda _: None)
             material = json.loads((assets / "external" / "mapped" / "hero.material").read_text(encoding="utf-8"))
-            self.assertEqual(material["material"]["baseColorFactor"], [1.0, 0.5, 1.0, 1.0])
+            self.assertEqual(material["material"]["baseColorFactor"], [1.0, 1.0, 0.5, 1.0])
+            self.assertEqual(material["material"]["normalScale"], 1.5)
             self.assertEqual((material["material"]["alphaMode"], material["material"]["doubleSided"]), ("Mask", True))
             self.assertEqual(material["material"]["occlusionStrength"], 0.5)
             self.assertEqual(material["textures"]["baseColor"], "assets:/external/mapped/hero_0.png")
@@ -851,7 +853,10 @@ class MapAssetsTest(unittest.TestCase):
                                                                                           "model": "C:/x.glb"}]}]},
                              {"format": "shooter.mapping", "version": 1,
                               "models": [{"placeholder": "m.gltf", "asset": "m.glb", "material": "m.material",
-                                          "materialFrom": {"baseColorScale": 0}}]}):
+                                          "materialFrom": {"baseColorScale": 0}}]},
+                             {"format": "shooter.mapping", "version": 1,
+                              "models": [{"placeholder": "m.gltf", "asset": "m.glb", "material": "m.material",
+                                          "materialFrom": {"baseColorTint": [1.0, 1.0]}}]}):
                 path.write_text(json.dumps(document), encoding="utf-8")
                 with self.assertRaises(map_assets.MappingError):
                     map_assets.load_mapping(path)

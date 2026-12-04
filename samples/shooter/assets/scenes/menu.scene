@@ -12,7 +12,30 @@
   "settings": {},
   "entities": [
     {
-      "id": "b4b2e182c5f303dd",
+      "id": "62a4285365936bc2",
+      "components": {
+        "illusion.MeshRenderer": {
+          "mesh": "builtin:/mesh/cube",
+          "submesh": 0,
+          "material": "assets:/materials/menu_ground.material",
+          "layers": 1,
+          "castShadows": true,
+          "visible": true,
+          "lodBias": 1.0,
+          "decalLayers": 1
+        },
+        "illusion.Name": {
+          "value": "Plain"
+        },
+        "illusion.Transform": {
+          "position": [0.0, -0.5, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [200.0, 1.0, 200.0]
+        }
+      }
+    },
+    {
+      "id": "ddbd083629ca524c",
       "components": {
         "illusion.Name": {
           "value": "Sky"
@@ -22,7 +45,7 @@
           "sunAzimuth": 0.9,
           "sunTilt": 0.5,
           "moonOffset": 0.0,
-          "turbidity": 4.0,
+          "turbidity": 2.0,
           "skyIntensity": 1.2,
           "sunIntensity": 5.0,
           "moonIntensity": 0.15,
@@ -35,7 +58,7 @@
       }
     },
     {
-      "id": "db0dba508519a1be",
+      "id": "ff984f674d6d2ed3",
       "components": {
         "illusion.AudioListener": {},
         "illusion.Camera": {
@@ -58,29 +81,6 @@
           "position": [0.0, 1.7, 0.0],
           "rotation": [0.0399893, 0.0, 0.0, 0.9992001],
           "scale": [1.0, 1.0, 1.0]
-        }
-      }
-    },
-    {
-      "id": "ed79e6851a1cb681",
-      "components": {
-        "illusion.MeshRenderer": {
-          "mesh": "builtin:/mesh/cube",
-          "submesh": 0,
-          "material": "assets:/materials/menu_ground.material",
-          "layers": 1,
-          "castShadows": true,
-          "visible": true,
-          "lodBias": 1.0,
-          "decalLayers": 1
-        },
-        "illusion.Name": {
-          "value": "Plain"
-        },
-        "illusion.Transform": {
-          "position": [0.0, -0.5, 0.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [200.0, 1.0, 200.0]
         }
       }
     }

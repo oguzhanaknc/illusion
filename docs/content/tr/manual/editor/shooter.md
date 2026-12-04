@@ -175,18 +175,18 @@ aynıdır.
   yüksekliğe göre toprak, çimen ve kaya. Kapı kemerli bir şarampole, teneke çatılı kütük kulübeler, bir gözetleme
   kulesi, işaret ışıklı bir telsiz direği, kum torbaları, variller, kütük çitler, kütük yığınları, ışığıyla bir
   ateş çukuru ve ışıklarıyla sokak lambaları; çimen öbekleri ile toprak ve yaprak lekeleri yakın zemini bölür,
-  avlunun yakınındaki çamlar ve tepelerdeki bir çam halkası ufku oluşturur.
+  geniş çimen ve yosun çayırları (yalnızca arazinin decal katmanına düşen decal'lar) açık zemini ve tepeleri
+  yeşillendirir, avlunun yakınındaki çamlar ve tepelerdeki bir çam halkası ufku oluşturur.
   Gün batımı gökyüzü, tozlu bir sis ve sıcak bir renk ayarı (otomatik pozlama ve AgX ton eşlemesiyle
   `PostEffects`) onu aydınlatır.
 - **Tesis**, asfalt ve çakıl üzerinde beton duvarlar ve jersey bariyerlerden oluşan bir yerleşkedir: ışıklı
   pencereli kaplamalı endüstriyel binalar (bir laboratuvar, bir jeneratör binası, tonozlu çatılı bir hangar, bir
   kontrol odası), depolar, boru hatlarıyla bir boru köprüsü ve bir yürüme yolu, konteynerler, kamyonlar, variller
   ve biri yanıp sönen kırmızı ışıklı bacalar. Binaların saçaklı ve lambalı personel kapıları, çatıya çıkan çelik
-  merdivenleri, panjurları, yağmur inişleri ve çatı üniteleri vardır. Projektörler ile sıcak ve soğuk duvar
-  lambaları, Renderer'ın bir görünüm için aldığı 16 noktasal ışık içinde `PointLight` taşır (biri namlu alevine
-  bırakılır); soğuk bir ay ışığı dolgusu ve bir kenar ışığı karakterlerin hatlarını çıkarır. Tabelalar, tehlike
-  şeritleri ve zemin okları `textures/signs.png` atlasının `Decal`'larıdır; su birikintileri, yağ lekeleri,
-  aşınmış şerit ve park çizgileri ve binalardaki kir, her izi gürültüden çizen, böylece hiçbir ikisi aynı
+  merdivenleri, panjurları, yağmur inişleri ve çatı üniteleri vardır. Projektörler, sıcak ve soğuk duvar
+  lambaları ve üç baca `PointLight` taşır (Renderer'ın ışık cluster'ları bir görünümde yüzlercesini alır); soğuk bir ay ışığı dolgusu ve bir kenar ışığı karakterlerin hatlarını çıkarır. Tabelalar, tehlike
+  şeritleri ve zemin okları `textures/signs.png` atlasının `Decal`'larıdır; su birikintileri, yağ lekeleri, toprak ve
+  katran lekeleri, duvarların çevresindeki çayırlar, aşınmış şerit ve park çizgileri ve binalardaki kir, her izi gürültüden çizen, böylece hiçbir ikisi aynı
   görünmeyen bir decal Shader'ı olan `assets/shaders/ground.shader`'ın `Decal`'larıdır. Yıldızlı, ay ışıklı bir
   gece gökyüzü, lambaların aydınlattığı ince bir zemin sisi ve soğuk bir renk ayarı onu aydınlatır.
 
@@ -203,7 +203,7 @@ kayıt yer tutucusunu korur, böylece oyun klasör olmadan da eksiksizdir ve CI 
 
 | Liste | Bir kaydın içerdiği | Neyin değiştiği |
 | --- | --- | --- |
-| `models` | `placeholder` (`assets/` altında bir model), `asset`, `mesh`, `submesh`, `skin`, `material` (boş: modelin kendi Material'i), `materialFrom` (`material`, `baseColorScale`: `map_assets.py`, `material`'i modelin kendi glTF Material'inden temel rengi ölçeklenmiş olarak yazar), `rotation` (x, y, z etrafında derece), `scale`, `aimForward`, `joints` (yer tutucu eklemden eşlenmiş ekleme), `profile`, `parts` (en çok 8: `asset`, `mesh`, `material`, `joint`; `map_assets.py`, `asset`'i modelin `sourceMesh` Mesh'ini `joint` uzayında pişirerek yazar) | `MeshRenderer`'ı yer tutucuyu çizen her Entity: Mesh'i ve Material'i, `Animator`'ünün iskeleti, yerel dönüşü ve ölçeği, `Aim`, `LookAt` ve `HitVolumes` eklemleri, `Ragdoll` ve `HitVolumes`'un `.ragdoll` profili (boş ya da bulunmayan bir dosya iskeletten bir profil yapar); her parça, ekleminde bir `BoneAttachment` taşıyan bir `<Name> Part <i>` çocuğudur |
+| `models` | `placeholder` (`assets/` altında bir model), `asset`, `mesh`, `submesh`, `skin`, `material` (boş: modelin kendi Material'i), `materialFrom` (`material`, `baseColorScale`, `baseColorTint` (kanal başına, 0 ile 4 arası), `normalScale`, `occlusionStrength` ve diğer Material ayarları: `map_assets.py`, `material`'i modelin kendi glTF Material'inden temel rengi ölçeklenmiş ve boyanmış olarak yazar), `rotation` (x, y, z etrafında derece), `scale`, `aimForward`, `joints` (yer tutucu eklemden eşlenmiş ekleme), `profile`, `parts` (en çok 8: `asset`, `mesh`, `material`, `joint`; `map_assets.py`, `asset`'i modelin `sourceMesh` Mesh'ini `joint` uzayında pişirerek yazar) | `MeshRenderer`'ı yer tutucuyu çizen her Entity: Mesh'i ve Material'i, `Animator`'ünün iskeleti, yerel dönüşü ve ölçeği, `Aim`, `LookAt` ve `HitVolumes` eklemleri, `Ragdoll` ve `HitVolumes`'un `.ragdoll` profili (boş ya da bulunmayan bir dosya iskeletten bir profil yapar); her parça, ekleminde bir `BoneAttachment` taşıyan bir `<Name> Part <i>` çocuğudur |
 | `materials` | `placeholder`, `asset` (bir `.material` ya da `model.glb#material/N`), `textures` ve `values` (`map_assets.py`, `asset`'i paket klasörünün Texture'larından yazar) | yer tutucu Material'i kullanan her `MeshRenderer` |
 | `graphs` | `placeholder`, `asset`, `clips` (durum başına, `"layer/state"`, bir klip ya da blend noktalarının sırasıyla bir klip listesi), `blends` (katman başına, `Override` ya da `Additive`) | yer tutucu grafı oynatan her `Animator` |
 | `sockets` | `model` (ebeveynin yer tutucu modeli), `attachment` (eklentinin Entity adı ya da son kelimesi), `asset`, `mesh`, `material`, `joint`, `translation`, `rotation`, `scale` | eşlenmiş modellerin `BoneAttachment` çocukları (eldeki bir silah); Asset olmadan yalnızca eklem, modelin `joints` tablosuyla yeniden adlandırılır |

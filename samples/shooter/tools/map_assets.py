@@ -89,6 +89,10 @@ def load_mapping(path):
             scale = options.get("baseColorScale", 1.0) if isinstance(options, dict) else None
             if not isinstance(scale, (int, float)) or not 0 < scale <= 16:
                 raise MappingError(where + "/materialFrom/baseColorScale: expected a number above 0, at most 16")
+            tint = options.get("baseColorTint", [1.0, 1.0, 1.0])
+            if (not isinstance(tint, list) or len(tint) != 3 or
+                    not all(isinstance(v, (int, float)) and 0 <= v <= 4 for v in tint)):
+                raise MappingError(where + "/materialFrom/baseColorTint: expected three numbers from 0 to 4")
     for index, model in enumerate(document.get("models", [])):
         for i, part in enumerate(model.get("parts", [])):
             where = f"/models/{index}/parts/{i}"
@@ -231,7 +235,7 @@ TEXTURE_SLOTS = (("baseColor", ("pbrMetallicRoughness", "baseColorTexture")),
 IMAGE_EXTENSIONS = {"image/png": ".png", "image/jpeg": ".jpg"}
 # Values of `materialFrom` that replace the glTF material's: alpha blending as a cut-out, wind, roughness.
 MATERIAL_OVERRIDES = ("alphaMode", "alphaCutoff", "doubleSided", "roughnessFactor", "metallicFactor", "windSway",
-                      "windFlutter", "diffuseTransmission")
+                      "windFlutter", "diffuseTransmission", "normalScale", "occlusionStrength")
 
 
 def read_glb(path: Path):
@@ -247,7 +251,8 @@ def read_glb(path: Path):
 
 def model_material(entry, external: Path):
     """The .material of a model entry with `materialFrom`: its glTF material `material` (default 0) with the base
-    colour scaled by `baseColorScale` (default 1), every texture an image copied out of the .glb as
+    colour scaled by `baseColorScale` (default 1) and per channel by `baseColorTint` (default white; a dye for a
+    texture that has no colour of its own), every texture an image copied out of the .glb as
     `<material without extension>_<image>.<ext>`. Returns None when the model is not there."""
     source = external / entry["asset"]
     if not source.is_file():
@@ -282,10 +287,11 @@ def model_material(entry, external: Path):
     pbr = gltf.get("pbrMetallicRoughness", {})
     scale = float(options.get("baseColorScale", 1.0))
     factor = [float(v) for v in pbr.get("baseColorFactor", [1.0, 1.0, 1.0, 1.0])]
+    tint = [float(v) for v in options.get("baseColorTint", [1.0, 1.0, 1.0])]
     no_texture = {"image": -1, "wrapU": "Repeat", "wrapV": "Repeat"}
     material = {"format": "illusion.material", "version": 1, "material": {
         "name": gltf.get("name", target.stem),
-        "baseColorFactor": [round(v * scale, 6) for v in factor[:3]] + [factor[3]],
+        "baseColorFactor": [round(v * scale * t, 6) for v, t in zip(factor[:3], tint)] + [factor[3]],
         "metallicFactor": float(pbr.get("metallicFactor", 1.0)),
         "roughnessFactor": float(pbr.get("roughnessFactor", 1.0)),
         "emissiveFactor": [float(v) for v in gltf.get("emissiveFactor", [0.0, 0.0, 0.0])],

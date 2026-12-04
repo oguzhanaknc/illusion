@@ -1,6 +1,7 @@
 // The shooter's ground and wall marks, drawn from noise so that no two look alike (variant picks the mark):
 // 0 a puddle, 1 an oil stain, 2 a worn painted line, 3 a worn dashed line, 4 a dirt patch, 5 leaf litter,
-// 6 grime streaks running down a wall. The decal's colour tints the paint, the dirt and the leaves.
+// 6 grime streaks running down a wall, 7 a meadow (grass and moss over leaves and soil, for hillsides). The decal's
+// colour tints the paint, the dirt, the leaves and the meadow.
 [Decal("BaseColor Normal ORM")]
 struct Parameters
 {
@@ -68,6 +69,17 @@ SurfaceOutput surface(SurfaceInput input)
         output.roughness = 0.8;
         output.occlusion = 0.9;
         coverage = smoothstep(0.0, 0.4, body) * leaf;
+    }
+    else if (variant == 7u)
+    {
+        const float body = blob(centered, seed * 0.25, 0.12, 4.0);
+        const float tone = valueNoise(input.worldPosition * 0.35 + 5.0);
+        const float tufts = valueNoise(input.worldPosition * 3.0);
+        output.baseColor = input.color.rgb * lerp(float3(0.7, 0.85, 0.6), float3(1.15, 1.05, 0.8), tone) *
+                           (0.75 + 0.45 * tufts) * (0.85 + 0.3 * fine);
+        output.roughness = 0.9;
+        output.occlusion = 0.8 + 0.2 * tufts;
+        coverage = smoothstep(0.0, 0.7, body) * (0.75 + 0.25 * tufts);
     }
     else
     {
