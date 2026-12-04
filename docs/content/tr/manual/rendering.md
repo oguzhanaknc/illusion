@@ -132,7 +132,8 @@ ILL_LOG_DEBUG("Game", "{} draw calls", renderer->stats().drawCalls);
   Material varsayılan beyaz, pürüzlü Material'i kullanır). Sahneler bunun yerine Asset referanslı
   `MeshRenderer` kullanır (aşağıya bakın).
 - Işıklar Transform'larının -z ekseni boyunca (`DirectionalLight`) veya konumlarından (`PointLight`,
-  `range` mesafesinde sıfıra iner) yayılır. İlk 4 yönlü ve 16 noktasal ışık kullanılır.
+  `SpotLight`, `range` mesafesinde sıfıra iner) yayılır. İlk 4 yönlü ışık ve en çok 1024 point ve spot
+  light kullanılır ([Yerel ışıklar](#local-lights) bölümüne bakın).
 - `render()` Entity'leri eler ([Culling](#culling) bölümüne bakın), Pipeline, Material ve Mesh'e göre
   sıralar ve aynı (Mesh, submesh, Material) üçlüsünün her dizisini geçiş başına tek bir instanced draw
   ile çizer. `stats()` adayları, frustum içindeki Entity'leri, draw call'ları ve üçgenleri raporlar.
@@ -688,6 +689,48 @@ renderer->setShadowSettings(shadows);
   `ShadowSettings::enabled` kapatılınca noktasal ışık gölgeleri de kapanır. Bkz.
   [ADR 0051](https://github.com/oguzhanaknc/illusion/blob/main/docs/adr/0051-point-light-shadows.md).
 
+### Yerel ışıklar {#local-lights}
+
+`PointLight` konumundan her yöne yayılır; `SpotLight` Transform'unun -z ekseni boyunca bir koni içinde
+yayılır: `innerAngle` içinde tam parlaklıktadır ve `outerAngle`'da karanlığa iner (radyan cinsinden yarı
+açılar). İkisi de `range` mesafesinde sıfıra iner.
+
+```cpp
+illusion::Transform lamp;
+lamp.position = illusion::Vec3(0.0f, 4.0f, 0.0f);
+lamp.rotation = glm::angleAxis(-std::numbers::pi_v<float> / 2.0f, illusion::Vec3(1.0f, 0.0f, 0.0f)); // down
+world.create(lamp, illusion::SpotLight{.color = illusion::Vec3(1.0f, 0.8f, 0.6f),
+                                       .intensity = 40.0f,
+                                       .range = 12.0f,
+                                       .innerAngle = 0.3f,  // full brightness inside, radians
+                                       .outerAngle = 0.5f}); // dark outside
+```
+
+Bir görünüm, frustum'u içindeki en çok `SceneRenderer::kMaxLocalLights` (1024) point ve spot light'ı alır;
+fazlası `stats().lightsDropped` içinde sayılır. Renderer onları her kare cluster'lara ayırır (ekran boyunca
+32 x 18 karo ve 32 derinlik dilimi) ve bir piksel yalnızca kendi cluster'ının ışıklarını dolaşır; böylece bir
+seviyede yüzlerce lamba olabilir ve her biri yalnızca ulaştığı yerde maliyet getirir (ADR 0072).
+`stats().localLights` çizilen ışıkları, `stats().clusterLightsDropped` sığmayan cluster girdilerini sayar
+(normalde 0). `RenderDebugView::LightComplexity` debug görünümü her pikseli dolaştığı ışık sayısına göre
+maviden (hiç) kırmızıya (32 ya da daha çok) boyar. Spot light'lar gölge düşürmez; en çok 4 point light
+düşürür (yukarıya bakın).
+
+### Ekran uzayı yansımaları {#screen-space-reflections}
+
+Parlak opak yüzeyler kameranın gördüğünü yansıtır: yüzeyden çıkan bir ışın depth buffer içinde ilerler ve
+çarptığı yerde önceki karenin oradaki rengini alır. Işın ekrandan çıktığında ya da bir şey bulamadığında
+yansıma ortamınkine (`SkyLight` ya da atmosfer) geçer; böylece ıslak zemin çevresindeki lambaları, duvarları
+ve karakterleri gösterir. `PostProcessSettings::reflections` (`ScreenSpaceReflectionSettings`) onları
+renderer için ayarlar:
+
+- `enabled`, `maxRoughness` (bundan pürüzlü yüzeyler, varsayılan 0.45, yalnızca ortamı yansıtır),
+  `maxDistance` (bir ışının gittiği metre), `steps` (boyunca örnek sayısı) ve `thickness` (bir yüzeyin
+  arkasında hâlâ çarpma sayılan metre).
+- Pürüzlü yüzeyler ışınlarını her kare farklı saçar; temporal anti-aliasing onları bulanık bir yansımada
+  ortalar, bu yüzden yansımalarla birlikte onu da açın.
+- `PostEffects::reflectionIntensity` onları sahne başına ölçekler (0 kapatır).
+- Yalnızca ekranda olanı gösterirler ve bir kare geç görünürler; debug görünümleri onları kapatır.
+
 ### Görüntü tabanlı aydınlatma
 
 Bir `SkyLight`, sahneyi bir ortamla aydınlatır: çevredeki her şeyin equirectangular bir görüntüsü,
@@ -751,6 +794,10 @@ if (resources.readEnvironment(resources.requestEnvironmentReadback(sky), baked, 
   ölçekler ve `background = false` sahnenin arkasında temizleme rengini bırakır.
 - `SkyLight` yoksa onun yerine `SceneRendererDesc::ambient` tekdüze bir ortam ışığı ekler.
 - Metaller çevrelerini yansıtır; bu yüzden ancak bir ortamla doğru görünürler.
+- Bir `SkyAtmosphere` sahneyi varsayılan olarak kendi gökyüzüyle aydınlatır. Image-based ışığı onun yerine
+  sahnenin `SkyLight`'ından (örneğin bir Poly Haven HDRI'ından) almak için `lighting` alanını `SkyLight`
+  yapın; atmosfer güneşi ve ayı tutar. `SkyLight`'ta `background` açıksa HDRI sahnenin arkasında atmosferin
+  gökyüzünün de yerini alır.
 - Gölgelendirme enerjiyi korur: tekdüze beyaz bir ortamda her beyaz Material, roughness veya
   metalness değeri ne olursa olsun arka planla aynı görünür (GPU test'lerindeki "white furnace"
   testi).
@@ -872,7 +919,12 @@ olmadan renderer `Camera::exposure` ve derecelendirmesiz ACES kullanır.
   `exposureCompensation` onu kaydırır. Uyum süresi `RenderView::deltaSeconds`'tır.
 - **Tonemapper**: `AgX` parlak doygun ışığın (neon, ateş, gün batımı) tonunu korur ve onu beyaza soldurur;
   `Aces` daha sert kontrast verir ama parlak renkleri sarıya iter.
-- **Derecelendirme**: `temperature` ve `tint` (beyaz dengesi), orta gri etrafında `contrast` ve `saturation`.
+- **Derecelendirme**: `temperature` ve `tint` (beyaz dengesi), orta gri etrafında `contrast` ve `saturation`;
+  tonemapper'dan sonra `lift` siyahları yükseltir, `gamma` orta tonları büker ve `gain` beyazları ölçekler,
+  kanal başına (0, 1 ve 1 hiçbir şeyi değiştirmez).
+- **Ambient occlusion ve yansımalar**: `ambientOcclusionIntensity` sahnenin ambient occlusion'ını derinleştirir
+  (1'in üstünde) ya da yumuşatır (1'in altında), `reflectionIntensity` onun
+  [ekran uzayı yansımalarını](#screen-space-reflections) ölçekler.
 - **Lens**: `vignette`, hareketli film `grain`'i ve `chromaticAberration` (köşelerde piksel cinsinden renk
   saçağı); lens kiri ve parlamalar [Lens efektleri](#lens-effects) bölümünde anlatılır.
 
@@ -1246,7 +1298,7 @@ false döndürür. `setClearColor()` arka plan radiance değerini değiştirir.
 
 `SceneRendererDesc::gpuTimers` ile ölçümü açın. `gpuTimings()`, tamamlanan geçiş sürelerini milisaniye olarak
 sorgular: `available` timestamp desteğini, `valid` tamamlanmış ölçümü bildirir. Query ring doluysa beklemek
-yerine ölçüm atlanır. `stats().lightsDropped`, 4 directional ve 16 point light sınırını aşan etkin ışıkları
+yerine ölçüm atlanır. `stats().lightsDropped`, 4 directional ve 1024 yerel ışık sınırını aşan etkin ışıkları
 sayar. GPU regresyonları DebugDraw, orthographic gölgeler ve normals görüntülerini `tests/data/render/`
 PNG'leriyle karşılaştırır; `ILLUSION_UPDATE_GOLDENS=1` bunları günceller. Test çalışma dizinindeki
 `render-captures/`, inceleme için görüntüleri saklar.

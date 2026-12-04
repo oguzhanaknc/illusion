@@ -265,6 +265,30 @@ void reflectRenderComponents(ComponentRegistry& registry)
                 .unit = Unit::Meters,
                 .min = 0.001,
                 .advanced = true});
+    reflect<SpotLight>("illusion.SpotLight", 1, registry)
+        .meta({.displayName = "Spot light",
+               .category = "Rendering/Lights",
+               .icon = "flashlight_on",
+               .description = "Cone of light along the Transform's -z axis.",
+               .docsAnchor = "manual/rendering.md#materials-and-shading",
+               .requiredComponents = kRequiresTransform})
+        .field("color", &SpotLight::color, {.min = 0.0, .hint = FieldHint::HdrColor})
+        .field("intensity", &SpotLight::intensity, {.min = 0.0})
+        .field("range", &SpotLight::range, {.unit = Unit::Meters, .min = 0.0})
+        .field("innerAngle", &SpotLight::innerAngle,
+               {.description = "Angle from the axis within which the light is at full strength.",
+                .unit = Unit::Radians,
+                .displayUnit = Unit::Degrees,
+                .min = 0.0,
+                .max = 1.5533430,
+                .hint = FieldHint::Angle})
+        .field("outerAngle", &SpotLight::outerAngle,
+               {.description = "Angle from the axis beyond which there is no light.",
+                .unit = Unit::Radians,
+                .displayUnit = Unit::Degrees,
+                .min = 0.001,
+                .max = 1.5533430,
+                .hint = FieldHint::Angle});
     reflect<SkyLight>("illusion.SkyLight", 1, registry)
         .meta({.displayName = "Sky light",
                .category = "Rendering/Lights",
@@ -390,6 +414,33 @@ void reflectRenderComponents(ComponentRegistry& registry)
                 .category = "Lens",
                 .min = 0.0,
                 .max = 0.1,
+                .hint = FieldHint::Slider})
+        .field("lift", &PostEffects::lift,
+               {.description = "Raises or crushes the shadows per channel.",
+                .category = "Colour",
+                .min = -1.0,
+                .max = 1.0})
+        .field("gamma", &PostEffects::gamma,
+               {.description = "Mid-tones per channel: above 1 brightens them.",
+                .category = "Colour",
+                .min = 0.1,
+                .softMax = 3.0})
+        .field("gain", &PostEffects::gain,
+               {.description = "Multiplies the highlights per channel.",
+                .category = "Colour",
+                .min = 0.0,
+                .softMax = 3.0})
+        .field(
+            "ambientOcclusionIntensity", &PostEffects::ambientOcclusionIntensity,
+            {.description = "Strength of the screen-space ambient occlusion: 0 none, above 1 darker creases.",
+             .category = "Lighting",
+             .min = 0.0,
+             .softMax = 4.0})
+        .field("reflectionIntensity", &PostEffects::reflectionIntensity,
+               {.description = "Strength of the screen-space reflections: 0 keeps the environment's only.",
+                .category = "Lighting",
+                .min = 0.0,
+                .max = 1.0,
                 .hint = FieldHint::Slider})
         // v1 post effects get the default lens: no dirt, no flares.
         .migrate(1, [](JsonMutDocument&, JsonMutValue) {});
@@ -590,7 +641,10 @@ void reflectRenderComponents(ComponentRegistry& registry)
                {.description = "Face size of the reflection cube map.",
                 .min = 16.0,
                 .max = 256.0,
-                .advanced = true});
+                .advanced = true})
+        .field("lighting", &SkyAtmosphere::lighting,
+               {.description = "Image-based light from the sky, or from the scene's SkyLight (an HDRI).",
+                .category = "Sky"});
     reflectRuntime<RenderMesh>(
         "illusion.RenderMesh",
         {.displayName = "Render mesh",

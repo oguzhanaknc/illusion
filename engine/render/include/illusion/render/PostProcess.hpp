@@ -36,12 +36,28 @@ struct TemporalAntiAliasingSettings
     f32 currentFrameWeight = 0.1f; ///< Weight of the newest frame (lower is smoother but slower to react).
 };
 
+/// Screen-space reflections (docs/adr/0072-clustered-lights-reflections-and-sky-lighting.md): glossy
+/// surfaces trace their reflection through the depth buffer and reflect what the camera saw in the previous
+/// frame there (lamps, buildings, characters); where the ray leaves the screen or finds nothing they keep the
+/// environment's reflection. Rays are jittered over the surface's roughness every frame, so temporal
+/// anti-aliasing smooths them.
+struct ScreenSpaceReflectionSettings
+{
+    bool enabled = true; ///< Trace screen-space reflections.
+    /// Surfaces at least this rough reflect only the environment; below it they fade in.
+    f32 maxRoughness = 0.45f;
+    f32 maxDistance = 60.0f; ///< Metres a reflected ray travels.
+    u32 steps = 24;          ///< Steps of a ray through the depth buffer, 4 to 128 (each refined by 4 more).
+    f32 thickness = 0.5f;    ///< Metres behind a surface of the depth buffer within which a ray hits it.
+};
+
 /// All post-processing settings.
 struct PostProcessSettings
 {
     AmbientOcclusionSettings ambientOcclusion;         ///< Screen-space ambient occlusion.
     BloomSettings bloom;                               ///< Bloom.
     TemporalAntiAliasingSettings temporalAntiAliasing; ///< Temporal anti-aliasing.
+    ScreenSpaceReflectionSettings reflections;         ///< Screen-space reflections.
     /// Draw the scene's DepthOfField; false leaves every surface sharp (RenderSettings::depthOfField).
     bool depthOfField = true;
     /// Draw the scene's MotionBlur; false leaves moving surfaces sharp (RenderSettings::motionBlur).

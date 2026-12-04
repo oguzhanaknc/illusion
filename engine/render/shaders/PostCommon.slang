@@ -29,6 +29,9 @@ struct PostConstants
     float4 lens;       // x: lens dirt intensity (0: none), y: flare intensity (0: none), z: dirt mip
     float4 flare;      // x: threshold, y: ghosts, z: ghost spacing, w: halo radius (fraction of the half diagonal)
     float4 flareShift; // x: red and blue offset (fraction of the width)
+    float4 lift;       // rgb: lift of the colour grading (PostEffects)
+    float4 gamma;      // rgb: 1 / gamma of the colour grading
+    float4 gain;       // rgb: gain of the colour grading
 };
 
 struct PostPush

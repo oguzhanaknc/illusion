@@ -138,6 +138,8 @@ float4 fragmentMain(VertexOutput input) : SV_Target
     const float grey = luminance(color);
     color = max(lerp(float3(grey, grey, grey), color, g_post.grading.y), 0.0);
     float3 mapped = g_post.output.w > 0.5 ? tonemapAgx(color) : tonemapAces(color);
+    // Lift, gamma and gain on the display-referred image: lift moves the blacks, gain the whites.
+    mapped = pow(max(g_post.gain.rgb * (mapped + g_post.lift.rgb * (1.0 - mapped)), 0.0), g_post.gamma.rgb);
     const float vignette = g_post.grading.z;
     if (vignette > 0.0)
     {

@@ -20,7 +20,7 @@
   "settings": {},
   "entities": [
     {
-      "id": "b273dd9072e35c00",
+      "id": "e45f921fcca4e435",
       "components": {
         "illusion.Disabled": {},
         "illusion.Hierarchy": {
@@ -43,10 +43,10 @@
       }
     },
     {
-      "id": "ff41a85650ad0b9d",
+      "id": "f1d850b2bd20f310",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "b273dd9072e35c00",
+          "parent": "e45f921fcca4e435",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -86,10 +86,10 @@
       }
     },
     {
-      "id": "e45f921fcca4e435",
+      "id": "24ea17139a173dea",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "ff41a85650ad0b9d",
+          "parent": "f1d850b2bd20f310",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -129,10 +129,10 @@
       }
     },
     {
-      "id": "f1d850b2bd20f310",
+      "id": "52e3a904734eebb4",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "e45f921fcca4e435",
+          "parent": "24ea17139a173dea",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -172,10 +172,10 @@
       }
     },
     {
-      "id": "24ea17139a173dea",
+      "id": "35231fef2fefe027",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "e45f921fcca4e435",
+          "parent": "24ea17139a173dea",
           "order": 1
         },
         "illusion.LocalTransform": {
@@ -219,10 +219,10 @@
       }
     },
     {
-      "id": "52e3a904734eebb4",
+      "id": "5b3efafd72d90413",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "b273dd9072e35c00",
+          "parent": "e45f921fcca4e435",
           "order": 1
         },
         "illusion.LocalTransform": {
@@ -273,10 +273,10 @@
       }
     },
     {
-      "id": "35231fef2fefe027",
+      "id": "9a3751ac17d8c30c",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "52e3a904734eebb4",
+          "parent": "5b3efafd72d90413",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -320,10 +320,10 @@
       }
     },
     {
-      "id": "5b3efafd72d90413",
+      "id": "96d2d3998443b5ec",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "52e3a904734eebb4",
+          "parent": "5b3efafd72d90413",
           "order": 1
         },
         "illusion.LocalTransform": {
@@ -367,10 +367,10 @@
       }
     },
     {
-      "id": "9a3751ac17d8c30c",
+      "id": "7d63c746ef7d306e",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "b273dd9072e35c00",
+          "parent": "e45f921fcca4e435",
           "order": 2
         },
         "illusion.LocalTransform": {
@@ -398,10 +398,10 @@
       }
     },
     {
-      "id": "96d2d3998443b5ec",
+      "id": "c74d35cd4ebdd2a3",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "9a3751ac17d8c30c",
+          "parent": "7d63c746ef7d306e",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -441,10 +441,10 @@
       }
     },
     {
-      "id": "7d63c746ef7d306e",
+      "id": "3faa5678112086dc",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "9a3751ac17d8c30c",
+          "parent": "7d63c746ef7d306e",
           "order": 1
         },
         "illusion.LocalTransform": {
@@ -484,10 +484,10 @@
       }
     },
     {
-      "id": "c74d35cd4ebdd2a3",
+      "id": "d1cf7e8cf5064cc9",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "9a3751ac17d8c30c",
+          "parent": "7d63c746ef7d306e",
           "order": 2
         },
         "illusion.LocalTransform": {
@@ -527,10 +527,10 @@
       }
     },
     {
-      "id": "3faa5678112086dc",
+      "id": "d9c4a9e2a36eb686",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "9a3751ac17d8c30c",
+          "parent": "7d63c746ef7d306e",
           "order": 3
         },
         "illusion.LocalTransform": {
@@ -570,10 +570,10 @@
       }
     },
     {
-      "id": "d1cf7e8cf5064cc9",
+      "id": "d0ab06416a03afe7",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "9a3751ac17d8c30c",
+          "parent": "7d63c746ef7d306e",
           "order": 4
         },
         "illusion.LocalTransform": {
@@ -613,10 +613,10 @@
       }
     },
     {
-      "id": "d9c4a9e2a36eb686",
+      "id": "dce979e3cc764004",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "b273dd9072e35c00",
+          "parent": "e45f921fcca4e435",
           "order": 3
         },
         "illusion.LocalTransform": {
@@ -644,10 +644,10 @@
       }
     },
     {
-      "id": "d0ab06416a03afe7",
+      "id": "4b43d01387be75f7",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "d9c4a9e2a36eb686",
+          "parent": "dce979e3cc764004",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -687,10 +687,10 @@
       }
     },
     {
-      "id": "dce979e3cc764004",
+      "id": "448d8edd2875085a",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "b273dd9072e35c00",
+          "parent": "e45f921fcca4e435",
           "order": 4
         },
         "illusion.LocalTransform": {
@@ -734,7 +734,7 @@
       }
     },
     {
-      "id": "4b43d01387be75f7",
+      "id": "e71894b1b5034fb7",
       "components": {
         "illusion.Disabled": {},
         "illusion.Hierarchy": {
@@ -757,10 +757,10 @@
       }
     },
     {
-      "id": "448d8edd2875085a",
+      "id": "7760003b54a685ae",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "4b43d01387be75f7",
+          "parent": "e71894b1b5034fb7",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -800,10 +800,10 @@
       }
     },
     {
-      "id": "e71894b1b5034fb7",
+      "id": "22b93765ac22b99e",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "4b43d01387be75f7",
+          "parent": "e71894b1b5034fb7",
           "order": 1
         },
         "illusion.LocalTransform": {
@@ -847,10 +847,10 @@
       }
     },
     {
-      "id": "7760003b54a685ae",
+      "id": "4721b7fc4381353f",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "4b43d01387be75f7",
+          "parent": "e71894b1b5034fb7",
           "order": 2
         },
         "illusion.LocalTransform": {
@@ -894,10 +894,10 @@
       }
     },
     {
-      "id": "22b93765ac22b99e",
+      "id": "211b5ce56c23e6ce",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "4b43d01387be75f7",
+          "parent": "e71894b1b5034fb7",
           "order": 3
         },
         "illusion.LocalTransform": {
@@ -937,10 +937,10 @@
       }
     },
     {
-      "id": "4721b7fc4381353f",
+      "id": "38eac88a7c8d7d2e",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "22b93765ac22b99e",
+          "parent": "211b5ce56c23e6ce",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -980,7 +980,7 @@
       }
     },
     {
-      "id": "211b5ce56c23e6ce",
+      "id": "38046f48c17c0e76",
       "components": {
         "illusion.Disabled": {},
         "illusion.Hierarchy": {
@@ -1003,10 +1003,10 @@
       }
     },
     {
-      "id": "38eac88a7c8d7d2e",
+      "id": "09b035e272b4b903",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "211b5ce56c23e6ce",
+          "parent": "38046f48c17c0e76",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -1046,10 +1046,10 @@
       }
     },
     {
-      "id": "38046f48c17c0e76",
+      "id": "de2062ae421d1016",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "211b5ce56c23e6ce",
+          "parent": "38046f48c17c0e76",
           "order": 1
         },
         "illusion.LocalTransform": {
@@ -1110,10 +1110,10 @@
       }
     },
     {
-      "id": "09b035e272b4b903",
+      "id": "8efcdc55dc6a3664",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "38046f48c17c0e76",
+          "parent": "de2062ae421d1016",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -1157,10 +1157,10 @@
       }
     },
     {
-      "id": "de2062ae421d1016",
+      "id": "2d2fb3dc47a35763",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "38046f48c17c0e76",
+          "parent": "de2062ae421d1016",
           "order": 1
         },
         "illusion.LocalTransform": {
@@ -1204,10 +1204,10 @@
       }
     },
     {
-      "id": "8efcdc55dc6a3664",
+      "id": "4ee4692fb4e107af",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "38046f48c17c0e76",
+          "parent": "de2062ae421d1016",
           "order": 2
         },
         "illusion.LocalTransform": {
@@ -1217,109 +1217,6 @@
         },
         "illusion.Name": {
           "value": "Menu Start"
-        },
-        "illusion.UiButton": {},
-        "illusion.UiElement": {
-          "placement": {
-            "anchorMin": [0.0, 0.0],
-            "anchorMax": [0.0, 0.0],
-            "offsetMin": [24.0, 24.0],
-            "offsetMax": [264.0, 88.0]
-          },
-          "size": [640.0, 64.0],
-          "pivot": [0.5, 0.5],
-          "rotation": 0.0,
-          "scale": [1.0, 1.0],
-          "opacity": 1.0,
-          "clipChildren": false
-        },
-        "illusion.UiImage": {
-          "image": "",
-          "tint": [0.16, 0.2, 0.18, 0.95],
-          "border": {
-            "left": 0.0,
-            "top": 0.0,
-            "right": 0.0,
-            "bottom": 0.0
-          },
-          "borderScale": 1.0,
-          "preserveAspect": false
-        },
-        "illusion.UiInteractable": {
-          "enabled": true,
-          "focusable": true,
-          "hoveredTint": [1.35, 1.45, 1.3, 1.0],
-          "pressedTint": [0.75, 0.8, 0.75, 1.0],
-          "focusedTint": [1.6, 1.8, 1.45, 1.0],
-          "disabledTint": [0.5, 0.5, 0.5, 0.5],
-          "up": null,
-          "down": null,
-          "left": null,
-          "right": null
-        }
-      }
-    },
-    {
-      "id": "2d2fb3dc47a35763",
-      "components": {
-        "illusion.Hierarchy": {
-          "parent": "8efcdc55dc6a3664",
-          "order": 0
-        },
-        "illusion.LocalTransform": {
-          "position": [0.0, 0.0, 0.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [1.0, 1.0, 1.0]
-        },
-        "illusion.Name": {
-          "value": "Label"
-        },
-        "illusion.UiElement": {
-          "placement": {
-            "anchorMin": [0.0, 0.0],
-            "anchorMax": [1.0, 1.0],
-            "offsetMin": [0.0, 0.0],
-            "offsetMax": [-0.0, -0.0]
-          },
-          "size": [0.0, 0.0],
-          "pivot": [0.5, 0.5],
-          "rotation": 0.0,
-          "scale": [1.0, 1.0],
-          "opacity": 1.0,
-          "clipChildren": false
-        },
-        "illusion.UiText": {
-          "text": "Button",
-          "key": "shooter.menu.start",
-          "font": "assets:/fonts/Roboto-Regular.ttf",
-          "size": 32.0,
-          "color": [0.94, 0.96, 0.9, 1.0],
-          "align": "Center",
-          "verticalAlign": "Middle",
-          "wrap": false,
-          "lineSpacing": 1.0,
-          "letterSpacing": 0.0,
-          "outlineWidth": 2.0,
-          "outlineColor": [0.01, 0.012, 0.015, 1.0],
-          "shadowOffset": [0.0, 0.0],
-          "shadowColor": [0.0, 0.0, 0.0, 0.5]
-        }
-      }
-    },
-    {
-      "id": "4ee4692fb4e107af",
-      "components": {
-        "illusion.Hierarchy": {
-          "parent": "38046f48c17c0e76",
-          "order": 3
-        },
-        "illusion.LocalTransform": {
-          "position": [0.0, 0.0, 0.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [1.0, 1.0, 1.0]
-        },
-        "illusion.Name": {
-          "value": "Menu Continue"
         },
         "illusion.UiButton": {},
         "illusion.UiElement": {
@@ -1393,7 +1290,7 @@
         },
         "illusion.UiText": {
           "text": "Button",
-          "key": "shooter.menu.continue",
+          "key": "shooter.menu.start",
           "font": "assets:/fonts/Roboto-Regular.ttf",
           "size": 32.0,
           "color": [0.94, 0.96, 0.9, 1.0],
@@ -1413,8 +1310,8 @@
       "id": "8ee64ff144808a90",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "38046f48c17c0e76",
-          "order": 4
+          "parent": "de2062ae421d1016",
+          "order": 3
         },
         "illusion.LocalTransform": {
           "position": [0.0, 0.0, 0.0],
@@ -1422,7 +1319,7 @@
           "scale": [1.0, 1.0, 1.0]
         },
         "illusion.Name": {
-          "value": "Menu Load"
+          "value": "Menu Continue"
         },
         "illusion.UiButton": {},
         "illusion.UiElement": {
@@ -1496,7 +1393,7 @@
         },
         "illusion.UiText": {
           "text": "Button",
-          "key": "shooter.menu.load",
+          "key": "shooter.menu.continue",
           "font": "assets:/fonts/Roboto-Regular.ttf",
           "size": 32.0,
           "color": [0.94, 0.96, 0.9, 1.0],
@@ -1516,8 +1413,8 @@
       "id": "e38cde42988c846e",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "38046f48c17c0e76",
-          "order": 5
+          "parent": "de2062ae421d1016",
+          "order": 4
         },
         "illusion.LocalTransform": {
           "position": [0.0, 0.0, 0.0],
@@ -1525,7 +1422,7 @@
           "scale": [1.0, 1.0, 1.0]
         },
         "illusion.Name": {
-          "value": "Menu Settings"
+          "value": "Menu Load"
         },
         "illusion.UiButton": {},
         "illusion.UiElement": {
@@ -1599,7 +1496,7 @@
         },
         "illusion.UiText": {
           "text": "Button",
-          "key": "shooter.menu.settings",
+          "key": "shooter.menu.load",
           "font": "assets:/fonts/Roboto-Regular.ttf",
           "size": 32.0,
           "color": [0.94, 0.96, 0.9, 1.0],
@@ -1619,8 +1516,8 @@
       "id": "812d2d6b0d9e174b",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "38046f48c17c0e76",
-          "order": 6
+          "parent": "de2062ae421d1016",
+          "order": 5
         },
         "illusion.LocalTransform": {
           "position": [0.0, 0.0, 0.0],
@@ -1628,7 +1525,7 @@
           "scale": [1.0, 1.0, 1.0]
         },
         "illusion.Name": {
-          "value": "Menu Quit"
+          "value": "Menu Settings"
         },
         "illusion.UiButton": {},
         "illusion.UiElement": {
@@ -1702,7 +1599,7 @@
         },
         "illusion.UiText": {
           "text": "Button",
-          "key": "shooter.menu.quit",
+          "key": "shooter.menu.settings",
           "font": "assets:/fonts/Roboto-Regular.ttf",
           "size": 32.0,
           "color": [0.94, 0.96, 0.9, 1.0],
@@ -1720,6 +1617,109 @@
     },
     {
       "id": "c2bdf0cbed3067ce",
+      "components": {
+        "illusion.Hierarchy": {
+          "parent": "de2062ae421d1016",
+          "order": 6
+        },
+        "illusion.LocalTransform": {
+          "position": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Menu Quit"
+        },
+        "illusion.UiButton": {},
+        "illusion.UiElement": {
+          "placement": {
+            "anchorMin": [0.0, 0.0],
+            "anchorMax": [0.0, 0.0],
+            "offsetMin": [24.0, 24.0],
+            "offsetMax": [264.0, 88.0]
+          },
+          "size": [640.0, 64.0],
+          "pivot": [0.5, 0.5],
+          "rotation": 0.0,
+          "scale": [1.0, 1.0],
+          "opacity": 1.0,
+          "clipChildren": false
+        },
+        "illusion.UiImage": {
+          "image": "",
+          "tint": [0.16, 0.2, 0.18, 0.95],
+          "border": {
+            "left": 0.0,
+            "top": 0.0,
+            "right": 0.0,
+            "bottom": 0.0
+          },
+          "borderScale": 1.0,
+          "preserveAspect": false
+        },
+        "illusion.UiInteractable": {
+          "enabled": true,
+          "focusable": true,
+          "hoveredTint": [1.35, 1.45, 1.3, 1.0],
+          "pressedTint": [0.75, 0.8, 0.75, 1.0],
+          "focusedTint": [1.6, 1.8, 1.45, 1.0],
+          "disabledTint": [0.5, 0.5, 0.5, 0.5],
+          "up": null,
+          "down": null,
+          "left": null,
+          "right": null
+        }
+      }
+    },
+    {
+      "id": "948ef79e3b22002f",
+      "components": {
+        "illusion.Hierarchy": {
+          "parent": "c2bdf0cbed3067ce",
+          "order": 0
+        },
+        "illusion.LocalTransform": {
+          "position": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Label"
+        },
+        "illusion.UiElement": {
+          "placement": {
+            "anchorMin": [0.0, 0.0],
+            "anchorMax": [1.0, 1.0],
+            "offsetMin": [0.0, 0.0],
+            "offsetMax": [-0.0, -0.0]
+          },
+          "size": [0.0, 0.0],
+          "pivot": [0.5, 0.5],
+          "rotation": 0.0,
+          "scale": [1.0, 1.0],
+          "opacity": 1.0,
+          "clipChildren": false
+        },
+        "illusion.UiText": {
+          "text": "Button",
+          "key": "shooter.menu.quit",
+          "font": "assets:/fonts/Roboto-Regular.ttf",
+          "size": 32.0,
+          "color": [0.94, 0.96, 0.9, 1.0],
+          "align": "Center",
+          "verticalAlign": "Middle",
+          "wrap": false,
+          "lineSpacing": 1.0,
+          "letterSpacing": 0.0,
+          "outlineWidth": 2.0,
+          "outlineColor": [0.01, 0.012, 0.015, 1.0],
+          "shadowOffset": [0.0, 0.0],
+          "shadowColor": [0.0, 0.0, 0.0, 0.5]
+        }
+      }
+    },
+    {
+      "id": "0c35639dd6fe8289",
       "components": {
         "illusion.Disabled": {},
         "illusion.Hierarchy": {
@@ -1742,10 +1742,10 @@
       }
     },
     {
-      "id": "948ef79e3b22002f",
+      "id": "a4bcae83b033b739",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "c2bdf0cbed3067ce",
+          "parent": "0c35639dd6fe8289",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -1785,10 +1785,10 @@
       }
     },
     {
-      "id": "0c35639dd6fe8289",
+      "id": "f5bdd6c312245961",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "c2bdf0cbed3067ce",
+          "parent": "0c35639dd6fe8289",
           "order": 1
         },
         "illusion.LocalTransform": {
@@ -1849,10 +1849,10 @@
       }
     },
     {
-      "id": "a4bcae83b033b739",
+      "id": "9d61a03a3cfc0647",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "0c35639dd6fe8289",
+          "parent": "f5bdd6c312245961",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -1896,10 +1896,10 @@
       }
     },
     {
-      "id": "f5bdd6c312245961",
+      "id": "7f96f25b96599659",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "0c35639dd6fe8289",
+          "parent": "f5bdd6c312245961",
           "order": 1
         },
         "illusion.LocalTransform": {
@@ -1909,109 +1909,6 @@
         },
         "illusion.Name": {
           "value": "Pause Resume"
-        },
-        "illusion.UiButton": {},
-        "illusion.UiElement": {
-          "placement": {
-            "anchorMin": [0.0, 0.0],
-            "anchorMax": [0.0, 0.0],
-            "offsetMin": [24.0, 24.0],
-            "offsetMax": [264.0, 88.0]
-          },
-          "size": [640.0, 64.0],
-          "pivot": [0.5, 0.5],
-          "rotation": 0.0,
-          "scale": [1.0, 1.0],
-          "opacity": 1.0,
-          "clipChildren": false
-        },
-        "illusion.UiImage": {
-          "image": "",
-          "tint": [0.16, 0.2, 0.18, 0.95],
-          "border": {
-            "left": 0.0,
-            "top": 0.0,
-            "right": 0.0,
-            "bottom": 0.0
-          },
-          "borderScale": 1.0,
-          "preserveAspect": false
-        },
-        "illusion.UiInteractable": {
-          "enabled": true,
-          "focusable": true,
-          "hoveredTint": [1.35, 1.45, 1.3, 1.0],
-          "pressedTint": [0.75, 0.8, 0.75, 1.0],
-          "focusedTint": [1.6, 1.8, 1.45, 1.0],
-          "disabledTint": [0.5, 0.5, 0.5, 0.5],
-          "up": null,
-          "down": null,
-          "left": null,
-          "right": null
-        }
-      }
-    },
-    {
-      "id": "9d61a03a3cfc0647",
-      "components": {
-        "illusion.Hierarchy": {
-          "parent": "f5bdd6c312245961",
-          "order": 0
-        },
-        "illusion.LocalTransform": {
-          "position": [0.0, 0.0, 0.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [1.0, 1.0, 1.0]
-        },
-        "illusion.Name": {
-          "value": "Label"
-        },
-        "illusion.UiElement": {
-          "placement": {
-            "anchorMin": [0.0, 0.0],
-            "anchorMax": [1.0, 1.0],
-            "offsetMin": [0.0, 0.0],
-            "offsetMax": [-0.0, -0.0]
-          },
-          "size": [0.0, 0.0],
-          "pivot": [0.5, 0.5],
-          "rotation": 0.0,
-          "scale": [1.0, 1.0],
-          "opacity": 1.0,
-          "clipChildren": false
-        },
-        "illusion.UiText": {
-          "text": "Button",
-          "key": "shooter.pause.resume",
-          "font": "assets:/fonts/Roboto-Regular.ttf",
-          "size": 32.0,
-          "color": [0.94, 0.96, 0.9, 1.0],
-          "align": "Center",
-          "verticalAlign": "Middle",
-          "wrap": false,
-          "lineSpacing": 1.0,
-          "letterSpacing": 0.0,
-          "outlineWidth": 2.0,
-          "outlineColor": [0.01, 0.012, 0.015, 1.0],
-          "shadowOffset": [0.0, 0.0],
-          "shadowColor": [0.0, 0.0, 0.0, 0.5]
-        }
-      }
-    },
-    {
-      "id": "7f96f25b96599659",
-      "components": {
-        "illusion.Hierarchy": {
-          "parent": "0c35639dd6fe8289",
-          "order": 2
-        },
-        "illusion.LocalTransform": {
-          "position": [0.0, 0.0, 0.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [1.0, 1.0, 1.0]
-        },
-        "illusion.Name": {
-          "value": "Pause Save"
         },
         "illusion.UiButton": {},
         "illusion.UiElement": {
@@ -2085,7 +1982,7 @@
         },
         "illusion.UiText": {
           "text": "Button",
-          "key": "shooter.pause.save",
+          "key": "shooter.pause.resume",
           "font": "assets:/fonts/Roboto-Regular.ttf",
           "size": 32.0,
           "color": [0.94, 0.96, 0.9, 1.0],
@@ -2105,8 +2002,8 @@
       "id": "d6068e79f0ffb5a1",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "0c35639dd6fe8289",
-          "order": 3
+          "parent": "f5bdd6c312245961",
+          "order": 2
         },
         "illusion.LocalTransform": {
           "position": [0.0, 0.0, 0.0],
@@ -2114,7 +2011,7 @@
           "scale": [1.0, 1.0, 1.0]
         },
         "illusion.Name": {
-          "value": "Pause Load"
+          "value": "Pause Save"
         },
         "illusion.UiButton": {},
         "illusion.UiElement": {
@@ -2188,7 +2085,7 @@
         },
         "illusion.UiText": {
           "text": "Button",
-          "key": "shooter.pause.load",
+          "key": "shooter.pause.save",
           "font": "assets:/fonts/Roboto-Regular.ttf",
           "size": 32.0,
           "color": [0.94, 0.96, 0.9, 1.0],
@@ -2208,8 +2105,8 @@
       "id": "c207f8332eb74469",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "0c35639dd6fe8289",
-          "order": 4
+          "parent": "f5bdd6c312245961",
+          "order": 3
         },
         "illusion.LocalTransform": {
           "position": [0.0, 0.0, 0.0],
@@ -2217,7 +2114,7 @@
           "scale": [1.0, 1.0, 1.0]
         },
         "illusion.Name": {
-          "value": "Pause Settings"
+          "value": "Pause Load"
         },
         "illusion.UiButton": {},
         "illusion.UiElement": {
@@ -2291,7 +2188,7 @@
         },
         "illusion.UiText": {
           "text": "Button",
-          "key": "shooter.pause.settings",
+          "key": "shooter.pause.load",
           "font": "assets:/fonts/Roboto-Regular.ttf",
           "size": 32.0,
           "color": [0.94, 0.96, 0.9, 1.0],
@@ -2311,8 +2208,8 @@
       "id": "881cfd4d5371f2f0",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "0c35639dd6fe8289",
-          "order": 5
+          "parent": "f5bdd6c312245961",
+          "order": 4
         },
         "illusion.LocalTransform": {
           "position": [0.0, 0.0, 0.0],
@@ -2320,7 +2217,7 @@
           "scale": [1.0, 1.0, 1.0]
         },
         "illusion.Name": {
-          "value": "Pause Main Menu"
+          "value": "Pause Settings"
         },
         "illusion.UiButton": {},
         "illusion.UiElement": {
@@ -2394,7 +2291,7 @@
         },
         "illusion.UiText": {
           "text": "Button",
-          "key": "shooter.pause.mainMenu",
+          "key": "shooter.pause.settings",
           "font": "assets:/fonts/Roboto-Regular.ttf",
           "size": 32.0,
           "color": [0.94, 0.96, 0.9, 1.0],
@@ -2414,8 +2311,8 @@
       "id": "a76a7081bfde890d",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "0c35639dd6fe8289",
-          "order": 6
+          "parent": "f5bdd6c312245961",
+          "order": 5
         },
         "illusion.LocalTransform": {
           "position": [0.0, 0.0, 0.0],
@@ -2423,7 +2320,7 @@
           "scale": [1.0, 1.0, 1.0]
         },
         "illusion.Name": {
-          "value": "Pause Quit"
+          "value": "Pause Main Menu"
         },
         "illusion.UiButton": {},
         "illusion.UiElement": {
@@ -2497,7 +2394,7 @@
         },
         "illusion.UiText": {
           "text": "Button",
-          "key": "shooter.pause.quit",
+          "key": "shooter.pause.mainMenu",
           "font": "assets:/fonts/Roboto-Regular.ttf",
           "size": 32.0,
           "color": [0.94, 0.96, 0.9, 1.0],
@@ -2515,6 +2412,109 @@
     },
     {
       "id": "b251eda1756fbf69",
+      "components": {
+        "illusion.Hierarchy": {
+          "parent": "f5bdd6c312245961",
+          "order": 6
+        },
+        "illusion.LocalTransform": {
+          "position": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Pause Quit"
+        },
+        "illusion.UiButton": {},
+        "illusion.UiElement": {
+          "placement": {
+            "anchorMin": [0.0, 0.0],
+            "anchorMax": [0.0, 0.0],
+            "offsetMin": [24.0, 24.0],
+            "offsetMax": [264.0, 88.0]
+          },
+          "size": [640.0, 64.0],
+          "pivot": [0.5, 0.5],
+          "rotation": 0.0,
+          "scale": [1.0, 1.0],
+          "opacity": 1.0,
+          "clipChildren": false
+        },
+        "illusion.UiImage": {
+          "image": "",
+          "tint": [0.16, 0.2, 0.18, 0.95],
+          "border": {
+            "left": 0.0,
+            "top": 0.0,
+            "right": 0.0,
+            "bottom": 0.0
+          },
+          "borderScale": 1.0,
+          "preserveAspect": false
+        },
+        "illusion.UiInteractable": {
+          "enabled": true,
+          "focusable": true,
+          "hoveredTint": [1.35, 1.45, 1.3, 1.0],
+          "pressedTint": [0.75, 0.8, 0.75, 1.0],
+          "focusedTint": [1.6, 1.8, 1.45, 1.0],
+          "disabledTint": [0.5, 0.5, 0.5, 0.5],
+          "up": null,
+          "down": null,
+          "left": null,
+          "right": null
+        }
+      }
+    },
+    {
+      "id": "531189a36e5120d3",
+      "components": {
+        "illusion.Hierarchy": {
+          "parent": "b251eda1756fbf69",
+          "order": 0
+        },
+        "illusion.LocalTransform": {
+          "position": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Label"
+        },
+        "illusion.UiElement": {
+          "placement": {
+            "anchorMin": [0.0, 0.0],
+            "anchorMax": [1.0, 1.0],
+            "offsetMin": [0.0, 0.0],
+            "offsetMax": [-0.0, -0.0]
+          },
+          "size": [0.0, 0.0],
+          "pivot": [0.5, 0.5],
+          "rotation": 0.0,
+          "scale": [1.0, 1.0],
+          "opacity": 1.0,
+          "clipChildren": false
+        },
+        "illusion.UiText": {
+          "text": "Button",
+          "key": "shooter.pause.quit",
+          "font": "assets:/fonts/Roboto-Regular.ttf",
+          "size": 32.0,
+          "color": [0.94, 0.96, 0.9, 1.0],
+          "align": "Center",
+          "verticalAlign": "Middle",
+          "wrap": false,
+          "lineSpacing": 1.0,
+          "letterSpacing": 0.0,
+          "outlineWidth": 2.0,
+          "outlineColor": [0.01, 0.012, 0.015, 1.0],
+          "shadowOffset": [0.0, 0.0],
+          "shadowColor": [0.0, 0.0, 0.0, 0.5]
+        }
+      }
+    },
+    {
+      "id": "5e77e3c2e565caba",
       "components": {
         "illusion.Disabled": {},
         "illusion.Hierarchy": {
@@ -2537,10 +2537,10 @@
       }
     },
     {
-      "id": "531189a36e5120d3",
+      "id": "e6a15bb027ca78a9",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "b251eda1756fbf69",
+          "parent": "5e77e3c2e565caba",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -2580,10 +2580,10 @@
       }
     },
     {
-      "id": "5e77e3c2e565caba",
+      "id": "86dc052dd2d9481a",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "b251eda1756fbf69",
+          "parent": "5e77e3c2e565caba",
           "order": 1
         },
         "illusion.LocalTransform": {
@@ -2644,10 +2644,10 @@
       }
     },
     {
-      "id": "e6a15bb027ca78a9",
+      "id": "44542f6e047c68bf",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "5e77e3c2e565caba",
+          "parent": "86dc052dd2d9481a",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -2691,10 +2691,10 @@
       }
     },
     {
-      "id": "86dc052dd2d9481a",
+      "id": "4e9474f4e3f00cb1",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "5e77e3c2e565caba",
+          "parent": "86dc052dd2d9481a",
           "order": 1
         },
         "illusion.LocalTransform": {
@@ -2733,10 +2733,10 @@
       }
     },
     {
-      "id": "44542f6e047c68bf",
+      "id": "1f9f66c2f7db7e8f",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "86dc052dd2d9481a",
+          "parent": "4e9474f4e3f00cb1",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -2775,10 +2775,10 @@
       }
     },
     {
-      "id": "4e9474f4e3f00cb1",
+      "id": "addb950b8bf113bc",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "44542f6e047c68bf",
+          "parent": "1f9f66c2f7db7e8f",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -2822,10 +2822,10 @@
       }
     },
     {
-      "id": "1f9f66c2f7db7e8f",
+      "id": "28f318c641642fee",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "44542f6e047c68bf",
+          "parent": "1f9f66c2f7db7e8f",
           "order": 1
         },
         "illusion.LocalTransform": {
@@ -2835,109 +2835,6 @@
         },
         "illusion.Name": {
           "value": "Window Mode"
-        },
-        "illusion.UiButton": {},
-        "illusion.UiElement": {
-          "placement": {
-            "anchorMin": [0.0, 0.0],
-            "anchorMax": [0.0, 0.0],
-            "offsetMin": [24.0, 24.0],
-            "offsetMax": [264.0, 88.0]
-          },
-          "size": [640.0, 64.0],
-          "pivot": [0.5, 0.5],
-          "rotation": 0.0,
-          "scale": [1.0, 1.0],
-          "opacity": 1.0,
-          "clipChildren": false
-        },
-        "illusion.UiImage": {
-          "image": "",
-          "tint": [0.16, 0.2, 0.18, 0.95],
-          "border": {
-            "left": 0.0,
-            "top": 0.0,
-            "right": 0.0,
-            "bottom": 0.0
-          },
-          "borderScale": 1.0,
-          "preserveAspect": false
-        },
-        "illusion.UiInteractable": {
-          "enabled": true,
-          "focusable": true,
-          "hoveredTint": [1.35, 1.45, 1.3, 1.0],
-          "pressedTint": [0.75, 0.8, 0.75, 1.0],
-          "focusedTint": [1.6, 1.8, 1.45, 1.0],
-          "disabledTint": [0.5, 0.5, 0.5, 0.5],
-          "up": null,
-          "down": null,
-          "left": null,
-          "right": null
-        }
-      }
-    },
-    {
-      "id": "addb950b8bf113bc",
-      "components": {
-        "illusion.Hierarchy": {
-          "parent": "1f9f66c2f7db7e8f",
-          "order": 0
-        },
-        "illusion.LocalTransform": {
-          "position": [0.0, 0.0, 0.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [1.0, 1.0, 1.0]
-        },
-        "illusion.Name": {
-          "value": "Label"
-        },
-        "illusion.UiElement": {
-          "placement": {
-            "anchorMin": [0.0, 0.0],
-            "anchorMax": [1.0, 1.0],
-            "offsetMin": [0.0, 0.0],
-            "offsetMax": [-0.0, -0.0]
-          },
-          "size": [0.0, 0.0],
-          "pivot": [0.5, 0.5],
-          "rotation": 0.0,
-          "scale": [1.0, 1.0],
-          "opacity": 1.0,
-          "clipChildren": false
-        },
-        "illusion.UiText": {
-          "text": "Button",
-          "key": "shooter.settings.window.windowed",
-          "font": "assets:/fonts/Roboto-Regular.ttf",
-          "size": 32.0,
-          "color": [0.94, 0.96, 0.9, 1.0],
-          "align": "Center",
-          "verticalAlign": "Middle",
-          "wrap": false,
-          "lineSpacing": 1.0,
-          "letterSpacing": 0.0,
-          "outlineWidth": 2.0,
-          "outlineColor": [0.01, 0.012, 0.015, 1.0],
-          "shadowOffset": [0.0, 0.0],
-          "shadowColor": [0.0, 0.0, 0.0, 0.5]
-        }
-      }
-    },
-    {
-      "id": "28f318c641642fee",
-      "components": {
-        "illusion.Hierarchy": {
-          "parent": "44542f6e047c68bf",
-          "order": 2
-        },
-        "illusion.LocalTransform": {
-          "position": [0.0, 0.0, 0.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [1.0, 1.0, 1.0]
-        },
-        "illusion.Name": {
-          "value": "Resolution"
         },
         "illusion.UiButton": {},
         "illusion.UiElement": {
@@ -3011,7 +2908,7 @@
         },
         "illusion.UiText": {
           "text": "Button",
-          "key": "shooter.settings.resolution",
+          "key": "shooter.settings.window.windowed",
           "font": "assets:/fonts/Roboto-Regular.ttf",
           "size": 32.0,
           "color": [0.94, 0.96, 0.9, 1.0],
@@ -3031,8 +2928,8 @@
       "id": "a4b37fc6253ed3a5",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "44542f6e047c68bf",
-          "order": 3
+          "parent": "1f9f66c2f7db7e8f",
+          "order": 2
         },
         "illusion.LocalTransform": {
           "position": [0.0, 0.0, 0.0],
@@ -3040,7 +2937,7 @@
           "scale": [1.0, 1.0, 1.0]
         },
         "illusion.Name": {
-          "value": "Vsync"
+          "value": "Resolution"
         },
         "illusion.UiButton": {},
         "illusion.UiElement": {
@@ -3114,7 +3011,7 @@
         },
         "illusion.UiText": {
           "text": "Button",
-          "key": "shooter.settings.vsync.on",
+          "key": "shooter.settings.resolution",
           "font": "assets:/fonts/Roboto-Regular.ttf",
           "size": 32.0,
           "color": [0.94, 0.96, 0.9, 1.0],
@@ -3134,7 +3031,110 @@
       "id": "28bc67b421e78bec",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "44542f6e047c68bf",
+          "parent": "1f9f66c2f7db7e8f",
+          "order": 3
+        },
+        "illusion.LocalTransform": {
+          "position": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Vsync"
+        },
+        "illusion.UiButton": {},
+        "illusion.UiElement": {
+          "placement": {
+            "anchorMin": [0.0, 0.0],
+            "anchorMax": [0.0, 0.0],
+            "offsetMin": [24.0, 24.0],
+            "offsetMax": [264.0, 88.0]
+          },
+          "size": [640.0, 64.0],
+          "pivot": [0.5, 0.5],
+          "rotation": 0.0,
+          "scale": [1.0, 1.0],
+          "opacity": 1.0,
+          "clipChildren": false
+        },
+        "illusion.UiImage": {
+          "image": "",
+          "tint": [0.16, 0.2, 0.18, 0.95],
+          "border": {
+            "left": 0.0,
+            "top": 0.0,
+            "right": 0.0,
+            "bottom": 0.0
+          },
+          "borderScale": 1.0,
+          "preserveAspect": false
+        },
+        "illusion.UiInteractable": {
+          "enabled": true,
+          "focusable": true,
+          "hoveredTint": [1.35, 1.45, 1.3, 1.0],
+          "pressedTint": [0.75, 0.8, 0.75, 1.0],
+          "focusedTint": [1.6, 1.8, 1.45, 1.0],
+          "disabledTint": [0.5, 0.5, 0.5, 0.5],
+          "up": null,
+          "down": null,
+          "left": null,
+          "right": null
+        }
+      }
+    },
+    {
+      "id": "2e8333a31c2b6a49",
+      "components": {
+        "illusion.Hierarchy": {
+          "parent": "28bc67b421e78bec",
+          "order": 0
+        },
+        "illusion.LocalTransform": {
+          "position": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Label"
+        },
+        "illusion.UiElement": {
+          "placement": {
+            "anchorMin": [0.0, 0.0],
+            "anchorMax": [1.0, 1.0],
+            "offsetMin": [0.0, 0.0],
+            "offsetMax": [-0.0, -0.0]
+          },
+          "size": [0.0, 0.0],
+          "pivot": [0.5, 0.5],
+          "rotation": 0.0,
+          "scale": [1.0, 1.0],
+          "opacity": 1.0,
+          "clipChildren": false
+        },
+        "illusion.UiText": {
+          "text": "Button",
+          "key": "shooter.settings.vsync.on",
+          "font": "assets:/fonts/Roboto-Regular.ttf",
+          "size": 32.0,
+          "color": [0.94, 0.96, 0.9, 1.0],
+          "align": "Center",
+          "verticalAlign": "Middle",
+          "wrap": false,
+          "lineSpacing": 1.0,
+          "letterSpacing": 0.0,
+          "outlineWidth": 2.0,
+          "outlineColor": [0.01, 0.012, 0.015, 1.0],
+          "shadowOffset": [0.0, 0.0],
+          "shadowColor": [0.0, 0.0, 0.0, 0.5]
+        }
+      }
+    },
+    {
+      "id": "b177ab79fcde4ab3",
+      "components": {
+        "illusion.Hierarchy": {
+          "parent": "1f9f66c2f7db7e8f",
           "order": 4
         },
         "illusion.LocalTransform": {
@@ -3178,10 +3178,10 @@
       }
     },
     {
-      "id": "2e8333a31c2b6a49",
+      "id": "907fbc755ab535e0",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "44542f6e047c68bf",
+          "parent": "1f9f66c2f7db7e8f",
           "order": 5
         },
         "illusion.LocalTransform": {
@@ -3241,10 +3241,10 @@
       }
     },
     {
-      "id": "b177ab79fcde4ab3",
+      "id": "7a3a9f3a49a4ed36",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "2e8333a31c2b6a49",
+          "parent": "907fbc755ab535e0",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -3284,10 +3284,10 @@
       }
     },
     {
-      "id": "907fbc755ab535e0",
+      "id": "c53c98542fb325ee",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "2e8333a31c2b6a49",
+          "parent": "907fbc755ab535e0",
           "order": 1
         },
         "illusion.LocalTransform": {
@@ -3327,10 +3327,10 @@
       }
     },
     {
-      "id": "7a3a9f3a49a4ed36",
+      "id": "852ca0e90f4adb88",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "44542f6e047c68bf",
+          "parent": "1f9f66c2f7db7e8f",
           "order": 6
         },
         "illusion.LocalTransform": {
@@ -3340,109 +3340,6 @@
         },
         "illusion.Name": {
           "value": "Quality"
-        },
-        "illusion.UiButton": {},
-        "illusion.UiElement": {
-          "placement": {
-            "anchorMin": [0.0, 0.0],
-            "anchorMax": [0.0, 0.0],
-            "offsetMin": [24.0, 24.0],
-            "offsetMax": [264.0, 88.0]
-          },
-          "size": [640.0, 64.0],
-          "pivot": [0.5, 0.5],
-          "rotation": 0.0,
-          "scale": [1.0, 1.0],
-          "opacity": 1.0,
-          "clipChildren": false
-        },
-        "illusion.UiImage": {
-          "image": "",
-          "tint": [0.16, 0.2, 0.18, 0.95],
-          "border": {
-            "left": 0.0,
-            "top": 0.0,
-            "right": 0.0,
-            "bottom": 0.0
-          },
-          "borderScale": 1.0,
-          "preserveAspect": false
-        },
-        "illusion.UiInteractable": {
-          "enabled": true,
-          "focusable": true,
-          "hoveredTint": [1.35, 1.45, 1.3, 1.0],
-          "pressedTint": [0.75, 0.8, 0.75, 1.0],
-          "focusedTint": [1.6, 1.8, 1.45, 1.0],
-          "disabledTint": [0.5, 0.5, 0.5, 0.5],
-          "up": null,
-          "down": null,
-          "left": null,
-          "right": null
-        }
-      }
-    },
-    {
-      "id": "c53c98542fb325ee",
-      "components": {
-        "illusion.Hierarchy": {
-          "parent": "7a3a9f3a49a4ed36",
-          "order": 0
-        },
-        "illusion.LocalTransform": {
-          "position": [0.0, 0.0, 0.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [1.0, 1.0, 1.0]
-        },
-        "illusion.Name": {
-          "value": "Label"
-        },
-        "illusion.UiElement": {
-          "placement": {
-            "anchorMin": [0.0, 0.0],
-            "anchorMax": [1.0, 1.0],
-            "offsetMin": [0.0, 0.0],
-            "offsetMax": [-0.0, -0.0]
-          },
-          "size": [0.0, 0.0],
-          "pivot": [0.5, 0.5],
-          "rotation": 0.0,
-          "scale": [1.0, 1.0],
-          "opacity": 1.0,
-          "clipChildren": false
-        },
-        "illusion.UiText": {
-          "text": "Button",
-          "key": "shooter.settings.quality.high",
-          "font": "assets:/fonts/Roboto-Regular.ttf",
-          "size": 32.0,
-          "color": [0.94, 0.96, 0.9, 1.0],
-          "align": "Center",
-          "verticalAlign": "Middle",
-          "wrap": false,
-          "lineSpacing": 1.0,
-          "letterSpacing": 0.0,
-          "outlineWidth": 2.0,
-          "outlineColor": [0.01, 0.012, 0.015, 1.0],
-          "shadowOffset": [0.0, 0.0],
-          "shadowColor": [0.0, 0.0, 0.0, 0.5]
-        }
-      }
-    },
-    {
-      "id": "852ca0e90f4adb88",
-      "components": {
-        "illusion.Hierarchy": {
-          "parent": "44542f6e047c68bf",
-          "order": 7
-        },
-        "illusion.LocalTransform": {
-          "position": [0.0, 0.0, 0.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [1.0, 1.0, 1.0]
-        },
-        "illusion.Name": {
-          "value": "Depth Of Field"
         },
         "illusion.UiButton": {},
         "illusion.UiElement": {
@@ -3516,7 +3413,7 @@
         },
         "illusion.UiText": {
           "text": "Button",
-          "key": "shooter.settings.depthOfField.on",
+          "key": "shooter.settings.quality.high",
           "font": "assets:/fonts/Roboto-Regular.ttf",
           "size": 32.0,
           "color": [0.94, 0.96, 0.9, 1.0],
@@ -3536,8 +3433,8 @@
       "id": "2cd3448c9826eaba",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "44542f6e047c68bf",
-          "order": 8
+          "parent": "1f9f66c2f7db7e8f",
+          "order": 7
         },
         "illusion.LocalTransform": {
           "position": [0.0, 0.0, 0.0],
@@ -3545,7 +3442,7 @@
           "scale": [1.0, 1.0, 1.0]
         },
         "illusion.Name": {
-          "value": "Motion Blur"
+          "value": "Depth Of Field"
         },
         "illusion.UiButton": {},
         "illusion.UiElement": {
@@ -3619,7 +3516,7 @@
         },
         "illusion.UiText": {
           "text": "Button",
-          "key": "shooter.settings.motionBlur.on",
+          "key": "shooter.settings.depthOfField.on",
           "font": "assets:/fonts/Roboto-Regular.ttf",
           "size": 32.0,
           "color": [0.94, 0.96, 0.9, 1.0],
@@ -3639,7 +3536,110 @@
       "id": "9d1be5fd3331671d",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "86dc052dd2d9481a",
+          "parent": "1f9f66c2f7db7e8f",
+          "order": 8
+        },
+        "illusion.LocalTransform": {
+          "position": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Motion Blur"
+        },
+        "illusion.UiButton": {},
+        "illusion.UiElement": {
+          "placement": {
+            "anchorMin": [0.0, 0.0],
+            "anchorMax": [0.0, 0.0],
+            "offsetMin": [24.0, 24.0],
+            "offsetMax": [264.0, 88.0]
+          },
+          "size": [640.0, 64.0],
+          "pivot": [0.5, 0.5],
+          "rotation": 0.0,
+          "scale": [1.0, 1.0],
+          "opacity": 1.0,
+          "clipChildren": false
+        },
+        "illusion.UiImage": {
+          "image": "",
+          "tint": [0.16, 0.2, 0.18, 0.95],
+          "border": {
+            "left": 0.0,
+            "top": 0.0,
+            "right": 0.0,
+            "bottom": 0.0
+          },
+          "borderScale": 1.0,
+          "preserveAspect": false
+        },
+        "illusion.UiInteractable": {
+          "enabled": true,
+          "focusable": true,
+          "hoveredTint": [1.35, 1.45, 1.3, 1.0],
+          "pressedTint": [0.75, 0.8, 0.75, 1.0],
+          "focusedTint": [1.6, 1.8, 1.45, 1.0],
+          "disabledTint": [0.5, 0.5, 0.5, 0.5],
+          "up": null,
+          "down": null,
+          "left": null,
+          "right": null
+        }
+      }
+    },
+    {
+      "id": "0537cefe8500caa2",
+      "components": {
+        "illusion.Hierarchy": {
+          "parent": "9d1be5fd3331671d",
+          "order": 0
+        },
+        "illusion.LocalTransform": {
+          "position": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Label"
+        },
+        "illusion.UiElement": {
+          "placement": {
+            "anchorMin": [0.0, 0.0],
+            "anchorMax": [1.0, 1.0],
+            "offsetMin": [0.0, 0.0],
+            "offsetMax": [-0.0, -0.0]
+          },
+          "size": [0.0, 0.0],
+          "pivot": [0.5, 0.5],
+          "rotation": 0.0,
+          "scale": [1.0, 1.0],
+          "opacity": 1.0,
+          "clipChildren": false
+        },
+        "illusion.UiText": {
+          "text": "Button",
+          "key": "shooter.settings.motionBlur.on",
+          "font": "assets:/fonts/Roboto-Regular.ttf",
+          "size": 32.0,
+          "color": [0.94, 0.96, 0.9, 1.0],
+          "align": "Center",
+          "verticalAlign": "Middle",
+          "wrap": false,
+          "lineSpacing": 1.0,
+          "letterSpacing": 0.0,
+          "outlineWidth": 2.0,
+          "outlineColor": [0.01, 0.012, 0.015, 1.0],
+          "shadowOffset": [0.0, 0.0],
+          "shadowColor": [0.0, 0.0, 0.0, 0.5]
+        }
+      }
+    },
+    {
+      "id": "2f8ae9de2e70f879",
+      "components": {
+        "illusion.Hierarchy": {
+          "parent": "4e9474f4e3f00cb1",
           "order": 1
         },
         "illusion.LocalTransform": {
@@ -3678,10 +3678,10 @@
       }
     },
     {
-      "id": "0537cefe8500caa2",
+      "id": "d743feec14e564c5",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "9d1be5fd3331671d",
+          "parent": "2f8ae9de2e70f879",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -3725,10 +3725,10 @@
       }
     },
     {
-      "id": "2f8ae9de2e70f879",
+      "id": "b73051cfc14a7285",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "9d1be5fd3331671d",
+          "parent": "2f8ae9de2e70f879",
           "order": 1
         },
         "illusion.LocalTransform": {
@@ -3772,10 +3772,10 @@
       }
     },
     {
-      "id": "d743feec14e564c5",
+      "id": "8828084ea6b0dd90",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "9d1be5fd3331671d",
+          "parent": "2f8ae9de2e70f879",
           "order": 2
         },
         "illusion.LocalTransform": {
@@ -3835,10 +3835,10 @@
       }
     },
     {
-      "id": "b73051cfc14a7285",
+      "id": "f01679a853eeb8e3",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "d743feec14e564c5",
+          "parent": "8828084ea6b0dd90",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -3878,10 +3878,10 @@
       }
     },
     {
-      "id": "8828084ea6b0dd90",
+      "id": "1cf48cd9dbc03224",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "d743feec14e564c5",
+          "parent": "8828084ea6b0dd90",
           "order": 1
         },
         "illusion.LocalTransform": {
@@ -3921,10 +3921,10 @@
       }
     },
     {
-      "id": "f01679a853eeb8e3",
+      "id": "c8c1b50e53506510",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "9d1be5fd3331671d",
+          "parent": "2f8ae9de2e70f879",
           "order": 3
         },
         "illusion.LocalTransform": {
@@ -3968,10 +3968,10 @@
       }
     },
     {
-      "id": "1cf48cd9dbc03224",
+      "id": "4245cbdf64e5c40a",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "9d1be5fd3331671d",
+          "parent": "2f8ae9de2e70f879",
           "order": 4
         },
         "illusion.LocalTransform": {
@@ -4031,10 +4031,10 @@
       }
     },
     {
-      "id": "c8c1b50e53506510",
+      "id": "adbe9e560c829d64",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "1cf48cd9dbc03224",
+          "parent": "4245cbdf64e5c40a",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -4074,10 +4074,10 @@
       }
     },
     {
-      "id": "4245cbdf64e5c40a",
+      "id": "1a1a1b34dec7522e",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "1cf48cd9dbc03224",
+          "parent": "4245cbdf64e5c40a",
           "order": 1
         },
         "illusion.LocalTransform": {
@@ -4117,10 +4117,10 @@
       }
     },
     {
-      "id": "adbe9e560c829d64",
+      "id": "5470e5c8b0646faa",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "9d1be5fd3331671d",
+          "parent": "2f8ae9de2e70f879",
           "order": 5
         },
         "illusion.LocalTransform": {
@@ -4164,10 +4164,10 @@
       }
     },
     {
-      "id": "1a1a1b34dec7522e",
+      "id": "6194ee4a6238b7cb",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "9d1be5fd3331671d",
+          "parent": "2f8ae9de2e70f879",
           "order": 6
         },
         "illusion.LocalTransform": {
@@ -4227,10 +4227,10 @@
       }
     },
     {
-      "id": "5470e5c8b0646faa",
+      "id": "d04a9a62b4733de3",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "1a1a1b34dec7522e",
+          "parent": "6194ee4a6238b7cb",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -4270,10 +4270,10 @@
       }
     },
     {
-      "id": "6194ee4a6238b7cb",
+      "id": "5b29e7a73fa7063a",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "1a1a1b34dec7522e",
+          "parent": "6194ee4a6238b7cb",
           "order": 1
         },
         "illusion.LocalTransform": {
@@ -4313,10 +4313,10 @@
       }
     },
     {
-      "id": "d04a9a62b4733de3",
+      "id": "68407bc084308213",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "9d1be5fd3331671d",
+          "parent": "2f8ae9de2e70f879",
           "order": 7
         },
         "illusion.LocalTransform": {
@@ -4326,109 +4326,6 @@
         },
         "illusion.Name": {
           "value": "Language"
-        },
-        "illusion.UiButton": {},
-        "illusion.UiElement": {
-          "placement": {
-            "anchorMin": [0.0, 0.0],
-            "anchorMax": [0.0, 0.0],
-            "offsetMin": [24.0, 24.0],
-            "offsetMax": [264.0, 88.0]
-          },
-          "size": [640.0, 64.0],
-          "pivot": [0.5, 0.5],
-          "rotation": 0.0,
-          "scale": [1.0, 1.0],
-          "opacity": 1.0,
-          "clipChildren": false
-        },
-        "illusion.UiImage": {
-          "image": "",
-          "tint": [0.16, 0.2, 0.18, 0.95],
-          "border": {
-            "left": 0.0,
-            "top": 0.0,
-            "right": 0.0,
-            "bottom": 0.0
-          },
-          "borderScale": 1.0,
-          "preserveAspect": false
-        },
-        "illusion.UiInteractable": {
-          "enabled": true,
-          "focusable": true,
-          "hoveredTint": [1.35, 1.45, 1.3, 1.0],
-          "pressedTint": [0.75, 0.8, 0.75, 1.0],
-          "focusedTint": [1.6, 1.8, 1.45, 1.0],
-          "disabledTint": [0.5, 0.5, 0.5, 0.5],
-          "up": null,
-          "down": null,
-          "left": null,
-          "right": null
-        }
-      }
-    },
-    {
-      "id": "5b29e7a73fa7063a",
-      "components": {
-        "illusion.Hierarchy": {
-          "parent": "d04a9a62b4733de3",
-          "order": 0
-        },
-        "illusion.LocalTransform": {
-          "position": [0.0, 0.0, 0.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [1.0, 1.0, 1.0]
-        },
-        "illusion.Name": {
-          "value": "Label"
-        },
-        "illusion.UiElement": {
-          "placement": {
-            "anchorMin": [0.0, 0.0],
-            "anchorMax": [1.0, 1.0],
-            "offsetMin": [0.0, 0.0],
-            "offsetMax": [-0.0, -0.0]
-          },
-          "size": [0.0, 0.0],
-          "pivot": [0.5, 0.5],
-          "rotation": 0.0,
-          "scale": [1.0, 1.0],
-          "opacity": 1.0,
-          "clipChildren": false
-        },
-        "illusion.UiText": {
-          "text": "Button",
-          "key": "shooter.settings.language",
-          "font": "assets:/fonts/Roboto-Regular.ttf",
-          "size": 32.0,
-          "color": [0.94, 0.96, 0.9, 1.0],
-          "align": "Center",
-          "verticalAlign": "Middle",
-          "wrap": false,
-          "lineSpacing": 1.0,
-          "letterSpacing": 0.0,
-          "outlineWidth": 2.0,
-          "outlineColor": [0.01, 0.012, 0.015, 1.0],
-          "shadowOffset": [0.0, 0.0],
-          "shadowColor": [0.0, 0.0, 0.0, 0.5]
-        }
-      }
-    },
-    {
-      "id": "68407bc084308213",
-      "components": {
-        "illusion.Hierarchy": {
-          "parent": "9d1be5fd3331671d",
-          "order": 8
-        },
-        "illusion.LocalTransform": {
-          "position": [0.0, 0.0, 0.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [1.0, 1.0, 1.0]
-        },
-        "illusion.Name": {
-          "value": "Settings Controls"
         },
         "illusion.UiButton": {},
         "illusion.UiElement": {
@@ -4502,7 +4399,7 @@
         },
         "illusion.UiText": {
           "text": "Button",
-          "key": "shooter.settings.controls",
+          "key": "shooter.settings.language",
           "font": "assets:/fonts/Roboto-Regular.ttf",
           "size": 32.0,
           "color": [0.94, 0.96, 0.9, 1.0],
@@ -4522,8 +4419,8 @@
       "id": "2fc196563cc1c282",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "5e77e3c2e565caba",
-          "order": 2
+          "parent": "2f8ae9de2e70f879",
+          "order": 8
         },
         "illusion.LocalTransform": {
           "position": [0.0, 0.0, 0.0],
@@ -4531,7 +4428,7 @@
           "scale": [1.0, 1.0, 1.0]
         },
         "illusion.Name": {
-          "value": "Settings Back"
+          "value": "Settings Controls"
         },
         "illusion.UiButton": {},
         "illusion.UiElement": {
@@ -4605,7 +4502,7 @@
         },
         "illusion.UiText": {
           "text": "Button",
-          "key": "shooter.back",
+          "key": "shooter.settings.controls",
           "font": "assets:/fonts/Roboto-Regular.ttf",
           "size": 32.0,
           "color": [0.94, 0.96, 0.9, 1.0],
@@ -4623,6 +4520,109 @@
     },
     {
       "id": "0b5f8d833d869b52",
+      "components": {
+        "illusion.Hierarchy": {
+          "parent": "86dc052dd2d9481a",
+          "order": 2
+        },
+        "illusion.LocalTransform": {
+          "position": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Settings Back"
+        },
+        "illusion.UiButton": {},
+        "illusion.UiElement": {
+          "placement": {
+            "anchorMin": [0.0, 0.0],
+            "anchorMax": [0.0, 0.0],
+            "offsetMin": [24.0, 24.0],
+            "offsetMax": [264.0, 88.0]
+          },
+          "size": [640.0, 64.0],
+          "pivot": [0.5, 0.5],
+          "rotation": 0.0,
+          "scale": [1.0, 1.0],
+          "opacity": 1.0,
+          "clipChildren": false
+        },
+        "illusion.UiImage": {
+          "image": "",
+          "tint": [0.16, 0.2, 0.18, 0.95],
+          "border": {
+            "left": 0.0,
+            "top": 0.0,
+            "right": 0.0,
+            "bottom": 0.0
+          },
+          "borderScale": 1.0,
+          "preserveAspect": false
+        },
+        "illusion.UiInteractable": {
+          "enabled": true,
+          "focusable": true,
+          "hoveredTint": [1.35, 1.45, 1.3, 1.0],
+          "pressedTint": [0.75, 0.8, 0.75, 1.0],
+          "focusedTint": [1.6, 1.8, 1.45, 1.0],
+          "disabledTint": [0.5, 0.5, 0.5, 0.5],
+          "up": null,
+          "down": null,
+          "left": null,
+          "right": null
+        }
+      }
+    },
+    {
+      "id": "fd58d290b77ae89a",
+      "components": {
+        "illusion.Hierarchy": {
+          "parent": "0b5f8d833d869b52",
+          "order": 0
+        },
+        "illusion.LocalTransform": {
+          "position": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Label"
+        },
+        "illusion.UiElement": {
+          "placement": {
+            "anchorMin": [0.0, 0.0],
+            "anchorMax": [1.0, 1.0],
+            "offsetMin": [0.0, 0.0],
+            "offsetMax": [-0.0, -0.0]
+          },
+          "size": [0.0, 0.0],
+          "pivot": [0.5, 0.5],
+          "rotation": 0.0,
+          "scale": [1.0, 1.0],
+          "opacity": 1.0,
+          "clipChildren": false
+        },
+        "illusion.UiText": {
+          "text": "Button",
+          "key": "shooter.back",
+          "font": "assets:/fonts/Roboto-Regular.ttf",
+          "size": 32.0,
+          "color": [0.94, 0.96, 0.9, 1.0],
+          "align": "Center",
+          "verticalAlign": "Middle",
+          "wrap": false,
+          "lineSpacing": 1.0,
+          "letterSpacing": 0.0,
+          "outlineWidth": 2.0,
+          "outlineColor": [0.01, 0.012, 0.015, 1.0],
+          "shadowOffset": [0.0, 0.0],
+          "shadowColor": [0.0, 0.0, 0.0, 0.5]
+        }
+      }
+    },
+    {
+      "id": "1e09a176cb37188c",
       "components": {
         "illusion.Disabled": {},
         "illusion.Hierarchy": {
@@ -4645,10 +4645,10 @@
       }
     },
     {
-      "id": "fd58d290b77ae89a",
+      "id": "21351107ecc08b52",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "0b5f8d833d869b52",
+          "parent": "1e09a176cb37188c",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -4688,10 +4688,10 @@
       }
     },
     {
-      "id": "1e09a176cb37188c",
+      "id": "c7cb8cdcca38ab43",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "0b5f8d833d869b52",
+          "parent": "1e09a176cb37188c",
           "order": 1
         },
         "illusion.LocalTransform": {
@@ -4752,10 +4752,10 @@
       }
     },
     {
-      "id": "21351107ecc08b52",
+      "id": "b1f68e04664f43bb",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "1e09a176cb37188c",
+          "parent": "c7cb8cdcca38ab43",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -4799,10 +4799,10 @@
       }
     },
     {
-      "id": "c7cb8cdcca38ab43",
+      "id": "a0b769637c475fb0",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "1e09a176cb37188c",
+          "parent": "c7cb8cdcca38ab43",
           "order": 1
         },
         "illusion.LocalTransform": {
@@ -4846,10 +4846,10 @@
       }
     },
     {
-      "id": "b1f68e04664f43bb",
+      "id": "06ad5a3e2802503c",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "1e09a176cb37188c",
+          "parent": "c7cb8cdcca38ab43",
           "order": 2
         },
         "illusion.LocalTransform": {
@@ -4888,10 +4888,10 @@
       }
     },
     {
-      "id": "a0b769637c475fb0",
+      "id": "dac8c66c24483991",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "b1f68e04664f43bb",
+          "parent": "06ad5a3e2802503c",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -4935,10 +4935,10 @@
       }
     },
     {
-      "id": "06ad5a3e2802503c",
+      "id": "926cb2ba701fc323",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "b1f68e04664f43bb",
+          "parent": "06ad5a3e2802503c",
           "order": 1
         },
         "illusion.LocalTransform": {
@@ -4985,10 +4985,10 @@
       }
     },
     {
-      "id": "dac8c66c24483991",
+      "id": "33517b51a7291d5c",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "b1f68e04664f43bb",
+          "parent": "06ad5a3e2802503c",
           "order": 2
         },
         "illusion.LocalTransform": {
@@ -5041,10 +5041,10 @@
       }
     },
     {
-      "id": "926cb2ba701fc323",
+      "id": "c793b9e22b012502",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "dac8c66c24483991",
+          "parent": "33517b51a7291d5c",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -5088,10 +5088,10 @@
       }
     },
     {
-      "id": "33517b51a7291d5c",
+      "id": "e918cdb7381c13d7",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "1e09a176cb37188c",
+          "parent": "c7cb8cdcca38ab43",
           "order": 3
         },
         "illusion.LocalTransform": {
@@ -5130,10 +5130,10 @@
       }
     },
     {
-      "id": "c793b9e22b012502",
+      "id": "81b55549abd922f3",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "33517b51a7291d5c",
+          "parent": "e918cdb7381c13d7",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -5177,10 +5177,10 @@
       }
     },
     {
-      "id": "e918cdb7381c13d7",
+      "id": "38a971c9f84a0ec4",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "33517b51a7291d5c",
+          "parent": "e918cdb7381c13d7",
           "order": 1
         },
         "illusion.LocalTransform": {
@@ -5227,10 +5227,10 @@
       }
     },
     {
-      "id": "81b55549abd922f3",
+      "id": "4118be5cf4f6f69e",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "33517b51a7291d5c",
+          "parent": "e918cdb7381c13d7",
           "order": 2
         },
         "illusion.LocalTransform": {
@@ -5283,10 +5283,10 @@
       }
     },
     {
-      "id": "38a971c9f84a0ec4",
+      "id": "bffb36e083a5e08c",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "81b55549abd922f3",
+          "parent": "4118be5cf4f6f69e",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -5330,10 +5330,10 @@
       }
     },
     {
-      "id": "4118be5cf4f6f69e",
+      "id": "53a1dd7862b8f127",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "1e09a176cb37188c",
+          "parent": "c7cb8cdcca38ab43",
           "order": 4
         },
         "illusion.LocalTransform": {
@@ -5372,10 +5372,10 @@
       }
     },
     {
-      "id": "bffb36e083a5e08c",
+      "id": "cfebb4aa3bdbcc25",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "4118be5cf4f6f69e",
+          "parent": "53a1dd7862b8f127",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -5419,10 +5419,10 @@
       }
     },
     {
-      "id": "53a1dd7862b8f127",
+      "id": "50f165bb6eded09c",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "4118be5cf4f6f69e",
+          "parent": "53a1dd7862b8f127",
           "order": 1
         },
         "illusion.LocalTransform": {
@@ -5469,10 +5469,10 @@
       }
     },
     {
-      "id": "cfebb4aa3bdbcc25",
+      "id": "1e699766eb72a3d9",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "4118be5cf4f6f69e",
+          "parent": "53a1dd7862b8f127",
           "order": 2
         },
         "illusion.LocalTransform": {
@@ -5525,10 +5525,10 @@
       }
     },
     {
-      "id": "50f165bb6eded09c",
+      "id": "4752eefe66a47f01",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "cfebb4aa3bdbcc25",
+          "parent": "1e699766eb72a3d9",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -5572,10 +5572,10 @@
       }
     },
     {
-      "id": "1e699766eb72a3d9",
+      "id": "080b4d1cafa5054e",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "1e09a176cb37188c",
+          "parent": "c7cb8cdcca38ab43",
           "order": 5
         },
         "illusion.LocalTransform": {
@@ -5614,10 +5614,10 @@
       }
     },
     {
-      "id": "4752eefe66a47f01",
+      "id": "f68b62ee85c16c84",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "1e699766eb72a3d9",
+          "parent": "080b4d1cafa5054e",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -5661,10 +5661,10 @@
       }
     },
     {
-      "id": "080b4d1cafa5054e",
+      "id": "82f2435753a2c44e",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "1e699766eb72a3d9",
+          "parent": "080b4d1cafa5054e",
           "order": 1
         },
         "illusion.LocalTransform": {
@@ -5711,10 +5711,10 @@
       }
     },
     {
-      "id": "f68b62ee85c16c84",
+      "id": "28a2e26ea79cf258",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "1e699766eb72a3d9",
+          "parent": "080b4d1cafa5054e",
           "order": 2
         },
         "illusion.LocalTransform": {
@@ -5767,10 +5767,10 @@
       }
     },
     {
-      "id": "82f2435753a2c44e",
+      "id": "b113756c214eae1c",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "f68b62ee85c16c84",
+          "parent": "28a2e26ea79cf258",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -5814,10 +5814,10 @@
       }
     },
     {
-      "id": "28a2e26ea79cf258",
+      "id": "42efed537cb3c720",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "1e09a176cb37188c",
+          "parent": "c7cb8cdcca38ab43",
           "order": 6
         },
         "illusion.LocalTransform": {
@@ -5856,10 +5856,10 @@
       }
     },
     {
-      "id": "b113756c214eae1c",
+      "id": "ab3f243fbccaf3ba",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "28a2e26ea79cf258",
+          "parent": "42efed537cb3c720",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -5903,10 +5903,10 @@
       }
     },
     {
-      "id": "42efed537cb3c720",
+      "id": "4a8a4b60d81a8efe",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "28a2e26ea79cf258",
+          "parent": "42efed537cb3c720",
           "order": 1
         },
         "illusion.LocalTransform": {
@@ -5953,10 +5953,10 @@
       }
     },
     {
-      "id": "ab3f243fbccaf3ba",
+      "id": "c262e767e2779df1",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "28a2e26ea79cf258",
+          "parent": "42efed537cb3c720",
           "order": 2
         },
         "illusion.LocalTransform": {
@@ -6009,10 +6009,10 @@
       }
     },
     {
-      "id": "4a8a4b60d81a8efe",
+      "id": "62a765b9ca2dc390",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "ab3f243fbccaf3ba",
+          "parent": "c262e767e2779df1",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -6056,10 +6056,10 @@
       }
     },
     {
-      "id": "c262e767e2779df1",
+      "id": "a81b7d8f5ac84db1",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "1e09a176cb37188c",
+          "parent": "c7cb8cdcca38ab43",
           "order": 7
         },
         "illusion.LocalTransform": {
@@ -6098,10 +6098,10 @@
       }
     },
     {
-      "id": "62a765b9ca2dc390",
+      "id": "591ceae35b58bf07",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "c262e767e2779df1",
+          "parent": "a81b7d8f5ac84db1",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -6145,10 +6145,10 @@
       }
     },
     {
-      "id": "a81b7d8f5ac84db1",
+      "id": "35433d5f348acea8",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "c262e767e2779df1",
+          "parent": "a81b7d8f5ac84db1",
           "order": 1
         },
         "illusion.LocalTransform": {
@@ -6195,10 +6195,10 @@
       }
     },
     {
-      "id": "591ceae35b58bf07",
+      "id": "cdd72c253f4742bd",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "c262e767e2779df1",
+          "parent": "a81b7d8f5ac84db1",
           "order": 2
         },
         "illusion.LocalTransform": {
@@ -6251,10 +6251,10 @@
       }
     },
     {
-      "id": "35433d5f348acea8",
+      "id": "c542bb2cb2ce8566",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "591ceae35b58bf07",
+          "parent": "cdd72c253f4742bd",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -6298,10 +6298,10 @@
       }
     },
     {
-      "id": "cdd72c253f4742bd",
+      "id": "5b89a238b7958951",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "1e09a176cb37188c",
+          "parent": "c7cb8cdcca38ab43",
           "order": 8
         },
         "illusion.LocalTransform": {
@@ -6340,10 +6340,10 @@
       }
     },
     {
-      "id": "c542bb2cb2ce8566",
+      "id": "95bb94c975fc58dc",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "cdd72c253f4742bd",
+          "parent": "5b89a238b7958951",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -6387,10 +6387,10 @@
       }
     },
     {
-      "id": "5b89a238b7958951",
+      "id": "de8342dfdbd4759e",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "cdd72c253f4742bd",
+          "parent": "5b89a238b7958951",
           "order": 1
         },
         "illusion.LocalTransform": {
@@ -6437,10 +6437,10 @@
       }
     },
     {
-      "id": "95bb94c975fc58dc",
+      "id": "d497298ab4005401",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "cdd72c253f4742bd",
+          "parent": "5b89a238b7958951",
           "order": 2
         },
         "illusion.LocalTransform": {
@@ -6493,10 +6493,10 @@
       }
     },
     {
-      "id": "de8342dfdbd4759e",
+      "id": "7bfe8bf520547b27",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "95bb94c975fc58dc",
+          "parent": "d497298ab4005401",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -6540,10 +6540,10 @@
       }
     },
     {
-      "id": "d497298ab4005401",
+      "id": "bf5598b91cbf27df",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "1e09a176cb37188c",
+          "parent": "c7cb8cdcca38ab43",
           "order": 9
         },
         "illusion.LocalTransform": {
@@ -6582,10 +6582,10 @@
       }
     },
     {
-      "id": "7bfe8bf520547b27",
+      "id": "ee425f259a182828",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "d497298ab4005401",
+          "parent": "bf5598b91cbf27df",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -6629,10 +6629,10 @@
       }
     },
     {
-      "id": "bf5598b91cbf27df",
+      "id": "285fd286a9698a1f",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "d497298ab4005401",
+          "parent": "bf5598b91cbf27df",
           "order": 1
         },
         "illusion.LocalTransform": {
@@ -6679,10 +6679,10 @@
       }
     },
     {
-      "id": "ee425f259a182828",
+      "id": "6b07a03af5b49aac",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "d497298ab4005401",
+          "parent": "bf5598b91cbf27df",
           "order": 2
         },
         "illusion.LocalTransform": {
@@ -6735,10 +6735,10 @@
       }
     },
     {
-      "id": "285fd286a9698a1f",
+      "id": "5ffe1332299ba64a",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "ee425f259a182828",
+          "parent": "6b07a03af5b49aac",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -6782,10 +6782,10 @@
       }
     },
     {
-      "id": "6b07a03af5b49aac",
+      "id": "5174e331d825a6e3",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "1e09a176cb37188c",
+          "parent": "c7cb8cdcca38ab43",
           "order": 10
         },
         "illusion.LocalTransform": {
@@ -6824,10 +6824,10 @@
       }
     },
     {
-      "id": "5ffe1332299ba64a",
+      "id": "ba27203b2be5277b",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "6b07a03af5b49aac",
+          "parent": "5174e331d825a6e3",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -6871,10 +6871,10 @@
       }
     },
     {
-      "id": "5174e331d825a6e3",
+      "id": "988b650e3bb46a3e",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "6b07a03af5b49aac",
+          "parent": "5174e331d825a6e3",
           "order": 1
         },
         "illusion.LocalTransform": {
@@ -6921,10 +6921,10 @@
       }
     },
     {
-      "id": "ba27203b2be5277b",
+      "id": "433a087abf1b98de",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "6b07a03af5b49aac",
+          "parent": "5174e331d825a6e3",
           "order": 2
         },
         "illusion.LocalTransform": {
@@ -6977,10 +6977,10 @@
       }
     },
     {
-      "id": "988b650e3bb46a3e",
+      "id": "e2f859e4ee97c359",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "ba27203b2be5277b",
+          "parent": "433a087abf1b98de",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -7024,10 +7024,10 @@
       }
     },
     {
-      "id": "433a087abf1b98de",
+      "id": "6194c938c4d4902b",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "1e09a176cb37188c",
+          "parent": "c7cb8cdcca38ab43",
           "order": 11
         },
         "illusion.LocalTransform": {
@@ -7066,10 +7066,10 @@
       }
     },
     {
-      "id": "e2f859e4ee97c359",
+      "id": "0f3215152885dc97",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "433a087abf1b98de",
+          "parent": "6194c938c4d4902b",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -7113,10 +7113,10 @@
       }
     },
     {
-      "id": "6194c938c4d4902b",
+      "id": "6be8c1b0c80a3f07",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "433a087abf1b98de",
+          "parent": "6194c938c4d4902b",
           "order": 1
         },
         "illusion.LocalTransform": {
@@ -7163,10 +7163,10 @@
       }
     },
     {
-      "id": "0f3215152885dc97",
+      "id": "22dd98e9d7a8bafc",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "433a087abf1b98de",
+          "parent": "6194c938c4d4902b",
           "order": 2
         },
         "illusion.LocalTransform": {
@@ -7219,10 +7219,10 @@
       }
     },
     {
-      "id": "6be8c1b0c80a3f07",
+      "id": "3117aad6b50eaea2",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "0f3215152885dc97",
+          "parent": "22dd98e9d7a8bafc",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -7266,10 +7266,10 @@
       }
     },
     {
-      "id": "22dd98e9d7a8bafc",
+      "id": "479c99119c0925a9",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "1e09a176cb37188c",
+          "parent": "c7cb8cdcca38ab43",
           "order": 12
         },
         "illusion.LocalTransform": {
@@ -7308,10 +7308,10 @@
       }
     },
     {
-      "id": "3117aad6b50eaea2",
+      "id": "0c477c75e7ec430b",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "22dd98e9d7a8bafc",
+          "parent": "479c99119c0925a9",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -7355,10 +7355,10 @@
       }
     },
     {
-      "id": "479c99119c0925a9",
+      "id": "c9d63523985a78cb",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "22dd98e9d7a8bafc",
+          "parent": "479c99119c0925a9",
           "order": 1
         },
         "illusion.LocalTransform": {
@@ -7405,10 +7405,10 @@
       }
     },
     {
-      "id": "0c477c75e7ec430b",
+      "id": "ba01f31340cbe6dd",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "22dd98e9d7a8bafc",
+          "parent": "479c99119c0925a9",
           "order": 2
         },
         "illusion.LocalTransform": {
@@ -7461,10 +7461,10 @@
       }
     },
     {
-      "id": "c9d63523985a78cb",
+      "id": "f1a845b3cb4598ed",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "0c477c75e7ec430b",
+          "parent": "ba01f31340cbe6dd",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -7508,10 +7508,10 @@
       }
     },
     {
-      "id": "ba01f31340cbe6dd",
+      "id": "a7ce19e763e51af4",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "1e09a176cb37188c",
+          "parent": "c7cb8cdcca38ab43",
           "order": 13
         },
         "illusion.LocalTransform": {
@@ -7550,10 +7550,10 @@
       }
     },
     {
-      "id": "f1a845b3cb4598ed",
+      "id": "aa94e9bd38d13ad2",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "ba01f31340cbe6dd",
+          "parent": "a7ce19e763e51af4",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -7563,109 +7563,6 @@
         },
         "illusion.Name": {
           "value": "Controls Reset"
-        },
-        "illusion.UiButton": {},
-        "illusion.UiElement": {
-          "placement": {
-            "anchorMin": [0.0, 0.0],
-            "anchorMax": [0.0, 0.0],
-            "offsetMin": [24.0, 24.0],
-            "offsetMax": [264.0, 88.0]
-          },
-          "size": [440.0, 64.0],
-          "pivot": [0.5, 0.5],
-          "rotation": 0.0,
-          "scale": [1.0, 1.0],
-          "opacity": 1.0,
-          "clipChildren": false
-        },
-        "illusion.UiImage": {
-          "image": "",
-          "tint": [0.16, 0.2, 0.18, 0.95],
-          "border": {
-            "left": 0.0,
-            "top": 0.0,
-            "right": 0.0,
-            "bottom": 0.0
-          },
-          "borderScale": 1.0,
-          "preserveAspect": false
-        },
-        "illusion.UiInteractable": {
-          "enabled": true,
-          "focusable": true,
-          "hoveredTint": [1.35, 1.45, 1.3, 1.0],
-          "pressedTint": [0.75, 0.8, 0.75, 1.0],
-          "focusedTint": [1.6, 1.8, 1.45, 1.0],
-          "disabledTint": [0.5, 0.5, 0.5, 0.5],
-          "up": null,
-          "down": null,
-          "left": null,
-          "right": null
-        }
-      }
-    },
-    {
-      "id": "a7ce19e763e51af4",
-      "components": {
-        "illusion.Hierarchy": {
-          "parent": "f1a845b3cb4598ed",
-          "order": 0
-        },
-        "illusion.LocalTransform": {
-          "position": [0.0, 0.0, 0.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [1.0, 1.0, 1.0]
-        },
-        "illusion.Name": {
-          "value": "Label"
-        },
-        "illusion.UiElement": {
-          "placement": {
-            "anchorMin": [0.0, 0.0],
-            "anchorMax": [1.0, 1.0],
-            "offsetMin": [0.0, 0.0],
-            "offsetMax": [-0.0, -0.0]
-          },
-          "size": [0.0, 0.0],
-          "pivot": [0.5, 0.5],
-          "rotation": 0.0,
-          "scale": [1.0, 1.0],
-          "opacity": 1.0,
-          "clipChildren": false
-        },
-        "illusion.UiText": {
-          "text": "Button",
-          "key": "shooter.controls.reset",
-          "font": "assets:/fonts/Roboto-Regular.ttf",
-          "size": 32.0,
-          "color": [0.94, 0.96, 0.9, 1.0],
-          "align": "Center",
-          "verticalAlign": "Middle",
-          "wrap": false,
-          "lineSpacing": 1.0,
-          "letterSpacing": 0.0,
-          "outlineWidth": 2.0,
-          "outlineColor": [0.01, 0.012, 0.015, 1.0],
-          "shadowOffset": [0.0, 0.0],
-          "shadowColor": [0.0, 0.0, 0.0, 0.5]
-        }
-      }
-    },
-    {
-      "id": "aa94e9bd38d13ad2",
-      "components": {
-        "illusion.Hierarchy": {
-          "parent": "ba01f31340cbe6dd",
-          "order": 1
-        },
-        "illusion.LocalTransform": {
-          "position": [0.0, 0.0, 0.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [1.0, 1.0, 1.0]
-        },
-        "illusion.Name": {
-          "value": "Controls Back"
         },
         "illusion.UiButton": {},
         "illusion.UiElement": {
@@ -7739,7 +7636,7 @@
         },
         "illusion.UiText": {
           "text": "Button",
-          "key": "shooter.back",
+          "key": "shooter.controls.reset",
           "font": "assets:/fonts/Roboto-Regular.ttf",
           "size": 32.0,
           "color": [0.94, 0.96, 0.9, 1.0],
@@ -7757,6 +7654,109 @@
     },
     {
       "id": "5f5eea379a75a495",
+      "components": {
+        "illusion.Hierarchy": {
+          "parent": "a7ce19e763e51af4",
+          "order": 1
+        },
+        "illusion.LocalTransform": {
+          "position": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Controls Back"
+        },
+        "illusion.UiButton": {},
+        "illusion.UiElement": {
+          "placement": {
+            "anchorMin": [0.0, 0.0],
+            "anchorMax": [0.0, 0.0],
+            "offsetMin": [24.0, 24.0],
+            "offsetMax": [264.0, 88.0]
+          },
+          "size": [440.0, 64.0],
+          "pivot": [0.5, 0.5],
+          "rotation": 0.0,
+          "scale": [1.0, 1.0],
+          "opacity": 1.0,
+          "clipChildren": false
+        },
+        "illusion.UiImage": {
+          "image": "",
+          "tint": [0.16, 0.2, 0.18, 0.95],
+          "border": {
+            "left": 0.0,
+            "top": 0.0,
+            "right": 0.0,
+            "bottom": 0.0
+          },
+          "borderScale": 1.0,
+          "preserveAspect": false
+        },
+        "illusion.UiInteractable": {
+          "enabled": true,
+          "focusable": true,
+          "hoveredTint": [1.35, 1.45, 1.3, 1.0],
+          "pressedTint": [0.75, 0.8, 0.75, 1.0],
+          "focusedTint": [1.6, 1.8, 1.45, 1.0],
+          "disabledTint": [0.5, 0.5, 0.5, 0.5],
+          "up": null,
+          "down": null,
+          "left": null,
+          "right": null
+        }
+      }
+    },
+    {
+      "id": "4e9b33a8b5d29cca",
+      "components": {
+        "illusion.Hierarchy": {
+          "parent": "5f5eea379a75a495",
+          "order": 0
+        },
+        "illusion.LocalTransform": {
+          "position": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Label"
+        },
+        "illusion.UiElement": {
+          "placement": {
+            "anchorMin": [0.0, 0.0],
+            "anchorMax": [1.0, 1.0],
+            "offsetMin": [0.0, 0.0],
+            "offsetMax": [-0.0, -0.0]
+          },
+          "size": [0.0, 0.0],
+          "pivot": [0.5, 0.5],
+          "rotation": 0.0,
+          "scale": [1.0, 1.0],
+          "opacity": 1.0,
+          "clipChildren": false
+        },
+        "illusion.UiText": {
+          "text": "Button",
+          "key": "shooter.back",
+          "font": "assets:/fonts/Roboto-Regular.ttf",
+          "size": 32.0,
+          "color": [0.94, 0.96, 0.9, 1.0],
+          "align": "Center",
+          "verticalAlign": "Middle",
+          "wrap": false,
+          "lineSpacing": 1.0,
+          "letterSpacing": 0.0,
+          "outlineWidth": 2.0,
+          "outlineColor": [0.01, 0.012, 0.015, 1.0],
+          "shadowOffset": [0.0, 0.0],
+          "shadowColor": [0.0, 0.0, 0.0, 0.5]
+        }
+      }
+    },
+    {
+      "id": "c2322acf76b7e15e",
       "components": {
         "illusion.Disabled": {},
         "illusion.Hierarchy": {
@@ -7779,10 +7779,10 @@
       }
     },
     {
-      "id": "4e9b33a8b5d29cca",
+      "id": "a25319210399c810",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "5f5eea379a75a495",
+          "parent": "c2322acf76b7e15e",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -7822,10 +7822,10 @@
       }
     },
     {
-      "id": "c2322acf76b7e15e",
+      "id": "c718aad956842b94",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "5f5eea379a75a495",
+          "parent": "c2322acf76b7e15e",
           "order": 1
         },
         "illusion.LocalTransform": {
@@ -7886,10 +7886,10 @@
       }
     },
     {
-      "id": "a25319210399c810",
+      "id": "b6753563e7a1e8a0",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "c2322acf76b7e15e",
+          "parent": "c718aad956842b94",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -7933,10 +7933,10 @@
       }
     },
     {
-      "id": "c718aad956842b94",
+      "id": "3c60d6e1aad0f670",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "c2322acf76b7e15e",
+          "parent": "c718aad956842b94",
           "order": 1
         },
         "illusion.LocalTransform": {
@@ -7975,10 +7975,10 @@
       }
     },
     {
-      "id": "b6753563e7a1e8a0",
+      "id": "57c30a994c75816c",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "c718aad956842b94",
+          "parent": "3c60d6e1aad0f670",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -8018,10 +8018,10 @@
       }
     },
     {
-      "id": "3c60d6e1aad0f670",
+      "id": "556f24325c22c25a",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "c718aad956842b94",
+          "parent": "3c60d6e1aad0f670",
           "order": 1
         },
         "illusion.LocalTransform": {
@@ -8060,10 +8060,10 @@
       }
     },
     {
-      "id": "57c30a994c75816c",
+      "id": "2aea48b846e4b050",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3c60d6e1aad0f670",
+          "parent": "556f24325c22c25a",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -8107,10 +8107,10 @@
       }
     },
     {
-      "id": "556f24325c22c25a",
+      "id": "8b896652cd5b4e2b",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3c60d6e1aad0f670",
+          "parent": "556f24325c22c25a",
           "order": 1
         },
         "illusion.LocalTransform": {
@@ -8154,10 +8154,10 @@
       }
     },
     {
-      "id": "2aea48b846e4b050",
+      "id": "0cf26dd1480ba928",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "c718aad956842b94",
+          "parent": "3c60d6e1aad0f670",
           "order": 2
         },
         "illusion.LocalTransform": {
@@ -8210,10 +8210,10 @@
       }
     },
     {
-      "id": "8b896652cd5b4e2b",
+      "id": "53fd1ae1d277725e",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "2aea48b846e4b050",
+          "parent": "0cf26dd1480ba928",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -8257,10 +8257,10 @@
       }
     },
     {
-      "id": "0cf26dd1480ba928",
+      "id": "cbb0c578a083a0c1",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "c2322acf76b7e15e",
+          "parent": "c718aad956842b94",
           "order": 2
         },
         "illusion.LocalTransform": {
@@ -8299,10 +8299,10 @@
       }
     },
     {
-      "id": "53fd1ae1d277725e",
+      "id": "aac932c2e0d39d69",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "0cf26dd1480ba928",
+          "parent": "cbb0c578a083a0c1",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -8342,10 +8342,10 @@
       }
     },
     {
-      "id": "cbb0c578a083a0c1",
+      "id": "6aacd517f0cd7626",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "0cf26dd1480ba928",
+          "parent": "cbb0c578a083a0c1",
           "order": 1
         },
         "illusion.LocalTransform": {
@@ -8384,10 +8384,10 @@
       }
     },
     {
-      "id": "aac932c2e0d39d69",
+      "id": "3471f7715037adc3",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "cbb0c578a083a0c1",
+          "parent": "6aacd517f0cd7626",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -8431,10 +8431,10 @@
       }
     },
     {
-      "id": "6aacd517f0cd7626",
+      "id": "1d17d3c4e2da5058",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "cbb0c578a083a0c1",
+          "parent": "6aacd517f0cd7626",
           "order": 1
         },
         "illusion.LocalTransform": {
@@ -8478,10 +8478,10 @@
       }
     },
     {
-      "id": "3471f7715037adc3",
+      "id": "d809bead536c4b62",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "0cf26dd1480ba928",
+          "parent": "cbb0c578a083a0c1",
           "order": 2
         },
         "illusion.LocalTransform": {
@@ -8534,10 +8534,10 @@
       }
     },
     {
-      "id": "1d17d3c4e2da5058",
+      "id": "6c6ef5ecb0166377",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3471f7715037adc3",
+          "parent": "d809bead536c4b62",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -8581,10 +8581,10 @@
       }
     },
     {
-      "id": "d809bead536c4b62",
+      "id": "64d400ffd6550d73",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "c2322acf76b7e15e",
+          "parent": "c718aad956842b94",
           "order": 3
         },
         "illusion.LocalTransform": {
@@ -8623,10 +8623,10 @@
       }
     },
     {
-      "id": "6c6ef5ecb0166377",
+      "id": "cae072eb750e8dde",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "d809bead536c4b62",
+          "parent": "64d400ffd6550d73",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -8666,10 +8666,10 @@
       }
     },
     {
-      "id": "64d400ffd6550d73",
+      "id": "5eafce9eb531df09",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "d809bead536c4b62",
+          "parent": "64d400ffd6550d73",
           "order": 1
         },
         "illusion.LocalTransform": {
@@ -8708,10 +8708,10 @@
       }
     },
     {
-      "id": "cae072eb750e8dde",
+      "id": "e418535a5eb4de6d",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "64d400ffd6550d73",
+          "parent": "5eafce9eb531df09",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -8755,10 +8755,10 @@
       }
     },
     {
-      "id": "5eafce9eb531df09",
+      "id": "8d2e96e6b9e5ee8c",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "64d400ffd6550d73",
+          "parent": "5eafce9eb531df09",
           "order": 1
         },
         "illusion.LocalTransform": {
@@ -8802,10 +8802,10 @@
       }
     },
     {
-      "id": "e418535a5eb4de6d",
+      "id": "9633714e1be6b21b",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "d809bead536c4b62",
+          "parent": "64d400ffd6550d73",
           "order": 2
         },
         "illusion.LocalTransform": {
@@ -8858,10 +8858,10 @@
       }
     },
     {
-      "id": "8d2e96e6b9e5ee8c",
+      "id": "ed658ed4ada161ee",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "e418535a5eb4de6d",
+          "parent": "9633714e1be6b21b",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -8905,10 +8905,10 @@
       }
     },
     {
-      "id": "9633714e1be6b21b",
+      "id": "03829a0571320326",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "c2322acf76b7e15e",
+          "parent": "c718aad956842b94",
           "order": 4
         },
         "illusion.LocalTransform": {
@@ -8952,10 +8952,10 @@
       }
     },
     {
-      "id": "ed658ed4ada161ee",
+      "id": "8fbe6858add25fe6",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "c2322acf76b7e15e",
+          "parent": "c718aad956842b94",
           "order": 5
         },
         "illusion.LocalTransform": {
@@ -9008,10 +9008,10 @@
       }
     },
     {
-      "id": "03829a0571320326",
+      "id": "1e2c04bec0af38de",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "ed658ed4ada161ee",
+          "parent": "8fbe6858add25fe6",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -9055,7 +9055,7 @@
       }
     },
     {
-      "id": "8fbe6858add25fe6",
+      "id": "88a250f12a6899f1",
       "components": {
         "illusion.Disabled": {},
         "illusion.Hierarchy": {
@@ -9078,10 +9078,10 @@
       }
     },
     {
-      "id": "1e2c04bec0af38de",
+      "id": "6d3fa0e816adb81d",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "8fbe6858add25fe6",
+          "parent": "88a250f12a6899f1",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -9121,10 +9121,10 @@
       }
     },
     {
-      "id": "88a250f12a6899f1",
+      "id": "8543c6cce1aef2fc",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "8fbe6858add25fe6",
+          "parent": "88a250f12a6899f1",
           "order": 1
         },
         "illusion.LocalTransform": {
@@ -9175,10 +9175,10 @@
       }
     },
     {
-      "id": "6d3fa0e816adb81d",
+      "id": "db0236863fa6d128",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "88a250f12a6899f1",
+          "parent": "8543c6cce1aef2fc",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -9222,10 +9222,10 @@
       }
     },
     {
-      "id": "8543c6cce1aef2fc",
+      "id": "93ca55c3f7121519",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "88a250f12a6899f1",
+          "parent": "8543c6cce1aef2fc",
           "order": 1
         },
         "illusion.LocalTransform": {
@@ -9269,10 +9269,10 @@
       }
     },
     {
-      "id": "db0236863fa6d128",
+      "id": "b06116855a95092c",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "88a250f12a6899f1",
+          "parent": "8543c6cce1aef2fc",
           "order": 2
         },
         "illusion.LocalTransform": {
@@ -9316,10 +9316,10 @@
       }
     },
     {
-      "id": "93ca55c3f7121519",
+      "id": "aadba81696a1cf0f",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "88a250f12a6899f1",
+          "parent": "8543c6cce1aef2fc",
           "order": 3
         },
         "illusion.LocalTransform": {
@@ -9363,10 +9363,10 @@
       }
     },
     {
-      "id": "b06116855a95092c",
+      "id": "7b6180231bdb577f",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "88a250f12a6899f1",
+          "parent": "8543c6cce1aef2fc",
           "order": 4
         },
         "illusion.LocalTransform": {
@@ -9410,10 +9410,10 @@
       }
     },
     {
-      "id": "aadba81696a1cf0f",
+      "id": "dbff2329f9067814",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "88a250f12a6899f1",
+          "parent": "8543c6cce1aef2fc",
           "order": 5
         },
         "illusion.LocalTransform": {
@@ -9457,10 +9457,10 @@
       }
     },
     {
-      "id": "7b6180231bdb577f",
+      "id": "66f24613e692c4a3",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "88a250f12a6899f1",
+          "parent": "8543c6cce1aef2fc",
           "order": 6
         },
         "illusion.LocalTransform": {
@@ -9499,10 +9499,10 @@
       }
     },
     {
-      "id": "dbff2329f9067814",
+      "id": "64815a6b261f7646",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "7b6180231bdb577f",
+          "parent": "66f24613e692c4a3",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -9555,10 +9555,10 @@
       }
     },
     {
-      "id": "66f24613e692c4a3",
+      "id": "51a6c3cf82f3eb55",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "dbff2329f9067814",
+          "parent": "64815a6b261f7646",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -9602,10 +9602,10 @@
       }
     },
     {
-      "id": "64815a6b261f7646",
+      "id": "b1b6dea277f9dff0",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "7b6180231bdb577f",
+          "parent": "66f24613e692c4a3",
           "order": 1
         },
         "illusion.LocalTransform": {
@@ -9658,10 +9658,10 @@
       }
     },
     {
-      "id": "51a6c3cf82f3eb55",
+      "id": "bde5f6f715094590",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "64815a6b261f7646",
+          "parent": "b1b6dea277f9dff0",
           "order": 0
         },
         "illusion.LocalTransform": {

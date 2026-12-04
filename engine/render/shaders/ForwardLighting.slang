@@ -128,7 +128,8 @@ float3 environmentSpecular(Surface surface, float3 normal, float roughness, floa
 
 // Image-based lighting (Fdez-Aguera 2019 multiple-scattering split sum). `occlusion` darkens diffuse
 // light directly and specular light through the specular-occlusion fit of Lagarde and de Rousiers 2014.
-float3 environmentLighting(Surface surface, float roughness, float occlusion)
+// `reflection` replaces the environment's reflected radiance by its rgb with weight a (screen-space reflections).
+float3 environmentLighting(Surface surface, float roughness, float occlusion, float4 reflection)
 {
     const float nDotV = max(dot(surface.normal, surface.view), 1e-4);
     const float2 brdf = g_brdfLut.SampleLevel(g_clampSampler, float2(nDotV, roughness), 0.0).xy;
@@ -147,9 +148,10 @@ float3 environmentLighting(Surface surface, float roughness, float occlusion)
         irradiance = irradiance * (1.0 - surface.transmission.w) + behind * surface.transmission.rgb;
     }
     const float3 reflected = reflect(-surface.view, surface.normal);
-    const float3 radiance =
+    const float3 environment =
         g_specularCube.SampleLevel(g_clampSampler, mul(toEnvironment, reflected), roughness * g_view.sky.y).rgb *
         g_view.sky.x;
+    const float3 radiance = lerp(environment, reflection.rgb, reflection.a);
     const float specularOcclusion =
         saturate(pow(nDotV + occlusion, exp2(-16.0 * roughness - 1.0)) - 1.0 + occlusion);
     const float3 base = singleScatter * radiance * specularOcclusion +

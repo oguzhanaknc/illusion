@@ -1296,6 +1296,10 @@ struct ViewportService::Impl
             [&](Entity entity, const Transform& transform, const PointLight&) {
                 add(entity, transform, ViewportIconKind::PointLight);
             });
+        world.query<Transform, SpotLight>().without<Inactive>().each(
+            [&](Entity entity, const Transform& transform, const SpotLight&) {
+                add(entity, transform, ViewportIconKind::PointLight);
+            });
         world.query<Transform, SkyLight>().without<Inactive>().each(
             [&](Entity entity, const Transform& transform, const SkyLight&) {
                 add(entity, transform, ViewportIconKind::SkyLight);

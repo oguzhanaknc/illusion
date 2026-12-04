@@ -13,6 +13,7 @@
 
 #include "Common.slang"
 #include "FogSample.slang"
+#include "LightClusters.slang"
 
 struct FogConstants
 {
@@ -34,6 +35,8 @@ Texture2D<float> g_depth : register(t1, space0);    // apply: the scene depth (r
 Texture3D<float4> g_volume : register(t2, space0);  // integrate: this frame's scattering; apply: integrated
 Texture2DArray<float> g_shadowMap : register(t4, space0);
 Texture2DArray<float> g_pointShadowMap : register(t5, space0); // reversed depth: 1 - comparison = lit
+StructuredBuffer<LocalLightData> g_localLights : register(t6, space0); // the frame's point and spot lights
+StructuredBuffer<uint> g_lightGrid : register(t7, space0);             // their clustered lists
 SamplerState g_linearClamp : register(s0, space0);
 SamplerComparisonState g_shadowCompare : register(s1, space0); // 1 = lit
 [[vk::image_format("rgba16f")]] RWTexture3D<float4> g_outVolume : register(u0, space0);
@@ -173,21 +176,19 @@ void injectMain(uint3 id: SV_DispatchThreadID)
         const float visibility = i == shadowedLight ? fogShadow(position, viewDepth) : 1.0;
         direct += light.color.rgb * (visibility * phase(dot(light.direction.xyz, -ray), g));
     }
-    for (uint i = 0; i < g_view.pointCount; ++i)
+    const uint2 list = clusterLights(g_lightGrid, clusterIndex(uv, viewDepth));
+    for (uint k = 0; k < list.y; ++k)
     {
-        const PointLightData light = g_view.points[i];
-        const float3 toLight = light.positionRange.xyz - position;
-        const float distanceSquared = max(dot(toLight, toLight), kMinLightDistanceSquared);
-        // The falloff of illusion/MaterialPass.slang: inverse square, windowed to reach zero at the range.
-        const float ratio = distanceSquared / (light.positionRange.w * light.positionRange.w);
-        const float window = saturate(1.0 - ratio * ratio);
-        float attenuation = window * window / distanceSquared;
+        const LocalLightData light = g_localLights[g_lightGrid[list.x + k]];
+        // The falloff of illusion/MaterialPass.slang.
+        float3 toLight;
+        float attenuation = localLightAttenuation(light, position, kMinLightDistanceSquared, toLight);
         const uint shadowSlot = uint(light.color.w);
         if (shadowSlot > 0u && attenuation > 0.0)
         {
             attenuation *= fogPointShadow(shadowSlot - 1u, position);
         }
-        const float3 travel = -toLight * rsqrt(distanceSquared);
+        const float3 travel = -toLight * rsqrt(max(dot(toLight, toLight), kMinLightDistanceSquared));
         direct += light.color.rgb * (attenuation * phase(dot(travel, -ray), g));
     }
     float4 current = float4(g_fog.medium.rgb * density * (ambient + direct * g_fog.noise.w), density);

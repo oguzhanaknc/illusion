@@ -126,7 +126,7 @@ ILL_BENCHMARK("render/volumetric-fog", 3'000'000.0)
 {
     Scene scene;
     scene.world.create(VolumetricFog{});
-    for (u32 i = 0; i < SceneRenderer::kMaxPointLights; ++i)
+    for (u32 i = 0; i < 16; ++i)
     {
         Transform at;
         at.position = Vec3(static_cast<f32>(i % 4) * 6.0f - 9.0f, 1.0f, -static_cast<f32>(i / 4) * 6.0f);
@@ -149,6 +149,32 @@ ILL_BENCHMARK("render/point-light-shadows", 6'000'000.0)
         scene.world.create(at, light);
     }
     bench.batch(1).unit("frame").run("2k cubes lit by 4 point lights with 512x512 cube shadow maps, 1280x720",
+                                     [&] { scene.frame(); });
+}
+
+ILL_BENCHMARK("render/clustered-lights-512", 8'000'000.0)
+{
+    Scene scene;
+    scene.addCubes(2'000, 10);
+    // 512 point and spot lights over the cubes, a few dozen of them overlapping any pixel.
+    for (u32 i = 0; i < 512; ++i)
+    {
+        Transform at;
+        at.position = Vec3(static_cast<f32>(i % 32) * 1.5f - 24.0f, 1.0f + static_cast<f32>(i % 3),
+                           -2.0f - static_cast<f32>(i / 32) * 2.5f);
+        const Vec3 color(0.5f + 0.5f * static_cast<f32>(i % 2), 0.6f,
+                         0.5f + 0.5f * static_cast<f32>(i % 5) / 4.0f);
+        if (i % 4 == 0)
+        {
+            at.rotation = glm::angleAxis(-1.5707964f, Vec3(1.0f, 0.0f, 0.0f));
+            scene.world.create(at, SpotLight{color, 30.0f, 8.0f, 0.3f, 0.6f});
+        }
+        else
+        {
+            scene.world.create(at, PointLight{color, 10.0f, 4.0f});
+        }
+    }
+    bench.batch(1).unit("frame").run("2k cubes lit by 384 point and 128 spot lights, 1280x720",
                                      [&] { scene.frame(); });
 }
 

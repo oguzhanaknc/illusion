@@ -103,6 +103,18 @@ struct PointLight
     f32 shadowNearPlane = 0.1f; ///< Casters closer to the light than this (a lamp's housing) are ignored.
 };
 
+/// Cone of light from the Transform's position along its -z axis (reflected as "illusion.SpotLight"): lamps,
+/// floodlights and torches. It lights like a PointLight inside the cone and fades to nothing between the
+/// inner and outer angles; it casts no shadows.
+struct SpotLight
+{
+    Vec3 color{1.0f};       ///< Linear colour.
+    f32 intensity = 10.0f;  ///< Luminous intensity multiplier.
+    f32 range = 10.0f;      ///< Distance at which the light fades to zero.
+    f32 innerAngle = 0.35f; ///< Angle in radians from the axis within which the light is at full strength.
+    f32 outerAngle = 0.6f;  ///< Angle in radians from the axis beyond which there is no light (below pi / 2).
+};
+
 /// Image-based lighting and background from an environment (reflected as "illusion.SkyLight"). The
 /// renderer uses the first SkyLight whose environment is loaded; the Transform's rotation turns the
 /// environment (position and scale are ignored).
@@ -169,6 +181,14 @@ struct PostEffects
     f32 flareGhostSpacing = 0.3f; ///< Step between ghosts as a fraction of their distance to the centre.
     f32 flareHalo = 0.6f; ///< Radius of the halo ring as a fraction of the half diagonal (0: no halo).
     f32 flareChromaticShift = 0.01f; ///< Red and blue offset of the flares as a fraction of the image width.
+    /// Colour grading: raises (positive) or crushes (negative) the shadows per channel, -1 to 1.
+    Vec3 lift{0.0f};
+    Vec3 gamma{1.0f}; ///< Colour grading: mid-tones per channel; above 1 brightens them.
+    Vec3 gain{1.0f};  ///< Colour grading: multiplies the highlights per channel.
+    /// Strength of the screen-space ambient occlusion: 0 none, 1 as computed, above 1 darker creases.
+    f32 ambientOcclusionIntensity = 1.0f;
+    /// Strength of the screen-space reflections: 0 keeps the environment's reflection only.
+    f32 reflectionIntensity = 1.0f;
 };
 
 /// Light-scattering fog in the air (reflected as "illusion.VolumetricFog", one per scene, ADR 0050): thick
@@ -191,10 +211,18 @@ struct VolumetricFog
     f32 windFactor = 1.0f;   ///< How fast the Wind carries the patches (1: at the wind speed).
 };
 
+/// Where a SkyAtmosphere's scene takes its image-based light from (SkyAtmosphere::lighting).
+enum class SkyAtmosphereLighting : u8
+{
+    Sky,      ///< The atmosphere itself: a cube map of the sky redrawn when it changes.
+    SkyLight, ///< The scene's first SkyLight with a loaded environment (an HDRI), the sky until it loads.
+};
+
 /// A sky that follows the time of day (reflected as "illusion.SkyAtmosphere", ADR 0049): air and haze
 /// scattering for any sun height, a sun disc, a moon with its phase, and stars at night. Its sun or moon is
 /// the scene's main light: the renderer adds it as a shadowed directional light, and lights the scene with
-/// the sky. It replaces any SkyLight. Change `timeOfDay` to move the sun; nothing is baked.
+/// the sky, or with the scene's SkyLight (`lighting`, ADR 0072). Change `timeOfDay` to move the sun; nothing
+/// is baked.
 struct SkyAtmosphere
 {
     f32 timeOfDay = 10.0f; ///< Hours since midnight, 0 to 24: the sun rises at 6 and sets at 18.
@@ -209,6 +237,9 @@ struct SkyAtmosphere
     Vec3 groundAlbedo{0.2f, 0.18f, 0.15f}; ///< Colour of the ground seen below the horizon.
     bool castShadows = true;               ///< The sun or moon light casts shadows.
     u32 lightingResolution = 64; ///< Face size of the reflection cube map (a power of two, 16 to 256).
+    /// Image-based light from the sky or from the scene's SkyLight; with SkyLight, a SkyLight whose
+    /// `background` is set is also drawn behind the scene instead of the atmosphere.
+    SkyAtmosphereLighting lighting = SkyAtmosphereLighting::Sky;
 
     /// Direction towards the sky body on the sun's path at @p hours (the sun at timeOfDay, the moon 12 hours
     /// and moonOffset later).
@@ -238,6 +269,14 @@ struct illusion::EnumReflection<illusion::Tonemapper>
 {
     /// Value names.
     static constexpr std::array kValues{illusion::EnumValue{"Aces", 0}, illusion::EnumValue{"AgX", 1}};
+};
+
+/// Stable scene-file names of the image-based light sources of a SkyAtmosphere.
+template <>
+struct illusion::EnumReflection<illusion::SkyAtmosphereLighting>
+{
+    /// Value names.
+    static constexpr std::array kValues{illusion::EnumValue{"Sky", 0}, illusion::EnumValue{"SkyLight", 1}};
 };
 
 /// Stable scene-file names of camera projection modes.

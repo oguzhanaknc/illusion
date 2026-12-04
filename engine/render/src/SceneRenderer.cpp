@@ -1,4 +1,5 @@
 #include "GpuCulling.hpp"
+#include "LightClusters.hpp"
 #include "ParticleRenderer.hpp"
 #include "PostProcessor.hpp"
 #include "RenderResourcesImpl.hpp"
@@ -43,11 +44,16 @@ struct GpuDirectionalLight
     Vec4 color;
 };
 
-struct GpuPointLight
+// A point or spot light (LocalLightData in Common.slang).
+struct GpuLocalLight
 {
     Vec4 positionRange;
-    Vec4 color;
+    Vec4 color;  // w: 1 + its slot in GpuViewConstants::pointShadows (0: none)
+    Vec4 spot;   // xyz: direction, w: cosine of the outer angle (kPointLightCone for a point light)
+    Vec4 params; // x: 1 / (cosine of the inner angle - cosine of the outer angle)
 };
+static_assert(sizeof(GpuLocalLight) == 64);
+constexpr f32 kPointLightCone = -2.0f;
 
 struct GpuShadowCascade
 {
@@ -69,11 +75,10 @@ struct GpuViewConstants
     Vec4 cameraPosition; // xyz
     Vec4 effects;        // x: AO enabled, y: debug view, z: orthographic projection
     u32 directionalCount;
-    u32 pointCount;
+    u32 localLightCount;
     u32 decals; // 1 in frames with a decal pass
     u32 padding;
     GpuDirectionalLight directional[SceneRenderer::kMaxDirectionalLights];
-    GpuPointLight points[SceneRenderer::kMaxPointLights];
     Mat4 inverseViewProjection;
     Mat4 skyRotation; // world direction -> environment direction
     Vec4 sky;         // x: specular intensity, y: last specular mip, z: background intensity
@@ -92,15 +97,16 @@ struct GpuViewConstants
     Vec4 fog;            // x: 1 with VolumetricFog, y: near, z: slices / log(far / near), w: slices
     Vec4 fogScreen;      // xy: 1 / render size, zw: render size
     GpuPointShadow pointShadows[kMaxShadowedPointLights]; // the shadowed point lights (ADR 0051)
+    Vec4 reflections;      // x: 1 with screen-space reflections, y: max roughness, z: max distance, w: steps
+    Vec4 reflectionParams; // x: thickness, y: intensity, z: frame index
 };
 static_assert(offsetof(GpuViewConstants, directional) == 112);
-static_assert(offsetof(GpuViewConstants, points) == 240);
-static_assert(offsetof(GpuViewConstants, inverseViewProjection) == 752);
-static_assert(offsetof(GpuViewConstants, sh) == 896);
-static_assert(offsetof(GpuViewConstants, cascades) == 1040);
-static_assert(offsetof(GpuViewConstants, cameraForward) == 1392);
-static_assert(offsetof(GpuViewConstants, previousViewProjection) == 1472);
-static_assert(offsetof(GpuViewConstants, wind) == 1536);
+static_assert(offsetof(GpuViewConstants, inverseViewProjection) == 240);
+static_assert(offsetof(GpuViewConstants, sh) == 384);
+static_assert(offsetof(GpuViewConstants, cascades) == 528);
+static_assert(offsetof(GpuViewConstants, cameraForward) == 880);
+static_assert(offsetof(GpuViewConstants, previousViewProjection) == 960);
+static_assert(offsetof(GpuViewConstants, wind) == 1024);
 static_assert(offsetof(GpuViewConstants, pointShadows) % 16 == 0);
 
 struct GpuInstance
@@ -141,6 +147,38 @@ u32 lodFadeCode(u32 lod, f32 fade, bool fading, bool outgoing) noexcept
 // GpuInstance::extra[3] bits 24-31: the decal layers the instance receives on (kDecalLayerShift in
 // Common.slang).
 constexpr u32 kDecalLayerShift = 24;
+
+// The cosines of a SpotLight's angles, kept valid: the outer angle within (0, pi / 2) and the inner one below
+// it.
+struct SpotCone
+{
+    f32 cosInner;
+    f32 cosOuter;
+};
+
+SpotCone spotCone(const SpotLight& light) noexcept
+{
+    constexpr f32 kMaxOuter = 1.5533430f; // 89 degrees
+    const f32 outer = std::clamp(std::isfinite(light.outerAngle) ? light.outerAngle : 0.6f, 1e-3f, kMaxOuter);
+    const f32 inner = std::clamp(std::isfinite(light.innerAngle) ? light.innerAngle : 0.0f, 0.0f, outer);
+    const f32 cosOuter = std::cos(outer);
+    return SpotCone{std::max(std::cos(inner), cosOuter + 1e-4f), cosOuter};
+}
+
+// The smallest sphere around a cone from @p apex along @p direction of length @p range and half-angle with
+// cosine @p cosAngle: the cap's circumsphere for wide cones, the sphere through the apex and the cap's rim
+// for narrow ones.
+Sphere spotBounds(Vec3 apex, Vec3 direction, f32 range, f32 cosAngle) noexcept
+{
+    constexpr f32 kCos45 = 0.70710678f;
+    if (cosAngle < kCos45)
+    {
+        const f32 sinAngle = std::sqrt(std::max(1.0f - cosAngle * cosAngle, 0.0f));
+        return Sphere{apex + direction * (range * cosAngle), range * sinAngle};
+    }
+    const f32 radius = range / (2.0f * cosAngle);
+    return Sphere{apex + direction * radius, radius};
+}
 
 // One decal of the frame (docs/adr/0066-decals.md); must match DecalRecord in illusion/DecalPass.slang.
 struct GpuDecalRecord
@@ -511,10 +549,10 @@ struct SceneRenderer::Impl
     std::array<nvrhi::FramebufferHandle, kPointShadowViews> pointShadowFramebuffers{};
     u32 pointShadowSlots = 0;         // slots the map has room for
     bool pointShadowsCleared = false; // the new map has been cleared once (it is bound before it is drawn)
-    // Point lights with castShadows gathered this frame (at most kMaxPointLights), and the chosen ones.
+    // Point lights with castShadows gathered this frame (at most kMaxLocalLights), and the chosen ones.
     struct PointShadowCandidate
     {
-        u32 light; // index in GpuViewConstants::points
+        u32 light; // index in localLights
         f32 priority;
         Vec3 position;
         f32 range;
@@ -522,11 +560,27 @@ struct SceneRenderer::Impl
         f32 bias;
         f32 sourceRadius;
     };
-    std::array<PointShadowCandidate, kMaxPointLights> pointCandidates{};
+    std::array<PointShadowCandidate, kMaxLocalLights> pointCandidates{};
     u32 pointCandidateCount = 0;
     std::array<PointShadowCandidate, kMaxShadowedPointLights> pointShadows{};
     u32 pointShadowCount = 0;
     std::array<Frustum, kPointShadowViews> pointFaceFrusta{};
+    // The point and spot lights of the frame that reach into the view, their bounding spheres and their
+    // clustered lists (ADR 0072); the buffers hold kMaxLocalLights lights and the largest grid.
+    std::vector<GpuLocalLight> localLights;
+    std::vector<Sphere> localLightBounds;
+    LightClusterBuilder lightClusters{kMaxLocalLights};
+    nvrhi::BufferHandle localLightBuffer;
+    nvrhi::BufferHandle lightGridBuffer;
+    // Screen-space reflections (ADR 0072): a copy of the depth after the prepass and the HDR colour of the
+    // last frame, made at render size while reflections are on; 1x1 placeholders are bound otherwise.
+    nvrhi::TextureHandle reflectionDepth;
+    nvrhi::TextureHandle previousColor;
+    nvrhi::TextureHandle reflectionPlaceholderDepth;
+    nvrhi::TextureHandle reflectionPlaceholderColor;
+    bool reflectionPlaceholdersCleared = false;
+    bool previousColorValid = false; // previousColor holds the last frame of this view
+    void ensureReflectionTargets(bool enabled);
 
     // Render-size targets: HDR colour and depth, with the forward and prepass framebuffers.
     nvrhi::TextureHandle hdr;
@@ -564,7 +618,7 @@ struct SceneRenderer::Impl
     // clears do not keep their textures alive in NVRHI's command lists.
     struct RetiredTargets
     {
-        std::array<nvrhi::TextureHandle, 9> textures;
+        std::array<nvrhi::TextureHandle, 11> textures;
         nvrhi::EventQueryHandle done;
     };
     std::vector<RetiredTargets> retired;
@@ -696,7 +750,7 @@ struct SceneRenderer::Impl
     nvrhi::IFramebuffer* outputFramebufferFor(nvrhi::ITexture* color);
     void ensureInstanceCapacity(u32 count);
     void cull(World& world, const RenderView& view, f32 viewportHeight, JobSystem* jobs);
-    i32 gatherLights(World& world, GpuViewConstants& constants, f32& angularDiameter,
+    i32 gatherLights(World& world, const RenderView& view, GpuViewConstants& constants, f32& angularDiameter,
                      const SkyAtmosphere* atmosphere, const SkyAtmosphereState& sky);
     // The environment a SkyAtmosphere draws into, made on first use and redrawn when the sky changes.
     EnvironmentHandle atmosphereEnvironment;
@@ -841,6 +895,7 @@ bool SceneRenderer::Impl::initialize()
         nvrhi::BindingLayoutItem::Texture_SRV(4),           // shadow map
         nvrhi::BindingLayoutItem::Texture_SRV(5),           // screen-space ambient occlusion
         nvrhi::BindingLayoutItem::StructuredBuffer_SRV(6),  // draw list
+        nvrhi::BindingLayoutItem::StructuredBuffer_SRV(7),  // point and spot lights
         nvrhi::BindingLayoutItem::Texture_SRV(8),           // volumetric fog
         nvrhi::BindingLayoutItem::Texture_SRV(9),           // point light shadow maps
         nvrhi::BindingLayoutItem::StructuredBuffer_SRV(10), // previous positions of skinned vertices
@@ -848,7 +903,10 @@ bool SceneRenderer::Impl::initialize()
         nvrhi::BindingLayoutItem::Texture_SRV(12),          // decal buffer: base colour
         nvrhi::BindingLayoutItem::Texture_SRV(13),          // decal buffer: normal
         nvrhi::BindingLayoutItem::Texture_SRV(14),          // decal buffer: occlusion, roughness, metallic
-        nvrhi::BindingLayoutItem::Sampler(2).setSize(9),    // material samplers
+        nvrhi::BindingLayoutItem::StructuredBuffer_SRV(15), // light clusters (LightClusters.hpp)
+        nvrhi::BindingLayoutItem::Texture_SRV(16),       // screen-space reflections: depth after the prepass
+        nvrhi::BindingLayoutItem::Texture_SRV(17),       // screen-space reflections: the last frame's colour
+        nvrhi::BindingLayoutItem::Sampler(2).setSize(9), // material samplers
         nvrhi::BindingLayoutItem::Sampler(0),
         nvrhi::BindingLayoutItem::Sampler(1), // shadow comparison
         // Push constants take a constant-buffer slot in NVRHI, so they cannot share b0 with the view.
@@ -871,6 +929,37 @@ bool SceneRenderer::Impl::initialize()
     }
     viewConstants = device->createBuffer(
         nvrhi::utils::CreateVolatileConstantBufferDesc(sizeof(GpuViewConstants), "View constants", 16));
+    nvrhi::BufferDesc lightsDesc;
+    lightsDesc.byteSize = static_cast<u64>(SceneRenderer::kMaxLocalLights) * sizeof(GpuLocalLight);
+    lightsDesc.structStride = sizeof(GpuLocalLight);
+    lightsDesc.debugName = "Local lights";
+    lightsDesc.enableAutomaticStateTracking(nvrhi::ResourceStates::ShaderResource);
+    localLightBuffer = device->createBuffer(lightsDesc);
+    nvrhi::BufferDesc gridDesc;
+    gridDesc.byteSize = static_cast<u64>(kClusterCount + kMaxClusterLightIndices) * sizeof(u32);
+    gridDesc.structStride = sizeof(u32);
+    gridDesc.debugName = "Light clusters";
+    gridDesc.enableAutomaticStateTracking(nvrhi::ResourceStates::ShaderResource);
+    lightGridBuffer = device->createBuffer(gridDesc);
+    nvrhi::TextureDesc placeholder;
+    placeholder.format = nvrhi::Format::R32_FLOAT;
+    placeholder.isRenderTarget = true;
+    placeholder.debugName = "Reflection depth placeholder";
+    placeholder.enableAutomaticStateTracking(nvrhi::ResourceStates::ShaderResource);
+    reflectionPlaceholderDepth = device->createTexture(placeholder);
+    placeholder.format = kHdrFormat;
+    placeholder.debugName = "Reflection colour placeholder";
+    reflectionPlaceholderColor = device->createTexture(placeholder);
+    if (!reflectionPlaceholderDepth || !reflectionPlaceholderColor)
+    {
+        return false;
+    }
+    localLights.reserve(SceneRenderer::kMaxLocalLights);
+    localLightBounds.reserve(SceneRenderer::kMaxLocalLights);
+    if (!localLightBuffer || !lightGridBuffer)
+    {
+        return false;
+    }
 
     colorInfo = nvrhi::FramebufferInfo().addColorFormat(kHdrFormat).setDepthFormat(kDepthFormat);
     prepassInfo = nvrhi::FramebufferInfo().addColorFormat(kMotionFormat).setDepthFormat(kDepthFormat);
@@ -1648,6 +1737,7 @@ nvrhi::IBindingSet* SceneRenderer::Impl::viewSetFor(EnvironmentHandle environmen
             nvrhi::BindingSetItem::Texture_SRV(4, shadowMap),
             nvrhi::BindingSetItem::Texture_SRV(5, post.ambientOcclusion()),
             nvrhi::BindingSetItem::StructuredBuffer_SRV(6, culling.drawList()),
+            nvrhi::BindingSetItem::StructuredBuffer_SRV(7, localLightBuffer),
             nvrhi::BindingSetItem::Texture_SRV(8, fog.volume()),
             nvrhi::BindingSetItem::Texture_SRV(9, pointShadowMap),
             nvrhi::BindingSetItem::StructuredBuffer_SRV(
@@ -1657,6 +1747,11 @@ nvrhi::IBindingSet* SceneRenderer::Impl::viewSetFor(EnvironmentHandle environmen
             nvrhi::BindingSetItem::Texture_SRV(12, decalBuffer[0] ? decalBuffer[0] : decalPlaceholder),
             nvrhi::BindingSetItem::Texture_SRV(13, decalBuffer[1] ? decalBuffer[1] : decalPlaceholder),
             nvrhi::BindingSetItem::Texture_SRV(14, decalBuffer[2] ? decalBuffer[2] : decalPlaceholder),
+            nvrhi::BindingSetItem::StructuredBuffer_SRV(15, lightGridBuffer),
+            nvrhi::BindingSetItem::Texture_SRV(16, reflectionDepth ? reflectionDepth
+                                                                   : reflectionPlaceholderDepth),
+            nvrhi::BindingSetItem::Texture_SRV(17,
+                                               previousColor ? previousColor : reflectionPlaceholderColor),
             nvrhi::BindingSetItem::Sampler(0, clampSampler),
             nvrhi::BindingSetItem::Sampler(1, shadowSampler),
             nvrhi::BindingSetItem::PushConstants(1, sizeof(ForwardPush)),
@@ -1680,7 +1775,7 @@ nvrhi::IFramebuffer* SceneRenderer::Impl::outputFramebufferFor(nvrhi::ITexture* 
         {
             // Everything submitted so far may still use the old targets.
             RetiredTargets old{{depth, hdr, motion, ids, idDepth, receiverMask, decalBuffer[0],
-                                decalBuffer[1], decalBuffer[2]},
+                                decalBuffer[1], decalBuffer[2], reflectionDepth, previousColor},
                                device->createEventQuery()};
             device->setEventQuery(old.done, nvrhi::CommandQueue::Graphics);
             retired.push_back(std::move(old));
@@ -1722,6 +1817,9 @@ nvrhi::IFramebuffer* SceneRenderer::Impl::outputFramebufferFor(nvrhi::ITexture* 
             prepassDesc.addColorAttachment(ids);
         }
         decalBuffer = {};
+        reflectionDepth = nullptr;
+        previousColor = nullptr;
+        previousColorValid = false;
         decalFramebuffer = nullptr;
         decalSet = nullptr;
         hdrFramebuffer = nullptr;
@@ -2239,6 +2337,34 @@ void SceneRenderer::Impl::gatherDecals(World& world, const RenderView& view, Job
     stats.decals = decalCount;
 }
 
+void SceneRenderer::Impl::ensureReflectionTargets(bool enabled)
+{
+    if (!enabled)
+    {
+        previousColorValid = false;
+        return;
+    }
+    if (reflectionDepth)
+    {
+        return;
+    }
+    const nvrhi::TextureDesc& size = hdr->getDesc();
+    nvrhi::TextureDesc depthDesc;
+    depthDesc.width = size.width;
+    depthDesc.height = size.height;
+    depthDesc.format = kDepthFormat;
+    depthDesc.isRenderTarget = true;
+    depthDesc.debugName = "Reflection depth";
+    depthDesc.enableAutomaticStateTracking(nvrhi::ResourceStates::ShaderResource);
+    reflectionDepth = device->createTexture(depthDesc);
+    nvrhi::TextureDesc colorDesc = depthDesc;
+    colorDesc.format = kHdrFormat;
+    colorDesc.debugName = "Previous colour";
+    previousColor = device->createTexture(colorDesc);
+    previousColorValid = false;
+    viewSets.clear();
+}
+
 void SceneRenderer::Impl::ensureDecalBuffer()
 {
     if (decalBuffer[0])
@@ -2309,8 +2435,9 @@ void setWind(World& world, GpuViewConstants& constants)
 
 } // namespace
 
-i32 SceneRenderer::Impl::gatherLights(World& world, GpuViewConstants& constants, f32& angularDiameter,
-                                      const SkyAtmosphere* atmosphere, const SkyAtmosphereState& sky)
+i32 SceneRenderer::Impl::gatherLights(World& world, const RenderView& view, GpuViewConstants& constants,
+                                      f32& angularDiameter, const SkyAtmosphere* atmosphere,
+                                      const SkyAtmosphereState& sky)
 {
     i32 shadowed = -1;
     constants.directionalCount = 0;
@@ -2342,16 +2469,40 @@ i32 SceneRenderer::Impl::gatherLights(World& world, GpuViewConstants& constants,
                 ++stats.lightsDropped;
             }
         });
-    constants.pointCount = 0;
+    // Point and spot lights whose range reaches into the view (ADR 0072), the first kMaxLocalLights found.
+    localLights.clear();
+    localLightBounds.clear();
     pointCandidateCount = 0;
-    world.query<const Transform, const PointLight>().without<Inactive>().each([&](const Transform& transform,
-                                                                                  const PointLight& light) {
-        if (constants.pointCount < kMaxPointLights)
+    const Frustum frustum = Frustum::fromViewProjection(view.projection * view.view);
+    const auto addLight = [&](const Sphere& bounds, const GpuLocalLight& light) {
+        if (!frustum.intersects(bounds))
         {
+            return false;
+        }
+        if (localLights.size() >= kMaxLocalLights)
+        {
+            ++stats.lightsDropped;
+            return false;
+        }
+        localLights.push_back(light);
+        localLightBounds.push_back(bounds);
+        return true;
+    };
+    world.query<const Transform, const PointLight>().without<Inactive>().each(
+        [&](const Transform& transform, const PointLight& light) {
+            const f32 range = std::max(light.range, 1e-3f);
+            const auto index = static_cast<u32>(localLights.size());
+            if (!addLight(Sphere{transform.position, range},
+                          GpuLocalLight{Vec4(transform.position, range),
+                                        Vec4(light.color * light.intensity, 0.0f),
+                                        Vec4(0.0f, 0.0f, -1.0f, kPointLightCone), Vec4(0.0f)}))
+            {
+                return;
+            }
             if (light.castShadows && light.range > 0.0f)
             {
                 pointCandidates[pointCandidateCount++] =
-                    PointShadowCandidate{constants.pointCount,
+                    PointShadowCandidate{index,
                                          0.0f,
                                          transform.position,
                                          light.range,
@@ -2359,15 +2510,20 @@ i32 SceneRenderer::Impl::gatherLights(World& world, GpuViewConstants& constants,
                                          std::max(light.shadowBias, 0.0f),
                                          std::max(light.sourceRadius, 0.0f)};
             }
-            constants.points[constants.pointCount++] =
-                GpuPointLight{Vec4(transform.position, std::max(light.range, 1e-3f)),
-                              Vec4(light.color * light.intensity, 0.0f)};
-        }
-        else
-        {
-            ++stats.lightsDropped;
-        }
+        });
+    world.query<const Transform, const SpotLight>().without<Inactive>().each([&](const Transform& transform,
+                                                                                 const SpotLight& light) {
+        const f32 range = std::max(light.range, 1e-3f);
+        const SpotCone cone = spotCone(light);
+        const Vec3 direction = transform.forward();
+        static_cast<void>(
+            addLight(spotBounds(transform.position, direction, range, cone.cosOuter),
+                     GpuLocalLight{Vec4(transform.position, range), Vec4(light.color * light.intensity, 0.0f),
+                                   Vec4(direction, cone.cosOuter),
+                                   Vec4(1.0f / (cone.cosInner - cone.cosOuter), 0.0f, 0.0f, 0.0f)}));
     });
+    constants.localLightCount = static_cast<u32>(localLights.size());
+    stats.localLights = constants.localLightCount;
     return shadowed;
 }
 
@@ -2387,20 +2543,16 @@ void SceneRenderer::Impl::selectPointShadows(const RenderView& view, GpuViewCons
     {
         return;
     }
-    const Frustum frustum = Frustum::fromViewProjection(view.projection * view.view);
+    // gatherLights() kept only lights whose range reaches into the view.
     u32 visible = 0;
     for (u32 i = 0; i < pointCandidateCount; ++i)
     {
         PointShadowCandidate candidate = pointCandidates[i];
-        if (!frustum.intersects(Sphere{candidate.position, candidate.range}))
-        {
-            continue;
-        }
         candidate.priority =
             std::max(glm::length(candidate.position - view.position) - candidate.range, 0.0f);
         pointCandidates[visible++] = candidate;
     }
-    // Insertion sort: stable, and it does not allocate (at most kMaxPointLights entries).
+    // Insertion sort: stable, and it does not allocate (rarely more than a few dozen candidates).
     for (u32 i = 1; i < visible; ++i)
     {
         const PointShadowCandidate candidate = pointCandidates[i];
@@ -2426,7 +2578,7 @@ void SceneRenderer::Impl::selectPointShadows(const RenderView& view, GpuViewCons
         }
         gpu.positionNear = Vec4(candidate.position, candidate.nearPlane);
         gpu.params = Vec4(candidate.bias, desc.shadows.normalBias, candidate.sourceRadius, resolution);
-        constants.points[candidate.light].color.w = static_cast<f32>(slot + 1);
+        localLights[candidate.light].color.w = static_cast<f32>(slot + 1);
     }
 }
 
@@ -2609,7 +2761,9 @@ void SceneRenderer::render(nvrhi::ICommandList* commandList, nvrhi::ITexture* co
     {
         post.temporalAntiAliasing.enabled = false;
         post.bloom.enabled = false;
+        post.reflections.enabled = false;
     }
+    impl.ensureReflectionTargets(post.reflections.enabled);
 
     // With TAA the projection moves by a sub-pixel offset every frame; culling and shadows use the
     // unjittered one.
@@ -2629,6 +2783,25 @@ void SceneRenderer::render(nvrhi::ICommandList* commandList, nvrhi::ITexture* co
         impl.cameraHistoryValid ? impl.previousViewProjection : constants.unjitteredViewProjection;
     constants.effects = Vec4(post.ambientOcclusion.enabled ? 1.0f : 0.0f, static_cast<f32>(impl.debugView),
                              view.projection[3][3], 0.0f);
+    // Screen-space reflections read the last frame's colour, so they start in the second frame of a view.
+    const ScreenSpaceReflectionSettings& reflections = post.reflections;
+    const bool reflecting = reflections.enabled && impl.previousColorValid;
+    constants.reflections = Vec4(reflecting ? 1.0f : 0.0f, std::clamp(reflections.maxRoughness, 0.0f, 1.0f),
+                                 std::max(reflections.maxDistance, 0.0f),
+                                 static_cast<f32>(std::clamp(reflections.steps, 4u, 128u)));
+    f32 reflectionIntensity = 1.0f;
+    bool foundEffects = false;
+    world.query<const PostEffects>().without<Inactive>().each([&](const PostEffects& effects) {
+        if (!foundEffects)
+        {
+            foundEffects = true;
+            reflectionIntensity = std::isfinite(effects.reflectionIntensity)
+                                      ? std::clamp(effects.reflectionIntensity, 0.0f, 1.0f)
+                                      : 1.0f;
+        }
+    });
+    constants.reflectionParams = Vec4(std::max(reflections.thickness, 0.0f), reflectionIntensity,
+                                      static_cast<f32>(impl.frameIndex % 1024u), 0.0f);
     // The first active SkyAtmosphere draws the sky and its sun or moon is the main light.
     const SkyAtmosphere* atmosphere = nullptr;
     world.query<const SkyAtmosphere>().without<Inactive>().each([&](const SkyAtmosphere& candidate) {
@@ -2640,7 +2813,7 @@ void SceneRenderer::render(nvrhi::ICommandList* commandList, nvrhi::ITexture* co
     const SkyAtmosphereState sky =
         atmosphere != nullptr ? evaluateSkyAtmosphere(*atmosphere) : SkyAtmosphereState{};
     f32 angularDiameter = 0.0f;
-    const i32 shadowedLight = impl.gatherLights(world, constants, angularDiameter, atmosphere, sky);
+    const i32 shadowedLight = impl.gatherLights(world, view, constants, angularDiameter, atmosphere, sky);
     setWind(world, constants);
     // The first active VolumetricFog fills the air; diagnostic views show the surfaces without it.
     VolumetricFogRenderer::Frame fogFrame;
@@ -2703,6 +2876,8 @@ void SceneRenderer::render(nvrhi::ICommandList* commandList, nvrhi::ITexture* co
     }
     impl.selectPointShadows(view, constants);
     impl.stats.shadowedPointLights = impl.pointShadowCount;
+    impl.lightClusters.build(view.view, view.projection, impl.localLightBounds);
+    impl.stats.clusterLightsDropped = impl.lightClusters.droppedIndices();
 
     impl.targets = RenderViewTargets{impl.depth,
                                      impl.ids,
@@ -2813,21 +2988,13 @@ void SceneRenderer::render(nvrhi::ICommandList* commandList, nvrhi::ITexture* co
     }
     impl.ensureInstanceCapacity(instanceCount);
 
-    // A SkyAtmosphere lights the scene with its sky. Otherwise the first SkyLight with an environment
-    // provides image-based lighting; without one, the constant ambient light does.
+    // A SkyAtmosphere draws the sky and lights the scene with it, or with the first SkyLight whose
+    // environment is loaded when its `lighting` says so (ADR 0072). Without a SkyAtmosphere that SkyLight
+    // provides image-based lighting and the background; without either, the constant ambient light does.
     const SkyLight* skyLight = nullptr;
     EnvironmentHandle environment;
     Quat skyOrientation(1.0f, 0.0f, 0.0f, 0.0f);
-    if (atmosphere != nullptr)
-    {
-        impl.updateAtmosphere(commandList, *atmosphere, sky);
-        environment = impl.atmosphereEnvironment;
-        constants.atmosphere = packAtmosphere(sky.atmosphere);
-        constants.atmosphereLook =
-            Vec4(std::max(atmosphere->starIntensity, 0.0f) * sky.starVisibility,
-                 static_cast<f32>(impl.frameIndex % 1'000'000u) / 60.0f, 1.0f, sky.moonIllumination);
-    }
-    else
+    if (atmosphere == nullptr || atmosphere->lighting == SkyAtmosphereLighting::SkyLight)
     {
         world.query<const Transform, const SkyLight, const RenderSky>().without<Inactive>().each(
             [&](const Transform& transform, const SkyLight& light, const RenderSky& gpuSky) {
@@ -2838,6 +3005,20 @@ void SceneRenderer::render(nvrhi::ICommandList* commandList, nvrhi::ITexture* co
                     skyOrientation = transform.rotation;
                 }
             });
+    }
+    if (atmosphere != nullptr)
+    {
+        constants.atmosphere = packAtmosphere(sky.atmosphere);
+        // A SkyLight drawn as the background replaces the atmosphere's sky, not its sun or moon.
+        const bool atmosphereBackground = skyLight == nullptr || !skyLight->background;
+        constants.atmosphereLook = Vec4(std::max(atmosphere->starIntensity, 0.0f) * sky.starVisibility,
+                                        static_cast<f32>(impl.frameIndex % 1'000'000u) / 60.0f,
+                                        atmosphereBackground ? 1.0f : 0.0f, sky.moonIllumination);
+        if (skyLight == nullptr)
+        {
+            impl.updateAtmosphere(commandList, *atmosphere, sky);
+            environment = impl.atmosphereEnvironment;
+        }
     }
     const RenderResources::GpuEnvironment& gpuEnvironment = impl.resources->environment(environment);
     const bool lit = skyLight != nullptr || atmosphere != nullptr;
@@ -2953,10 +3134,25 @@ void SceneRenderer::render(nvrhi::ICommandList* commandList, nvrhi::ITexture* co
         commandList->clearTextureFloat(impl.decalPlaceholder, nvrhi::AllSubresources, nvrhi::Color(0.0f));
         impl.decalPlaceholderCleared = true;
     }
+    if (!impl.reflectionPlaceholdersCleared && !impl.reflectionDepth)
+    {
+        commandList->clearTextureFloat(impl.reflectionPlaceholderDepth, nvrhi::AllSubresources,
+                                       nvrhi::Color(0.0f));
+        commandList->clearTextureFloat(impl.reflectionPlaceholderColor, nvrhi::AllSubresources,
+                                       nvrhi::Color(0.0f));
+        impl.reflectionPlaceholdersCleared = true;
+    }
     beginPass(5);
     impl.skin(commandList);
     endPass(5);
     commandList->writeBuffer(impl.viewConstants, &constants, sizeof(constants));
+    if (!impl.localLights.empty())
+    {
+        commandList->writeBuffer(impl.localLightBuffer, impl.localLights.data(),
+                                 impl.localLights.size() * sizeof(GpuLocalLight));
+    }
+    commandList->writeBuffer(impl.lightGridBuffer, impl.lightClusters.grid().data(),
+                             impl.lightClusters.gridSize() * sizeof(u32));
     if (instanceCount > 0)
     {
         commandList->writeBuffer(impl.instanceBuffer, impl.instances.data(),
@@ -3202,6 +3398,11 @@ void SceneRenderer::render(nvrhi::ICommandList* commandList, nvrhi::ITexture* co
         impl.culling.buildHiZ(commandList);
     }
     commandList->endMarker();
+    if (post.reflections.enabled)
+    {
+        commandList->copyTexture(impl.reflectionDepth, nvrhi::TextureSlice(), impl.depth,
+                                 nvrhi::TextureSlice());
+    }
     endPass(1);
     beginPass(2);
     if (post.ambientOcclusion.enabled)
@@ -3268,7 +3469,8 @@ void SceneRenderer::render(nvrhi::ICommandList* commandList, nvrhi::ITexture* co
     }
     endPass(6);
     beginPass(3);
-    impl.fog.compute(commandList, impl.viewConstants, impl.shadowMap, impl.pointShadowMap);
+    impl.fog.compute(commandList, impl.viewConstants, impl.shadowMap, impl.pointShadowMap,
+                     impl.localLightBuffer, impl.lightGridBuffer);
     commandList->beginMarker("Shading");
     commandList->clearTextureFloat(impl.hdr, nvrhi::AllSubresources,
                                    nvrhi::Color(impl.desc.clearColor.r, impl.desc.clearColor.g,
@@ -3356,6 +3558,11 @@ void SceneRenderer::render(nvrhi::ICommandList* commandList, nvrhi::ITexture* co
                 drawItem(MaterialPipeline::EntityIds, MaterialFragment::Blend, impl.idFramebuffer, i, 0));
         }
     }
+    if (post.reflections.enabled)
+    {
+        commandList->copyTexture(impl.previousColor, nvrhi::TextureSlice(), impl.hdr, nvrhi::TextureSlice());
+    }
+    impl.previousColorValid = post.reflections.enabled;
     commandList->endMarker();
     impl.culling.finish(commandList);
 
@@ -3500,6 +3707,7 @@ void SceneRenderer::resetTemporalHistory() noexcept
     m_impl->culling.invalidateHistory();
     m_impl->fog.invalidateHistory();
     m_impl->post.invalidateHistory();
+    m_impl->previousColorValid = false;
 }
 
 void SceneRenderer::setAmbient(Vec3 ambient) noexcept

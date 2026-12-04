@@ -477,9 +477,8 @@ class MakeSceneTest(unittest.TestCase):
         self.assertIn("Forest Far", outpost)
         for name, _ in make_scene.FLOODLIGHTS:
             self.assertTrue(facility[name]["illusion.LightAnimator"]["followDayNight"], name)
-        # The renderer lights a view with 16 point lights; each level leaves one for the muzzle flash.
-        for scene in (outpost, facility):
-            self.assertLessEqual(len([n for n, c in scene.items() if "illusion.PointLight" in c]), 15)
+        # Every chimney on the skyline has its warning light (the clustered renderer has no small light limit).
+        self.assertEqual(len([n for n in lights if n.startswith("Chimney")]), 3)
         self.assertEqual(len([n for n, c in facility.items() if "illusion.DirectionalLight" in c]), 2)
         marks = [c["illusion.Decal"] for c in facility.values() if "illusion.Decal" in c]
         self.assertTrue(any(d["material"] == make_scene.MARKS_MATERIAL and d["variant"] == 0 for d in marks))
@@ -525,7 +524,8 @@ class MakeSceneTest(unittest.TestCase):
 
     def test_characters_and_ragdolls_are_on_layers_that_do_not_collide(self):
         settings = [c["params"] for c in make_scene.commands if c["call"] == "project.settings_set"]
-        self.assertEqual([s["type"] for s in settings], ["illusion.PhysicsSettings"])
+        self.assertEqual([s["type"] for s in settings], ["illusion.PhysicsSettings", "illusion.RenderSettings"])
+        self.assertTrue(settings[1]["value"]["temporalAntiAliasing"])
         matrix = settings[0]["value"]["collisionMatrix"]
         character, ragdoll = make_scene.CHARACTER_LAYER, make_scene.RAGDOLL_LAYER
         self.assertFalse((matrix[character] >> ragdoll) & 1)

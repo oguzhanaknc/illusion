@@ -5,11 +5,12 @@
 #pragma once
 
 #include "Common.slang"
+#include "LightClusters.slang"
 
 struct PushConstants
 {
     uint instanceOffset;
-    // bit 0: apply screen-space ambient occlusion (off for blended surfaces); bit 1: apply the fog; bit 2: a
+    // bit 0: apply screen-space ambient occlusion and reflections (off for blended surfaces); bit 1: apply the fog; bit 2: a
     // skinned instance, whose previous positions start at previousVertex in g_previousPositions
     uint flags;
     uint previousVertex;
@@ -36,6 +37,13 @@ StructuredBuffer<float4> g_previousPositions : register(t10, space0);
 Texture2D<float4> g_decalBaseColor : register(t12, space0);
 Texture2D<float4> g_decalNormal : register(t13, space0);
 Texture2D<float4> g_decalOrm : register(t14, space0);
+// The frame's point and spot lights and their clustered lists (LightClusters.slang).
+StructuredBuffer<LocalLightData> g_localLights : register(t7, space0);
+StructuredBuffer<uint> g_lightGrid : register(t15, space0);
+// Screen-space reflections (ScreenSpaceReflections.slang): this frame's depth after the prepass and the previous
+// frame's HDR colour.
+Texture2D<float> g_reflectionDepth : register(t16, space0);
+Texture2D<float4> g_previousColor : register(t17, space0);
 [[vk::push_constant]] ConstantBuffer<PushConstants> g_push;
 
 #include "FogSample.slang"

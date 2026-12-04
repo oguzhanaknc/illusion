@@ -12,7 +12,7 @@
   "settings": {},
   "entities": [
     {
-      "id": "b1b6dea277f9dff0",
+      "id": "b4b2e182c5f303dd",
       "components": {
         "illusion.Name": {
           "value": "Sky"
@@ -29,12 +29,13 @@
           "starIntensity": 1.0,
           "groundAlbedo": [0.2, 0.18, 0.15],
           "castShadows": true,
-          "lightingResolution": 64
+          "lightingResolution": 64,
+          "lighting": "Sky"
         }
       }
     },
     {
-      "id": "b4b2e182c5f303dd",
+      "id": "db0dba508519a1be",
       "components": {
         "illusion.AudioListener": {},
         "illusion.Camera": {
@@ -61,7 +62,7 @@
       }
     },
     {
-      "id": "bde5f6f715094590",
+      "id": "ed79e6851a1cb681",
       "components": {
         "illusion.MeshRenderer": {
           "mesh": "builtin:/mesh/cube",

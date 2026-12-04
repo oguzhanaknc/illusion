@@ -126,6 +126,7 @@ add_executable(illusion_tests
     render/TestCinematicEffects.cpp
     render/TestDecalPool.cpp
     render/TestFrameCapture.cpp
+    render/TestLightClusters.cpp
     render/TestPostProcess.cpp
     render/TestRenderComponents.cpp
     render/TestShadows.cpp

@@ -15,6 +15,7 @@ add_executable(illusion_benchmarks
     BenchEventBus.cpp
     BenchInput.cpp
     BenchJobSystem.cpp
+    BenchLightClusters.cpp
     BenchMath.cpp
     BenchModules.cpp
     BenchNav.cpp
@@ -28,7 +29,7 @@ add_executable(illusion_benchmarks
     BenchTextureStreaming.cpp
     BenchUi.cpp)
 
-# BenchTextureStreaming.cpp measures an internal policy of the render library.
+# BenchTextureStreaming.cpp and BenchLightClusters.cpp measure internals of the render library.
 target_include_directories(illusion_benchmarks PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}
     ${PROJECT_SOURCE_DIR}/engine/render/src)
 target_link_libraries(illusion_benchmarks PRIVATE

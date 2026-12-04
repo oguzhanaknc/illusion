@@ -128,7 +128,8 @@ ILL_LOG_DEBUG("Game", "{} draw calls", renderer->stats().drawCalls);
 - `RenderMesh` names a GPU Mesh, one of its submeshes and a Material (an unset Material uses the
   default white, rough Material). Scenes use `MeshRenderer` with asset references instead (see below).
 - Lights shine along their Transform's -z axis (`DirectionalLight`) or from its position
-  (`PointLight`, fading to zero at `range`). The first 4 directional and 16 point lights are used.
+  (`PointLight`, `SpotLight`, fading to zero at `range`). The first 4 directional lights and up to 1024
+  point and spot lights are used (see [Local lights](#local-lights)).
 - `render()` culls Entities (see [Culling](#culling)), sorts them by Pipeline, Material and Mesh, and
   draws each run of identical (Mesh, submesh, Material) with one instanced draw per pass. `stats()`
   reports candidates, Entities inside the frustum, draw calls and triangles.
@@ -663,6 +664,47 @@ renderer->setShadowSettings(shadows);
   `ShadowSettings::enabled` off disables point light shadows too. See
   [ADR 0051](https://github.com/oguzhanaknc/illusion/blob/main/docs/adr/0051-point-light-shadows.md).
 
+### Local lights
+
+`PointLight` shines in every direction from its position; `SpotLight` shines in a cone along its Transform's
+-z axis, at full brightness inside `innerAngle` and fading to dark at `outerAngle` (half-angles in radians).
+Both fade to zero at `range`.
+
+```cpp
+illusion::Transform lamp;
+lamp.position = illusion::Vec3(0.0f, 4.0f, 0.0f);
+lamp.rotation = glm::angleAxis(-std::numbers::pi_v<float> / 2.0f, illusion::Vec3(1.0f, 0.0f, 0.0f)); // down
+world.create(lamp, illusion::SpotLight{.color = illusion::Vec3(1.0f, 0.8f, 0.6f),
+                                       .intensity = 40.0f,
+                                       .range = 12.0f,
+                                       .innerAngle = 0.3f,  // full brightness inside, radians
+                                       .outerAngle = 0.5f}); // dark outside
+```
+
+A view takes up to `SceneRenderer::kMaxLocalLights` (1024) point and spot lights inside its frustum; more are
+counted in `stats().lightsDropped`. The renderer sorts them into clusters every frame, 32 x 18 tiles across
+the screen and 32 depth slices, and a pixel loops only over the lights of its cluster, so a level can have
+hundreds of lamps and each costs only where it reaches (ADR 0072). `stats().localLights` counts the lights
+drawn and `stats().clusterLightsDropped` the cluster entries that did not fit (normally 0). The debug view
+`RenderDebugView::LightComplexity` colours each pixel by the number of lights it loops over, from blue (none)
+to red (32 or more). Spot lights cast no shadows; up to 4 point lights do (see above).
+
+### Screen-space reflections
+
+Glossy opaque surfaces reflect what the camera saw: a ray from the surface marches through the depth buffer
+and, where it hits, takes the colour of the previous frame there. Where the ray leaves the screen or finds
+nothing, the reflection fades to the environment's (`SkyLight` or atmosphere), so wet ground shows the lamps,
+walls and characters around it. `PostProcessSettings::reflections` (`ScreenSpaceReflectionSettings`) sets
+them for the renderer:
+
+- `enabled`, `maxRoughness` (surfaces rougher than this, 0.45 by default, reflect only the environment),
+  `maxDistance` (metres a ray travels), `steps` (samples along it) and `thickness` (metres behind a surface
+  that still count as a hit).
+- Rough surfaces scatter their rays differently every frame; temporal anti-aliasing averages them into a
+  blurred reflection, so turn it on with reflections.
+- `PostEffects::reflectionIntensity` scales them per scene (0 turns them off).
+- They show only what is on screen and appear one frame late; debug views turn them off.
+
 ### Image-based lighting
 
 A `SkyLight` lights the scene with an environment: an equirectangular image of everything around it,
@@ -725,6 +767,10 @@ if (resources.readEnvironment(resources.requestEnvironmentReadback(sky), baked, 
   environment; `intensity` scales it, and `background = false` keeps the clear colour behind the scene.
 - Without a `SkyLight`, `SceneRendererDesc::ambient` adds uniform ambient light instead.
 - Metals reflect their surroundings, so they look right only with an environment.
+- A `SkyAtmosphere` lights the scene from its own sky by default. Set its `lighting` to `SkyLight` to take the
+  image-based light from the scene's `SkyLight` instead, for example a Poly Haven HDRI, while the atmosphere
+  keeps the sun and moon; with `background` set on the `SkyLight`, the HDRI also replaces the atmosphere's
+  sky behind the scene.
 - The shading is energy-conserving: in a uniform white environment, every white Material looks like the
   background, whatever its roughness or metalness (the "white furnace" test in the GPU tests).
 
@@ -842,7 +888,12 @@ renderer uses `Camera::exposure` and ACES with no grading.
   night; `exposureCompensation` shifts it. `RenderView::deltaSeconds` is the time it adapts by.
 - **Tonemapper**: `AgX` keeps the hue of bright saturated light (neon, fire, sunsets) and fades it to white;
   `Aces` gives punchier contrast but pushes bright colours towards yellow.
-- **Grading**: `temperature` and `tint` (white balance), `contrast` around middle grey and `saturation`.
+- **Grading**: `temperature` and `tint` (white balance), `contrast` around middle grey and `saturation`;
+  after the tonemapper, `lift` raises the blacks, `gamma` bends the mid-tones and `gain` scales the whites,
+  per channel (0, 1 and 1 change nothing).
+- **Ambient occlusion and reflections**: `ambientOcclusionIntensity` deepens (above 1) or softens (below 1)
+  the ambient occlusion of the scene, `reflectionIntensity` scales its
+  [screen-space reflections](#screen-space-reflections).
 - **Lens**: `vignette`, animated film `grain` and `chromaticAberration` (pixels of colour fringe at the
   corners); lens dirt and flares are described in [Lens effects](#lens-effects).
 
@@ -1203,7 +1254,7 @@ returns false on GPUs without non-solid fill. `setClearColor()` changes backgrou
 Opt in with `SceneRendererDesc::gpuTimers`. `gpuTimings()` polls completed pass durations in milliseconds:
 `available` reports timestamp support and `valid` reports a completed measurement. A busy query ring skips
 measurement instead of waiting. `stats().lightsDropped` counts active lights exceeding the 4 directional
-and 16 point light limits. GPU regressions compare DebugDraw, orthographic shadows and normals against
+and 1024 local light limits. GPU regressions compare DebugDraw, orthographic shadows and normals against
 `tests/data/render/` PNGs; `ILLUSION_UPDATE_GOLDENS=1` updates them, and `render-captures/` retains captures
 in the test working directory for review.
 

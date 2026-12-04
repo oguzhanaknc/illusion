@@ -823,6 +823,20 @@ TEST_CASE("ambient occlusion darkens indirect light in creases")
         const int open = pixelAt(pixels, 55, kGroundY).r;
         CHECK(crease < open - 20);
 
+        // The scene's PostEffects scale the occlusion: none at 0, deeper above 1.
+        const Entity effects =
+            world.create(PostEffects{.autoExposure = false, .tonemapper = Tonemapper::Aces});
+        world.get<PostEffects>(effects).ambientOcclusionIntensity = 0.0f;
+        pixels = renderScene(*device, *renderer, world, nullptr);
+        CHECK(std::abs(pixelAt(pixels, 32, kGroundY).r - pixelAt(pixels, 55, kGroundY).r) <= 3);
+        world.get<PostEffects>(effects).ambientOcclusionIntensity = 1.0f;
+        pixels = renderScene(*device, *renderer, world, nullptr);
+        const int normal = pixelAt(pixels, 32, kGroundY).r;
+        world.get<PostEffects>(effects).ambientOcclusionIntensity = 2.0f;
+        pixels = renderScene(*device, *renderer, world, nullptr);
+        CHECK(pixelAt(pixels, 32, kGroundY).r < normal - 5);
+        world.destroy(effects);
+
         PostProcessSettings settings = renderer->postProcessSettings();
         settings.ambientOcclusion.enabled = false;
         renderer->setPostProcessSettings(settings);
@@ -1202,6 +1216,56 @@ TEST_CASE("a SkyAtmosphere draws a day and a night sky, lights the scene and red
     CHECK(device->validationErrorCount() == 0);
 }
 
+TEST_CASE("a SkyAtmosphere can take its image-based light and background from the scene's SkyLight")
+{
+    auto device = RenderDevice::create(headless());
+    REQUIRE(device != nullptr);
+    {
+        RenderResources resources(*device);
+        SceneRendererDesc desc = unormTarget();
+        desc.post.bloom.enabled = false;
+        desc.post.ambientOcclusion.enabled = false;
+        auto renderer = SceneRenderer::create(*device, resources, desc);
+        REQUIRE(renderer != nullptr);
+
+        World world;
+        Transform ground;
+        ground.position = Vec3(0.0f, -1.0f, 0.0f);
+        world.create(ground,
+                     RenderMesh{resources.createMesh(makePlane(40.0f, 1), "Ground"), 0, MaterialHandle{}});
+        // A night sky (nearly no light of its own) and a green HDRI-like environment.
+        const Entity skyEntity = world.create(SkyAtmosphere{.timeOfDay = 0.0f, .moonIntensity = 0.0f});
+        const EnvironmentHandle green = resources.createEnvironment(
+            makeEnvironment(64, [](Vec3) { return Vec3(0.0f, 1.0f, 0.0f); }), smallEnvironment());
+        const Entity skyLight = world.create(Transform{}, SkyLight{.background = false}, RenderSky{green});
+
+        constexpr u32 kSkyY = 2;
+        constexpr u32 kGroundY = 60;
+        std::vector<u8> pixels = renderScene(*device, *renderer, world, nullptr);
+        CHECK(renderer->stats().atmosphereUpdates == 1);
+        const Rgb skyLit = pixelAt(pixels, 32, kGroundY);
+        CHECK(skyLit.g < 30); // the SkyLight is ignored by default
+
+        world.get<SkyAtmosphere>(skyEntity).lighting = SkyAtmosphereLighting::SkyLight;
+        pixels = renderScene(*device, *renderer, world, nullptr);
+        CHECK(renderer->stats().atmosphereUpdates == 0); // its cube map is not needed
+        const Rgb hdriLit = pixelAt(pixels, 32, kGroundY);
+        CHECK(hdriLit.g > skyLit.g + 60);
+        CHECK(hdriLit.g > hdriLit.r + 60);
+        const Rgb nightSky = pixelAt(pixels, 32, kSkyY);
+        CHECK(nightSky.g < 40); // the atmosphere still draws the sky
+
+        // With its background on, the SkyLight replaces the atmosphere's sky too.
+        world.get<SkyLight>(skyLight).background = true;
+        pixels = renderScene(*device, *renderer, world, nullptr);
+        const Rgb hdriSky = pixelAt(pixels, 32, kSkyY);
+        CHECK(hdriSky.g > 150);
+        CHECK(hdriSky.r < 20);
+    }
+    device->waitIdle();
+    CHECK(device->validationErrorCount() == 0);
+}
+
 TEST_CASE("PostEffects adapt the exposure to the scene within limits and grade the image")
 {
     auto device = RenderDevice::create(headless());
@@ -1276,6 +1340,21 @@ TEST_CASE("PostEffects adapt the exposure to the scene within limits and grade t
         pixels = renderScene(*device, *renderer, world, nullptr);
         CHECK(pixelAt(pixels, 1, 1).r < acesCorner.r - 30);
         CHECK(std::abs(centre(pixels).r - aces.r) <= 2);
+        // Lift raises the blacks, gain scales the whites and gamma bends the mid-tones, per channel.
+        world.get<PostEffects>(effects) =
+            PostEffects{.autoExposure = false, .exposureCompensation = 3.0f, .tonemapper = Tonemapper::Aces};
+        world.get<PostEffects>(effects).gain = Vec3(1.0f, 1.0f, 0.5f);
+        pixels = renderScene(*device, *renderer, world, nullptr);
+        CHECK(std::abs(centre(pixels).r - aces.r) <= 2);
+        CHECK(centre(pixels).b < aces.b - 2);
+        world.get<PostEffects>(effects).gain = Vec3(1.0f);
+        world.get<PostEffects>(effects).gamma = Vec3(1.0f, 2.0f, 1.0f);
+        pixels = renderScene(*device, *renderer, world, nullptr);
+        CHECK(centre(pixels).g > aces.g + 10);
+        world.get<PostEffects>(effects).gamma = Vec3(1.0f);
+        world.get<PostEffects>(effects).lift = Vec3(0.3f);
+        pixels = renderScene(*device, *renderer, world, nullptr);
+        CHECK(centre(pixels).b > aces.b + 10);
         world.get<PostEffects>(effects) = PostEffects{.autoExposure = false,
                                                       .exposureCompensation = 3.0f,
                                                       .tonemapper = Tonemapper::Aces,
@@ -1951,6 +2030,221 @@ TEST_CASE("point light shadows go to the lights nearest the view, up to the budg
         renderer->setShadowSettings(settings);
         renderScene(*device, *renderer, world, nullptr);
         CHECK(renderer->stats().shadowedPointLights == 0);
+    }
+    device->waitIdle();
+    CHECK(device->validationErrorCount() == 0);
+}
+
+namespace
+{
+
+// The pixel of world point @p point seen by the camera of renderScene().
+UVec2 pixelOf(Vec3 point)
+{
+    const f32 depth = 5.0f - point.z;
+    const f32 focal = 1.0f / std::tan(1.0471976f * 0.5f);
+    const f32 x = (point.x * focal / depth * 0.5f + 0.5f) * static_cast<f32>(kSize);
+    const f32 y = (0.5f - point.y * focal / depth * 0.5f) * static_cast<f32>(kSize);
+    return UVec2(static_cast<u32>(x), static_cast<u32>(y));
+}
+
+} // namespace
+
+TEST_CASE("hundreds of point lights each light their own surfaces through the light clusters")
+{
+    auto device = RenderDevice::create(headless());
+    REQUIRE(device != nullptr);
+    {
+        RenderResources resources(*device);
+        auto renderer = SceneRenderer::create(*device, resources, fogTarget(Vec3(0.0f)));
+        REQUIRE(renderer != nullptr);
+
+        World world;
+        Transform ground;
+        ground.position = Vec3(0.0f, -1.0f, 0.0f);
+        world.create(ground,
+                     RenderMesh{resources.createMesh(makePlane(40.0f, 1), "Ground"), 0, MaterialHandle{}});
+        // A grid of small lamps just above the floor, far more than the old limit of 16: red and green
+        // columns.
+        struct Lamp
+        {
+            Vec3 floor;
+            bool red;
+        };
+        std::vector<Lamp> lamps;
+        for (i32 row = 0; row < 6; ++row)
+        {
+            for (i32 column = -2; column <= 2; ++column)
+            {
+                const Vec3 floor(static_cast<f32>(column) * 0.5f, -1.0f, 2.5f - static_cast<f32>(row) * 0.5f);
+                const bool red = (column & 1) == 0;
+                Transform at;
+                at.position = floor + Vec3(0.0f, 0.15f, 0.0f);
+                world.create(at,
+                             PointLight{red ? Vec3(1.0f, 0.0f, 0.0f) : Vec3(0.0f, 1.0f, 0.0f), 0.5f, 0.45f});
+                lamps.push_back({floor, red});
+            }
+        }
+        // Hundreds more far down the floor and some behind the camera, which reach no pixel of the view.
+        for (u32 i = 0; i < 400; ++i)
+        {
+            Transform at;
+            at.position = Vec3(static_cast<f32>(i % 20) - 10.0f, -0.9f, -60.0f - static_cast<f32>(i / 20));
+            world.create(at, PointLight{Vec3(0.0f, 0.0f, 1.0f), 0.5f, 0.3f});
+            at.position.z = 40.0f + static_cast<f32>(i % 7);
+            world.create(at, PointLight{Vec3(1.0f), 0.5f, 0.3f});
+        }
+
+        std::vector<u8> pixels = renderScene(*device, *renderer, world, nullptr);
+        CHECK(renderer->stats().localLights == lamps.size() + 400);
+        CHECK(renderer->stats().lightsDropped == 0);
+        CHECK(renderer->stats().clusterLightsDropped == 0);
+        for (const Lamp& lamp : lamps)
+        {
+            const UVec2 pixel = pixelOf(lamp.floor);
+            const Rgb color = pixelAt(pixels, pixel.x, pixel.y);
+            INFO("lamp at ", lamp.floor.x, ", ", lamp.floor.z, ": ", color.r, " ", color.g, " ", color.b);
+            if (lamp.red)
+            {
+                CHECK(color.r > 60);
+                CHECK(color.g < color.r / 3);
+            }
+            else
+            {
+                CHECK(color.g > 60);
+                CHECK(color.r < color.g / 3);
+            }
+        }
+        const UVec2 empty = pixelOf(Vec3(0.0f, -1.0f, -10.0f));
+        CHECK(brightness(pixelAt(pixels, empty.x, empty.y)) < 10);
+
+        // The light complexity view shows the lamps' clusters in colour and the unlit floor in black.
+        renderer->setDebugView(RenderDebugView::LightComplexity);
+        pixels = renderScene(*device, *renderer, world, nullptr);
+        const UVec2 lit = pixelOf(lamps[10].floor);
+        CHECK(brightness(pixelAt(pixels, lit.x, lit.y)) > 60);
+        CHECK(brightness(pixelAt(pixels, empty.x, empty.y)) == 0);
+        renderer->setDebugView(RenderDebugView::Lit);
+
+        // Beyond kMaxLocalLights visible lights the first ones found are kept and the rest counted.
+        for (u32 i = 0; i < SceneRenderer::kMaxLocalLights; ++i)
+        {
+            Transform at;
+            at.position = Vec3(static_cast<f32>(i % 32) - 16.0f, -0.9f, -80.0f - static_cast<f32>(i / 32));
+            world.create(at, PointLight{Vec3(0.0f, 0.0f, 1.0f), 0.5f, 0.3f});
+        }
+        renderScene(*device, *renderer, world, nullptr);
+        CHECK(renderer->stats().localLights == SceneRenderer::kMaxLocalLights);
+        CHECK(renderer->stats().lightsDropped == lamps.size() + 400);
+    }
+    device->waitIdle();
+    CHECK(device->validationErrorCount() == 0);
+}
+
+TEST_CASE("a spot light lights a cone along its -z axis that fades between its inner and outer angles")
+{
+    auto device = RenderDevice::create(headless());
+    REQUIRE(device != nullptr);
+    {
+        RenderResources resources(*device);
+        auto renderer = SceneRenderer::create(*device, resources, fogTarget(Vec3(0.0f)));
+        REQUIRE(renderer != nullptr);
+
+        World world;
+        Transform ground;
+        ground.position = Vec3(0.0f, -1.0f, 0.0f);
+        world.create(ground,
+                     RenderMesh{resources.createMesh(makePlane(40.0f, 1), "Ground"), 0, MaterialHandle{}});
+        // Pointing straight down from 2 m above the floor: the cone of 0.3 rad reaches 0.62 m from its
+        // centre.
+        Transform lampTransform;
+        lampTransform.position = Vec3(0.0f, 1.0f, 0.0f);
+        lampTransform.rotation = glm::angleAxis(-std::numbers::pi_v<f32> * 0.5f, Vec3(1.0f, 0.0f, 0.0f));
+        const Entity lamp = world.create(lampTransform, SpotLight{Vec3(1.0f), 20.0f, 6.0f, 0.2f, 0.3f});
+
+        const UVec2 centre = pixelOf(Vec3(0.0f, -1.0f, 0.0f));
+        const UVec2 edge = pixelOf(Vec3(0.5f, -1.0f, 0.0f)); // between the inner (0.41 m) and outer angles
+        const UVec2 outside = pixelOf(Vec3(1.2f, -1.0f, 0.0f));
+        std::vector<u8> pixels = renderScene(*device, *renderer, world, nullptr);
+        CHECK(renderer->stats().localLights == 1);
+        const int full = pixelAt(pixels, centre.x, centre.y).r;
+        const int fading = pixelAt(pixels, edge.x, edge.y).r;
+        CHECK(full > 100);
+        CHECK(fading > 5);
+        CHECK(fading < full);
+        CHECK(pixelAt(pixels, outside.x, outside.y).r == 0);
+
+        // Turned towards the sky, it lights nothing of the floor; a point light there lights it all around.
+        world.get<Transform>(lamp).rotation =
+            glm::angleAxis(std::numbers::pi_v<f32> * 0.5f, Vec3(1.0f, 0.0f, 0.0f));
+        pixels = renderScene(*device, *renderer, world, nullptr);
+        CHECK(pixelAt(pixels, centre.x, centre.y).r == 0);
+        world.remove<SpotLight>(lamp);
+        world.emplace<PointLight>(lamp, PointLight{Vec3(1.0f), 20.0f, 6.0f});
+        pixels = renderScene(*device, *renderer, world, nullptr);
+        CHECK(pixelAt(pixels, outside.x, outside.y).r > 20);
+    }
+    device->waitIdle();
+    CHECK(device->validationErrorCount() == 0);
+}
+
+TEST_CASE("glossy surfaces reflect what the camera saw on screen and keep the environment elsewhere")
+{
+    auto device = RenderDevice::create(headless());
+    REQUIRE(device != nullptr);
+    {
+        RenderResources resources(*device);
+        auto renderer = SceneRenderer::create(*device, resources, fogTarget(Vec3(0.0f)));
+        REQUIRE(renderer != nullptr);
+
+        // A mirror-like floor and a glowing red block above it; the camera sees the block's reflection at the
+        // floor point (0, -1, 1).
+        World world;
+        Transform ground;
+        ground.position = Vec3(0.0f, -1.0f, 0.0f);
+        MaterialDesc mirror;
+        mirror.parameters.baseColorFactor = Vec4(1.0f);
+        mirror.parameters.metallicFactor = 1.0f;
+        mirror.parameters.roughnessFactor = 0.05f;
+        const Entity floor =
+            world.create(ground, RenderMesh{resources.createMesh(makePlane(40.0f, 1), "Ground"), 0,
+                                            resources.createMaterial(mirror)});
+        MaterialDesc glow;
+        glow.parameters.baseColorFactor = Vec4(0.0f, 0.0f, 0.0f, 1.0f);
+        glow.parameters.emissiveFactor = Vec3(4.0f, 0.0f, 0.0f);
+        Transform block;
+        block.position = Vec3(0.0f, 0.0f, -3.0f);
+        world.create(block, RenderMesh{resources.createMesh(makeCube(1.0f), "Block"), 0,
+                                       resources.createMaterial(glow)});
+
+        const UVec2 reflection = pixelOf(Vec3(0.0f, -1.0f, 1.0f));
+        const UVec2 aside = pixelOf(Vec3(1.5f, -1.0f, 1.0f));
+        // The first frame has no previous colour to reflect; the second reflects the block.
+        std::vector<u8> pixels = renderScene(*device, *renderer, world, nullptr);
+        CHECK(pixelAt(pixels, reflection.x, reflection.y).r < 10);
+        pixels = renderScene(*device, *renderer, world, nullptr);
+        const Rgb reflected = pixelAt(pixels, reflection.x, reflection.y);
+        INFO("reflection ", reflected.r, " ", reflected.g, " ", reflected.b);
+        CHECK(reflected.r > 80);
+        CHECK(reflected.g < 20);
+        CHECK(brightness(pixelAt(pixels, aside.x, aside.y)) < 10);
+
+        // Rough surfaces keep the environment's reflection only.
+        MaterialDesc rough = mirror;
+        rough.parameters.roughnessFactor = 0.8f;
+        world.get<RenderMesh>(floor).material = resources.createMaterial(rough);
+        renderScene(*device, *renderer, world, nullptr);
+        pixels = renderScene(*device, *renderer, world, nullptr);
+        CHECK(pixelAt(pixels, reflection.x, reflection.y).r < 10);
+
+        // Turned off, the mirror reflects the (black) environment.
+        world.get<RenderMesh>(floor).material = resources.createMaterial(mirror);
+        PostProcessSettings post = renderer->postProcessSettings();
+        post.reflections.enabled = false;
+        renderer->setPostProcessSettings(post);
+        renderScene(*device, *renderer, world, nullptr);
+        pixels = renderScene(*device, *renderer, world, nullptr);
+        CHECK(pixelAt(pixels, reflection.x, reflection.y).r < 10);
     }
     device->waitIdle();
     CHECK(device->validationErrorCount() == 0);

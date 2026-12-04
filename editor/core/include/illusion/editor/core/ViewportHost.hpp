@@ -264,7 +264,7 @@ enum class ViewportIconKind : u8
 {
     Camera,           ///< A Camera.
     DirectionalLight, ///< A DirectionalLight.
-    PointLight,       ///< A PointLight.
+    PointLight,       ///< A PointLight or SpotLight.
     SkyLight,         ///< A SkyLight or ProceduralSky.
     AudioSource,      ///< An AudioSource.
     AudioListener,    ///< An AudioListener.

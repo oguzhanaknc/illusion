@@ -384,6 +384,8 @@ int runGame(const PlayerDesc& desc, const PlayerOptions& options, VirtualFileSys
     rendererDesc.post.quality = postQualityOf(settings.render.quality);
     rendererDesc.post.depthOfField = settings.render.depthOfField;
     rendererDesc.post.motionBlur = settings.render.motionBlur;
+    rendererDesc.post.temporalAntiAliasing.enabled = settings.render.temporalAntiAliasing;
+    rendererDesc.post.reflections.enabled = settings.render.reflections;
     // Fixed steps draw every surface in its first frame, so that every run is the same.
     rendererDesc.backgroundPipelines = !options.fixedStep;
     rendererDesc.gpuTimers = !options.frameLog.empty();

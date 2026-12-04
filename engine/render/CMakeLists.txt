@@ -13,6 +13,7 @@ add_library(illusion_render STATIC
     src/FramePacer.cpp
     src/GpuCulling.cpp
     src/LightAnimation.cpp
+    src/LightClusters.cpp
     src/ParticleRenderer.cpp
     src/PostProcessor.cpp
     src/ReadbackRing.cpp
