@@ -2584,7 +2584,7 @@ an engine gap found on the way becomes an engine package first:
   3.53 -> 3.83 ms, facility 2.53 -> 2.58 ms.
   Open: Poly Haven HDRIs for the two skies are not pinned (downloading them needs the owner's own approval in a
   session); no half-resolution reflection pass (it needs a pass of its own outside the forward pass).
-- SHOOTER-8 (`mechanic`): Documentation (a "How the shooter is built" walkthrough, EN/TR), the README,
+- ✅ SHOOTER-8 (`mechanic`): Documentation (a "How the shooter is built" walkthrough, EN/TR), the README,
   `CHANGELOG.md`; the CC0 packs with stable URLs pinned in the manifest.
 - SHOOTER-9 (architect + owner): A tutorial video of at most three minutes, in Turkish and English: the
   storyboard and both narration scripts (same shots and timings), the owner's two narration recordings, footage

@@ -1,23 +1,48 @@
 # Shooter project
 
-A third-person shooter built only from engine features and the code of its game module (ADR 0069). So far it is
-the player on a greybox test range: walk, sprint, crouch and roll, an over-the-shoulder camera with an aim zoom
-and a shoulder swap, and two weapons with hitscan fire, spread, recoil, ammunition and reload; health, hit
-reactions and death into a ragdoll; a soldier that patrols, hears shots and footsteps, chases, takes cover
-and shoots back; a heavy mech with armour, weak points, telegraphed volleys, staggers and a death sequence; a
-fast melee creature that flanks and lunges; a friendly NPC who gives the mission in subtitled lines; and two
-missions played in a row, the outpost at sunset and the facility at night, with objectives, markers, checkpoints
-and the scene change between them, behind a main menu with the HUD, pause menu, settings, save slots, loading
-screen and mission summary of its UI flow. The manual page is
-[Shooter Project](../../docs/content/en/manual/editor/shooter.md).
+A third-person shooter built only from engine features and the code of its game module (ADR 0069): the player
+on a greybox range, a soldier, a heavy mech, a melee creature and a friendly NPC, and two missions played in a
+row (the outpost at sunset, the facility at night) behind a main menu with a HUD, pause menu, settings, save
+slots, loading screen and mission summary. Every asset is a placeholder generated from numbers, so it runs
+without any download; real art can take its place on your machine. The manual page is
+[Shooter Project](../../docs/content/en/manual/editor/shooter.md) and the walkthrough is
+[How the shooter is built](../../docs/content/en/tutorials/shooter.md).
+
+## Quick start
+
+1. Build the engine and the editor (`cmake --preset <preset>` and `cmake --build --preset <preset>-release`; the
+   presets are in `AGENTS.md`).
+2. Optional: fetch the CC0 Poly Haven textures and models of the levels (134 files, 81 MB, each pinned by URL, size
+   and SHA-256 in `assets/manifest.json` and verified; they go to `assets/external/polyhaven`, which is git-ignored):
+
+```bash
+python tools/fetch_assets.py samples/shooter/assets/manifest.json
+```
+
+3. Optional: place your own packs (below) and map them:
+
+```bash
+python samples/shooter/tools/map_assets.py --override /path/to/my-packs
+```
+
+4. Run the game in the editor, build its module with **Modules, Build Modules** and press **Play** (the game
+   starts in its main menu; click the Game view to capture the mouse, Shift+F1 frees it):
+
+```bash
+illusion_editor --project samples/shooter
+```
+
+The exported game is the target `shooter_game` (`samples/CMakeLists.txt`); it packs whatever is in
+`assets/external/`.
+
+The scenes are built from `build.jsonl`, which the generators below write; they are committed, so regenerate
+only after changing a tool:
 
 ```bash
 python samples/shooter/tools/make_assets.py   # regenerate the placeholder assets (committed)
 python samples/shooter/tools/make_kit.py      # regenerate the level kit and sign atlas (committed)
 python samples/shooter/tools/make_scene.py    # regenerate build.jsonl, then replay it:
 illusion_ctl --launch illusion_editor --editor-arg --headless --editor-arg --no-gpu --editor-arg --deterministic --editor-arg --project --editor-arg samples/shooter replay samples/shooter/build.jsonl
-python tools/fetch_assets.py samples/shooter/assets/manifest.json   # the CC0 Poly Haven packs (81 MB)
-python samples/shooter/tools/map_assets.py --override /path/to/my-packs   # your own packs (below)
 ```
 
 ## Real assets
