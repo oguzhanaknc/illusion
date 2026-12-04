@@ -61,6 +61,10 @@ ve düğmeler oyunun girdi eylemlerine ulaşır, editör kısayolları bekler. *
 basılı her tuşun bırakıldığını görür); Pause ve Stop da alır. Ajanlar, pencere girdiyi yakalamış olsun ya da
 olmasın, girdiyi `input.inject` ile gönderir.
 
+İmleci geri veren bir oyun (menülerinde `InputService::setCursorCaptured(false)`) Game görünümü klavyeyi
+tutarken görünür bir imleç alır; yeniden istediğinde bir sonraki tıklama onu yakalar
+([İmleç yakalama](../runtime.md#imlec-yakalama)).
+
 **Maximize on Play** açıkken (Game görünümünün araç çubuğundaki düğme ya da `maximizeOnPlay` tercihi) Game
 görünümü oynarken pencereyi doldurur; diğer paneller Stop ile geri gelir.
 

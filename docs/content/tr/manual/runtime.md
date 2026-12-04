@@ -329,6 +329,17 @@ action'lar bırakılmış okunur.
 ve karenin piksellerindedir. Player, karenin boyutunun pencerenin boyutuna oranını verir; editörün Game görünümü
 imleci kendi görüntüsünün pikselleriyle yazar ve 1 verir. Input odağı yoksa UI işaretçi görmez.
 
+### İmleç yakalama
+
+Oyun fareyi oynanışta `InputService::setCursorCaptured(true)` ile ister; böylece imleç gizlenir ve pencereye
+kilitlenir, fare görünümü göreli hareketiyle döndürür. Menülerinde, duraklatmada, yükleme ekranlarında ve
+özetlerde `false` ile geri verir. İstek, oyun onu değiştirene kadar geçerlidir. Host durumu session'ın
+`CursorCapture`'ında (`GameSession::cursor()`) tutar: oyun istediği, pencere odaktayken ve oyuncu bırakmadığı
+sürece imleç yakalıdır. Odağı kaybetmek (Alt+Tab) bırakır; pencereye bir tıklama ya da yeni bir istek onu geri
+alır. [Oyuncu](#oyuncu-player) bunu penceresine `Window::setCursorMode()` ile uygular; editörün Game görünümü ise
+önceden olduğu gibi ancak içine tıklandıktan sonra yakalar ve **Shift+F1**, Pause ve Stop ile bırakır
+([Play modu](editor/play-mode.md)). `isCursorCaptured()` oyuna imlecin şu an yakalı olup olmadığını söyler.
+
 ## Proje ayarları
 
 Ayarlar [reflection](reflection.md) ile tanımlanmış struct'lardır; her biri `settings:/` altında kendi

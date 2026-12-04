@@ -307,4 +307,14 @@ void InputActionsService::resetBindings()
     static_cast<void>(m_actions.deserialize(m_defaults));
 }
 
+void InputActionsService::setCursorCaptured(bool captured)
+{
+    m_cursor.request(captured);
+}
+
+bool InputActionsService::isCursorCaptured() const
+{
+    return m_cursor.captured();
+}
+
 } // namespace illusion

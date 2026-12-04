@@ -620,6 +620,11 @@ Entity'sinin bir update'lik gecikmesi olmadan, öbür elin tuttuğu bir silahı 
 durumda eklemin uzayındaki bir noktayı yazar. Hedef eklemi eksik bir uzuv atlanır. Eklem aim aşamasından sonra
 okunur; böylece tutuş nişan alınmış silahı izler.
 
+Aynı Animator'ın bir `BoneAttachment`'ı altındaki bir hedef Entity (öbür eldeki silahın tutuş Entity'si,
+socket'in en fazla dört seviye altında) da aynı yolla izlenir: uzuv socket'in eklemini çözülen pozda okur;
+böylece el gecikmeden tutuşta kalır ve `alignToTarget` ile tutuşun dönüşünü alır. Başka bir Animator'ın altına
+taşınan hedef yeniden sıradan, dünya uzayındaki bir Entity olur.
+
 Bir Entity bir türden tek bir Component taşır; bu yüzden bir `TwoBoneIk` kendi Entity'sinin Animator'ına, o
 yoksa ebeveyninin Animator'ına etki eder: bir uzvu Animator'ın Entity'sine, ötekileri çocuklarına koyun.
 

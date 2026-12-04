@@ -105,6 +105,10 @@ struct MappedSocket
     illusion::Vec3 translation{0.0f};
     illusion::Quat rotation{1.0f, 0.0f, 0.0f, 0.0f}; ///< From degrees about x, y, z.
     illusion::Vec3 scale{1.0f};
+    /// `grip`: where the off hand holds the model, in the model's space (the attachment's child "Grip").
+    bool hasGrip = false;
+    illusion::Vec3 gripTranslation{0.0f};
+    illusion::Quat gripRotation{1.0f, 0.0f, 0.0f, 0.0f}; ///< From degrees about x, y, z.
 };
 
 /// The props a scene is dressed with: a scene file instantiated into it.

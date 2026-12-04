@@ -2589,6 +2589,25 @@ an engine gap found on the way becomes an engine package first:
 - SHOOTER-9 (architect + owner): A tutorial video of at most three minutes, in Turkish and English: the
   storyboard and both narration scripts (same shots and timings), the owner's two narration recordings, footage
   captured by the engine itself (fixed-step player runs, editor transcripts) and cut to each recording.
+- ✅ SHOOTER-10 (implementer): Feel fixes from the owner's play test. Built: `InputService::setCursorCaptured()`
+  and `isCursorCaptured()` (module API 25): a game asks for a hidden, locked cursor in gameplay; the host keeps
+  `CursorCapture` (`GameSession::cursor()`), which frees it on focus loss (Alt+Tab) and takes it back on a
+  click or a new request; the player applies it with `Window::setCursorMode()`, the editor's Game view keeps its
+  own rules (click to capture, Shift+F1 frees). The shooter asks in gameplay and gives it back in its menus,
+  pause, loading screen and mission summary; the tech demo while no menu is open. A `TwoBoneIk` whose target is
+  an Entity under a `BoneAttachment` of the same Animator rides the socket's joint in the pose being solved (no
+  one-update lag, with `alignToTarget` the grip's rotation). Both hands hold the weapons: every weapon has a
+  grip child (`rifle Grip`; `grip` of a socket in `mapping.json`: the AK-47's handguard), the player and the soldiers a
+  `Left Hand` limb with a `Left Elbow` pole; the placeholder's hold and aim clips are an IK-solved pose that
+  reaches the grip; the hand lets go through a roll. The AK-47 socket is turned the right way up. Tests: the
+  cursor transitions through the service and a fake host, the riding target, the shooter's hand on the grip
+  idle, walking, aiming, firing, reloading, with the pistol and on a soldier, the shooter's capture rules.
+  The owner's Mixamo Pro Rifle Pack (`animations/mixamo/rifle/`) drives the rifle stances of the player and the
+  soldiers: locomotion, crouch, cover and the aim layer's lowered and raised states.
+  Open: the graphs have no weapon parameter, so the pistol uses the rifle stances (the UAL clips stay for the
+  roll, the hit and the Guide); the pack has no fire or reload clips; the MAC-10 grip is not placed (its mesh
+  bounds are unknown, the hand goes to the weapon's origin); the pack's turn, strafe, sprint, jump and death
+  clips are copied but not mapped.
 
 A playable game in `samples/shooter` (beside the forest tech demo) that shows the engine at its best; it is
 built only from engine features and game-module code, and exported with `export.build`.

@@ -461,13 +461,15 @@
       },
       "clips": {
         "base/locomotion": [
-          "animations/mixamo/breathing_idle.fbx#animation/mixamo.com",
-          "animations/mixamo/standard_walk.fbx#animation/mixamo.com",
-          "animations/ual/UAL1_Standard.glb#animation/Jog_Fwd_Loop"
+          "animations/mixamo/rifle/idle.fbx#animation/mixamo.com",
+          "animations/mixamo/rifle/walk_forward.fbx#animation/mixamo.com",
+          "animations/mixamo/rifle/run_forward.fbx#animation/mixamo.com"
         ],
+        "aim/lowered": "animations/mixamo/rifle/idle.fbx#animation/mixamo.com",
+        "aim/raised": "animations/mixamo/rifle/idle_aiming.fbx#animation/mixamo.com",
         "base/crouch": [
-          "animations/ual/UAL1_Standard.glb#animation/Crouch_Idle_Loop",
-          "animations/ual/UAL1_Standard.glb#animation/Crouch_Fwd_Loop"
+          "animations/mixamo/rifle/idle_crouching.fbx#animation/mixamo.com",
+          "animations/mixamo/rifle/walk_crouching_forward.fbx#animation/mixamo.com"
         ],
         "base/roll": "animations/ual/UAL1_Standard.glb#animation/Roll",
         "reaction/flinch": "animations/ual/UAL1_Standard.glb#animation/Hit_Chest"
@@ -481,11 +483,13 @@
       },
       "clips": {
         "base/locomotion": [
-          "animations/mixamo/breathing_idle.fbx#animation/mixamo.com",
-          "animations/mixamo/standard_walk.fbx#animation/mixamo.com",
-          "animations/ual/UAL1_Standard.glb#animation/Jog_Fwd_Loop"
+          "animations/mixamo/rifle/idle.fbx#animation/mixamo.com",
+          "animations/mixamo/rifle/walk_forward.fbx#animation/mixamo.com",
+          "animations/mixamo/rifle/run_forward.fbx#animation/mixamo.com"
         ],
-        "base/cover": "animations/ual/UAL1_Standard.glb#animation/Crouch_Idle_Loop",
+        "aim/lowered": "animations/mixamo/rifle/idle.fbx#animation/mixamo.com",
+        "aim/raised": "animations/mixamo/rifle/idle_aiming.fbx#animation/mixamo.com",
+        "base/cover": "animations/mixamo/rifle/idle_crouching_aiming.fbx#animation/mixamo.com",
         "reaction/flinch": "animations/ual/UAL1_Standard.glb#animation/Hit_Chest"
       }
     },
@@ -509,15 +513,16 @@
         0.03
       ],
       "rotation": [
+        180,
         0,
-        0,
-        180
+        0
       ],
       "scale": [
         1.0,
         1.0,
         1.0
-      ]
+      ],
+      "grip": {"translation": [0.0, -0.15, -0.01], "rotation": [0, 0, 0]}
     },
     {
       "model": "models/player.gltf",
@@ -537,7 +542,8 @@
         1.0,
         1.0,
         1.0
-      ]
+      ],
+      "grip": {"translation": [0.0, 0.0, 0.0], "rotation": [0, 0, 0]}
     },
     {
       "model": "models/soldier.gltf",
@@ -549,15 +555,16 @@
         0.03
       ],
       "rotation": [
+        180,
         0,
-        0,
-        180
+        0
       ],
       "scale": [
         1.0,
         1.0,
         1.0
-      ]
+      ],
+      "grip": {"translation": [0.0, -0.15, -0.01], "rotation": [0, 0, 0]}
     }
   ],
   "props": [

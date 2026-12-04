@@ -125,6 +125,7 @@ döner; ad başka bir türce alınmışsa nullopt döner.
 | `beginCapture`, `pollCapture`, `cancelCapture` | Oyuncunun bir sonraki input'unu cihaz filtresi ve iptal input'larıyla binding olarak yakalar; bu sırada oyun hiçbir input görmez ([Game module'den yeniden atama](../manual/actions.md#rebinding-from-a-game-module)) |
 | `bindingLabel`, `bindingGlyph` | Bir binding'in oyuncuya gösterilen etiketi ve glyph kimliği, bir tampona kopyalanır; tam uzunluğu döner |
 | `saveBindings`, `resetBindings` | Binding'leri oyuncunun, bir sonraki başlangıçta okunan binding dosyasına yazar; varsayılanları geri verir ([Atamaları kaydetme](../manual/actions.md#atamalari-kaydetme)) |
+| `setCursorCaptured`, `isCursorCaptured` | Host'tan imleci oynanış için gizleyip kilitlemesini (true) ya da menüler için geri vermesini (false) ister; imlecin şu an yakalanıp yakalanmadığı ([İmleç yakalama](../manual/runtime.md#imlec-yakalama)) |
 
 ## ParticleService
 

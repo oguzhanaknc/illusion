@@ -22,6 +22,8 @@
 #include <illusion/ai/AiComponents.hpp>
 #include <illusion/ai/AiWorld.hpp>
 #include <illusion/animation/AnimationComponents.hpp>
+#include <illusion/animation/AnimationWorld.hpp>
+#include <illusion/animation/Pose.hpp>
 #include <illusion/assets/AssetStreamer.hpp>
 #include <illusion/audio/AudioComponents.hpp>
 #include <illusion/audio/AudioWorld.hpp>
@@ -33,6 +35,7 @@
 #include <illusion/ecs/Transform.hpp>
 #include <illusion/ecs/Wind.hpp>
 #include <illusion/editor/play/PlaySession.hpp>
+#include <illusion/input/CursorCapture.hpp>
 #include <illusion/input/InputActions.hpp>
 #include <illusion/nav/NavComponents.hpp>
 #include <illusion/particles/ParticleComponents.hpp>
@@ -603,6 +606,110 @@ TEST_CASE(
     }
     CHECK(actions.findAction("Look Stick").has_value());
     CHECK(actions.findAction("Next Weapon").has_value());
+}
+
+namespace
+{
+
+// The world-space position of @p joint of @p entity's Animator, as the last update posed it.
+Vec3 jointPosition(RangeFixture& f, Entity entity, std::string_view joint)
+{
+    const AnimationWorld* animation = f.play->game()->animation();
+    REQUIRE(animation != nullptr);
+    const u32 slot = f.world().get<AnimationPose>(entity).slot;
+    const Skeleton* skeleton = animation->skeleton(slot);
+    REQUIRE(skeleton != nullptr);
+    const i32 index = findRigJoint(*skeleton, joint);
+    REQUIRE(index >= 0);
+    const Mat4 model = animation->jointMatrices(slot)[static_cast<usize>(index)];
+    return Vec3(f.world().get<Transform>(entity).matrix() * model[3]);
+}
+
+// How far the left hand of @p model is from the grip of the weapon named @p weapon, in metres.
+f32 gripGap(RangeFixture& f, Entity model, std::string_view weapon)
+{
+    const Entity grip = shooter::childNamed(f.world(), f.named(weapon), shooter::kGripName);
+    REQUIRE(f.world().isAlive(grip));
+    return glm::length(jointPosition(f, model, "hand_l") - f.world().get<Transform>(grip).position);
+}
+
+} // namespace
+
+TEST_CASE("the shooter's characters hold the grip of the weapon in hand with the left hand: idle, walking, "
+          "aiming, firing, reloading and with the pistol, and let go through a roll")
+{
+    RangeFixture f({.without = enemiesBut("Soldier")});
+    constexpr f32 kReach = 0.01f; // metres
+    const Entity body = f.named("Body");
+    const Entity hand = shooter::childNamed(f.world(), body, shooter::kLeftHandName);
+    REQUIRE(f.world().isAlive(hand));
+    f.step(30);
+    CHECK(gripGap(f, body, "rifle") < kReach);
+    CHECK(f.world().get<TwoBoneIk>(hand).target ==
+          shooter::childNamed(f.world(), f.named("rifle"), shooter::kGripName));
+
+    ok(f.editor(), "input.inject", R"({"keys":[{"key":"W","down":true}]})");
+    f.step(40);
+    CHECK(gripGap(f, body, "rifle") < kReach);
+    ok(f.editor(), "input.inject", R"({"mouseButtons":[{"button":"Right","down":true}]})");
+    f.step(20);
+    CHECK(gripGap(f, body, "rifle") < kReach);
+    ok(f.editor(), "input.inject", R"({"mouseButtons":[{"button":"Left","down":true}]})");
+    f.step(10);
+    CHECK(f.player().shots > 0);
+    CHECK(gripGap(f, body, "rifle") < kReach);
+    ok(f.editor(), "input.inject",
+       R"({"keys":[{"key":"W","down":false},{"key":"R","down":true}],"mouseButtons":[{"button":"Left","down":false},{"button":"Right","down":false}]})");
+    f.step(10);
+    CHECK(f.player().weapons[0].reloadLeft > 0.0f);
+    CHECK(gripGap(f, body, "rifle") < kReach);
+    ok(f.editor(), "input.inject", R"({"keys":[{"key":"R","down":false}]})");
+    f.step(140);
+
+    ok(f.editor(), "input.inject", R"({"keys":[{"key":"Num2","down":true}]})");
+    f.step(10);
+    ok(f.editor(), "input.inject", R"({"keys":[{"key":"Num2","down":false}]})");
+    f.step(10);
+    REQUIRE(f.player().weapon == 1);
+    CHECK(f.world().get<TwoBoneIk>(hand).target ==
+          shooter::childNamed(f.world(), f.named("pistol"), shooter::kGripName));
+    CHECK(gripGap(f, body, "pistol") < kReach);
+
+    ok(f.editor(), "input.inject", R"({"keys":[{"key":"Space","down":true}]})");
+    f.step(12);
+    CHECK(f.player().rollLeft > 0.0f);
+    CHECK(f.world().get<TwoBoneIk>(hand).weight < 0.3f);
+    ok(f.editor(), "input.inject", R"({"keys":[{"key":"Space","down":false}]})");
+    f.step(60);
+    CHECK(f.world().get<TwoBoneIk>(hand).weight > 0.99f);
+    CHECK(gripGap(f, body, "pistol") < kReach);
+
+    // The soldier holds its rifle the same way.
+    CHECK(gripGap(f, f.named("Soldier"), "Soldier Rifle") < kReach);
+}
+
+TEST_CASE("the shooter wants the cursor captured only in a game without a menu, loading screen or "
+          "mission-complete panel")
+{
+    shooter::Ui ui;
+    CHECK(shooter::wantsCursorCapture(ui, true));
+    CHECK_FALSE(shooter::wantsCursorCapture(ui, false)); // the main menu's backdrop has no player
+    for (const shooter::Screen screen :
+         {shooter::Screen::MainMenu, shooter::Screen::Pause, shooter::Screen::Settings,
+          shooter::Screen::Controls, shooter::Screen::Slots})
+    {
+        ui.screen = screen;
+        CHECK_FALSE(shooter::wantsCursorCapture(ui, true));
+    }
+    ui.screen = shooter::Screen::None;
+    ui.loadingShown = true;
+    CHECK_FALSE(shooter::wantsCursorCapture(ui, true));
+    ui.loadingShown = false;
+    ui.completeShown = true;
+    CHECK_FALSE(shooter::wantsCursorCapture(ui, true));
+    ui.completeShown = false;
+    ui.changing = true;
+    CHECK_FALSE(shooter::wantsCursorCapture(ui, true));
 }
 
 namespace
@@ -3121,7 +3228,7 @@ TEST_CASE("the shooter maps the assets of its pack folder in place of their plac
     CHECK(world.get<MeshRenderer>(f.named("pistol")).mesh.path() == "builtin:/mesh/cube");
     const BoneAttachment& pistolSocket = world.get<BoneAttachment>(f.named("pistol"));
     CHECK(pistolSocket.joint == "mixamorig:RightHand");
-    CHECK(pistolSocket.scale == Vec3(0.04f, 0.22f, 0.12f));
+    CHECK(pistolSocket.scale == Vec3(0.04f, 0.2f, 0.12f));
 
     // The Guide uses the player's model too; its LookAt aims at the head of the mapped Body.
     const Entity guide = f.named("Guide");
@@ -3563,9 +3670,13 @@ TEST_CASE(
 {
     RangeFixture f({.missions = clearOutpostMissions(false), .scene = std::string(kMenuScenePath)});
     f.step(3);
+    // The mouse points at the menus and turns the view in the game (InputService::setCursorCaptured()).
+    const CursorCapture& cursor = f.play->game()->cursor();
+    CHECK_FALSE(cursor.requested());
     uiClick(f, "/Main Menu/Panel/Menu Start");
     REQUIRE(stepUntil(f, [&] { return inScene(f, kOutpostScenePath) && adoptPlayer(f); }));
     f.step(3);
+    CHECK(cursor.requested());
     World& world = f.world();
 
     // The pause menu stops the game and hides the HUD; Escape closes it again.
@@ -3574,6 +3685,7 @@ TEST_CASE(
     pressKey(f, "Escape");
     CHECK(uiShown(f, "/Pause Menu/Panel/Pause Resume"));
     CHECK(scenesOf(f).isPaused());
+    CHECK_FALSE(cursor.requested());
     CHECK(f.play->gameUi()->focused() == current(f, "Pause Resume"));
     CHECK(f.play->gameUi()->modalActive());
     CHECK_FALSE(uiShown(f, "/Shooter HUD/Compass"));
@@ -3582,6 +3694,7 @@ TEST_CASE(
     CHECK_FALSE(scenesOf(f).isPaused());
     f.step(2);
     CHECK(uiShown(f, "/Shooter HUD/Compass"));
+    CHECK(cursor.requested());
 
     // Save into the first slot.
     pressKey(f, "Escape");
@@ -3637,6 +3750,7 @@ TEST_CASE(
     CHECK(uiShown(f, "/Mission Complete/Complete Panel/Complete Buttons/Complete Main Menu"));
     CHECK_FALSE(uiShown(f, "/Mission Complete/Complete Panel/Complete Next"));
     CHECK(world.get<UiCanvas>(current(f, "Mission Complete")).modal);
+    CHECK_FALSE(cursor.requested());
 
     // Back to the main menu: the game is gone and the saved game can be continued.
     uiClick(f, "/Mission Complete/Complete Panel/Complete Buttons/Complete Main Menu");
@@ -3647,6 +3761,7 @@ TEST_CASE(
     CHECK_FALSE(uiShown(f, "/Shooter HUD/Compass"));
     CHECK(uiInteractable(f, "/Main Menu/Panel/Menu Continue"));
     CHECK(uiInteractable(f, "/Main Menu/Panel/Menu Load"));
+    CHECK_FALSE(cursor.requested());
     uiClick(f, "/Main Menu/Panel/Menu Continue");
     REQUIRE(stepUntil(
         f, [&] { return inScene(f, kOutpostScenePath) && adoptPlayer(f) && missionOf(f).loads == 1; }));

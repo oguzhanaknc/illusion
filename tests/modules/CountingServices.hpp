@@ -328,7 +328,7 @@ public:
 };
 
 // Counts the calls of every InputService function.
-class CountingInput final : public CountingProxy<InputService, 21>
+class CountingInput final : public CountingProxy<InputService, 23>
 {
 public:
     explicit CountingInput(InputService* inner = nullptr) noexcept
@@ -421,6 +421,14 @@ public:
     void resetBindings() override
     {
         forward<void>(20, [&](InputService& s) { s.resetBindings(); });
+    }
+    void setCursorCaptured(bool captured) override
+    {
+        forward<void>(21, [&](InputService& s) { s.setCursorCaptured(captured); });
+    }
+    [[nodiscard]] bool isCursorCaptured() const override
+    {
+        return forward<bool>(22, [&](InputService& s) { return s.isCursorCaptured(); });
     }
 };
 

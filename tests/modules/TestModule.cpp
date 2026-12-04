@@ -165,6 +165,8 @@ void callServices(ModuleContext& context)
         static_cast<void>(input->bindingGlyph(bindings[0], label));
         static_cast<void>(input->saveBindings());
         input->resetBindings();
+        input->setCursorCaptured(true);
+        static_cast<void>(input->isCursorCaptured());
     }
     if (SceneService* scenes = context.service<SceneService>())
     {

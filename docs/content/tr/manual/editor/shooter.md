@@ -62,6 +62,13 @@ Atışlar karakterlerin [hit volume](../physics.md#hit-volumes)'larına isabet e
 parça) hasar çarpanını seçer; yani kafa vuruşu, kafaya isabet eden atıştır. Düşmanların kapsülleri `Hitboxes`,
 oyuncununkiler `Player hitboxes` katmanındadır; atışlar hareket kapsüllerinin `Characters` katmanını atlar.
 
+Oyuncu ve askerler silahlarını iki elle tutar: sağ el onu bir socket'te taşır, `Left Hand` çocuğundaki bir
+`TwoBoneIk` de sol eli dönüşüyle birlikte silahın tutuş çocuğuna (`rifle Grip`: tüfeğin el kundağı, tabancanın önü) koyar,
+dirsek `Left Elbow`'a doğrudur. Tutuş sağ elin socket'ine bağlıdır; böylece el beklerken, yürürken, koşarken,
+nişan alırken, ateş ederken ve şarjör değiştirirken onun üstünde kalır; bir yuvarlanma bırakıp yeniden tutar.
+Oyun imleci oynanışta yakalar; menülerde, duraklatma menüsünde, yükleme ekranında ve görev özetinde geri verir
+([İmleç yakalama](../runtime.md#imlec-yakalama)).
+
 ## Görevler
 
 `assets/data/missions.json` görevleri listeler; her sahne için bir görev, her biri sırayla yapılan hedeflerden
@@ -206,7 +213,7 @@ kayıt yer tutucusunu korur, böylece oyun klasör olmadan da eksiksizdir ve CI 
 | `models` | `placeholder` (`assets/` altında bir model), `asset`, `mesh`, `submesh`, `skin`, `material` (boş: modelin kendi Material'i), `materialFrom` (`material`, `baseColorScale`, `baseColorTint` (kanal başına, 0 ile 4 arası), `normalScale`, `occlusionStrength` ve diğer Material ayarları: `map_assets.py`, `material`'i modelin kendi glTF Material'inden temel rengi ölçeklenmiş ve boyanmış olarak yazar), `rotation` (x, y, z etrafında derece), `scale`, `aimForward`, `joints` (yer tutucu eklemden eşlenmiş ekleme), `profile`, `parts` (en çok 8: `asset`, `mesh`, `material`, `joint`; `map_assets.py`, `asset`'i modelin `sourceMesh` Mesh'ini `joint` uzayında pişirerek yazar) | `MeshRenderer`'ı yer tutucuyu çizen her Entity: Mesh'i ve Material'i, `Animator`'ünün iskeleti, yerel dönüşü ve ölçeği, `Aim`, `LookAt` ve `HitVolumes` eklemleri, `Ragdoll` ve `HitVolumes`'un `.ragdoll` profili (boş ya da bulunmayan bir dosya iskeletten bir profil yapar); her parça, ekleminde bir `BoneAttachment` taşıyan bir `<Name> Part <i>` çocuğudur |
 | `materials` | `placeholder`, `asset` (bir `.material` ya da `model.glb#material/N`), `textures` ve `values` (`map_assets.py`, `asset`'i paket klasörünün Texture'larından yazar) | yer tutucu Material'i kullanan her `MeshRenderer` |
 | `graphs` | `placeholder`, `asset`, `clips` (durum başına, `"layer/state"`, bir klip ya da blend noktalarının sırasıyla bir klip listesi), `blends` (katman başına, `Override` ya da `Additive`) | yer tutucu grafı oynatan her `Animator` |
-| `sockets` | `model` (ebeveynin yer tutucu modeli), `attachment` (eklentinin Entity adı ya da son kelimesi), `asset`, `mesh`, `material`, `joint`, `translation`, `rotation`, `scale` | eşlenmiş modellerin `BoneAttachment` çocukları (eldeki bir silah); Asset olmadan yalnızca eklem, modelin `joints` tablosuyla yeniden adlandırılır |
+| `sockets` | `model` (ebeveynin yer tutucu modeli), `attachment` (eklentinin Entity adı ya da son kelimesi), `asset`, `mesh`, `material`, `joint`, `translation`, `rotation`, `scale`, `grip` (silah Mesh'inin uzayında `translation`, `rotation`: sol elin tuttuğu yer) | eşlenmiş modellerin `BoneAttachment` çocukları (eldeki bir silah); Asset olmadan yalnızca eklem, modelin `joints` tablosuyla yeniden adlandırılır |
 | `props` | `scene`, `asset`, `items` (`name`, `model`, `position`, `rotation`, `scale`, `materials`), `scatter` (`name`, `model`, `count`, `seed`, `area`, `avoid`, `spacing`, `scale`, `terrain`, `sink`, `materials`), `modelMaterials`, `lodBias` (bir öğenin ya da `scatter`'ın glTF Material indeksi başına `MeshRenderer`'ınki; 0 yaprak kartlarını bütün tutar), `hide` (Entity adları) | sahne dekorlarla donatılır: içine bir kez örneklenen bir sahne dosyası; `hide`'daki Entity'ler ve çocukları çizilmez (ağaçların yerine geçtiği yer tutucu orman) |
 
 Bir graf kliplerini, bir dekor sahnesi de Entity'lerini adıyla andığı için bu dosyaları eşlemenin `clips`,
@@ -233,6 +240,7 @@ Commit edilen eşleme şu paketler içindir; her dosyayı `<override>/shooter/` 
 | `weapons/mac10/` | açılmış MAC-10 arşivi (`source/SM_MAC10.fbx` ve `textures/`): tabanca |
 | `animations/ual/UAL1_Standard.glb` | Quaternius Universal Animation Library (CC0), `Unreal-Godot` dosyası: koşu, çömelme, yuvarlanma, isabet ve konuşma |
 | `animations/mixamo/breathing_idle.fbx`, `standard_walk.fbx` | Mixamo klipleri Breathing Idle ve Standard Walk |
+| `animations/mixamo/rifle/` | Mixamo Pro Rifle Pack, adlarındaki boşluklar yerine `_` ile: `idle`, `idle_aiming`, `walk_forward`, `run_forward`, `idle_crouching`, `idle_crouching_aiming` ve `walk_crouching_forward` oyuncunun ve askerlerin tüfeğini tutar (tabanca da aynı duruşları kullanır) |
 | `props/*.glb` | karakolun orman dekorları: `tree`, `old_stump`, `broken_tree_log`, `tree_root`, `mossy_embankment`, `forest_ledge`, `mossy_branch`, `pine_branch`, `pine_cones` (düşük ayrıntı seviyeleri; çam dalının orta seviyesi) |
 | `polyhaven/` | `assets/manifest.json`'ın sabitlediği Poly Haven CC0 Texture'ları ve modelleri (81 MB): `python tools/fetch_assets.py samples/shooter/assets/manifest.json` onları indirir |
 

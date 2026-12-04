@@ -22,6 +22,7 @@
 #include <illusion/ecs/Reflection.hpp>
 #include <illusion/ecs/SceneSerializer.hpp>
 #include <illusion/ecs/World.hpp>
+#include <illusion/input/CursorCapture.hpp>
 #include <illusion/input/GamepadSystem.hpp>
 #include <illusion/modules/ModuleHost.hpp>
 #include <illusion/nav/NavComponents.hpp>
@@ -548,9 +549,21 @@ int runGame(const PlayerDesc& desc, const PlayerOptions& options, VirtualFileSys
         }
         session.setInputFocus(focused);
         session.keyboardMouse() = window->input();
+        CursorCapture& cursor = session.cursor();
+        cursor.setFocused(focused);
+        if (window->input().wasPressed(MouseButton::Left))
+        {
+            cursor.click();
+        }
         const UVec2 uiSize = scaledSize(swapchain->size(), settings.render.renderScale);
         session.setUiFrame({uiSize}, Vec2(uiSize) / glm::max(Vec2(window->size()), Vec2(1.0f)));
         session.update(delta);
+        // The game's request of this update shows at once: hidden and locked in gameplay, free in menus.
+        if (const CursorMode mode = cursor.captured() ? CursorMode::Captured : CursorMode::Normal;
+            window->cursorMode() != mode)
+        {
+            window->setCursorMode(mode);
+        }
         if (options.fixedStep)
         {
             renderAssets.waitIdle();

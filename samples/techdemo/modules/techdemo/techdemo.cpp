@@ -541,9 +541,11 @@ void updateModule(ModuleContext& context, f64 deltaSeconds)
     Player& player = world.get<Player>(self);
     const f32 clock = static_cast<f32>(std::min(context.gameDeltaSeconds(), 0.1));
     player.seconds += clock;
-    const InputService* input = context.service<InputService>();
+    InputService* input = context.service<InputService>();
     if (input != nullptr)
     {
+        // The mouse looks around while walking and points at the menu while it shows.
+        input->setCursorCaptured(!open);
         updateEye(world, *input, player, clock);
     }
     Player& current = world.get<Player>(self);

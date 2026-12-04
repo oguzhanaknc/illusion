@@ -62,6 +62,13 @@ part) picks the damage multiplier, so a head shot is a shot that hit the head. T
 layer `Hitboxes` and the player's on `Player hitboxes`; shots skip the layer `Characters` of the movement
 capsules.
 
+The player and the soldiers hold their weapon with both hands: the right hand carries it on a socket, and a
+`TwoBoneIk` on the child `Left Hand` puts the left hand on the weapon's grip child (`rifle Grip`: the handguard of the
+rifle, the front of the pistol) with its rotation, the elbow towards `Left Elbow`. The grip rides the right
+hand's socket, so the hand stays on it while idle, walking, running, aiming, firing and reloading; a roll
+lets go and takes it again. The game captures the cursor in gameplay and gives it back in the menus, the
+pause menu, the loading screen and the mission summary ([Cursor capture](../runtime.md#cursor-capture)).
+
 ## Missions
 
 `assets/data/missions.json` lists the missions, one per scene, each a list of objectives done in order: *talk* to
@@ -202,7 +209,7 @@ placeholder, so the game is complete without the folder, and CI only ever sees t
 | `models` | `placeholder` (a model under `assets/`), `asset`, `mesh`, `submesh`, `skin`, `material` (empty: the model's own), `materialFrom` (`material`, `baseColorScale`, `baseColorTint` (per channel, 0 to 4), `normalScale`, `occlusionStrength` and the other material overrides: `map_assets.py` writes `material` from the model's own glTF material with its base colour scaled and dyed), `rotation` (degrees about x, y, z), `scale`, `aimForward`, `joints` (placeholder joint to mapped joint), `profile`, `parts` (up to 8: `asset`, `mesh`, `material`, `joint`; `map_assets.py` writes `asset` from the model's mesh `sourceMesh` baked in the space of `joint`) | every Entity whose `MeshRenderer` draws the placeholder: its mesh and material, the skeleton of its `Animator`, its local rotation and scale, the joints of its `Aim`, `LookAt` and `HitVolumes`, and the `.ragdoll` profile of its `Ragdoll` and `HitVolumes` (empty, or a file not there, makes one from the skeleton); each part is a child `<Name> Part <i>` with a `BoneAttachment` on its joint |
 | `materials` | `placeholder`, `asset` (a `.material` or `model.glb#material/N`), `textures` and `values` (`map_assets.py` writes `asset` from textures of the pack folder) | every `MeshRenderer` that uses the placeholder material |
 | `graphs` | `placeholder`, `asset`, `clips` (per state, `"layer/state"`, a clip or a list of clips in the order of its blend points), `blends` (per layer, `Override` or `Additive`) | every `Animator` that plays the placeholder graph |
-| `sockets` | `model` (the placeholder model of the parent), `attachment` (the name of the attachment's Entity, or its last word), `asset`, `mesh`, `material`, `joint`, `translation`, `rotation`, `scale` | the `BoneAttachment` children of mapped models (a weapon in the hand); without the asset only the joint is renamed through the model's `joints` |
+| `sockets` | `model` (the placeholder model of the parent), `attachment` (the name of the attachment's Entity, or its last word), `asset`, `mesh`, `material`, `joint`, `translation`, `rotation`, `scale`, `grip` (`translation`, `rotation` in the weapon mesh's space: where the left hand holds it) | the `BoneAttachment` children of mapped models (a weapon in the hand); without the asset only the joint is renamed through the model's `joints` |
 | `props` | `scene`, `asset`, `items` (`name`, `model`, `position`, `rotation`, `scale`, `materials`), `scatter` (`name`, `model`, `count`, `seed`, `area`, `avoid`, `spacing`, `scale`, `terrain`, `sink`, `materials`), `modelMaterials`, `lodBias` (per glTF material index of an item or `scatter`, the `MeshRenderer`'s; 0 keeps leaf cards whole), `hide` (names of Entities) | the scene is dressed with the props: a scene file instantiated into it once; the Entities of `hide` and their children stop drawing (the placeholder forest the trees replace) |
 
 A graph names its clips, and a props scene its Entities, so `tools/map_assets.py` writes those files from the
@@ -229,6 +236,7 @@ under `samples/shooter/assets/external/`):
 | `weapons/mac10/` | the MAC-10 archive unpacked (`source/SM_MAC10.fbx` and `textures/`): the pistol |
 | `animations/ual/UAL1_Standard.glb` | the Quaternius Universal Animation Library (CC0), its `Unreal-Godot` file: jog, crouch, roll, hit and talk |
 | `animations/mixamo/breathing_idle.fbx`, `standard_walk.fbx` | the Mixamo clips Breathing Idle and Standard Walk |
+| `animations/mixamo/rifle/` | the Mixamo Pro Rifle Pack, with `_` for the spaces in its names: `idle`, `idle_aiming`, `walk_forward`, `run_forward`, `idle_crouching`, `idle_crouching_aiming` and `walk_crouching_forward` hold the rifle of the player and the soldiers (the pistol uses the same stances) |
 | `props/*.glb` | the forest props of the outpost: `tree`, `old_stump`, `broken_tree_log`, `tree_root`, `mossy_embankment`, `forest_ledge`, `mossy_branch`, `pine_branch`, `pine_cones` (the low levels of detail; the middle one of the pine branch) |
 | `polyhaven/` | the CC0 textures and models of Poly Haven that `assets/manifest.json` pins (81 MB): `python tools/fetch_assets.py samples/shooter/assets/manifest.json` downloads them |
 
