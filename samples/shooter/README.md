@@ -52,7 +52,8 @@ it) replaces which placeholder: `models` (with `joints`, the placeholder joint n
 `rotation`, `scale`, `aimForward`, the hit-volume `profile` and an optional `material`, which `materialFrom` has
 written from the model's own glTF material with a brighter base colour, and `parts`, further meshes of the model
 baked on a joint), `materials` (also written from fetched `textures`), `graphs` (with their `clips` per
-`"layer/state"`), `sockets` (the weapon a model holds, its joint and placement) and `props` (scene dressing:
+`"layer/state"`), `sockets` (the weapon a model holds, its joint and placement, and the `grip` the left hand holds in the
+weapon mesh's space) and `props` (scene dressing:
 `items`, deterministic `scatter` on the terrain, `modelMaterials`, `lodBias` per glTF material, and `hide`,
 the placeholder Entities it replaces).
 `modules/shooter/Mapping.cpp` uses every entry whose file is there after each start, scene change and load, and
@@ -71,6 +72,7 @@ The committed mapping expects these files (rename them as shown):
 | `animations/ual/UAL1_Standard.glb` | the Quaternius Universal Animation Library, `Unreal-Godot/UAL1_Standard.glb` |
 | `animations/mixamo/breathing_idle.fbx` | Mixamo `Breathing Idle.fbx` |
 | `animations/mixamo/standard_walk.fbx` | Mixamo `Standard Walk.fbx` |
+| `animations/mixamo/rifle/idle.fbx`, `idle_aiming.fbx`, `walk_forward.fbx`, `run_forward.fbx`, `idle_crouching.fbx`, `idle_crouching_aiming.fbx`, `walk_crouching_forward.fbx` | Mixamo `Pro Rifle Pack.zip` unpacked, spaces in the names replaced by `_` (`idle aiming.fbx` becomes `idle_aiming.fbx`): the rifle stances of the player and the soldiers |
 | `props/tree.glb` | `tree.glb` |
 | `props/old_stump.glb`, `props/broken_tree_log.glb` | `old_stump_rcnxx_low.glb`, `broken_tree_log_pcbtf_low.glb` |
 | `props/tree_root.glb` | `forest_american_tree_root_mixed_small_03_xdmnec3_low.glb` |

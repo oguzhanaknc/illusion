@@ -1042,6 +1042,10 @@ void updateUi(ModuleContext& context, Ui& ui, const GameView& game)
         }();
         static_cast<void>(service->setFocus(first));
     }
+    if (InputService* input = context.service<InputService>())
+    {
+        input->setCursorCaptured(wantsCursorCapture(ui, game.player != nullptr));
+    }
 }
 
 } // namespace shooter

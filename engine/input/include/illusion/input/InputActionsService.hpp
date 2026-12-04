@@ -16,6 +16,7 @@
 /// inputService.updateCapture(&keyboardMouse, gamepads);
 /// @endcode
 
+#include <illusion/input/CursorCapture.hpp>
 #include <illusion/input/InputActions.hpp>
 #include <illusion/input/InputService.hpp>
 
@@ -68,6 +69,10 @@ public:
     /// without input and gives the UI no pointer.
     [[nodiscard]] bool capturesInput() const noexcept { return m_capture.has_value() || m_releasing; }
 
+    /// The cursor capture that setCursorCaptured() requests; the host feeds it the window's focus and clicks
+    /// and applies captured() to the window.
+    [[nodiscard]] CursorCapture& cursor() noexcept { return m_cursor; }
+
     /// @name InputService
     /// @{
     std::optional<ActionId> addAction(std::string_view name, ActionType type) override;
@@ -92,6 +97,8 @@ public:
     u32 bindingGlyph(const InputBinding& binding, std::span<char> out) const override;
     bool saveBindings() override;
     void resetBindings() override;
+    void setCursorCaptured(bool captured) override;
+    [[nodiscard]] bool isCursorCaptured() const override;
     /// @}
 
 private:
@@ -113,6 +120,7 @@ private:
     u32 m_cancelCount = 0;
     InputCapture m_result{};
     bool m_releasing = false; // the capture ended and its input is still held
+    CursorCapture m_cursor;
 };
 
 } // namespace illusion

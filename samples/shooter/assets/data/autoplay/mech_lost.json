@@ -1,8 +1,8 @@
 {
   "format": "shooter.autoplay",
   "version": 1,
-  "comment": "The fight with the mech on the range at 60 fixed steps a second, lost: level the view and fire one rifle round, which the mech at its post hears; it walks closer, sees the player, stops in range, braces with its cannons raised and fires its volley at where the player stands, who does not move or fight back until the second volley kills them.",
-  "steps": 1100,
+  "comment": "The fight with the mech on the range at 60 fixed steps a second, lost: level the view and fire one rifle round, which the mech at its post hears; it walks closer, sees the player, stops in range, braces with its cannons raised and fires its volley at where the player stands, who does not move or fight back until its volleys kill them.",
+  "steps": 1400,
   "events": [
     {"frame": 20, "inject": {"mousePosition": [0, -32]}},
     {"frame": 30, "inject": {"mouseButtons": [{"button": "Left", "down": true}]}},

@@ -29,6 +29,7 @@
     "illusion.SkyAtmosphere": 1,
     "illusion.Tags": 1,
     "illusion.Transform": 1,
+    "illusion.TwoBoneIk": 1,
     "illusion.UiAnchor": 1,
     "illusion.UiCanvas": 1,
     "illusion.UiElement": 1,
@@ -193,9 +194,9 @@
       "components": {
         "illusion.BoneAttachment": {
           "joint": "hand_r",
-          "translation": [0.0, -0.3, 0.03],
+          "translation": [0.0, -0.18, 0.03],
           "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [0.06, 0.75, 0.12]
+          "scale": [0.06, 0.6, 0.12]
         },
         "illusion.Hierarchy": {
           "parent": "7476cf8a4baa5dc0",
@@ -222,13 +223,30 @@
       }
     },
     {
+      "id": "bf8c59bb003553c1",
+      "components": {
+        "illusion.Hierarchy": {
+          "parent": "87b341d690d7a28a",
+          "order": 0
+        },
+        "illusion.LocalTransform": {
+          "position": [0.25, -0.05, -0.4167],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "rifle Grip"
+        }
+      }
+    },
+    {
       "id": "6f9b6dae6f4c57a8",
       "components": {
         "illusion.BoneAttachment": {
           "joint": "hand_r",
-          "translation": [0.0, -0.1, 0.03],
+          "translation": [0.0, -0.08, 0.03],
           "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [0.04, 0.22, 0.12]
+          "scale": [0.04, 0.2, 0.12]
         },
         "illusion.Hierarchy": {
           "parent": "7476cf8a4baa5dc0",
@@ -251,6 +269,68 @@
         },
         "illusion.Name": {
           "value": "pistol"
+        }
+      }
+    },
+    {
+      "id": "d16aa4b296eb9d18",
+      "components": {
+        "illusion.Hierarchy": {
+          "parent": "6f9b6dae6f4c57a8",
+          "order": 0
+        },
+        "illusion.LocalTransform": {
+          "position": [1.0, 0.25, -0.5],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "pistol Grip"
+        }
+      }
+    },
+    {
+      "id": "ab27a171be5b133c",
+      "components": {
+        "illusion.Hierarchy": {
+          "parent": "7476cf8a4baa5dc0",
+          "order": 2
+        },
+        "illusion.LocalTransform": {
+          "position": [0.6, 0.7, -0.1],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Left Elbow"
+        }
+      }
+    },
+    {
+      "id": "dca0c749607e2c86",
+      "components": {
+        "illusion.Hierarchy": {
+          "parent": "7476cf8a4baa5dc0",
+          "order": 3
+        },
+        "illusion.LocalTransform": {
+          "position": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Left Hand"
+        },
+        "illusion.TwoBoneIk": {
+          "joint": "hand_l",
+          "target": "bf8c59bb003553c1",
+          "point": [0.0, 0.0, 0.0],
+          "targetOffset": [0.0, 0.0, 0.0],
+          "targetJoint": "",
+          "pole": "ab27a171be5b133c",
+          "polePoint": [0.0, 0.0, 1.0],
+          "weight": 1.0,
+          "alignToTarget": true
         }
       }
     },
@@ -381,9 +461,9 @@
       "components": {
         "illusion.BoneAttachment": {
           "joint": "hand_r",
-          "translation": [0.0, -0.3, 0.03],
+          "translation": [0.0, -0.18, 0.03],
           "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [0.06, 0.75, 0.12]
+          "scale": [0.06, 0.6, 0.12]
         },
         "illusion.Hierarchy": {
           "parent": "ae84379630af89ee",
@@ -406,6 +486,68 @@
         },
         "illusion.Name": {
           "value": "Soldier Rifle"
+        }
+      }
+    },
+    {
+      "id": "b54b3c40881e2907",
+      "components": {
+        "illusion.Hierarchy": {
+          "parent": "e263183773ef6508",
+          "order": 0
+        },
+        "illusion.LocalTransform": {
+          "position": [0.25, -0.05, -0.4167],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Soldier Grip"
+        }
+      }
+    },
+    {
+      "id": "3c821fbf59108163",
+      "components": {
+        "illusion.Hierarchy": {
+          "parent": "ae84379630af89ee",
+          "order": 1
+        },
+        "illusion.LocalTransform": {
+          "position": [0.6, 0.7, -0.1],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Soldier Left Elbow"
+        }
+      }
+    },
+    {
+      "id": "a7ff0d388687ffb2",
+      "components": {
+        "illusion.Hierarchy": {
+          "parent": "ae84379630af89ee",
+          "order": 2
+        },
+        "illusion.LocalTransform": {
+          "position": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Soldier Left Hand"
+        },
+        "illusion.TwoBoneIk": {
+          "joint": "hand_l",
+          "target": "b54b3c40881e2907",
+          "point": [0.0, 0.0, 0.0],
+          "targetOffset": [0.0, 0.0, 0.0],
+          "targetJoint": "",
+          "pole": "3c821fbf59108163",
+          "polePoint": [0.0, 0.0, 1.0],
+          "weight": 1.0,
+          "alignToTarget": true
         }
       }
     },

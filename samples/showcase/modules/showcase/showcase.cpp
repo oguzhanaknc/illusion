@@ -1306,6 +1306,8 @@ void updateRebinding(InputService& input, const Runtime& runtime, u32 frame)
     {
         static_cast<void>(input.saveBindings());
         input.resetBindings();
+        input.setCursorCaptured(false);
+        ILL_LOG_INFO("Showcase", "cursor captured: {}", input.isCursorCaptured());
     }
 }
 

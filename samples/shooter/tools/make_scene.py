@@ -54,7 +54,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from make_assets import (CREATURE_GRAPH, CREATURE_MODEL, CREATURE_RAGDOLL, CREATURE_TREE,  # noqa: E402
                          CROUCH_SPEED, MECH_GRAPH, MECH_MODEL, MECH_TREE, NPC_GRAPH, PLAYER_GRAPH, PLAYER_MODEL,
-                         RAGDOLL, RUN_SPEED, SOLDIER_GRAPH, SOLDIER_MODEL, SOLDIER_TREE, WALK_SPEED)
+                         RAGDOLL, RUN_SPEED, SOLDIER_GRAPH, SOLDIER_MODEL, SOLDIER_TREE, WALK_SPEED,
+                         WEAPON_SOCKETS)
 
 PROJECT = Path(__file__).resolve().parent.parent
 RANGE_SCENE = "assets:/scenes/range.scene"
@@ -201,21 +202,39 @@ SIGHT_MASK = 0xFFFFFFFF & ~(1 << HITBOX_LAYER) & ~(1 << PLAYER_HITBOX_LAYER)
 LAYERS = 16
 SHOULDER = {"shoulderOffset": [0.45, 1.55, 0.0], "armLength": 2.6, "pitch": -0.1}
 AIM_SHOULDER = {"shoulderOffset": [0.55, 1.6, 0.0], "armLength": 1.1, "pitch": -0.1}
-# The weapons on the right hand: names as in assets/data/weapons.json (the module finds them by name), offset
-# along the hand's -y, which points forward while the arms hold the weapon.
-WEAPONS = [
-    ("rifle", {"translation": [0.0, -0.3, 0.03], "scale": [0.06, 0.75, 0.12]}),
-    ("pistol", {"translation": [0.0, -0.1, 0.03], "scale": [0.04, 0.22, 0.12]}),
-]
+# The weapons on the right hand: names as in assets/data/weapons.json (the module finds them by name), with their
+# sockets and the grip of the left hand in the weapon's own space from the hold pose of make_assets.py (the
+# weapon's child "Grip", which the hand's TwoBoneIk reaches in the same pose; mapping.json moves it onto a real
+# weapon's handguard).
+WEAPONS = [(name, *WEAPON_SOCKETS[name]) for name in ("rifle", "pistol")]
+# The left elbow's pole in the model's space (the placeholders face +z, their left is +x): out and down.
+LEFT_ELBOW = [0.6, 0.7, -0.1]
 
 commands = []
+# Entities made last in their scene, just before it is saved, so that adding them keeps the GUIDs and the order
+# of every Entity made before (the recorded fights of the tests depend on that order).
+deferred = []
 
 
 def call(method, params, capture=None):
+    if method == "scene.save_as":
+        commands.extend(deferred)
+        deferred.clear()
     command = {"call": method, "params": params}
     if capture:
         command["capture"] = capture
     commands.append(command)
+
+
+def late_entity(name, components, parent=None, capture=None):
+    """entity(), made when the scene is saved."""
+    params = {"name": name, "components": components}
+    if parent:
+        params["parent"] = parent
+    command = {"call": "entity.create", "params": params}
+    if capture:
+        command["capture"] = {capture: "/entity/id"}
+    deferred.append(command)
 
 
 def quantize(value):
@@ -350,11 +369,26 @@ def build_player(m, start=None, saved=False):
                     "illusion.Ragdoll": ragdoll(),
                     "illusion.HitVolumes": hit_volumes(PLAYER_HITBOX_LAYER)},
            parent="/Player", capture="body")
-    for name, offset in WEAPONS:
+    for name, offset, grip in WEAPONS:
         entity(name, {"illusion.Transform": {}, "illusion.LocalTransform": {},
                       "illusion.MeshRenderer": {"mesh": "builtin:/mesh/cube", "material": m["weapon"]},
                       "illusion.BoneAttachment": dict(offset, joint="hand_r")},
                parent="/Player/Body")
+        late_entity(f"{name} Grip", {"illusion.Transform": {}, "illusion.LocalTransform": {"position": grip}},
+               parent=f"/Player/Body/{name}", capture=f"{name}Grip")
+    left_hand("/Player/Body", "${rifleGrip}", "playerElbow")
+
+
+def left_hand(parent, grip, capture, prefix=""):
+    """The off hand of the character @p parent (the Entity with the Animator) on @p grip: a TwoBoneIk on the child
+    "Left Hand" whose elbow bends towards the child "Left Elbow"; the module points it at the grip of the weapon
+    in hand."""
+    late_entity(f"{prefix}Left Elbow", {"illusion.Transform": {}, "illusion.LocalTransform": {"position": LEFT_ELBOW}},
+           parent=parent, capture=capture)
+    late_entity(f"{prefix}Left Hand", {"illusion.Transform": {}, "illusion.LocalTransform": {},
+                         "illusion.TwoBoneIk": {"joint": "hand_l", "target": grip, "pole": f"${{{capture}}}",
+                                                "alignToTarget": True}},
+           parent=parent)
 
 
 def build_cameras(start=(0.0, 0.0), persistent=False):
@@ -429,6 +463,10 @@ def soldier(m, name, start, yaw, patrol_points, tags, saved=False):
                              "illusion.MeshRenderer": {"mesh": "builtin:/mesh/cube", "material": m["weapon"]},
                              "illusion.BoneAttachment": dict(WEAPONS[0][1], joint="hand_r")},
            parent=f"/{name}")
+    key = name.replace(" ", "")
+    late_entity(f"{name} Grip", {"illusion.Transform": {}, "illusion.LocalTransform": {"position": WEAPONS[0][2]}},
+           parent=f"/{name}/{name} Rifle", capture=f"{key}Grip")
+    left_hand(f"/{name}", f"${{{key}Grip}}", f"{key}Elbow", prefix=f"{name} ")
 
 
 def build_mech_and_creature(m):

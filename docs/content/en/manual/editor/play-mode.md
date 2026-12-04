@@ -61,6 +61,10 @@ and buttons reach the game's input actions, and editor shortcuts wait. **Shift+F
 sees every held key released); Pause and Stop do too. Agents send input with `input.inject` whether or not
 the window has captured it.
 
+A game that gives the cursor back (`InputService::setCursorCaptured(false)` in its menus) gets a visible
+cursor in the Game view while the view still has the keyboard; when it asks again, the next click captures it
+([Cursor capture](../runtime.md#cursor-capture)).
+
 With **Maximize on Play** (the button in the Game view's toolbar, or the `maximizeOnPlay` preference) the Game
 view fills the window while playing and the other panels come back with Stop.
 

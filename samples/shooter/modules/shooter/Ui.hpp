@@ -307,8 +307,13 @@ void pollUiScenes(illusion::ModuleContext& context, Ui& ui);
 /// opens the main menu.
 void leaveGame(illusion::ModuleContext& context, Ui& ui);
 
+/// True while the mouse turns the view (InputService::setCursorCaptured()): in a game with its HUD, without a
+/// menu, the loading screen or the mission-complete panel.
+[[nodiscard]] bool wantsCursorCapture(const Ui& ui, bool inGame) noexcept;
+
 /// One update of the UI: the events of its widgets, the screens, the HUD, the loading screen and the
-/// mission-complete panel, then the slot a scene change was waiting to load.
+/// mission-complete panel, then the slot a scene change was waiting to load; last, the cursor capture of
+/// wantsCursorCapture().
 void updateUi(illusion::ModuleContext& context, Ui& ui, const GameView& game);
 
 } // namespace shooter

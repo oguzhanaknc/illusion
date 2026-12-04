@@ -614,6 +614,11 @@ follow a weapon held by the other hand without the one-update lag of a socket En
 writes a point in the joint's space. A limb whose target joint is missing is skipped. The joint is read after
 the aim stage, so the grip follows the aimed weapon.
 
+A target Entity under a `BoneAttachment` of the same Animator (a grip Entity of a weapon in the other hand, up
+to four levels below the socket) is followed the same way: the limb reads the socket's joint in the pose being
+solved, so the hand stays on the grip without lag, and with `alignToTarget` takes the grip's rotation. Moved
+under another Animator, the target is a plain world-space Entity again.
+
 An Entity holds one Component of a kind, so a `TwoBoneIk` acts on the Animator of its own Entity or, without
 one, of its parent: put one limb on the Animator's Entity and the others on its children.
 

@@ -1573,6 +1573,11 @@ InputActions& GameSession::actions() noexcept
     return m_impl->actions;
 }
 
+CursorCapture& GameSession::cursor() noexcept
+{
+    return m_impl->inputService.cursor();
+}
+
 PhysicsWorld& GameSession::physics() noexcept
 {
     return m_impl->physics;

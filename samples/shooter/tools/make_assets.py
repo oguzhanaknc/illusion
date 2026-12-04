@@ -242,22 +242,117 @@ def model_positions(size=1.0, joints=None):
     return [model[name] for name, _, _ in joints or JOINTS]
 
 
-def hold_weapon(rotations, sway=0.0):
-    """Both arms forward, the hands together in front of the chest: the pose that holds a weapon. A positive
-    angle about x swings a limb back."""
-    rotations["upperarm_r"] = multiply(axis_rotation(Y_AXIS, -0.25), axis_rotation(X_AXIS, -0.7 + sway))
-    rotations["forearm_r"] = axis_rotation(X_AXIS, -0.85)
-    rotations["upperarm_l"] = multiply(axis_rotation(Y_AXIS, -0.55), axis_rotation(X_AXIS, -0.95 + sway))
-    rotations["forearm_l"] = axis_rotation(X_AXIS, -0.7)
+def rotate(q, v):
+    """@p v turned by the quaternion @p q."""
+    qx, qy, qz, qw = q
+    x, y, z = v
+    tx, ty, tz = 2.0 * (qy * z - qz * y), 2.0 * (qz * x - qx * z), 2.0 * (qx * y - qy * x)
+    return (x + qw * tx + qy * tz - qz * ty, y + qw * ty + qz * tx - qx * tz, z + qw * tz + qx * ty - qy * tx)
+
+
+def conjugate(q):
+    return (-q[0], -q[1], -q[2], q[3])
+
+
+def sub(a, b):
+    return tuple(x - y for x, y in zip(a, b))
+
+
+def dot(a, b):
+    return sum(x * y for x, y in zip(a, b))
+
+
+def cross(a, b):
+    return (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
+
+
+def unit(a):
+    return scale(a, 1.0 / math.sqrt(dot(a, a)))
+
+
+def from_to(a, b):
+    """The shortest rotation that turns the unit vector @p a onto the unit vector @p b."""
+    w = 1.0 + dot(a, b)
+    if w < 1e-6:
+        axis = cross(a, X_AXIS) if abs(a[0]) < 0.9 else cross(a, Y_AXIS)
+        return axis_rotation(unit(axis), math.pi)
+    x, y, z = cross(a, b)
+    length = math.sqrt(x * x + y * y + z * z + w * w)
+    return (x / length, y / length, z / length, w / length)
+
+
+# The arms hold the weapon with targets about the chest joint in the spine's orientation (left +x, forward +z),
+# solved by two-bone IK, so that both hands are where a weapon of the module's sockets (WEAPON_SOCKETS) and its grip
+# put them. The chest turns to the right (TWIST) so that the left shoulder comes forward and the stock rests at the
+# right one; the neck turns the head back. Each hand looks down its weapon: its -y along +z, its +z up.
+HAND_ROTATION = axis_rotation(X_AXIS, -math.pi / 2.0)
+TWIST = -0.45
+UPPER_ARM = 0.28
+FOREARM = 0.25
+HOLD = {"hand_r": (-0.13, 0.04, 0.24), "hand_l": (-0.115, 0.02, 0.45)}
+RAISED = {"hand_r": (-0.12, 0.17, 0.24), "hand_l": (-0.105, 0.15, 0.45)}
+ELBOW_POLES = {"hand_r": (-0.6, -0.6, -0.1), "hand_l": (0.3, -0.8, 0.0)}
+
+
+def arm_rotations(side, target, chest, rotations):
+    """The local rotations of the arm @p side ("l" or "r") that put its hand at @p target (about the chest joint, in
+    the spine's orientation) under the chest's local rotation @p chest."""
+    shoulder = next(offset for name, _, offset in JOINTS if name == f"upperarm_{side}")
+    target = rotate(conjugate(chest), target)
+    pole = rotate(conjugate(chest), ELBOW_POLES[f"hand_{side}"])
+    reach = sub(target, shoulder)
+    distance = min(math.sqrt(dot(reach, reach)), (UPPER_ARM + FOREARM) * 0.999)
+    toward = unit(reach)
+    bend = unit(sub(pole, scale(toward, dot(pole, toward))))
+    cosine = (UPPER_ARM ** 2 + distance ** 2 - FOREARM ** 2) / (2.0 * UPPER_ARM * distance)
+    angle = math.acos(max(-1.0, min(1.0, cosine)))
+    elbow = add(shoulder, add(scale(toward, UPPER_ARM * math.cos(angle)), scale(bend, UPPER_ARM * math.sin(angle))))
+    hand = add(shoulder, scale(toward, distance))
+    down = (0.0, -1.0, 0.0)
+    upper = from_to(down, unit(sub(elbow, shoulder)))
+    fore = multiply(from_to(rotate(upper, down), unit(sub(hand, elbow))), upper)
+    rotations[f"upperarm_{side}"] = upper
+    rotations[f"forearm_{side}"] = multiply(conjugate(upper), fore)
+    rotations[f"hand_{side}"] = multiply(conjugate(fore), multiply(conjugate(chest), HAND_ROTATION))
+
+
+def hold_weapon(rotations, sway=0.0, targets=None):
+    """Both hands on the weapon in front of the chest, the stock at the right shoulder; @p sway (radians) bobs the
+    weapon up and down a little."""
+    twist = axis_rotation(Y_AXIS, TWIST)
+    chest = multiply(rotations.get("chest", (0.0, 0.0, 0.0, 1.0)), twist)
+    rotations["chest"] = chest
+    rotations["neck"] = multiply(axis_rotation(Y_AXIS, -TWIST), rotations.get("neck", (0.0, 0.0, 0.0, 1.0)))
+    for side in ("l", "r"):
+        x, y, z = (targets or HOLD)[f"hand_{side}"]
+        arm_rotations(side, (x, y - 0.3 * sway, z), chest, rotations)
 
 
 def raise_weapon(rotations, u):
-    """The hold pose lifted towards the eye by @p u in [0, 1]: the arms come up, the head leans to the sights."""
-    rotations["upperarm_r"] = multiply(axis_rotation(Y_AXIS, -0.25 - 0.15 * u), axis_rotation(X_AXIS, -0.7 - 0.75 * u))
-    rotations["forearm_r"] = axis_rotation(X_AXIS, -0.85 + 0.35 * u)
-    rotations["upperarm_l"] = multiply(axis_rotation(Y_AXIS, -0.55 + 0.05 * u), axis_rotation(X_AXIS, -0.95 - 0.6 * u))
-    rotations["forearm_l"] = axis_rotation(X_AXIS, -0.7 + 0.2 * u)
+    """The hold pose lifted towards the eye by @p u in [0, 1]: the weapon comes up, the head leans to the sights."""
+    targets = {hand: tuple(a + (b - a) * u for a, b in zip(HOLD[hand], RAISED[hand])) for hand in HOLD}
+    hold_weapon(rotations, 0.0, targets)
     rotations["head"] = axis_rotation(X_AXIS, 0.15 * u)
+
+
+def hand_space(point):
+    """@p point of the chest's space in the space of the right hand of the hold pose, in metres."""
+    return rotate(conjugate(HAND_ROTATION), sub(point, HOLD["hand_r"]))
+
+
+# The weapons of the player and the soldiers on the right hand (the BoneAttachment of make_scene.py: offset along
+# the hand's -y, which points down the barrel) and the grip of the left hand in the weapon's own space (the cube's,
+# before the attachment's scale), where the hold pose puts that hand: the rifle's handguard, the pistol's frame
+# below the right hand.
+def weapon_socket(translation, size, grip):
+    local = tuple((g - t) / s for g, t, s in zip(hand_space(grip), translation, size))
+    return {"translation": list(translation), "scale": list(size)}, [round(c, 4) + 0.0 for c in local]
+
+
+WEAPON_SOCKETS = {
+    "rifle": weapon_socket((0.0, -0.18, 0.03), (0.06, 0.6, 0.12), HOLD["hand_l"]),
+    "pistol": weapon_socket((0.0, -0.08, 0.03), (0.04, 0.2, 0.12), add(HOLD["hand_r"], (0.04, -0.03, 0.03))),
+}
 
 
 def crouch(rotations, hips, swing):

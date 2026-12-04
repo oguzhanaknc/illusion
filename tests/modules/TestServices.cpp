@@ -150,6 +150,94 @@ TEST_CASE("InputActionsService adds actions once and forwards rebinding and stat
     CHECK(api.lastDevice() == InputDevice::KeyboardMouse);
 }
 
+namespace
+{
+
+// A host that applies the cursor capture of an InputActionsService to a window, as the player does.
+struct CursorHost
+{
+    InputActions actions;
+    InputActionsService service{actions};
+    bool focused = true;
+    bool clicked = false;
+    bool windowCaptured = false;
+
+    void frame()
+    {
+        CursorCapture& cursor = service.cursor();
+        cursor.setFocused(focused);
+        if (clicked)
+        {
+            cursor.click();
+        }
+        clicked = false;
+        windowCaptured = cursor.captured();
+    }
+};
+
+} // namespace
+
+TEST_CASE("the cursor is captured while the game asks in gameplay and freed in menus, pause and focus loss")
+{
+    CursorHost host;
+    InputService& game = host.service;
+    host.frame();
+    CHECK_FALSE(host.windowCaptured); // the main menu: nothing asked
+    CHECK_FALSE(game.isCursorCaptured());
+
+    game.setCursorCaptured(true); // gameplay starts
+    host.frame();
+    CHECK(host.windowCaptured);
+    CHECK(game.isCursorCaptured());
+
+    game.setCursorCaptured(false); // the pause menu
+    host.frame();
+    CHECK_FALSE(host.windowCaptured);
+    game.setCursorCaptured(true); // resumed
+    host.frame();
+    CHECK(host.windowCaptured);
+
+    host.focused = false; // Alt+Tab
+    host.frame();
+    CHECK_FALSE(host.windowCaptured);
+    CHECK_FALSE(game.isCursorCaptured());
+    host.focused = true; // back, but the cursor stays free until a click
+    host.frame();
+    CHECK_FALSE(host.windowCaptured);
+    game.setCursorCaptured(true); // the same request again changes nothing
+    host.frame();
+    CHECK_FALSE(host.windowCaptured);
+    host.clicked = true;
+    host.frame();
+    CHECK(host.windowCaptured);
+
+    host.service.cursor().release(); // the player let go (a release key)
+    host.frame();
+    CHECK_FALSE(host.windowCaptured);
+    game.setCursorCaptured(false); // a menu, then gameplay again takes the cursor back
+    host.frame();
+    game.setCursorCaptured(true);
+    host.frame();
+    CHECK(host.windowCaptured);
+
+    game.setCursorCaptured(false); // a click in a menu does not capture
+    host.clicked = true;
+    host.frame();
+    CHECK_FALSE(host.windowCaptured);
+
+    host.focused = false; // a request while unfocused waits for the focus and a click
+    host.frame();
+    game.setCursorCaptured(true);
+    host.frame();
+    CHECK_FALSE(host.windowCaptured);
+    host.focused = true;
+    host.frame();
+    CHECK_FALSE(host.windowCaptured);
+    host.clicked = true;
+    host.frame();
+    CHECK(host.windowCaptured);
+}
+
 TEST_CASE("SceneLoaderService instantiates scene files with new ids and reports failures")
 {
     reflectCoreComponents();

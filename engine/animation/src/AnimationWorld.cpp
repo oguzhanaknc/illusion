@@ -83,11 +83,31 @@ struct Limb
     TwoBoneSolve solve;
     bool align = false; // TwoBoneIk::alignToTarget
     i32 foot = -1;      // its entry in FootPlacementPose::feet, or -1
-    // TwoBoneIk::targetJoint: the joint, the point in its space and the end joint's rotation relative to it.
+    // TwoBoneIk::targetJoint, or the joint a target Entity rides: the joint, the point in its space and the
+    // end joint's rotation relative to it (the target's, when it rides the joint; else the animated one).
     i32 targetJoint = -1;
     Vec3 targetPoint{0.0f};
     Quat relative{1.0f, 0.0f, 0.0f, 0.0f};
+    bool fixedRelative = false;
 };
+
+// Most Entities between a TwoBoneIk target and the BoneAttachment it rides (the attachment included).
+constexpr u32 kMaxRideDepth = 4;
+
+// A TwoBoneIk target that rides a joint of the limb's own Animator: the BoneAttachment and the target's
+// transform in the joint's space (position with scale, rotation without).
+struct Ride
+{
+    const BoneAttachment* attachment = nullptr;
+    Mat4 offset{1.0f};
+    Quat rotation{1.0f, 0.0f, 0.0f, 0.0f};
+};
+
+Quat unitOr(const Quat& rotation) noexcept
+{
+    const f32 length = glm::length(rotation);
+    return length > 0.0f && std::isfinite(length) ? rotation / length : Quat{1.0f, 0.0f, 0.0f, 0.0f};
+}
 
 // Most joints of one SpringBone chain, simulation steps of one update and the step length in seconds.
 constexpr u32 kMaxSpringJoints = 32;
@@ -1576,6 +1596,40 @@ struct AnimationWorld::Impl
         return slot.used && slot.entity == entity && slot.prepared == frame ? &slot : nullptr;
     }
 
+    // The ride of @p target on a joint of @p owner's Animator: @p target or an ancestor within kMaxRideDepth
+    // is a BoneAttachment child of @p owner, and the Entities below it have LocalTransforms.
+    [[nodiscard]] std::optional<Ride> rideOf(Entity target, Entity owner) const noexcept
+    {
+        Mat4 below(1.0f);
+        Quat turn{1.0f, 0.0f, 0.0f, 0.0f};
+        Entity at = target;
+        for (u32 depth = 0; depth < kMaxRideDepth && !at.isNull() && world->isAlive(at); ++depth)
+        {
+            const Hierarchy* hierarchy = world->tryGet<Hierarchy>(at);
+            if (hierarchy == nullptr)
+            {
+                return std::nullopt;
+            }
+            if (const BoneAttachment* attachment = world->tryGet<BoneAttachment>(at);
+                attachment != nullptr && hierarchy->parent == owner)
+            {
+                const Quat rotation = unitOr(attachment->rotation);
+                const Transform offset{attachment->translation, rotation, attachment->scale};
+                return Ride{attachment, offset.matrix() * below, glm::normalize(rotation * turn)};
+            }
+            const LocalTransform* local = world->tryGet<LocalTransform>(at);
+            if (local == nullptr)
+            {
+                return std::nullopt;
+            }
+            const Quat rotation = unitOr(local->rotation);
+            below = Transform{local->position, rotation, local->scale}.matrix() * below;
+            turn = rotation * turn;
+            at = hierarchy->parent;
+        }
+        return std::nullopt;
+    }
+
     // Adds the TwoBoneIk of @p entity to its Animator's slot (on the Entity itself, else on its parent).
     void addLimb(Entity entity, const TwoBoneIk& ik)
     {
@@ -1595,10 +1649,14 @@ struct AnimationWorld::Impl
         {
             return;
         }
-        const i32 targetJoint = ik.targetJoint.empty()
+        const std::optional<Ride> ride =
+            ik.targetJoint.empty() && !ik.target.isNull() ? rideOf(ik.target, owner) : std::nullopt;
+        const std::string_view targetJointName =
+            ride ? std::string_view(ride->attachment->joint) : std::string_view(ik.targetJoint);
+        const i32 targetJoint = targetJointName.empty()
                                     ? -1
-                                    : resolveJoint(limbTargetJoints[entity.toBits()], ik.targetJoint, *slot);
-        if (!ik.targetJoint.empty() && targetJoint < 0)
+                                    : resolveJoint(limbTargetJoints[entity.toBits()], targetJointName, *slot);
+        if (!targetJointName.empty() && targetJoint < 0)
         {
             return;
         }
@@ -1632,6 +1690,13 @@ struct AnimationWorld::Impl
                                      : Quat{1.0f, 0.0f, 0.0f, 0.0f};
         limb.targetJoint = targetJoint;
         limb.targetPoint = ik.point + ik.targetOffset;
+        limb.fixedRelative = false;
+        if (ride)
+        {
+            limb.targetPoint = Vec3(ride->offset * Vec4(ik.targetOffset, 1.0f));
+            limb.relative = ride->rotation;
+            limb.fixedRelative = true;
+        }
         if (targetJoint >= 0)
         {
             limb.solve.alignEnd = ik.alignToTarget;
@@ -1863,7 +1928,7 @@ struct AnimationWorld::Impl
         for (u32 l = 0; l < slot.limbCount; ++l)
         {
             Limb& limb = slot.limbs[l];
-            if (limb.targetJoint >= 0 && limb.solve.alignEnd)
+            if (limb.targetJoint >= 0 && limb.solve.alignEnd && !limb.fixedRelative)
             {
                 limb.relative = glm::normalize(
                     glm::inverse(detail::jointModelRotation(skeleton, local, limb.targetJoint)) *
