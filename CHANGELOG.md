@@ -10,8 +10,8 @@ version changes are in the contributor guide ("Versions and releases"). The vers
 
 ### Added
 
-- glTF `KHR_texture_transform`: a material whose textures share one transform imports with the transform
-  baked into its UVs; different transforms on one material fail with an error.
+- glTF `KHR_texture_transform`: the import bakes the transform into the UVs; a material whose textures
+  disagree takes the base colour texture's transform, with a warning.
 - The shooter's documentation (SHOOTER-8, ADR 0069): the walkthrough "How the shooter is built" (English and
   Turkish, `tutorials/shooter.md`) from the scenes that `build.jsonl` replays to the export, with code taken from
   the repository, and the project's README as the quick start (build, fetch the CC0 packs, run, place your own

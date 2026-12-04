@@ -184,12 +184,14 @@ TEST_CASE("glTF texture transforms are baked into the UVs and drop tangents a ro
     CHECK(model->materials[0].baseColorTexture.isSet());
 }
 
-TEST_CASE("glTF materials whose textures use different texture transforms fail with an error")
+TEST_CASE("glTF materials whose textures use different texture transforms take the base colour transform")
 {
     VirtualFileSystem files;
     mountTestData(files);
     std::string error;
-    CHECK_FALSE(loadGltf(files, "test:/gltf/texture_transform_mixed.gltf", &error).has_value());
-    CHECK(error.find("KHR_texture_transform") != std::string::npos);
-    CHECK(error.find("checker") != std::string::npos);
+    // The normal texture has no transform; the base colour one wins, as in the uniform file.
+    const std::optional<ModelData> model = loadGltf(files, "test:/gltf/texture_transform_mixed.gltf", &error);
+    REQUIRE_MESSAGE(model.has_value(), error);
+    CHECK(model->meshes[0].vertices[0].uv.x == doctest::Approx(3.5));
+    CHECK(model->meshes[0].vertices[0].uv.y == doctest::Approx(0.25));
 }

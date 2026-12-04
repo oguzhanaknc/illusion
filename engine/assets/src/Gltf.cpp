@@ -222,14 +222,15 @@ private:
         return transform;
     }
 
-    // The one transform every texture of @p material uses; the engine bakes it into the UVs, so textures
-    // with different transforms cannot be imported.
-    static bool materialUvTransform(const cgltf_material& material, UvTransform& out, std::string& error)
+    // The transform the UVs of @p material get: the engine bakes one transform into the UVs, so when the
+    // textures disagree the first textured view in the order below (base colour first) wins.
+    static UvTransform materialUvTransform(const cgltf_material& material)
     {
         const std::array<const cgltf_texture_view*, 5> views{
             &material.pbr_metallic_roughness.base_color_texture,
             &material.pbr_metallic_roughness.metallic_roughness_texture, &material.normal_texture,
             &material.occlusion_texture, &material.emissive_texture};
+        UvTransform chosen;
         bool found = false;
         for (const cgltf_texture_view* view : views)
         {
@@ -238,17 +239,21 @@ private:
                 continue;
             }
             const UvTransform transform = uvTransform(*view);
-            if (found && (transform.linear != out.linear || transform.offset != out.offset))
+            if (!found)
             {
-                error =
-                    std::format("material '{}' uses different KHR_texture_transform values on its textures",
-                                material.name != nullptr ? material.name : "");
-                return false;
+                chosen = transform;
+                found = true;
             }
-            out = transform;
-            found = true;
+            else if (transform.linear != chosen.linear || transform.offset != chosen.offset)
+            {
+                ILL_LOG_WARN("Assets",
+                             "material '{}' uses different KHR_texture_transform values on its textures; all "
+                             "of them use the transform of its first texture",
+                             material.name != nullptr ? material.name : "");
+                break;
+            }
         }
-        return true;
+        return chosen;
     }
 
     MaterialData convertMaterial(const cgltf_material& source)
@@ -404,11 +409,8 @@ private:
                         Vec4(scratch[v * 4], scratch[v * 4 + 1], scratch[v * 4 + 2], scratch[v * 4 + 3]);
                 }
             }
-            UvTransform transform;
-            if (primitive.material != nullptr && !materialUvTransform(*primitive.material, transform, error))
-            {
-                return false;
-            }
+            const UvTransform transform =
+                primitive.material != nullptr ? materialUvTransform(*primitive.material) : UvTransform{};
             if (uvs != nullptr && uvs->count == count)
             {
                 unpack(uvs, 2);
