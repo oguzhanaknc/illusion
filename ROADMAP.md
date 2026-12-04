@@ -2570,6 +2570,20 @@ an engine gap found on the way becomes an engine package first:
   packs (profile build, RTX 4070 SUPER): outpost 3.43 -> 3.53 ms, facility 2.08 -> 2.53 ms.
   Open: no Poly Haven HDRI is pinned in the manifest yet (the download needs the owner), no half-resolution
   reflection pass, no spot light shadows, the light lists are built on the main thread.
+- SHOOTER-7f (`implementer`): Polish of both levels after SHOOTER-7e. Built: `materialFrom` in `mapping.json`
+  takes `baseColorTint` (a dye per channel for a model whose base colour texture has no colour: the owner's SWAT
+  operator is a flat near-black grey) and the `normalScale` and `occlusionStrength` overrides; the operator and
+  the soldiers are dark olive cloth at 3.5 times the base colour with a deeper normal map. `ground.shader` gains
+  variant 7, a meadow of grass and moss; the terrain of both levels is on decal layers 0 and 1 and the meadows
+  land only on layer 1, so their deep boxes leave trees, rocks and characters alone: 56 meadows on the outpost's
+  hills and 18 on its open ground, 40 round the facility's walls, and 28 dirt and tar patches on the facility's
+  apron and yard. The outpost's soil is darker and its forest floor greener, it has 30 boulders and 18 mossy
+  rocks (14 and 8 before), a clearer sky (turbidity 2, a thinner haze that thins faster with height) and fewer
+  flare ghosts (0.04); the facility has no lens flare. Tests in `test_tools.py` (the tint and the overrides,
+  a malformed tint). Frame medians at 1920 x 1080 with the packs (profile build, RTX 4070 SUPER): outpost
+  3.53 -> 3.83 ms, facility 2.53 -> 2.58 ms.
+  Open: Poly Haven HDRIs for the two skies are not pinned (downloading them needs the owner's own approval in a
+  session); no half-resolution reflection pass (it needs a pass of its own outside the forward pass).
 - ✅ SHOOTER-8 (`mechanic`): Documentation (a "How the shooter is built" walkthrough, EN/TR), the README,
   `CHANGELOG.md`; the CC0 packs with stable URLs pinned in the manifest.
 - SHOOTER-9 (architect + owner): A tutorial video of at most three minutes, in Turkish and English: the

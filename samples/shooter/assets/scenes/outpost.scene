@@ -6162,6 +6162,2300 @@
     {
       "id": "00b3029e6e41c9e7",
       "components": {
+        "illusion.Decal": {
+          "material": "assets:/materials/ground_marks.material",
+          "size": [28.9525, 20.7865, 12.0],
+          "color": [0.1826, 0.2282, 0.0799, 1.0],
+          "opacity": 1.0,
+          "sortOrder": 0,
+          "receiverLayers": 2,
+          "angleFadeStart": 1.0471976,
+          "angleFadeEnd": 1.3962634,
+          "depthFade": 0.1,
+          "drawDistance": 0.0,
+          "variant": 7,
+          "visible": true
+        },
+        "illusion.Hierarchy": {
+          "parent": "631669651fa41445",
+          "order": 220
+        },
+        "illusion.LocalTransform": {
+          "position": [12.7979, 11.724, 66.4911],
+          "rotation": [-0.14028995, 0.6930503, 0.6930503, 0.14028995],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Meadow 0"
+        }
+      }
+    },
+    {
+      "id": "3909c671e10230d6",
+      "components": {
+        "illusion.Decal": {
+          "material": "assets:/materials/ground_marks.material",
+          "size": [19.8422, 12.5631, 12.0],
+          "color": [0.1762, 0.2202, 0.0771, 1.0],
+          "opacity": 1.0,
+          "sortOrder": 0,
+          "receiverLayers": 2,
+          "angleFadeStart": 1.0471976,
+          "angleFadeEnd": 1.3962634,
+          "depthFade": 0.1,
+          "drawDistance": 0.0,
+          "variant": 7,
+          "visible": true
+        },
+        "illusion.Hierarchy": {
+          "parent": "631669651fa41445",
+          "order": 221
+        },
+        "illusion.LocalTransform": {
+          "position": [-93.0957, 21.423, 61.7584],
+          "rotation": [-0.2663158, 0.65503883, 0.65503883, 0.2663158],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Meadow 1"
+        }
+      }
+    },
+    {
+      "id": "b032cf8e5f0516c1",
+      "components": {
+        "illusion.Decal": {
+          "material": "assets:/materials/ground_marks.material",
+          "size": [18.6833, 13.2416, 12.0],
+          "color": [0.1372, 0.1715, 0.06, 1.0],
+          "opacity": 1.0,
+          "sortOrder": 0,
+          "receiverLayers": 2,
+          "angleFadeStart": 1.0471976,
+          "angleFadeEnd": 1.3962634,
+          "depthFade": 0.1,
+          "drawDistance": 0.0,
+          "variant": 7,
+          "visible": true
+        },
+        "illusion.Hierarchy": {
+          "parent": "631669651fa41445",
+          "order": 222
+        },
+        "illusion.LocalTransform": {
+          "position": [87.642, 12.101, -7.0705],
+          "rotation": [-0.69330984, 0.13900197, 0.13900197, 0.69330984],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Meadow 2"
+        }
+      }
+    },
+    {
+      "id": "13501dda629f9ca7",
+      "components": {
+        "illusion.Decal": {
+          "material": "assets:/materials/ground_marks.material",
+          "size": [31.9043, 20.7431, 12.0],
+          "color": [0.1764, 0.2205, 0.0772, 1.0],
+          "opacity": 1.0,
+          "sortOrder": 0,
+          "receiverLayers": 2,
+          "angleFadeStart": 1.0471976,
+          "angleFadeEnd": 1.3962634,
+          "depthFade": 0.1,
+          "drawDistance": 0.0,
+          "variant": 7,
+          "visible": true
+        },
+        "illusion.Hierarchy": {
+          "parent": "631669651fa41445",
+          "order": 223
+        },
+        "illusion.LocalTransform": {
+          "position": [-68.946, 17.941, -87.5603],
+          "rotation": [-0.08249741, 0.7022779, 0.7022779, 0.08249741],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Meadow 3"
+        }
+      }
+    },
+    {
+      "id": "1995d1dfa7fb51d0",
+      "components": {
+        "illusion.Decal": {
+          "material": "assets:/materials/ground_marks.material",
+          "size": [22.036, 17.0995, 12.0],
+          "color": [0.1747, 0.2184, 0.0764, 1.0],
+          "opacity": 1.0,
+          "sortOrder": 0,
+          "receiverLayers": 2,
+          "angleFadeStart": 1.0471976,
+          "angleFadeEnd": 1.3962634,
+          "depthFade": 0.1,
+          "drawDistance": 0.0,
+          "variant": 7,
+          "visible": true
+        },
+        "illusion.Hierarchy": {
+          "parent": "631669651fa41445",
+          "order": 224
+        },
+        "illusion.LocalTransform": {
+          "position": [1.8295, 11.194, -87.4804],
+          "rotation": [-0.57941604, 0.4053112, 0.4053112, 0.57941604],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Meadow 4"
+        }
+      }
+    },
+    {
+      "id": "77d02b7542c355d6",
+      "components": {
+        "illusion.Decal": {
+          "material": "assets:/materials/ground_marks.material",
+          "size": [16.8739, 12.6764, 12.0],
+          "color": [0.1342, 0.1677, 0.0587, 1.0],
+          "opacity": 1.0,
+          "sortOrder": 0,
+          "receiverLayers": 2,
+          "angleFadeStart": 1.0471976,
+          "angleFadeEnd": 1.3962634,
+          "depthFade": 0.1,
+          "drawDistance": 0.0,
+          "variant": 7,
+          "visible": true
+        },
+        "illusion.Hierarchy": {
+          "parent": "631669651fa41445",
+          "order": 225
+        },
+        "illusion.LocalTransform": {
+          "position": [-16.6403, 3.602, -74.7071],
+          "rotation": [-0.48693267, 0.5127344, 0.5127344, 0.48693267],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Meadow 5"
+        }
+      }
+    },
+    {
+      "id": "e55a70457e863281",
+      "components": {
+        "illusion.Decal": {
+          "material": "assets:/materials/ground_marks.material",
+          "size": [16.7605, 10.9667, 12.0],
+          "color": [0.1842, 0.2302, 0.0806, 1.0],
+          "opacity": 1.0,
+          "sortOrder": 0,
+          "receiverLayers": 2,
+          "angleFadeStart": 1.0471976,
+          "angleFadeEnd": 1.3962634,
+          "depthFade": 0.1,
+          "drawDistance": 0.0,
+          "variant": 7,
+          "visible": true
+        },
+        "illusion.Hierarchy": {
+          "parent": "631669651fa41445",
+          "order": 226
+        },
+        "illusion.LocalTransform": {
+          "position": [-47.2222, 3.53, 22.3738],
+          "rotation": [-0.7059344, 0.040701985, 0.040701985, 0.7059344],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Meadow 6"
+        }
+      }
+    },
+    {
+      "id": "f7fb55607c053b23",
+      "components": {
+        "illusion.Decal": {
+          "material": "assets:/materials/ground_marks.material",
+          "size": [29.5001, 26.7546, 12.0],
+          "color": [0.146, 0.1826, 0.0639, 1.0],
+          "opacity": 1.0,
+          "sortOrder": 0,
+          "receiverLayers": 2,
+          "angleFadeStart": 1.0471976,
+          "angleFadeEnd": 1.3962634,
+          "depthFade": 0.1,
+          "drawDistance": 0.0,
+          "variant": 7,
+          "visible": true
+        },
+        "illusion.Hierarchy": {
+          "parent": "631669651fa41445",
+          "order": 227
+        },
+        "illusion.LocalTransform": {
+          "position": [-31.2856, -0.05, -23.6821],
+          "rotation": [-0.048701912, 0.70542765, 0.70542765, 0.048701912],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Meadow 7"
+        }
+      }
+    },
+    {
+      "id": "6b676e3901274fdc",
+      "components": {
+        "illusion.Decal": {
+          "material": "assets:/materials/ground_marks.material",
+          "size": [24.22, 17.2922, 12.0],
+          "color": [0.131, 0.1638, 0.0573, 1.0],
+          "opacity": 1.0,
+          "sortOrder": 0,
+          "receiverLayers": 2,
+          "angleFadeStart": 1.0471976,
+          "angleFadeEnd": 1.3962634,
+          "depthFade": 0.1,
+          "drawDistance": 0.0,
+          "variant": 7,
+          "visible": true
+        },
+        "illusion.Hierarchy": {
+          "parent": "631669651fa41445",
+          "order": 228
+        },
+        "illusion.LocalTransform": {
+          "position": [-90.1381, 16.493, 4.5538],
+          "rotation": [-0.5649045, 0.4253034, 0.4253034, 0.5649045],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Meadow 8"
+        }
+      }
+    },
+    {
+      "id": "2df09894f3bf9e39",
+      "components": {
+        "illusion.Decal": {
+          "material": "assets:/materials/ground_marks.material",
+          "size": [25.4389, 16.5729, 12.0],
+          "color": [0.1838, 0.2298, 0.0804, 1.0],
+          "opacity": 1.0,
+          "sortOrder": 0,
+          "receiverLayers": 2,
+          "angleFadeStart": 1.0471976,
+          "angleFadeEnd": 1.3962634,
+          "depthFade": 0.1,
+          "drawDistance": 0.0,
+          "variant": 7,
+          "visible": true
+        },
+        "illusion.Hierarchy": {
+          "parent": "631669651fa41445",
+          "order": 229
+        },
+        "illusion.LocalTransform": {
+          "position": [-19.0118, 16.244, 82.3635],
+          "rotation": [-0.70671284, 0.02360043, 0.02360043, 0.70671284],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Meadow 9"
+        }
+      }
+    },
+    {
+      "id": "964b6249214014c7",
+      "components": {
+        "illusion.Decal": {
+          "material": "assets:/materials/ground_marks.material",
+          "size": [14.0586, 8.6118, 12.0],
+          "color": [0.1652, 0.2065, 0.0723, 1.0],
+          "opacity": 1.0,
+          "sortOrder": 0,
+          "receiverLayers": 2,
+          "angleFadeStart": 1.0471976,
+          "angleFadeEnd": 1.3962634,
+          "depthFade": 0.1,
+          "drawDistance": 0.0,
+          "variant": 7,
+          "visible": true
+        },
+        "illusion.Hierarchy": {
+          "parent": "631669651fa41445",
+          "order": 230
+        },
+        "illusion.LocalTransform": {
+          "position": [31.5367, -0.05, -35.0902],
+          "rotation": [-0.5630102, 0.42780775, 0.42780775, 0.5630102],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Meadow 10"
+        }
+      }
+    },
+    {
+      "id": "da36f95177ad3cfa",
+      "components": {
+        "illusion.Decal": {
+          "material": "assets:/materials/ground_marks.material",
+          "size": [28.7007, 18.914, 12.0],
+          "color": [0.174, 0.2175, 0.0761, 1.0],
+          "opacity": 1.0,
+          "sortOrder": 0,
+          "receiverLayers": 2,
+          "angleFadeStart": 1.0471976,
+          "angleFadeEnd": 1.3962634,
+          "depthFade": 0.1,
+          "drawDistance": 0.0,
+          "variant": 7,
+          "visible": true
+        },
+        "illusion.Hierarchy": {
+          "parent": "631669651fa41445",
+          "order": 231
+        },
+        "illusion.LocalTransform": {
+          "position": [-6.3045, 0.078, 40.7609],
+          "rotation": [-0.34770635, 0.6157112, 0.6157112, 0.34770635],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Meadow 11"
+        }
+      }
+    },
+    {
+      "id": "46bc283804a4a06b",
+      "components": {
+        "illusion.Decal": {
+          "material": "assets:/materials/ground_marks.material",
+          "size": [14.3737, 13.3163, 12.0],
+          "color": [0.1303, 0.1629, 0.057, 1.0],
+          "opacity": 1.0,
+          "sortOrder": 0,
+          "receiverLayers": 2,
+          "angleFadeStart": 1.0471976,
+          "angleFadeEnd": 1.3962634,
+          "depthFade": 0.1,
+          "drawDistance": 0.0,
+          "variant": 7,
+          "visible": true
+        },
+        "illusion.Hierarchy": {
+          "parent": "631669651fa41445",
+          "order": 232
+        },
+        "illusion.LocalTransform": {
+          "position": [86.0572, 13.105, 35.7682],
+          "rotation": [-0.53968185, 0.45688465, 0.45688465, 0.53968185],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Meadow 12"
+        }
+      }
+    },
+    {
+      "id": "21b083be19ecabac",
+      "components": {
+        "illusion.Decal": {
+          "material": "assets:/materials/ground_marks.material",
+          "size": [17.465, 13.273, 12.0],
+          "color": [0.1805, 0.2256, 0.079, 1.0],
+          "opacity": 1.0,
+          "sortOrder": 0,
+          "receiverLayers": 2,
+          "angleFadeStart": 1.0471976,
+          "angleFadeEnd": 1.3962634,
+          "depthFade": 0.1,
+          "drawDistance": 0.0,
+          "variant": 7,
+          "visible": true
+        },
+        "illusion.Hierarchy": {
+          "parent": "631669651fa41445",
+          "order": 233
+        },
+        "illusion.LocalTransform": {
+          "position": [-40.5622, 17.366, -101.5502],
+          "rotation": [-0.36100543, 0.6080091, 0.6080091, 0.36100543],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Meadow 13"
+        }
+      }
+    },
+    {
+      "id": "c2f0e6df78b62b0c",
+      "components": {
+        "illusion.Decal": {
+          "material": "assets:/materials/ground_marks.material",
+          "size": [19.5215, 18.4727, 12.0],
+          "color": [0.1758, 0.2198, 0.0769, 1.0],
+          "opacity": 1.0,
+          "sortOrder": 0,
+          "receiverLayers": 2,
+          "angleFadeStart": 1.0471976,
+          "angleFadeEnd": 1.3962634,
+          "depthFade": 0.1,
+          "drawDistance": 0.0,
+          "variant": 7,
+          "visible": true
+        },
+        "illusion.Hierarchy": {
+          "parent": "631669651fa41445",
+          "order": 234
+        },
+        "illusion.LocalTransform": {
+          "position": [59.697, 7.014, -18.9178],
+          "rotation": [-0.59168065, 0.3871873, 0.3871873, 0.59168065],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Meadow 14"
+        }
+      }
+    },
+    {
+      "id": "54096cb265b38c38",
+      "components": {
+        "illusion.Decal": {
+          "material": "assets:/materials/ground_marks.material",
+          "size": [24.1489, 20.5763, 12.0],
+          "color": [0.1804, 0.2255, 0.0789, 1.0],
+          "opacity": 1.0,
+          "sortOrder": 0,
+          "receiverLayers": 2,
+          "angleFadeStart": 1.0471976,
+          "angleFadeEnd": 1.3962634,
+          "depthFade": 0.1,
+          "drawDistance": 0.0,
+          "variant": 7,
+          "visible": true
+        },
+        "illusion.Hierarchy": {
+          "parent": "631669651fa41445",
+          "order": 235
+        },
+        "illusion.LocalTransform": {
+          "position": [-37.5009, 10.285, 64.1776],
+          "rotation": [-0.7003106, 0.097801484, 0.097801484, 0.7003106],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Meadow 15"
+        }
+      }
+    },
+    {
+      "id": "d9baa85d22597f1d",
+      "components": {
+        "illusion.Decal": {
+          "material": "assets:/materials/ground_marks.material",
+          "size": [25.8576, 15.7895, 12.0],
+          "color": [0.1917, 0.2396, 0.0839, 1.0],
+          "opacity": 1.0,
+          "sortOrder": 0,
+          "receiverLayers": 2,
+          "angleFadeStart": 1.0471976,
+          "angleFadeEnd": 1.3962634,
+          "depthFade": 0.1,
+          "drawDistance": 0.0,
+          "variant": 7,
+          "visible": true
+        },
+        "illusion.Hierarchy": {
+          "parent": "631669651fa41445",
+          "order": 236
+        },
+        "illusion.LocalTransform": {
+          "position": [-25.0501, 15.902, 95.1887],
+          "rotation": [-0.36412695, 0.6061449, 0.6061449, 0.36412695],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Meadow 16"
+        }
+      }
+    },
+    {
+      "id": "6dcc23f25e4e255c",
+      "components": {
+        "illusion.Decal": {
+          "material": "assets:/materials/ground_marks.material",
+          "size": [14.0835, 9.6352, 12.0],
+          "color": [0.1908, 0.2385, 0.0835, 1.0],
+          "opacity": 1.0,
+          "sortOrder": 0,
+          "receiverLayers": 2,
+          "angleFadeStart": 1.0471976,
+          "angleFadeEnd": 1.3962634,
+          "depthFade": 0.1,
+          "drawDistance": 0.0,
+          "variant": 7,
+          "visible": true
+        },
+        "illusion.Hierarchy": {
+          "parent": "631669651fa41445",
+          "order": 237
+        },
+        "illusion.LocalTransform": {
+          "position": [49.6926, 4.654, -54.6496],
+          "rotation": [-0.28201506, 0.64843464, 0.64843464, 0.28201506],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Meadow 17"
+        }
+      }
+    },
+    {
+      "id": "6a91e184a8e99198",
+      "components": {
+        "illusion.Decal": {
+          "material": "assets:/materials/ground_marks.material",
+          "size": [28.5729, 25.4227, 12.0],
+          "color": [0.1416, 0.1769, 0.0619, 1.0],
+          "opacity": 1.0,
+          "sortOrder": 0,
+          "receiverLayers": 2,
+          "angleFadeStart": 1.0471976,
+          "angleFadeEnd": 1.3962634,
+          "depthFade": 0.1,
+          "drawDistance": 0.0,
+          "variant": 7,
+          "visible": true
+        },
+        "illusion.Hierarchy": {
+          "parent": "631669651fa41445",
+          "order": 238
+        },
+        "illusion.LocalTransform": {
+          "position": [18.6179, 2.291, -71.8926],
+          "rotation": [-0.58447415, 0.3979824, 0.3979824, 0.58447415],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Meadow 18"
+        }
+      }
+    },
+    {
+      "id": "c358f8b61335d8b6",
+      "components": {
+        "illusion.Decal": {
+          "material": "assets:/materials/ground_marks.material",
+          "size": [33.3094, 24.2001, 12.0],
+          "color": [0.1719, 0.2149, 0.0752, 1.0],
+          "opacity": 1.0,
+          "sortOrder": 0,
+          "receiverLayers": 2,
+          "angleFadeStart": 1.0471976,
+          "angleFadeEnd": 1.3962634,
+          "depthFade": 0.1,
+          "drawDistance": 0.0,
+          "variant": 7,
+          "visible": true
+        },
+        "illusion.Hierarchy": {
+          "parent": "631669651fa41445",
+          "order": 239
+        },
+        "illusion.LocalTransform": {
+          "position": [-89.2341, 16.176, -99.6812],
+          "rotation": [-0.27340493, 0.65211177, 0.65211177, 0.27340493],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Meadow 19"
+        }
+      }
+    },
+    {
+      "id": "e4309baea76b6521",
+      "components": {
+        "illusion.Decal": {
+          "material": "assets:/materials/ground_marks.material",
+          "size": [33.9101, 22.7693, 12.0],
+          "color": [0.1296, 0.162, 0.0567, 1.0],
+          "opacity": 1.0,
+          "sortOrder": 0,
+          "receiverLayers": 2,
+          "angleFadeStart": 1.0471976,
+          "angleFadeEnd": 1.3962634,
+          "depthFade": 0.1,
+          "drawDistance": 0.0,
+          "variant": 7,
+          "visible": true
+        },
+        "illusion.Hierarchy": {
+          "parent": "631669651fa41445",
+          "order": 240
+        },
+        "illusion.LocalTransform": {
+          "position": [39.8995, 0.823, -36.2652],
+          "rotation": [-0.42888966, 0.5621865, 0.5621865, 0.42888966],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Meadow 20"
+        }
+      }
+    },
+    {
+      "id": "f7b35c46a73912a5",
+      "components": {
+        "illusion.Decal": {
+          "material": "assets:/materials/ground_marks.material",
+          "size": [33.5091, 25.4831, 12.0],
+          "color": [0.1423, 0.1779, 0.0623, 1.0],
+          "opacity": 1.0,
+          "sortOrder": 0,
+          "receiverLayers": 2,
+          "angleFadeStart": 1.0471976,
+          "angleFadeEnd": 1.3962634,
+          "depthFade": 0.1,
+          "drawDistance": 0.0,
+          "variant": 7,
+          "visible": true
+        },
+        "illusion.Hierarchy": {
+          "parent": "631669651fa41445",
+          "order": 241
+        },
+        "illusion.LocalTransform": {
+          "position": [78.4086, 17.22, -58.3889],
+          "rotation": [-0.0374009, 0.706117, 0.706117, 0.0374009],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Meadow 21"
+        }
+      }
+    },
+    {
+      "id": "de28916456307b8e",
+      "components": {
+        "illusion.Decal": {
+          "material": "assets:/materials/ground_marks.material",
+          "size": [26.5646, 16.7537, 12.0],
+          "color": [0.1487, 0.1858, 0.065, 1.0],
+          "opacity": 1.0,
+          "sortOrder": 0,
+          "receiverLayers": 2,
+          "angleFadeStart": 1.0471976,
+          "angleFadeEnd": 1.3962634,
+          "depthFade": 0.1,
+          "drawDistance": 0.0,
+          "variant": 7,
+          "visible": true
+        },
+        "illusion.Hierarchy": {
+          "parent": "631669651fa41445",
+          "order": 242
+        },
+        "illusion.LocalTransform": {
+          "position": [56.4957, 6.215, 39.954],
+          "rotation": [-0.5720055, 0.41570395, 0.41570395, 0.5720055],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Meadow 22"
+        }
+      }
+    },
+    {
+      "id": "0db1af5fd6963738",
+      "components": {
+        "illusion.Decal": {
+          "material": "assets:/materials/ground_marks.material",
+          "size": [20.646, 20.5529, 12.0],
+          "color": [0.1789, 0.2237, 0.0783, 1.0],
+          "opacity": 1.0,
+          "sortOrder": 0,
+          "receiverLayers": 2,
+          "angleFadeStart": 1.0471976,
+          "angleFadeEnd": 1.3962634,
+          "depthFade": 0.1,
+          "drawDistance": 0.0,
+          "variant": 7,
+          "visible": true
+        },
+        "illusion.Hierarchy": {
+          "parent": "631669651fa41445",
+          "order": 243
+        },
+        "illusion.LocalTransform": {
+          "position": [-55.6758, 17.578, -108.4077],
+          "rotation": [-0.16008762, 0.6887467, 0.6887467, 0.16008762],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Meadow 23"
+        }
+      }
+    },
+    {
+      "id": "4cdddfb38bbd27d3",
+      "components": {
+        "illusion.Decal": {
+          "material": "assets:/materials/ground_marks.material",
+          "size": [18.7722, 13.8807, 12.0],
+          "color": [0.1678, 0.2097, 0.0734, 1.0],
+          "opacity": 1.0,
+          "sortOrder": 0,
+          "receiverLayers": 2,
+          "angleFadeStart": 1.0471976,
+          "angleFadeEnd": 1.3962634,
+          "depthFade": 0.1,
+          "drawDistance": 0.0,
+          "variant": 7,
+          "visible": true
+        },
+        "illusion.Hierarchy": {
+          "parent": "631669651fa41445",
+          "order": 244
+        },
+        "illusion.LocalTransform": {
+          "position": [-93.3559, 19.176, 29.0351],
+          "rotation": [-0.31310388, 0.6340079, 0.6340079, 0.31310388],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Meadow 24"
+        }
+      }
+    },
+    {
+      "id": "1a8a0085bb5ae8b4",
+      "components": {
+        "illusion.Decal": {
+          "material": "assets:/materials/ground_marks.material",
+          "size": [21.7943, 16.8094, 12.0],
+          "color": [0.1742, 0.2177, 0.0762, 1.0],
+          "opacity": 1.0,
+          "sortOrder": 0,
+          "receiverLayers": 2,
+          "angleFadeStart": 1.0471976,
+          "angleFadeEnd": 1.3962634,
+          "depthFade": 0.1,
+          "drawDistance": 0.0,
+          "variant": 7,
+          "visible": true
+        },
+        "illusion.Hierarchy": {
+          "parent": "631669651fa41445",
+          "order": 245
+        },
+        "illusion.LocalTransform": {
+          "position": [82.2694, 17.357, -64.9733],
+          "rotation": [-0.69877994, 0.10819689, 0.10819689, 0.69877994],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Meadow 25"
+        }
+      }
+    },
+    {
+      "id": "6b0a7692573ba71d",
+      "components": {
+        "illusion.Decal": {
+          "material": "assets:/materials/ground_marks.material",
+          "size": [22.8469, 21.8272, 12.0],
+          "color": [0.155, 0.1937, 0.0678, 1.0],
+          "opacity": 1.0,
+          "sortOrder": 0,
+          "receiverLayers": 2,
+          "angleFadeStart": 1.0471976,
+          "angleFadeEnd": 1.3962634,
+          "depthFade": 0.1,
+          "drawDistance": 0.0,
+          "variant": 7,
+          "visible": true
+        },
+        "illusion.Hierarchy": {
+          "parent": "631669651fa41445",
+          "order": 246
+        },
+        "illusion.LocalTransform": {
+          "position": [-76.7108, 16.242, -112.3534],
+          "rotation": [-0.14630133, 0.69180626, 0.69180626, 0.14630133],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Meadow 26"
+        }
+      }
+    },
+    {
+      "id": "1b01616cb2f62f90",
+      "components": {
+        "illusion.Decal": {
+          "material": "assets:/materials/ground_marks.material",
+          "size": [18.3878, 15.4281, 12.0],
+          "color": [0.1552, 0.1939, 0.0679, 1.0],
+          "opacity": 1.0,
+          "sortOrder": 0,
+          "receiverLayers": 2,
+          "angleFadeStart": 1.0471976,
+          "angleFadeEnd": 1.3962634,
+          "depthFade": 0.1,
+          "drawDistance": 0.0,
+          "variant": 7,
+          "visible": true
+        },
+        "illusion.Hierarchy": {
+          "parent": "631669651fa41445",
+          "order": 247
+        },
+        "illusion.LocalTransform": {
+          "position": [52.6437, 16.273, -126.574],
+          "rotation": [-0.6523554, 0.27282315, 0.27282315, 0.6523554],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Meadow 27"
+        }
+      }
+    },
+    {
+      "id": "1e02c41ef766f46e",
+      "components": {
+        "illusion.Decal": {
+          "material": "assets:/materials/ground_marks.material",
+          "size": [23.7441, 19.9953, 12.0],
+          "color": [0.1785, 0.2231, 0.0781, 1.0],
+          "opacity": 1.0,
+          "sortOrder": 0,
+          "receiverLayers": 2,
+          "angleFadeStart": 1.0471976,
+          "angleFadeEnd": 1.3962634,
+          "depthFade": 0.1,
+          "drawDistance": 0.0,
+          "variant": 7,
+          "visible": true
+        },
+        "illusion.Hierarchy": {
+          "parent": "631669651fa41445",
+          "order": 248
+        },
+        "illusion.LocalTransform": {
+          "position": [-29.4646, -0.05, 17.8847],
+          "rotation": [-0.60617137, 0.3640828, 0.3640828, 0.60617137],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Meadow 28"
+        }
+      }
+    },
+    {
+      "id": "041fe2b35f3a75fd",
+      "components": {
+        "illusion.Decal": {
+          "material": "assets:/materials/ground_marks.material",
+          "size": [14.3976, 14.1218, 12.0],
+          "color": [0.1295, 0.1619, 0.0567, 1.0],
+          "opacity": 1.0,
+          "sortOrder": 0,
+          "receiverLayers": 2,
+          "angleFadeStart": 1.0471976,
+          "angleFadeEnd": 1.3962634,
+          "depthFade": 0.1,
+          "drawDistance": 0.0,
+          "variant": 7,
+          "visible": true
+        },
+        "illusion.Hierarchy": {
+          "parent": "631669651fa41445",
+          "order": 249
+        },
+        "illusion.LocalTransform": {
+          "position": [-3.4171, -0.05, 32.3515],
+          "rotation": [-0.059499923, 0.704599, 0.704599, 0.059499923],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Meadow 29"
+        }
+      }
+    },
+    {
+      "id": "453131d2308a8d9e",
+      "components": {
+        "illusion.Decal": {
+          "material": "assets:/materials/ground_marks.material",
+          "size": [33.9237, 28.0167, 12.0],
+          "color": [0.1286, 0.1607, 0.0562, 1.0],
+          "opacity": 1.0,
+          "sortOrder": 0,
+          "receiverLayers": 2,
+          "angleFadeStart": 1.0471976,
+          "angleFadeEnd": 1.3962634,
+          "depthFade": 0.1,
+          "drawDistance": 0.0,
+          "variant": 7,
+          "visible": true
+        },
+        "illusion.Hierarchy": {
+          "parent": "631669651fa41445",
+          "order": 250
+        },
+        "illusion.LocalTransform": {
+          "position": [91.621, 14.052, 32.6025],
+          "rotation": [-0.70390636, 0.06720061, 0.06720061, 0.70390636],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Meadow 30"
+        }
+      }
+    },
+    {
+      "id": "f81a912cbef18c1e",
+      "components": {
+        "illusion.Decal": {
+          "material": "assets:/materials/ground_marks.material",
+          "size": [22.0402, 14.4939, 12.0],
+          "color": [0.1876, 0.2345, 0.0821, 1.0],
+          "opacity": 1.0,
+          "sortOrder": 0,
+          "receiverLayers": 2,
+          "angleFadeStart": 1.0471976,
+          "angleFadeEnd": 1.3962634,
+          "depthFade": 0.1,
+          "drawDistance": 0.0,
+          "variant": 7,
+          "visible": true
+        },
+        "illusion.Hierarchy": {
+          "parent": "631669651fa41445",
+          "order": 251
+        },
+        "illusion.LocalTransform": {
+          "position": [8.0044, 12.682, 105.818],
+          "rotation": [-0.38971323, 0.59002, 0.59002, 0.38971323],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Meadow 31"
+        }
+      }
+    },
+    {
+      "id": "f02d453a0b2613f3",
+      "components": {
+        "illusion.Decal": {
+          "material": "assets:/materials/ground_marks.material",
+          "size": [18.2813, 14.2813, 12.0],
+          "color": [0.1619, 0.2024, 0.0708, 1.0],
+          "opacity": 1.0,
+          "sortOrder": 0,
+          "receiverLayers": 2,
+          "angleFadeStart": 1.0471976,
+          "angleFadeEnd": 1.3962634,
+          "depthFade": 0.1,
+          "drawDistance": 0.0,
+          "variant": 7,
+          "visible": true
+        },
+        "illusion.Hierarchy": {
+          "parent": "631669651fa41445",
+          "order": 252
+        },
+        "illusion.LocalTransform": {
+          "position": [74.2747, 16.658, -60.0869],
+          "rotation": [-0.46173367, 0.53553903, 0.53553903, 0.46173367],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Meadow 32"
+        }
+      }
+    },
+    {
+      "id": "32af04e4bc58a7e1",
+      "components": {
+        "illusion.Decal": {
+          "material": "assets:/materials/ground_marks.material",
+          "size": [24.5265, 19.7756, 12.0],
+          "color": [0.1334, 0.1667, 0.0584, 1.0],
+          "opacity": 1.0,
+          "sortOrder": 0,
+          "receiverLayers": 2,
+          "angleFadeStart": 1.0471976,
+          "angleFadeEnd": 1.3962634,
+          "depthFade": 0.1,
+          "drawDistance": 0.0,
+          "variant": 7,
+          "visible": true
+        },
+        "illusion.Hierarchy": {
+          "parent": "631669651fa41445",
+          "order": 253
+        },
+        "illusion.LocalTransform": {
+          "position": [19.6427, 17.951, -104.4421],
+          "rotation": [-0.66132134, 0.25030807, 0.25030807, 0.66132134],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Meadow 33"
+        }
+      }
+    },
+    {
+      "id": "3e78537006416d1e",
+      "components": {
+        "illusion.Decal": {
+          "material": "assets:/materials/ground_marks.material",
+          "size": [29.9008, 24.1765, 12.0],
+          "color": [0.1677, 0.2097, 0.0734, 1.0],
+          "opacity": 1.0,
+          "sortOrder": 0,
+          "receiverLayers": 2,
+          "angleFadeStart": 1.0471976,
+          "angleFadeEnd": 1.3962634,
+          "depthFade": 0.1,
+          "drawDistance": 0.0,
+          "variant": 7,
+          "visible": true
+        },
+        "illusion.Hierarchy": {
+          "parent": "631669651fa41445",
+          "order": 254
+        },
+        "illusion.LocalTransform": {
+          "position": [88.663, 16.653, -52.2927],
+          "rotation": [-0.07909651, 0.702669, 0.702669, 0.07909651],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Meadow 34"
+        }
+      }
+    },
+    {
+      "id": "29636a12d56eb4d8",
+      "components": {
+        "illusion.Decal": {
+          "material": "assets:/materials/ground_marks.material",
+          "size": [28.3393, 27.916, 12.0],
+          "color": [0.1327, 0.1658, 0.058, 1.0],
+          "opacity": 1.0,
+          "sortOrder": 0,
+          "receiverLayers": 2,
+          "angleFadeStart": 1.0471976,
+          "angleFadeEnd": 1.3962634,
+          "depthFade": 0.1,
+          "drawDistance": 0.0,
+          "variant": 7,
+          "visible": true
+        },
+        "illusion.Hierarchy": {
+          "parent": "631669651fa41445",
+          "order": 255
+        },
+        "illusion.LocalTransform": {
+          "position": [34.4244, -0.047, -28.4317],
+          "rotation": [-0.25898835, 0.6579704, 0.6579704, 0.25898835],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Meadow 35"
+        }
+      }
+    },
+    {
+      "id": "9207d6dd746c925c",
+      "components": {
+        "illusion.Decal": {
+          "material": "assets:/materials/ground_marks.material",
+          "size": [27.9023, 17.1961, 12.0],
+          "color": [0.1361, 0.1701, 0.0595, 1.0],
+          "opacity": 1.0,
+          "sortOrder": 0,
+          "receiverLayers": 2,
+          "angleFadeStart": 1.0471976,
+          "angleFadeEnd": 1.3962634,
+          "depthFade": 0.1,
+          "drawDistance": 0.0,
+          "variant": 7,
+          "visible": true
+        },
+        "illusion.Hierarchy": {
+          "parent": "631669651fa41445",
+          "order": 256
+        },
+        "illusion.LocalTransform": {
+          "position": [-6.08, 12.606, 66.7686],
+          "rotation": [-0.3367766, 0.6217568, 0.6217568, 0.3367766],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Meadow 36"
+        }
+      }
+    },
+    {
+      "id": "af6c066fee657c9b",
+      "components": {
+        "illusion.Decal": {
+          "material": "assets:/materials/ground_marks.material",
+          "size": [27.9721, 18.0745, 12.0],
+          "color": [0.1516, 0.1896, 0.0663, 1.0],
+          "opacity": 1.0,
+          "sortOrder": 0,
+          "receiverLayers": 2,
+          "angleFadeStart": 1.0471976,
+          "angleFadeEnd": 1.3962634,
+          "depthFade": 0.1,
+          "drawDistance": 0.0,
+          "variant": 7,
+          "visible": true
+        },
+        "illusion.Hierarchy": {
+          "parent": "631669651fa41445",
+          "order": 257
+        },
+        "illusion.LocalTransform": {
+          "position": [69.6509, 15.76, -94.2755],
+          "rotation": [-0.26081866, 0.657247, 0.657247, 0.26081866],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Meadow 37"
+        }
+      }
+    },
+    {
+      "id": "c6f50d192f0beae5",
+      "components": {
+        "illusion.Decal": {
+          "material": "assets:/materials/ground_marks.material",
+          "size": [27.0765, 21.188, 12.0],
+          "color": [0.1325, 0.1656, 0.058, 1.0],
+          "opacity": 1.0,
+          "sortOrder": 0,
+          "receiverLayers": 2,
+          "angleFadeStart": 1.0471976,
+          "angleFadeEnd": 1.3962634,
+          "depthFade": 0.1,
+          "drawDistance": 0.0,
+          "variant": 7,
+          "visible": true
+        },
+        "illusion.Hierarchy": {
+          "parent": "631669651fa41445",
+          "order": 258
+        },
+        "illusion.LocalTransform": {
+          "position": [75.5469, 10.407, -10.0996],
+          "rotation": [-0.51322097, 0.4864199, 0.4864199, 0.51322097],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Meadow 38"
+        }
+      }
+    },
+    {
+      "id": "5ac7fb7627c15178",
+      "components": {
+        "illusion.Decal": {
+          "material": "assets:/materials/ground_marks.material",
+          "size": [22.7095, 13.626, 12.0],
+          "color": [0.1845, 0.2306, 0.0807, 1.0],
+          "opacity": 1.0,
+          "sortOrder": 0,
+          "receiverLayers": 2,
+          "angleFadeStart": 1.0471976,
+          "angleFadeEnd": 1.3962634,
+          "depthFade": 0.1,
+          "drawDistance": 0.0,
+          "variant": 7,
+          "visible": true
+        },
+        "illusion.Hierarchy": {
+          "parent": "631669651fa41445",
+          "order": 259
+        },
+        "illusion.LocalTransform": {
+          "position": [45.8949, 11.697, 84.0836],
+          "rotation": [-0.5894232, 0.39061537, 0.39061537, 0.5894232],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Meadow 39"
+        }
+      }
+    },
+    {
+      "id": "124e0e27ae6e7e5b",
+      "components": {
+        "illusion.Decal": {
+          "material": "assets:/materials/ground_marks.material",
+          "size": [14.3343, 10.333, 12.0],
+          "color": [0.15, 0.1875, 0.0656, 1.0],
+          "opacity": 1.0,
+          "sortOrder": 0,
+          "receiverLayers": 2,
+          "angleFadeStart": 1.0471976,
+          "angleFadeEnd": 1.3962634,
+          "depthFade": 0.1,
+          "drawDistance": 0.0,
+          "variant": 7,
+          "visible": true
+        },
+        "illusion.Hierarchy": {
+          "parent": "631669651fa41445",
+          "order": 260
+        },
+        "illusion.LocalTransform": {
+          "position": [39.0967, 19.141, -107.1805],
+          "rotation": [-0.22180595, 0.671418, 0.671418, 0.22180595],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Meadow 40"
+        }
+      }
+    },
+    {
+      "id": "2ca4570c24e6c99d",
+      "components": {
+        "illusion.Decal": {
+          "material": "assets:/materials/ground_marks.material",
+          "size": [32.6402, 32.3554, 12.0],
+          "color": [0.1487, 0.1858, 0.065, 1.0],
+          "opacity": 1.0,
+          "sortOrder": 0,
+          "receiverLayers": 2,
+          "angleFadeStart": 1.0471976,
+          "angleFadeEnd": 1.3962634,
+          "depthFade": 0.1,
+          "drawDistance": 0.0,
+          "variant": 7,
+          "visible": true
+        },
+        "illusion.Hierarchy": {
+          "parent": "631669651fa41445",
+          "order": 261
+        },
+        "illusion.LocalTransform": {
+          "position": [89.5624, 13.402, 49.1255],
+          "rotation": [-0.6613544, 0.2502206, 0.2502206, 0.6613544],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Meadow 41"
+        }
+      }
+    },
+    {
+      "id": "374f009b4c9fac6b",
+      "components": {
+        "illusion.Decal": {
+          "material": "assets:/materials/ground_marks.material",
+          "size": [14.5017, 14.3625, 12.0],
+          "color": [0.1631, 0.2038, 0.0713, 1.0],
+          "opacity": 1.0,
+          "sortOrder": 0,
+          "receiverLayers": 2,
+          "angleFadeStart": 1.0471976,
+          "angleFadeEnd": 1.3962634,
+          "depthFade": 0.1,
+          "drawDistance": 0.0,
+          "variant": 7,
+          "visible": true
+        },
+        "illusion.Hierarchy": {
+          "parent": "631669651fa41445",
+          "order": 262
+        },
+        "illusion.LocalTransform": {
+          "position": [70.213, 9.778, 39.0232],
+          "rotation": [-0.65882397, 0.25680932, 0.25680932, 0.65882397],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Meadow 42"
+        }
+      }
+    },
+    {
+      "id": "795aa7a5d12969cb",
+      "components": {
+        "illusion.Decal": {
+          "material": "assets:/materials/ground_marks.material",
+          "size": [27.6216, 23.9843, 12.0],
+          "color": [0.1317, 0.1646, 0.0576, 1.0],
+          "opacity": 1.0,
+          "sortOrder": 0,
+          "receiverLayers": 2,
+          "angleFadeStart": 1.0471976,
+          "angleFadeEnd": 1.3962634,
+          "depthFade": 0.1,
+          "drawDistance": 0.0,
+          "variant": 7,
+          "visible": true
+        },
+        "illusion.Hierarchy": {
+          "parent": "631669651fa41445",
+          "order": 263
+        },
+        "illusion.LocalTransform": {
+          "position": [49.1495, 2.469, 4.1001],
+          "rotation": [-0.14850773, 0.691336, 0.691336, 0.14850773],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Meadow 43"
+        }
+      }
+    },
+    {
+      "id": "daa2df3ca5284f07",
+      "components": {
+        "illusion.Decal": {
+          "material": "assets:/materials/ground_marks.material",
+          "size": [26.4, 26.3234, 12.0],
+          "color": [0.1388, 0.1734, 0.0607, 1.0],
+          "opacity": 1.0,
+          "sortOrder": 0,
+          "receiverLayers": 2,
+          "angleFadeStart": 1.0471976,
+          "angleFadeEnd": 1.3962634,
+          "depthFade": 0.1,
+          "drawDistance": 0.0,
+          "variant": 7,
+          "visible": true
+        },
+        "illusion.Hierarchy": {
+          "parent": "631669651fa41445",
+          "order": 264
+        },
+        "illusion.LocalTransform": {
+          "position": [-52.5514, 18.139, -130.5469],
+          "rotation": [-0.04209717, 0.70585257, 0.70585257, 0.04209717],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Meadow 44"
+        }
+      }
+    },
+    {
+      "id": "d04139e7e293c702",
+      "components": {
+        "illusion.Decal": {
+          "material": "assets:/materials/ground_marks.material",
+          "size": [20.4835, 13.6411, 12.0],
+          "color": [0.1486, 0.1857, 0.065, 1.0],
+          "opacity": 1.0,
+          "sortOrder": 0,
+          "receiverLayers": 2,
+          "angleFadeStart": 1.0471976,
+          "angleFadeEnd": 1.3962634,
+          "depthFade": 0.1,
+          "drawDistance": 0.0,
+          "variant": 7,
+          "visible": true
+        },
+        "illusion.Hierarchy": {
+          "parent": "631669651fa41445",
+          "order": 265
+        },
+        "illusion.LocalTransform": {
+          "position": [-30.4661, 19.572, -117.7273],
+          "rotation": [-0.49040958, 0.50940996, 0.50940996, 0.49040958],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Meadow 45"
+        }
+      }
+    },
+    {
+      "id": "fed8f3ce39b90bb3",
+      "components": {
+        "illusion.Decal": {
+          "material": "assets:/materials/ground_marks.material",
+          "size": [25.0596, 16.833, 12.0],
+          "color": [0.1321, 0.1651, 0.0578, 1.0],
+          "opacity": 1.0,
+          "sortOrder": 0,
+          "receiverLayers": 2,
+          "angleFadeStart": 1.0471976,
+          "angleFadeEnd": 1.3962634,
+          "depthFade": 0.1,
+          "drawDistance": 0.0,
+          "variant": 7,
+          "visible": true
+        },
+        "illusion.Hierarchy": {
+          "parent": "631669651fa41445",
+          "order": 266
+        },
+        "illusion.LocalTransform": {
+          "position": [72.6828, 9.395, 1.1881],
+          "rotation": [-0.16570412, 0.68741703, 0.68741703, 0.16570412],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Meadow 46"
+        }
+      }
+    },
+    {
+      "id": "a73f10da22fc05b0",
+      "components": {
+        "illusion.Decal": {
+          "material": "assets:/materials/ground_marks.material",
+          "size": [22.6499, 16.94, 12.0],
+          "color": [0.1611, 0.2014, 0.0705, 1.0],
+          "opacity": 1.0,
+          "sortOrder": 0,
+          "receiverLayers": 2,
+          "angleFadeStart": 1.0471976,
+          "angleFadeEnd": 1.3962634,
+          "depthFade": 0.1,
+          "drawDistance": 0.0,
+          "variant": 7,
+          "visible": true
+        },
+        "illusion.Hierarchy": {
+          "parent": "631669651fa41445",
+          "order": 267
+        },
+        "illusion.LocalTransform": {
+          "position": [-34.8149, 18.868, -116.0406],
+          "rotation": [-0.67579246, 0.20809768, 0.20809768, 0.67579246],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Meadow 47"
+        }
+      }
+    },
+    {
+      "id": "4555f016f1759bdc",
+      "components": {
+        "illusion.Decal": {
+          "material": "assets:/materials/ground_marks.material",
+          "size": [29.9651, 24.5947, 12.0],
+          "color": [0.1499, 0.1874, 0.0656, 1.0],
+          "opacity": 1.0,
+          "sortOrder": 0,
+          "receiverLayers": 2,
+          "angleFadeStart": 1.0471976,
+          "angleFadeEnd": 1.3962634,
+          "depthFade": 0.1,
+          "drawDistance": 0.0,
+          "variant": 7,
+          "visible": true
+        },
+        "illusion.Hierarchy": {
+          "parent": "631669651fa41445",
+          "order": 268
+        },
+        "illusion.LocalTransform": {
+          "position": [33.6702, 0.263, 42.3912],
+          "rotation": [-0.022801261, 0.7067391, 0.7067391, 0.022801261],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Meadow 48"
+        }
+      }
+    },
+    {
+      "id": "bc82fc84cf39a3d5",
+      "components": {
+        "illusion.Decal": {
+          "material": "assets:/materials/ground_marks.material",
+          "size": [30.4429, 20.4634, 12.0],
+          "color": [0.1874, 0.2342, 0.082, 1.0],
+          "opacity": 1.0,
+          "sortOrder": 0,
+          "receiverLayers": 2,
+          "angleFadeStart": 1.0471976,
+          "angleFadeEnd": 1.3962634,
+          "depthFade": 0.1,
+          "drawDistance": 0.0,
+          "variant": 7,
+          "visible": true
+        },
+        "illusion.Hierarchy": {
+          "parent": "631669651fa41445",
+          "order": 269
+        },
+        "illusion.LocalTransform": {
+          "position": [20.1993, 15.028, 77.6289],
+          "rotation": [-0.66386324, 0.2434865, 0.2434865, 0.66386324],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Meadow 49"
+        }
+      }
+    },
+    {
+      "id": "19ae4555c02ea41d",
+      "components": {
+        "illusion.Decal": {
+          "material": "assets:/materials/ground_marks.material",
+          "size": [32.8279, 22.88, 12.0],
+          "color": [0.1576, 0.197, 0.069, 1.0],
+          "opacity": 1.0,
+          "sortOrder": 0,
+          "receiverLayers": 2,
+          "angleFadeStart": 1.0471976,
+          "angleFadeEnd": 1.3962634,
+          "depthFade": 0.1,
+          "drawDistance": 0.0,
+          "variant": 7,
+          "visible": true
+        },
+        "illusion.Hierarchy": {
+          "parent": "631669651fa41445",
+          "order": 270
+        },
+        "illusion.LocalTransform": {
+          "position": [76.6542, 16.862, -83.3763],
+          "rotation": [-0.02929998, 0.7064995, 0.7064995, 0.02929998],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Meadow 50"
+        }
+      }
+    },
+    {
+      "id": "7bf2065b2b31724b",
+      "components": {
+        "illusion.Decal": {
+          "material": "assets:/materials/ground_marks.material",
+          "size": [20.5201, 17.5434, 12.0],
+          "color": [0.1656, 0.207, 0.0724, 1.0],
+          "opacity": 1.0,
+          "sortOrder": 0,
+          "receiverLayers": 2,
+          "angleFadeStart": 1.0471976,
+          "angleFadeEnd": 1.3962634,
+          "depthFade": 0.1,
+          "drawDistance": 0.0,
+          "variant": 7,
+          "visible": true
+        },
+        "illusion.Hierarchy": {
+          "parent": "631669651fa41445",
+          "order": 271
+        },
+        "illusion.LocalTransform": {
+          "position": [-60.8155, 11.55, -57.0594],
+          "rotation": [-0.6980687, 0.11269495, 0.11269495, 0.6980687],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Meadow 51"
+        }
+      }
+    },
+    {
+      "id": "68d48b0e51b1f514",
+      "components": {
+        "illusion.Decal": {
+          "material": "assets:/materials/ground_marks.material",
+          "size": [18.776, 16.4243, 12.0],
+          "color": [0.1727, 0.2158, 0.0755, 1.0],
+          "opacity": 1.0,
+          "sortOrder": 0,
+          "receiverLayers": 2,
+          "angleFadeStart": 1.0471976,
+          "angleFadeEnd": 1.3962634,
+          "depthFade": 0.1,
+          "drawDistance": 0.0,
+          "variant": 7,
+          "visible": true
+        },
+        "illusion.Hierarchy": {
+          "parent": "631669651fa41445",
+          "order": 272
+        },
+        "illusion.LocalTransform": {
+          "position": [95.3343, 12.12, -3.9959],
+          "rotation": [-0.045197494, 0.7056609, 0.7056609, 0.045197494],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Meadow 52"
+        }
+      }
+    },
+    {
+      "id": "db7cc1ee8be52c7f",
+      "components": {
+        "illusion.Decal": {
+          "material": "assets:/materials/ground_marks.material",
+          "size": [31.989, 24.1925, 12.0],
+          "color": [0.1779, 0.2223, 0.0778, 1.0],
+          "opacity": 1.0,
+          "sortOrder": 0,
+          "receiverLayers": 2,
+          "angleFadeStart": 1.0471976,
+          "angleFadeEnd": 1.3962634,
+          "depthFade": 0.1,
+          "drawDistance": 0.0,
+          "variant": 7,
+          "visible": true
+        },
+        "illusion.Hierarchy": {
+          "parent": "631669651fa41445",
+          "order": 273
+        },
+        "illusion.LocalTransform": {
+          "position": [-94.334, 18.487, 99.4408],
+          "rotation": [-0.65870917, 0.25710356, 0.25710356, 0.65870917],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Meadow 53"
+        }
+      }
+    },
+    {
+      "id": "e2f7a3a76adfceb9",
+      "components": {
+        "illusion.Decal": {
+          "material": "assets:/materials/ground_marks.material",
+          "size": [33.7518, 24.7995, 12.0],
+          "color": [0.1671, 0.2089, 0.0731, 1.0],
+          "opacity": 1.0,
+          "sortOrder": 0,
+          "receiverLayers": 2,
+          "angleFadeStart": 1.0471976,
+          "angleFadeEnd": 1.3962634,
+          "depthFade": 0.1,
+          "drawDistance": 0.0,
+          "variant": 7,
+          "visible": true
+        },
+        "illusion.Hierarchy": {
+          "parent": "631669651fa41445",
+          "order": 274
+        },
+        "illusion.LocalTransform": {
+          "position": [-57.3881, 12.163, -74.4835],
+          "rotation": [-0.1545046, 0.69002056, 0.69002056, 0.1545046],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Meadow 54"
+        }
+      }
+    },
+    {
+      "id": "a4dc0e5cac7768f0",
+      "components": {
+        "illusion.Decal": {
+          "material": "assets:/materials/ground_marks.material",
+          "size": [32.1036, 27.4088, 12.0],
+          "color": [0.1415, 0.1769, 0.0619, 1.0],
+          "opacity": 1.0,
+          "sortOrder": 0,
+          "receiverLayers": 2,
+          "angleFadeStart": 1.0471976,
+          "angleFadeEnd": 1.3962634,
+          "depthFade": 0.1,
+          "drawDistance": 0.0,
+          "variant": 7,
+          "visible": true
+        },
+        "illusion.Hierarchy": {
+          "parent": "631669651fa41445",
+          "order": 275
+        },
+        "illusion.LocalTransform": {
+          "position": [29.5089, 2.759, -72.3904],
+          "rotation": [-0.6797754, 0.19469297, 0.19469297, 0.6797754],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Meadow 55"
+        }
+      }
+    },
+    {
+      "id": "2cb5e01a3caea808",
+      "components": {
+        "illusion.Decal": {
+          "material": "assets:/materials/ground_marks.material",
+          "size": [6.5093, 6.3818, 2.0],
+          "color": [0.15, 0.19, 0.07, 1.0],
+          "opacity": 1.0,
+          "sortOrder": 0,
+          "receiverLayers": 2,
+          "angleFadeStart": 1.0471976,
+          "angleFadeEnd": 1.3962634,
+          "depthFade": 0.1,
+          "drawDistance": 70.0,
+          "variant": 7,
+          "visible": true
+        },
+        "illusion.Hierarchy": {
+          "parent": "631669651fa41445",
+          "order": 276
+        },
+        "illusion.LocalTransform": {
+          "position": [-19.1075, 0.0, -34.6592],
+          "rotation": [-0.701407, 0.08960089, 0.08960089, 0.701407],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Near Meadow 0"
+        }
+      }
+    },
+    {
+      "id": "4cf51b4f706816cc",
+      "components": {
+        "illusion.Decal": {
+          "material": "assets:/materials/ground_marks.material",
+          "size": [7.8441, 4.8639, 2.0],
+          "color": [0.15, 0.19, 0.07, 1.0],
+          "opacity": 1.0,
+          "sortOrder": 0,
+          "receiverLayers": 2,
+          "angleFadeStart": 1.0471976,
+          "angleFadeEnd": 1.3962634,
+          "depthFade": 0.1,
+          "drawDistance": 70.0,
+          "variant": 7,
+          "visible": true
+        },
+        "illusion.Hierarchy": {
+          "parent": "631669651fa41445",
+          "order": 277
+        },
+        "illusion.LocalTransform": {
+          "position": [-15.1618, 0.0, 15.9832],
+          "rotation": [-0.6375697, 0.30578548, 0.30578548, 0.6375697],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Near Meadow 1"
+        }
+      }
+    },
+    {
+      "id": "3df0a4258fc82935",
+      "components": {
+        "illusion.Decal": {
+          "material": "assets:/materials/ground_marks.material",
+          "size": [12.9134, 11.9564, 2.0],
+          "color": [0.15, 0.19, 0.07, 1.0],
+          "opacity": 1.0,
+          "sortOrder": 0,
+          "receiverLayers": 2,
+          "angleFadeStart": 1.0471976,
+          "angleFadeEnd": 1.3962634,
+          "depthFade": 0.1,
+          "drawDistance": 70.0,
+          "variant": 7,
+          "visible": true
+        },
+        "illusion.Hierarchy": {
+          "parent": "631669651fa41445",
+          "order": 278
+        },
+        "illusion.LocalTransform": {
+          "position": [22.9754, 0.0, -50.1841],
+          "rotation": [-0.42490384, 0.5652051, 0.5652051, 0.42490384],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Near Meadow 2"
+        }
+      }
+    },
+    {
+      "id": "73360061b4da39b6",
+      "components": {
+        "illusion.Decal": {
+          "material": "assets:/materials/ground_marks.material",
+          "size": [13.3869, 9.8442, 2.0],
+          "color": [0.15, 0.19, 0.07, 1.0],
+          "opacity": 1.0,
+          "sortOrder": 0,
+          "receiverLayers": 2,
+          "angleFadeStart": 1.0471976,
+          "angleFadeEnd": 1.3962634,
+          "depthFade": 0.1,
+          "drawDistance": 70.0,
+          "variant": 7,
+          "visible": true
+        },
+        "illusion.Hierarchy": {
+          "parent": "631669651fa41445",
+          "order": 279
+        },
+        "illusion.LocalTransform": {
+          "position": [27.3353, 0.0, 14.694],
+          "rotation": [-0.613719, 0.3512109, 0.3512109, 0.613719],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Near Meadow 3"
+        }
+      }
+    },
+    {
+      "id": "f9945ff35705cf86",
+      "components": {
+        "illusion.Decal": {
+          "material": "assets:/materials/ground_marks.material",
+          "size": [6.3459, 4.6389, 2.0],
+          "color": [0.15, 0.19, 0.07, 1.0],
+          "opacity": 1.0,
+          "sortOrder": 0,
+          "receiverLayers": 2,
+          "angleFadeStart": 1.0471976,
+          "angleFadeEnd": 1.3962634,
+          "depthFade": 0.1,
+          "drawDistance": 70.0,
+          "variant": 7,
+          "visible": true
+        },
+        "illusion.Hierarchy": {
+          "parent": "631669651fa41445",
+          "order": 280
+        },
+        "illusion.LocalTransform": {
+          "position": [-19.3381, 0.0, -40.3806],
+          "rotation": [-0.6535746, 0.2698895, 0.2698895, 0.6535746],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Near Meadow 4"
+        }
+      }
+    },
+    {
+      "id": "3eab7ddf78d92969",
+      "components": {
+        "illusion.Decal": {
+          "material": "assets:/materials/ground_marks.material",
+          "size": [11.2892, 11.1564, 2.0],
+          "color": [0.15, 0.19, 0.07, 1.0],
+          "opacity": 1.0,
+          "sortOrder": 0,
+          "receiverLayers": 2,
+          "angleFadeStart": 1.0471976,
+          "angleFadeEnd": 1.3962634,
+          "depthFade": 0.1,
+          "drawDistance": 70.0,
+          "variant": 7,
+          "visible": true
+        },
+        "illusion.Hierarchy": {
+          "parent": "631669651fa41445",
+          "order": 281
+        },
+        "illusion.LocalTransform": {
+          "position": [-19.243, 0.0, -26.6838],
+          "rotation": [-0.16270767, 0.68813246, 0.68813246, 0.16270767],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Near Meadow 5"
+        }
+      }
+    },
+    {
+      "id": "8f46ca69850ab522",
+      "components": {
+        "illusion.Decal": {
+          "material": "assets:/materials/ground_marks.material",
+          "size": [12.6987, 10.1865, 2.0],
+          "color": [0.15, 0.19, 0.07, 1.0],
+          "opacity": 1.0,
+          "sortOrder": 0,
+          "receiverLayers": 2,
+          "angleFadeStart": 1.0471976,
+          "angleFadeEnd": 1.3962634,
+          "depthFade": 0.1,
+          "drawDistance": 70.0,
+          "variant": 7,
+          "visible": true
+        },
+        "illusion.Hierarchy": {
+          "parent": "631669651fa41445",
+          "order": 282
+        },
+        "illusion.LocalTransform": {
+          "position": [10.488, 0.0, 11.7792],
+          "rotation": [-0.6151614, 0.3486781, 0.3486781, 0.6151614],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Near Meadow 6"
+        }
+      }
+    },
+    {
+      "id": "62ec5d4c161ba421",
+      "components": {
+        "illusion.Decal": {
+          "material": "assets:/materials/ground_marks.material",
+          "size": [11.2913, 8.3879, 2.0],
+          "color": [0.15, 0.19, 0.07, 1.0],
+          "opacity": 1.0,
+          "sortOrder": 0,
+          "receiverLayers": 2,
+          "angleFadeStart": 1.0471976,
+          "angleFadeEnd": 1.3962634,
+          "depthFade": 0.1,
+          "drawDistance": 70.0,
+          "variant": 7,
+          "visible": true
+        },
+        "illusion.Hierarchy": {
+          "parent": "631669651fa41445",
+          "order": 283
+        },
+        "illusion.LocalTransform": {
+          "position": [19.134, 0.0, -25.8964],
+          "rotation": [-0.6347979, 0.31149897, 0.31149897, 0.6347979],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Near Meadow 7"
+        }
+      }
+    },
+    {
+      "id": "8e27606238f232e5",
+      "components": {
+        "illusion.Decal": {
+          "material": "assets:/materials/ground_marks.material",
+          "size": [12.7887, 8.061, 2.0],
+          "color": [0.15, 0.19, 0.07, 1.0],
+          "opacity": 1.0,
+          "sortOrder": 0,
+          "receiverLayers": 2,
+          "angleFadeStart": 1.0471976,
+          "angleFadeEnd": 1.3962634,
+          "depthFade": 0.1,
+          "drawDistance": 70.0,
+          "variant": 7,
+          "visible": true
+        },
+        "illusion.Hierarchy": {
+          "parent": "631669651fa41445",
+          "order": 284
+        },
+        "illusion.LocalTransform": {
+          "position": [13.4471, 0.0, 5.1611],
+          "rotation": [-0.52919275, 0.46899357, 0.46899357, 0.52919275],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Near Meadow 8"
+        }
+      }
+    },
+    {
+      "id": "368d204d0da9bfb3",
+      "components": {
+        "illusion.Decal": {
+          "material": "assets:/materials/ground_marks.material",
+          "size": [12.0049, 10.6399, 2.0],
+          "color": [0.15, 0.19, 0.07, 1.0],
+          "opacity": 1.0,
+          "sortOrder": 0,
+          "receiverLayers": 2,
+          "angleFadeStart": 1.0471976,
+          "angleFadeEnd": 1.3962634,
+          "depthFade": 0.1,
+          "drawDistance": 70.0,
+          "variant": 7,
+          "visible": true
+        },
+        "illusion.Hierarchy": {
+          "parent": "631669651fa41445",
+          "order": 285
+        },
+        "illusion.LocalTransform": {
+          "position": [19.5507, 0.0, 0.445],
+          "rotation": [-0.7012917, 0.09049892, 0.09049892, 0.7012917],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Near Meadow 9"
+        }
+      }
+    },
+    {
+      "id": "1b9df6e6737ce115",
+      "components": {
+        "illusion.Decal": {
+          "material": "assets:/materials/ground_marks.material",
+          "size": [13.2577, 12.9206, 2.0],
+          "color": [0.15, 0.19, 0.07, 1.0],
+          "opacity": 1.0,
+          "sortOrder": 0,
+          "receiverLayers": 2,
+          "angleFadeStart": 1.0471976,
+          "angleFadeEnd": 1.3962634,
+          "depthFade": 0.1,
+          "drawDistance": 70.0,
+          "variant": 7,
+          "visible": true
+        },
+        "illusion.Hierarchy": {
+          "parent": "631669651fa41445",
+          "order": 286
+        },
+        "illusion.LocalTransform": {
+          "position": [-22.815, 0.0, -9.8058],
+          "rotation": [-0.45780274, 0.53890324, 0.53890324, 0.45780274],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Near Meadow 10"
+        }
+      }
+    },
+    {
+      "id": "447b3b47ee9e6f7f",
+      "components": {
+        "illusion.Decal": {
+          "material": "assets:/materials/ground_marks.material",
+          "size": [6.6963, 5.1033, 2.0],
+          "color": [0.15, 0.19, 0.07, 1.0],
+          "opacity": 1.0,
+          "sortOrder": 0,
+          "receiverLayers": 2,
+          "angleFadeStart": 1.0471976,
+          "angleFadeEnd": 1.3962634,
+          "depthFade": 0.1,
+          "drawDistance": 70.0,
+          "variant": 7,
+          "visible": true
+        },
+        "illusion.Hierarchy": {
+          "parent": "631669651fa41445",
+          "order": 287
+        },
+        "illusion.LocalTransform": {
+          "position": [-24.3196, 0.0, -20.882],
+          "rotation": [-0.706696, 0.024099862, 0.024099862, 0.706696],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Near Meadow 11"
+        }
+      }
+    },
+    {
+      "id": "a4407d7bcd5a22e6",
+      "components": {
+        "illusion.Decal": {
+          "material": "assets:/materials/ground_marks.material",
+          "size": [8.2848, 6.9326, 2.0],
+          "color": [0.15, 0.19, 0.07, 1.0],
+          "opacity": 1.0,
+          "sortOrder": 0,
+          "receiverLayers": 2,
+          "angleFadeStart": 1.0471976,
+          "angleFadeEnd": 1.3962634,
+          "depthFade": 0.1,
+          "drawDistance": 70.0,
+          "variant": 7,
+          "visible": true
+        },
+        "illusion.Hierarchy": {
+          "parent": "631669651fa41445",
+          "order": 288
+        },
+        "illusion.LocalTransform": {
+          "position": [-26.5887, 0.0, 32.1984],
+          "rotation": [-0.45541736, 0.5409206, 0.5409206, 0.45541736],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Near Meadow 12"
+        }
+      }
+    },
+    {
+      "id": "39725309ab51b27b",
+      "components": {
+        "illusion.Decal": {
+          "material": "assets:/materials/ground_marks.material",
+          "size": [9.8657, 9.4698, 2.0],
+          "color": [0.15, 0.19, 0.07, 1.0],
+          "opacity": 1.0,
+          "sortOrder": 0,
+          "receiverLayers": 2,
+          "angleFadeStart": 1.0471976,
+          "angleFadeEnd": 1.3962634,
+          "depthFade": 0.1,
+          "drawDistance": 70.0,
+          "variant": 7,
+          "visible": true
+        },
+        "illusion.Hierarchy": {
+          "parent": "631669651fa41445",
+          "order": 289
+        },
+        "illusion.LocalTransform": {
+          "position": [-21.3369, 0.0, -31.4642],
+          "rotation": [-0.7052582, 0.051096972, 0.051096972, 0.7052582],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Near Meadow 13"
+        }
+      }
+    },
+    {
+      "id": "a792540e5badca72",
+      "components": {
+        "illusion.Decal": {
+          "material": "assets:/materials/ground_marks.material",
+          "size": [11.6518, 8.0515, 2.0],
+          "color": [0.15, 0.19, 0.07, 1.0],
+          "opacity": 1.0,
+          "sortOrder": 0,
+          "receiverLayers": 2,
+          "angleFadeStart": 1.0471976,
+          "angleFadeEnd": 1.3962634,
+          "depthFade": 0.1,
+          "drawDistance": 70.0,
+          "variant": 7,
+          "visible": true
+        },
+        "illusion.Hierarchy": {
+          "parent": "631669651fa41445",
+          "order": 290
+        },
+        "illusion.LocalTransform": {
+          "position": [-23.9686, 0.0, 12.4546],
+          "rotation": [-0.54686034, 0.44826752, 0.44826752, 0.54686034],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Near Meadow 14"
+        }
+      }
+    },
+    {
+      "id": "f2bc2664aef77a68",
+      "components": {
+        "illusion.Decal": {
+          "material": "assets:/materials/ground_marks.material",
+          "size": [10.1536, 6.3072, 2.0],
+          "color": [0.15, 0.19, 0.07, 1.0],
+          "opacity": 1.0,
+          "sortOrder": 0,
+          "receiverLayers": 2,
+          "angleFadeStart": 1.0471976,
+          "angleFadeEnd": 1.3962634,
+          "depthFade": 0.1,
+          "drawDistance": 70.0,
+          "variant": 7,
+          "visible": true
+        },
+        "illusion.Hierarchy": {
+          "parent": "631669651fa41445",
+          "order": 291
+        },
+        "illusion.LocalTransform": {
+          "position": [23.6579, 0.0, -0.6316],
+          "rotation": [-0.4039003, 0.5804004, 0.5804004, 0.4039003],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Near Meadow 15"
+        }
+      }
+    },
+    {
+      "id": "ca93841490ef79a7",
+      "components": {
+        "illusion.Decal": {
+          "material": "assets:/materials/ground_marks.material",
+          "size": [10.3851, 7.4762, 2.0],
+          "color": [0.15, 0.19, 0.07, 1.0],
+          "opacity": 1.0,
+          "sortOrder": 0,
+          "receiverLayers": 2,
+          "angleFadeStart": 1.0471976,
+          "angleFadeEnd": 1.3962634,
+          "depthFade": 0.1,
+          "drawDistance": 70.0,
+          "variant": 7,
+          "visible": true
+        },
+        "illusion.Hierarchy": {
+          "parent": "631669651fa41445",
+          "order": 292
+        },
+        "illusion.LocalTransform": {
+          "position": [-9.2013, 0.0, -46.7904],
+          "rotation": [-0.46771806, 0.5303205, 0.5303205, 0.46771806],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Near Meadow 16"
+        }
+      }
+    },
+    {
+      "id": "1ae02bd970301f91",
+      "components": {
+        "illusion.Decal": {
+          "material": "assets:/materials/ground_marks.material",
+          "size": [6.4548, 4.8188, 2.0],
+          "color": [0.15, 0.19, 0.07, 1.0],
+          "opacity": 1.0,
+          "sortOrder": 0,
+          "receiverLayers": 2,
+          "angleFadeStart": 1.0471976,
+          "angleFadeEnd": 1.3962634,
+          "depthFade": 0.1,
+          "drawDistance": 70.0,
+          "variant": 7,
+          "visible": true
+        },
+        "illusion.Hierarchy": {
+          "parent": "631669651fa41445",
+          "order": 293
+        },
+        "illusion.LocalTransform": {
+          "position": [-22.2068, 0.0, -2.6512],
+          "rotation": [-0.43120795, 0.5604104, 0.5604104, 0.43120795],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Near Meadow 17"
+        }
+      }
+    },
+    {
+      "id": "c7fd0b6015a83c5f",
+      "components": {
         "illusion.Hierarchy": {
           "parent": null,
           "order": 1
@@ -6177,10 +8471,10 @@
       }
     },
     {
-      "id": "b032cf8e5f0516c1",
+      "id": "37322b9e73c92b96",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -6204,10 +8498,10 @@
       }
     },
     {
-      "id": "13501dda629f9ca7",
+      "id": "590dc0c69092e9e9",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 1
         },
         "illusion.LocalTransform": {
@@ -6231,10 +8525,10 @@
       }
     },
     {
-      "id": "e55a70457e863281",
+      "id": "cdaf67e280690cc3",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 2
         },
         "illusion.LocalTransform": {
@@ -6258,10 +8552,10 @@
       }
     },
     {
-      "id": "f7fb55607c053b23",
+      "id": "60c1dfd20ddd7cd6",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 3
         },
         "illusion.LocalTransform": {
@@ -6285,10 +8579,10 @@
       }
     },
     {
-      "id": "6b676e3901274fdc",
+      "id": "a46c1d0187426e08",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 4
         },
         "illusion.LocalTransform": {
@@ -6312,10 +8606,10 @@
       }
     },
     {
-      "id": "2df09894f3bf9e39",
+      "id": "ac384de3f4976fd5",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 5
         },
         "illusion.LocalTransform": {
@@ -6339,10 +8633,10 @@
       }
     },
     {
-      "id": "964b6249214014c7",
+      "id": "05edf376690b0f87",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 6
         },
         "illusion.LocalTransform": {
@@ -6366,10 +8660,10 @@
       }
     },
     {
-      "id": "da36f95177ad3cfa",
+      "id": "fc6d93a977708fcf",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 7
         },
         "illusion.LocalTransform": {
@@ -6393,10 +8687,10 @@
       }
     },
     {
-      "id": "46bc283804a4a06b",
+      "id": "5ecb0751e0e6c66c",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 8
         },
         "illusion.LocalTransform": {
@@ -6420,10 +8714,10 @@
       }
     },
     {
-      "id": "21b083be19ecabac",
+      "id": "8c81cf31c0096269",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 9
         },
         "illusion.LocalTransform": {
@@ -6447,10 +8741,10 @@
       }
     },
     {
-      "id": "d9baa85d22597f1d",
+      "id": "0df6c205e9a8f6ec",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 10
         },
         "illusion.LocalTransform": {
@@ -6474,10 +8768,10 @@
       }
     },
     {
-      "id": "6dcc23f25e4e255c",
+      "id": "7ad521059ca7be83",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 11
         },
         "illusion.LocalTransform": {
@@ -6501,10 +8795,10 @@
       }
     },
     {
-      "id": "4cdddfb38bbd27d3",
+      "id": "42914c1bd530f635",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 12
         },
         "illusion.LocalTransform": {
@@ -6528,10 +8822,10 @@
       }
     },
     {
-      "id": "1a8a0085bb5ae8b4",
+      "id": "2db1738d9b0c7676",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 13
         },
         "illusion.LocalTransform": {
@@ -6555,10 +8849,10 @@
       }
     },
     {
-      "id": "19ae4555c02ea41d",
+      "id": "6bcdd580f23e6b9a",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 14
         },
         "illusion.LocalTransform": {
@@ -6582,10 +8876,10 @@
       }
     },
     {
-      "id": "7bf2065b2b31724b",
+      "id": "fac08fed3e4b0668",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 15
         },
         "illusion.LocalTransform": {
@@ -6609,10 +8903,10 @@
       }
     },
     {
-      "id": "e2f7a3a76adfceb9",
+      "id": "e8fbc36d9e776b97",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 16
         },
         "illusion.LocalTransform": {
@@ -6636,10 +8930,10 @@
       }
     },
     {
-      "id": "a4dc0e5cac7768f0",
+      "id": "bca978209aacfdb0",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 17
         },
         "illusion.LocalTransform": {
@@ -6663,10 +8957,10 @@
       }
     },
     {
-      "id": "3df0a4258fc82935",
+      "id": "b21cac3916ce7458",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 18
         },
         "illusion.LocalTransform": {
@@ -6690,10 +8984,10 @@
       }
     },
     {
-      "id": "73360061b4da39b6",
+      "id": "3d3573c23eb89a44",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 19
         },
         "illusion.LocalTransform": {
@@ -6717,10 +9011,10 @@
       }
     },
     {
-      "id": "8e27606238f232e5",
+      "id": "c6027306612a8c42",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 20
         },
         "illusion.LocalTransform": {
@@ -6744,10 +9038,10 @@
       }
     },
     {
-      "id": "368d204d0da9bfb3",
+      "id": "ef66bb4477757d99",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 21
         },
         "illusion.LocalTransform": {
@@ -6771,10 +9065,10 @@
       }
     },
     {
-      "id": "a4407d7bcd5a22e6",
+      "id": "2ac3b94b66a96617",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 22
         },
         "illusion.LocalTransform": {
@@ -6798,10 +9092,10 @@
       }
     },
     {
-      "id": "39725309ab51b27b",
+      "id": "92736085b3628a4b",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 23
         },
         "illusion.LocalTransform": {
@@ -6825,10 +9119,10 @@
       }
     },
     {
-      "id": "37322b9e73c92b96",
+      "id": "16f44cde26568725",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 24
         },
         "illusion.LocalTransform": {
@@ -6852,10 +9146,10 @@
       }
     },
     {
-      "id": "590dc0c69092e9e9",
+      "id": "3e202d529b8c9604",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 25
         },
         "illusion.LocalTransform": {
@@ -6879,10 +9173,10 @@
       }
     },
     {
-      "id": "37478a445681c462",
+      "id": "78df231761217c6e",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 26
         },
         "illusion.LocalTransform": {
@@ -6906,10 +9200,10 @@
       }
     },
     {
-      "id": "98b7cad748d40e73",
+      "id": "c0cf1e54dd105477",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 27
         },
         "illusion.LocalTransform": {
@@ -6933,10 +9227,10 @@
       }
     },
     {
-      "id": "a46c1d0187426e08",
+      "id": "6a7639c9133ad057",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 28
         },
         "illusion.LocalTransform": {
@@ -6960,10 +9254,10 @@
       }
     },
     {
-      "id": "ac384de3f4976fd5",
+      "id": "16cbc43edb4a5282",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 29
         },
         "illusion.LocalTransform": {
@@ -6987,10 +9281,10 @@
       }
     },
     {
-      "id": "078ca195bee0dd91",
+      "id": "218b7c2922765936",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 30
         },
         "illusion.LocalTransform": {
@@ -7014,10 +9308,10 @@
       }
     },
     {
-      "id": "267de163f9605f27",
+      "id": "aa59d79dbd278e5d",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 31
         },
         "illusion.LocalTransform": {
@@ -7041,10 +9335,10 @@
       }
     },
     {
-      "id": "0df6c205e9a8f6ec",
+      "id": "87d37aac929bbbf6",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 32
         },
         "illusion.LocalTransform": {
@@ -7068,10 +9362,10 @@
       }
     },
     {
-      "id": "7ad521059ca7be83",
+      "id": "6691deba0fc992f9",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 33
         },
         "illusion.LocalTransform": {
@@ -7095,10 +9389,10 @@
       }
     },
     {
-      "id": "01a40343ec30ee46",
+      "id": "a4293797c975da29",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 34
         },
         "illusion.LocalTransform": {
@@ -7122,10 +9416,10 @@
       }
     },
     {
-      "id": "7914bd55972ed3fa",
+      "id": "3195a3506b066f87",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 35
         },
         "illusion.LocalTransform": {
@@ -7149,10 +9443,10 @@
       }
     },
     {
-      "id": "42914c1bd530f635",
+      "id": "890e21c909b51340",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 36
         },
         "illusion.LocalTransform": {
@@ -7176,10 +9470,10 @@
       }
     },
     {
-      "id": "2db1738d9b0c7676",
+      "id": "6669b38f3f68919d",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 37
         },
         "illusion.LocalTransform": {
@@ -7203,10 +9497,10 @@
       }
     },
     {
-      "id": "de1208d5b390e23d",
+      "id": "859a31235bdad85a",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 38
         },
         "illusion.LocalTransform": {
@@ -7230,10 +9524,10 @@
       }
     },
     {
-      "id": "c6c3fd0178c6ceff",
+      "id": "a1f54965893cb81b",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 39
         },
         "illusion.LocalTransform": {
@@ -7257,10 +9551,10 @@
       }
     },
     {
-      "id": "24bee8f3d242702b",
+      "id": "0090ea2f4af83a6a",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 40
         },
         "illusion.LocalTransform": {
@@ -7284,10 +9578,10 @@
       }
     },
     {
-      "id": "ced10db178f146cd",
+      "id": "048a589c6f7e96d8",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 41
         },
         "illusion.LocalTransform": {
@@ -7311,10 +9605,10 @@
       }
     },
     {
-      "id": "be7b2e989a642021",
+      "id": "0f252671a39f5b54",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 42
         },
         "illusion.LocalTransform": {
@@ -7338,10 +9632,10 @@
       }
     },
     {
-      "id": "fa4e4a0fe501d2c5",
+      "id": "67563d706a7c391f",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 43
         },
         "illusion.LocalTransform": {
@@ -7365,10 +9659,10 @@
       }
     },
     {
-      "id": "45b0ccb3670c0bc5",
+      "id": "ad612e25b71347ef",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 44
         },
         "illusion.LocalTransform": {
@@ -7392,10 +9686,10 @@
       }
     },
     {
-      "id": "b844e2ec5f91aae4",
+      "id": "5e14226ed2a8c441",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 45
         },
         "illusion.LocalTransform": {
@@ -7419,10 +9713,10 @@
       }
     },
     {
-      "id": "e02f86dd32d73173",
+      "id": "d1e0029bb050a4f6",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 46
         },
         "illusion.LocalTransform": {
@@ -7446,10 +9740,10 @@
       }
     },
     {
-      "id": "abf5e32afc9abe20",
+      "id": "98532e3e686ca915",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 47
         },
         "illusion.LocalTransform": {
@@ -7473,10 +9767,10 @@
       }
     },
     {
-      "id": "5ee0fc2d17b091b2",
+      "id": "2a70705ab01dd422",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 48
         },
         "illusion.LocalTransform": {
@@ -7500,10 +9794,10 @@
       }
     },
     {
-      "id": "8e60a418aa2f0ffd",
+      "id": "382d01d7d4f0a39f",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 49
         },
         "illusion.LocalTransform": {
@@ -7527,10 +9821,10 @@
       }
     },
     {
-      "id": "4ef660b4bdb09e84",
+      "id": "24ab5b9e6dd98480",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 50
         },
         "illusion.LocalTransform": {
@@ -7554,10 +9848,10 @@
       }
     },
     {
-      "id": "90387203f275b5af",
+      "id": "3f7732a1293cc704",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 51
         },
         "illusion.LocalTransform": {
@@ -7581,10 +9875,10 @@
       }
     },
     {
-      "id": "1dbc47d552eadfa1",
+      "id": "300c96f748699e67",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 52
         },
         "illusion.LocalTransform": {
@@ -7608,10 +9902,10 @@
       }
     },
     {
-      "id": "aef13363c8199db5",
+      "id": "b3961f8539f9624e",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 53
         },
         "illusion.LocalTransform": {
@@ -7635,10 +9929,10 @@
       }
     },
     {
-      "id": "6a7639c9133ad057",
+      "id": "2a93b07382cc9f2d",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 54
         },
         "illusion.LocalTransform": {
@@ -7662,10 +9956,10 @@
       }
     },
     {
-      "id": "16cbc43edb4a5282",
+      "id": "e41f6bc7a012fd0d",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 55
         },
         "illusion.LocalTransform": {
@@ -7689,10 +9983,10 @@
       }
     },
     {
-      "id": "2c44b63b3d4004ba",
+      "id": "3b4b25ddaa0d6dac",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 56
         },
         "illusion.LocalTransform": {
@@ -7716,10 +10010,10 @@
       }
     },
     {
-      "id": "cc6824daf1d6efd7",
+      "id": "fa8e164fa9913af1",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 57
         },
         "illusion.LocalTransform": {
@@ -7743,10 +10037,10 @@
       }
     },
     {
-      "id": "218b7c2922765936",
+      "id": "6e7507dfd8e30c80",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 58
         },
         "illusion.LocalTransform": {
@@ -7770,10 +10064,10 @@
       }
     },
     {
-      "id": "aa59d79dbd278e5d",
+      "id": "1bf88565b19db3e9",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 59
         },
         "illusion.LocalTransform": {
@@ -7797,10 +10091,10 @@
       }
     },
     {
-      "id": "87d37aac929bbbf6",
+      "id": "4afc389bdafe5537",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 60
         },
         "illusion.LocalTransform": {
@@ -7824,10 +10118,10 @@
       }
     },
     {
-      "id": "6691deba0fc992f9",
+      "id": "a55ef537a7eeda12",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 61
         },
         "illusion.LocalTransform": {
@@ -7851,10 +10145,10 @@
       }
     },
     {
-      "id": "6698b211b671b46f",
+      "id": "4637f6234030e06e",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 62
         },
         "illusion.LocalTransform": {
@@ -7878,10 +10172,10 @@
       }
     },
     {
-      "id": "538e19851600a997",
+      "id": "8c07c4939294a81b",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 63
         },
         "illusion.LocalTransform": {
@@ -7905,10 +10199,10 @@
       }
     },
     {
-      "id": "859a31235bdad85a",
+      "id": "6c8436eec3f2c77f",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 64
         },
         "illusion.LocalTransform": {
@@ -7932,10 +10226,10 @@
       }
     },
     {
-      "id": "a1f54965893cb81b",
+      "id": "a04534f9b019c9cf",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 65
         },
         "illusion.LocalTransform": {
@@ -7959,10 +10253,10 @@
       }
     },
     {
-      "id": "40689f70150ef04a",
+      "id": "5db633681cafd205",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 66
         },
         "illusion.LocalTransform": {
@@ -7986,10 +10280,10 @@
       }
     },
     {
-      "id": "fec545a727c6b765",
+      "id": "ca54a7b31af92a03",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 67
         },
         "illusion.LocalTransform": {
@@ -8013,10 +10307,10 @@
       }
     },
     {
-      "id": "d1e0029bb050a4f6",
+      "id": "1cbc93a805a08469",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 68
         },
         "illusion.LocalTransform": {
@@ -8040,10 +10334,10 @@
       }
     },
     {
-      "id": "98532e3e686ca915",
+      "id": "c17ad02a2c6963b2",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 69
         },
         "illusion.LocalTransform": {
@@ -8067,10 +10361,10 @@
       }
     },
     {
-      "id": "0b0256a71a5cd667",
+      "id": "a718d41ff2c353ac",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 70
         },
         "illusion.LocalTransform": {
@@ -8094,10 +10388,10 @@
       }
     },
     {
-      "id": "c60243b4817557ad",
+      "id": "26c1fc95204e11b8",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 71
         },
         "illusion.LocalTransform": {
@@ -8121,10 +10415,10 @@
       }
     },
     {
-      "id": "bc80bdea2638a6a3",
+      "id": "5d57d7628bb9df61",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 72
         },
         "illusion.LocalTransform": {
@@ -8148,10 +10442,10 @@
       }
     },
     {
-      "id": "4ed3896a684ad247",
+      "id": "307b560d2cfeb028",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 73
         },
         "illusion.LocalTransform": {
@@ -8175,10 +10469,10 @@
       }
     },
     {
-      "id": "ea4d28af05d10225",
+      "id": "8d203efdf2c7b488",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 74
         },
         "illusion.LocalTransform": {
@@ -8202,10 +10496,10 @@
       }
     },
     {
-      "id": "149a1938f21a36a6",
+      "id": "5c9968d11fb0887e",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 75
         },
         "illusion.LocalTransform": {
@@ -8229,10 +10523,10 @@
       }
     },
     {
-      "id": "b5be7c0166417504",
+      "id": "8d6d2e89dd593f00",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 76
         },
         "illusion.LocalTransform": {
@@ -8256,10 +10550,10 @@
       }
     },
     {
-      "id": "1a846bd28d0d61eb",
+      "id": "62132a812ee0e1c2",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 77
         },
         "illusion.LocalTransform": {
@@ -8283,10 +10577,10 @@
       }
     },
     {
-      "id": "efb023dfea5b867b",
+      "id": "fdef660af109f1f7",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 78
         },
         "illusion.LocalTransform": {
@@ -8310,10 +10604,10 @@
       }
     },
     {
-      "id": "352e06a2e1961f00",
+      "id": "52e8ca171a012edd",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 79
         },
         "illusion.LocalTransform": {
@@ -8337,10 +10631,10 @@
       }
     },
     {
-      "id": "3b4b25ddaa0d6dac",
+      "id": "b823c01f299a52ae",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 80
         },
         "illusion.LocalTransform": {
@@ -8364,10 +10658,10 @@
       }
     },
     {
-      "id": "fa8e164fa9913af1",
+      "id": "9a8be7fe5556c866",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 81
         },
         "illusion.LocalTransform": {
@@ -8391,10 +10685,10 @@
       }
     },
     {
-      "id": "4afc389bdafe5537",
+      "id": "3b179ef691f74047",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 82
         },
         "illusion.LocalTransform": {
@@ -8418,10 +10712,10 @@
       }
     },
     {
-      "id": "a55ef537a7eeda12",
+      "id": "9240cad7d3ae5df6",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 83
         },
         "illusion.LocalTransform": {
@@ -8445,10 +10739,10 @@
       }
     },
     {
-      "id": "b43966d65add4874",
+      "id": "3eef8d05d9b8169f",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 84
         },
         "illusion.LocalTransform": {
@@ -8472,10 +10766,10 @@
       }
     },
     {
-      "id": "9692b7a23308590d",
+      "id": "551e8a9d300128db",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 85
         },
         "illusion.LocalTransform": {
@@ -8499,10 +10793,10 @@
       }
     },
     {
-      "id": "4637f6234030e06e",
+      "id": "ba41b66def79d35f",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 86
         },
         "illusion.LocalTransform": {
@@ -8526,10 +10820,10 @@
       }
     },
     {
-      "id": "8c07c4939294a81b",
+      "id": "f4453d5ca33cb690",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 87
         },
         "illusion.LocalTransform": {
@@ -8553,10 +10847,10 @@
       }
     },
     {
-      "id": "f6f7639daec394dd",
+      "id": "df74fd8b8b7656c5",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 88
         },
         "illusion.LocalTransform": {
@@ -8580,10 +10874,10 @@
       }
     },
     {
-      "id": "4f3721611b465bb6",
+      "id": "e0207c9463f4467f",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 89
         },
         "illusion.LocalTransform": {
@@ -8607,10 +10901,10 @@
       }
     },
     {
-      "id": "9c1ac0a5434214ed",
+      "id": "61b6f09ced325975",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 90
         },
         "illusion.LocalTransform": {
@@ -8634,10 +10928,10 @@
       }
     },
     {
-      "id": "51368c337f27b537",
+      "id": "a819664344623d29",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 91
         },
         "illusion.LocalTransform": {
@@ -8661,10 +10955,10 @@
       }
     },
     {
-      "id": "6c8436eec3f2c77f",
+      "id": "3a62209c3fcf0186",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 92
         },
         "illusion.LocalTransform": {
@@ -8688,10 +10982,10 @@
       }
     },
     {
-      "id": "a04534f9b019c9cf",
+      "id": "423174f8a22e843f",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 93
         },
         "illusion.LocalTransform": {
@@ -8715,10 +11009,10 @@
       }
     },
     {
-      "id": "2a573fc196d473ec",
+      "id": "4484bab8a2859fae",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 94
         },
         "illusion.LocalTransform": {
@@ -8742,10 +11036,10 @@
       }
     },
     {
-      "id": "5279fd7ba10b4b16",
+      "id": "e432a3dc70b9ed3e",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 95
         },
         "illusion.LocalTransform": {
@@ -8769,10 +11063,10 @@
       }
     },
     {
-      "id": "1d150bf3a1bdd50f",
+      "id": "0477b0144210e0ac",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 96
         },
         "illusion.LocalTransform": {
@@ -8796,10 +11090,10 @@
       }
     },
     {
-      "id": "3849fdb1d8613157",
+      "id": "41bba11050895755",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 97
         },
         "illusion.LocalTransform": {
@@ -8823,10 +11117,10 @@
       }
     },
     {
-      "id": "0ac6c52923b9a436",
+      "id": "c86b2a6eabcbedce",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 98
         },
         "illusion.LocalTransform": {
@@ -8850,10 +11144,10 @@
       }
     },
     {
-      "id": "33379edfbdc112c8",
+      "id": "a2592f4f896d5629",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 99
         },
         "illusion.LocalTransform": {
@@ -8877,10 +11171,10 @@
       }
     },
     {
-      "id": "1cbc93a805a08469",
+      "id": "008482c008d44efb",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 100
         },
         "illusion.LocalTransform": {
@@ -8904,10 +11198,10 @@
       }
     },
     {
-      "id": "c17ad02a2c6963b2",
+      "id": "9b3566e469dac2cc",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 101
         },
         "illusion.LocalTransform": {
@@ -8931,10 +11225,10 @@
       }
     },
     {
-      "id": "be841a20410e7536",
+      "id": "a93799f58226ed0f",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 102
         },
         "illusion.LocalTransform": {
@@ -8958,10 +11252,10 @@
       }
     },
     {
-      "id": "f825eefb1d181a2c",
+      "id": "c064857f0ab26bbd",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 103
         },
         "illusion.LocalTransform": {
@@ -8985,10 +11279,10 @@
       }
     },
     {
-      "id": "8f49563507e544fb",
+      "id": "9fbf382c45427c0d",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 104
         },
         "illusion.LocalTransform": {
@@ -9012,10 +11306,10 @@
       }
     },
     {
-      "id": "b65e73fc92d7413d",
+      "id": "682b15239449e8b5",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 105
         },
         "illusion.LocalTransform": {
@@ -9039,10 +11333,10 @@
       }
     },
     {
-      "id": "ed48bc0b45e0f13e",
+      "id": "bb3e5927fee74f43",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 106
         },
         "illusion.LocalTransform": {
@@ -9066,10 +11360,10 @@
       }
     },
     {
-      "id": "bfff0cce0d22ddae",
+      "id": "3a5dbd23b19d68a5",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 107
         },
         "illusion.LocalTransform": {
@@ -9093,10 +11387,10 @@
       }
     },
     {
-      "id": "870deda420ffa331",
+      "id": "5c6a0508155923a2",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 108
         },
         "illusion.LocalTransform": {
@@ -9120,10 +11414,10 @@
       }
     },
     {
-      "id": "cf322bd800af3d7e",
+      "id": "68497393fead9091",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 109
         },
         "illusion.LocalTransform": {
@@ -9147,10 +11441,10 @@
       }
     },
     {
-      "id": "634910902e5b50e9",
+      "id": "c91a7a4b1c5a60b0",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 110
         },
         "illusion.LocalTransform": {
@@ -9174,10 +11468,10 @@
       }
     },
     {
-      "id": "ed8fc8d6db84df8f",
+      "id": "e2db181ad3f5cd5a",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 111
         },
         "illusion.LocalTransform": {
@@ -9201,10 +11495,10 @@
       }
     },
     {
-      "id": "8d203efdf2c7b488",
+      "id": "0a465696625a8544",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 112
         },
         "illusion.LocalTransform": {
@@ -9228,10 +11522,10 @@
       }
     },
     {
-      "id": "5c9968d11fb0887e",
+      "id": "24126012be6e451e",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 113
         },
         "illusion.LocalTransform": {
@@ -9255,10 +11549,10 @@
       }
     },
     {
-      "id": "3011933889fdcca9",
+      "id": "5abfa6a9ef9f04aa",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 114
         },
         "illusion.LocalTransform": {
@@ -9282,10 +11576,10 @@
       }
     },
     {
-      "id": "443ebbfcb369006b",
+      "id": "ae43a9455668e271",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 115
         },
         "illusion.LocalTransform": {
@@ -9309,10 +11603,10 @@
       }
     },
     {
-      "id": "0920390d6e0fa25b",
+      "id": "c7fd33ec23a0d714",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 116
         },
         "illusion.LocalTransform": {
@@ -9336,10 +11630,10 @@
       }
     },
     {
-      "id": "27e604eed3d422dc",
+      "id": "7ce8234f75065efc",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "00b3029e6e41c9e7",
+          "parent": "c7fd0b6015a83c5f",
           "order": 117
         },
         "illusion.LocalTransform": {
@@ -9363,7 +11657,7 @@
       }
     },
     {
-      "id": "3909c671e10230d6",
+      "id": "614b046433652de8",
       "components": {
         "illusion.Hierarchy": {
           "parent": null,
@@ -9380,10 +11674,10 @@
       }
     },
     {
-      "id": "1995d1dfa7fb51d0",
+      "id": "37478a445681c462",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -9407,10 +11701,10 @@
       }
     },
     {
-      "id": "77d02b7542c355d6",
+      "id": "98b7cad748d40e73",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 1
         },
         "illusion.LocalTransform": {
@@ -9434,10 +11728,10 @@
       }
     },
     {
-      "id": "c2f0e6df78b62b0c",
+      "id": "078ca195bee0dd91",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 2
         },
         "illusion.LocalTransform": {
@@ -9461,10 +11755,10 @@
       }
     },
     {
-      "id": "54096cb265b38c38",
+      "id": "267de163f9605f27",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 3
         },
         "illusion.LocalTransform": {
@@ -9488,10 +11782,10 @@
       }
     },
     {
-      "id": "6a91e184a8e99198",
+      "id": "01a40343ec30ee46",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 4
         },
         "illusion.LocalTransform": {
@@ -9515,10 +11809,10 @@
       }
     },
     {
-      "id": "c358f8b61335d8b6",
+      "id": "7914bd55972ed3fa",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 5
         },
         "illusion.LocalTransform": {
@@ -9542,10 +11836,10 @@
       }
     },
     {
-      "id": "e4309baea76b6521",
+      "id": "292a76837add0947",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 6
         },
         "illusion.LocalTransform": {
@@ -9569,10 +11863,10 @@
       }
     },
     {
-      "id": "f7b35c46a73912a5",
+      "id": "2d4fcde1e46dc5a3",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 7
         },
         "illusion.LocalTransform": {
@@ -9596,10 +11890,10 @@
       }
     },
     {
-      "id": "de28916456307b8e",
+      "id": "939cc41f5f658566",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 8
         },
         "illusion.LocalTransform": {
@@ -9623,10 +11917,10 @@
       }
     },
     {
-      "id": "0db1af5fd6963738",
+      "id": "4d2f0a8a9a889170",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 9
         },
         "illusion.LocalTransform": {
@@ -9650,10 +11944,10 @@
       }
     },
     {
-      "id": "6b0a7692573ba71d",
+      "id": "de1208d5b390e23d",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 10
         },
         "illusion.LocalTransform": {
@@ -9677,10 +11971,10 @@
       }
     },
     {
-      "id": "1b01616cb2f62f90",
+      "id": "c6c3fd0178c6ceff",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 11
         },
         "illusion.LocalTransform": {
@@ -9704,10 +11998,10 @@
       }
     },
     {
-      "id": "1e02c41ef766f46e",
+      "id": "24bee8f3d242702b",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 12
         },
         "illusion.LocalTransform": {
@@ -9731,10 +12025,10 @@
       }
     },
     {
-      "id": "041fe2b35f3a75fd",
+      "id": "ced10db178f146cd",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 13
         },
         "illusion.LocalTransform": {
@@ -9758,10 +12052,10 @@
       }
     },
     {
-      "id": "453131d2308a8d9e",
+      "id": "be7b2e989a642021",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 14
         },
         "illusion.LocalTransform": {
@@ -9785,10 +12079,10 @@
       }
     },
     {
-      "id": "f81a912cbef18c1e",
+      "id": "fa4e4a0fe501d2c5",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 15
         },
         "illusion.LocalTransform": {
@@ -9812,10 +12106,10 @@
       }
     },
     {
-      "id": "f02d453a0b2613f3",
+      "id": "bd90e8ca68f967a0",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 16
         },
         "illusion.LocalTransform": {
@@ -9839,10 +12133,10 @@
       }
     },
     {
-      "id": "32af04e4bc58a7e1",
+      "id": "a2c09809952582da",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 17
         },
         "illusion.LocalTransform": {
@@ -9866,10 +12160,10 @@
       }
     },
     {
-      "id": "3e78537006416d1e",
+      "id": "45b0ccb3670c0bc5",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 18
         },
         "illusion.LocalTransform": {
@@ -9893,10 +12187,10 @@
       }
     },
     {
-      "id": "29636a12d56eb4d8",
+      "id": "b844e2ec5f91aae4",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 19
         },
         "illusion.LocalTransform": {
@@ -9920,10 +12214,10 @@
       }
     },
     {
-      "id": "9207d6dd746c925c",
+      "id": "f53c7b8052ed7e0c",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 20
         },
         "illusion.LocalTransform": {
@@ -9947,10 +12241,10 @@
       }
     },
     {
-      "id": "af6c066fee657c9b",
+      "id": "908560c8eb6875b0",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 21
         },
         "illusion.LocalTransform": {
@@ -9974,10 +12268,10 @@
       }
     },
     {
-      "id": "c6f50d192f0beae5",
+      "id": "4085533abdd8f693",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 22
         },
         "illusion.LocalTransform": {
@@ -10001,10 +12295,10 @@
       }
     },
     {
-      "id": "5ac7fb7627c15178",
+      "id": "d10266730b8c0e27",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 23
         },
         "illusion.LocalTransform": {
@@ -10028,10 +12322,10 @@
       }
     },
     {
-      "id": "124e0e27ae6e7e5b",
+      "id": "e02f86dd32d73173",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 24
         },
         "illusion.LocalTransform": {
@@ -10055,10 +12349,10 @@
       }
     },
     {
-      "id": "2ca4570c24e6c99d",
+      "id": "abf5e32afc9abe20",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 25
         },
         "illusion.LocalTransform": {
@@ -10082,10 +12376,10 @@
       }
     },
     {
-      "id": "374f009b4c9fac6b",
+      "id": "5ee0fc2d17b091b2",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 26
         },
         "illusion.LocalTransform": {
@@ -10109,10 +12403,10 @@
       }
     },
     {
-      "id": "795aa7a5d12969cb",
+      "id": "8e60a418aa2f0ffd",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 27
         },
         "illusion.LocalTransform": {
@@ -10136,10 +12430,10 @@
       }
     },
     {
-      "id": "daa2df3ca5284f07",
+      "id": "1c413943ec1d00fe",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 28
         },
         "illusion.LocalTransform": {
@@ -10163,10 +12457,10 @@
       }
     },
     {
-      "id": "d04139e7e293c702",
+      "id": "60910c740380d40e",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 29
         },
         "illusion.LocalTransform": {
@@ -10190,10 +12484,10 @@
       }
     },
     {
-      "id": "fed8f3ce39b90bb3",
+      "id": "159411d524d2c030",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 30
         },
         "illusion.LocalTransform": {
@@ -10217,10 +12511,10 @@
       }
     },
     {
-      "id": "a73f10da22fc05b0",
+      "id": "aa0e607a3a1cee84",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 31
         },
         "illusion.LocalTransform": {
@@ -10244,10 +12538,10 @@
       }
     },
     {
-      "id": "4555f016f1759bdc",
+      "id": "619b42a21ecc04b3",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 32
         },
         "illusion.LocalTransform": {
@@ -10271,10 +12565,10 @@
       }
     },
     {
-      "id": "bc82fc84cf39a3d5",
+      "id": "0703862611b8b8b3",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 33
         },
         "illusion.LocalTransform": {
@@ -10298,10 +12592,10 @@
       }
     },
     {
-      "id": "68d48b0e51b1f514",
+      "id": "4aba1f15787faa11",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 34
         },
         "illusion.LocalTransform": {
@@ -10325,10 +12619,10 @@
       }
     },
     {
-      "id": "db7cc1ee8be52c7f",
+      "id": "c9788c94a8278b3b",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 35
         },
         "illusion.LocalTransform": {
@@ -10352,10 +12646,10 @@
       }
     },
     {
-      "id": "2cb5e01a3caea808",
+      "id": "4ef660b4bdb09e84",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 36
         },
         "illusion.LocalTransform": {
@@ -10379,10 +12673,10 @@
       }
     },
     {
-      "id": "4cf51b4f706816cc",
+      "id": "90387203f275b5af",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 37
         },
         "illusion.LocalTransform": {
@@ -10406,10 +12700,10 @@
       }
     },
     {
-      "id": "f9945ff35705cf86",
+      "id": "760b248c565fcb0a",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 38
         },
         "illusion.LocalTransform": {
@@ -10433,10 +12727,10 @@
       }
     },
     {
-      "id": "3eab7ddf78d92969",
+      "id": "0c9f7ce59416e405",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 39
         },
         "illusion.LocalTransform": {
@@ -10460,10 +12754,10 @@
       }
     },
     {
-      "id": "8f46ca69850ab522",
+      "id": "a4b3e53fc9c71eac",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 40
         },
         "illusion.LocalTransform": {
@@ -10487,10 +12781,10 @@
       }
     },
     {
-      "id": "62ec5d4c161ba421",
+      "id": "bc496d83a01c8ec9",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 41
         },
         "illusion.LocalTransform": {
@@ -10514,10 +12808,10 @@
       }
     },
     {
-      "id": "1b9df6e6737ce115",
+      "id": "25053fba6ba94ea3",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 42
         },
         "illusion.LocalTransform": {
@@ -10541,10 +12835,10 @@
       }
     },
     {
-      "id": "447b3b47ee9e6f7f",
+      "id": "5c8771206580ca11",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 43
         },
         "illusion.LocalTransform": {
@@ -10568,10 +12862,10 @@
       }
     },
     {
-      "id": "a792540e5badca72",
+      "id": "ab423effc3fca009",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 44
         },
         "illusion.LocalTransform": {
@@ -10595,10 +12889,10 @@
       }
     },
     {
-      "id": "f2bc2664aef77a68",
+      "id": "cd34bc8feccd3ca7",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 45
         },
         "illusion.LocalTransform": {
@@ -10622,10 +12916,10 @@
       }
     },
     {
-      "id": "ca93841490ef79a7",
+      "id": "1dbc47d552eadfa1",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 46
         },
         "illusion.LocalTransform": {
@@ -10649,10 +12943,10 @@
       }
     },
     {
-      "id": "1ae02bd970301f91",
+      "id": "aef13363c8199db5",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 47
         },
         "illusion.LocalTransform": {
@@ -10676,10 +12970,10 @@
       }
     },
     {
-      "id": "c7fd0b6015a83c5f",
+      "id": "767e4f4e9c0e9ff2",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 48
         },
         "illusion.LocalTransform": {
@@ -10703,10 +12997,10 @@
       }
     },
     {
-      "id": "614b046433652de8",
+      "id": "bf42e08a703977c0",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 49
         },
         "illusion.LocalTransform": {
@@ -10730,10 +13024,10 @@
       }
     },
     {
-      "id": "cdaf67e280690cc3",
+      "id": "bb4acb5ca01a0fea",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 50
         },
         "illusion.LocalTransform": {
@@ -10757,10 +13051,10 @@
       }
     },
     {
-      "id": "60c1dfd20ddd7cd6",
+      "id": "313a23216d11c31a",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 51
         },
         "illusion.LocalTransform": {
@@ -10784,10 +13078,10 @@
       }
     },
     {
-      "id": "05edf376690b0f87",
+      "id": "2cc2239fa70957ed",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 52
         },
         "illusion.LocalTransform": {
@@ -10811,10 +13105,10 @@
       }
     },
     {
-      "id": "fc6d93a977708fcf",
+      "id": "0aabb05f8218e0ec",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 53
         },
         "illusion.LocalTransform": {
@@ -10838,10 +13132,10 @@
       }
     },
     {
-      "id": "5ecb0751e0e6c66c",
+      "id": "2c44b63b3d4004ba",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 54
         },
         "illusion.LocalTransform": {
@@ -10865,10 +13159,10 @@
       }
     },
     {
-      "id": "8c81cf31c0096269",
+      "id": "cc6824daf1d6efd7",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 55
         },
         "illusion.LocalTransform": {
@@ -10892,10 +13186,10 @@
       }
     },
     {
-      "id": "292a76837add0947",
+      "id": "6698b211b671b46f",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 56
         },
         "illusion.LocalTransform": {
@@ -10919,10 +13213,10 @@
       }
     },
     {
-      "id": "2d4fcde1e46dc5a3",
+      "id": "538e19851600a997",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 57
         },
         "illusion.LocalTransform": {
@@ -10946,10 +13240,10 @@
       }
     },
     {
-      "id": "939cc41f5f658566",
+      "id": "438b1504472ecb8d",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 58
         },
         "illusion.LocalTransform": {
@@ -10973,10 +13267,10 @@
       }
     },
     {
-      "id": "4d2f0a8a9a889170",
+      "id": "a5cedc295e7f5f04",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 59
         },
         "illusion.LocalTransform": {
@@ -11000,10 +13294,10 @@
       }
     },
     {
-      "id": "bd90e8ca68f967a0",
+      "id": "40689f70150ef04a",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 60
         },
         "illusion.LocalTransform": {
@@ -11027,10 +13321,10 @@
       }
     },
     {
-      "id": "a2c09809952582da",
+      "id": "fec545a727c6b765",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 61
         },
         "illusion.LocalTransform": {
@@ -11054,10 +13348,10 @@
       }
     },
     {
-      "id": "f53c7b8052ed7e0c",
+      "id": "dd394e82ec10c0cf",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 62
         },
         "illusion.LocalTransform": {
@@ -11081,10 +13375,10 @@
       }
     },
     {
-      "id": "908560c8eb6875b0",
+      "id": "fa2c02e4d303c317",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 63
         },
         "illusion.LocalTransform": {
@@ -11108,10 +13402,10 @@
       }
     },
     {
-      "id": "4085533abdd8f693",
+      "id": "d9b2579cbb859f0d",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 64
         },
         "illusion.LocalTransform": {
@@ -11135,10 +13429,10 @@
       }
     },
     {
-      "id": "d10266730b8c0e27",
+      "id": "09ca262157f4a632",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 65
         },
         "illusion.LocalTransform": {
@@ -11162,10 +13456,10 @@
       }
     },
     {
-      "id": "1c413943ec1d00fe",
+      "id": "a326ea3cae224c55",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 66
         },
         "illusion.LocalTransform": {
@@ -11189,10 +13483,10 @@
       }
     },
     {
-      "id": "60910c740380d40e",
+      "id": "5fed3c355379d12e",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 67
         },
         "illusion.LocalTransform": {
@@ -11216,10 +13510,10 @@
       }
     },
     {
-      "id": "159411d524d2c030",
+      "id": "0b0256a71a5cd667",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 68
         },
         "illusion.LocalTransform": {
@@ -11243,10 +13537,10 @@
       }
     },
     {
-      "id": "aa0e607a3a1cee84",
+      "id": "c60243b4817557ad",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 69
         },
         "illusion.LocalTransform": {
@@ -11270,10 +13564,10 @@
       }
     },
     {
-      "id": "619b42a21ecc04b3",
+      "id": "ad80f97f68d21677",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 70
         },
         "illusion.LocalTransform": {
@@ -11297,10 +13591,10 @@
       }
     },
     {
-      "id": "0703862611b8b8b3",
+      "id": "bb7c52b91c937991",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 71
         },
         "illusion.LocalTransform": {
@@ -11324,10 +13618,10 @@
       }
     },
     {
-      "id": "6bcdd580f23e6b9a",
+      "id": "8ef5a3e3785c2727",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 72
         },
         "illusion.LocalTransform": {
@@ -11351,10 +13645,10 @@
       }
     },
     {
-      "id": "fac08fed3e4b0668",
+      "id": "cee64e97a552c32a",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 73
         },
         "illusion.LocalTransform": {
@@ -11378,10 +13672,10 @@
       }
     },
     {
-      "id": "4aba1f15787faa11",
+      "id": "3b28a0358ed9519f",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 74
         },
         "illusion.LocalTransform": {
@@ -11405,10 +13699,10 @@
       }
     },
     {
-      "id": "c9788c94a8278b3b",
+      "id": "bf1778a0bad1cdfc",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 75
         },
         "illusion.LocalTransform": {
@@ -11432,10 +13726,10 @@
       }
     },
     {
-      "id": "e8fbc36d9e776b97",
+      "id": "bc80bdea2638a6a3",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 76
         },
         "illusion.LocalTransform": {
@@ -11459,10 +13753,10 @@
       }
     },
     {
-      "id": "bca978209aacfdb0",
+      "id": "4ed3896a684ad247",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 77
         },
         "illusion.LocalTransform": {
@@ -11486,10 +13780,10 @@
       }
     },
     {
-      "id": "b21cac3916ce7458",
+      "id": "9d93211c4616ce22",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 78
         },
         "illusion.LocalTransform": {
@@ -11513,10 +13807,10 @@
       }
     },
     {
-      "id": "3d3573c23eb89a44",
+      "id": "9eb33113bdb72825",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 79
         },
         "illusion.LocalTransform": {
@@ -11540,10 +13834,10 @@
       }
     },
     {
-      "id": "760b248c565fcb0a",
+      "id": "52f509197ad15b02",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 80
         },
         "illusion.LocalTransform": {
@@ -11567,10 +13861,10 @@
       }
     },
     {
-      "id": "0c9f7ce59416e405",
+      "id": "f82010887d393fd1",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 81
         },
         "illusion.LocalTransform": {
@@ -11594,10 +13888,10 @@
       }
     },
     {
-      "id": "a4b3e53fc9c71eac",
+      "id": "ea4d28af05d10225",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 82
         },
         "illusion.LocalTransform": {
@@ -11621,10 +13915,10 @@
       }
     },
     {
-      "id": "bc496d83a01c8ec9",
+      "id": "149a1938f21a36a6",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 83
         },
         "illusion.LocalTransform": {
@@ -11648,10 +13942,10 @@
       }
     },
     {
-      "id": "c6027306612a8c42",
+      "id": "b03e7736ac1bce62",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 84
         },
         "illusion.LocalTransform": {
@@ -11675,10 +13969,10 @@
       }
     },
     {
-      "id": "ef66bb4477757d99",
+      "id": "849b1788eaca1088",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 85
         },
         "illusion.LocalTransform": {
@@ -11702,10 +13996,10 @@
       }
     },
     {
-      "id": "25053fba6ba94ea3",
+      "id": "b5be7c0166417504",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 86
         },
         "illusion.LocalTransform": {
@@ -11729,10 +14023,10 @@
       }
     },
     {
-      "id": "5c8771206580ca11",
+      "id": "1a846bd28d0d61eb",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 87
         },
         "illusion.LocalTransform": {
@@ -11756,10 +14050,10 @@
       }
     },
     {
-      "id": "2ac3b94b66a96617",
+      "id": "23aa39c0c9b0e82a",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 88
         },
         "illusion.LocalTransform": {
@@ -11783,10 +14077,10 @@
       }
     },
     {
-      "id": "92736085b3628a4b",
+      "id": "2d896aca818b8adc",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 89
         },
         "illusion.LocalTransform": {
@@ -11810,10 +14104,10 @@
       }
     },
     {
-      "id": "ab423effc3fca009",
+      "id": "48545c441fdef894",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 90
         },
         "illusion.LocalTransform": {
@@ -11837,10 +14131,10 @@
       }
     },
     {
-      "id": "cd34bc8feccd3ca7",
+      "id": "753b221216c8d851",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 91
         },
         "illusion.LocalTransform": {
@@ -11864,10 +14158,10 @@
       }
     },
     {
-      "id": "767e4f4e9c0e9ff2",
+      "id": "efb023dfea5b867b",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 92
         },
         "illusion.LocalTransform": {
@@ -11891,10 +14185,10 @@
       }
     },
     {
-      "id": "bf42e08a703977c0",
+      "id": "352e06a2e1961f00",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 93
         },
         "illusion.LocalTransform": {
@@ -11918,10 +14212,10 @@
       }
     },
     {
-      "id": "16f44cde26568725",
+      "id": "edaf6a9f3fcadb0a",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 94
         },
         "illusion.LocalTransform": {
@@ -11945,10 +14239,10 @@
       }
     },
     {
-      "id": "3e202d529b8c9604",
+      "id": "07cf6eafd30e5099",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 95
         },
         "illusion.LocalTransform": {
@@ -11972,10 +14266,10 @@
       }
     },
     {
-      "id": "78df231761217c6e",
+      "id": "dc1110eb6e3a6692",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 96
         },
         "illusion.LocalTransform": {
@@ -11999,10 +14293,10 @@
       }
     },
     {
-      "id": "c0cf1e54dd105477",
+      "id": "2bfa9611776b6c63",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 97
         },
         "illusion.LocalTransform": {
@@ -12026,10 +14320,10 @@
       }
     },
     {
-      "id": "bb4acb5ca01a0fea",
+      "id": "9109d84f8a322878",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 98
         },
         "illusion.LocalTransform": {
@@ -12053,10 +14347,10 @@
       }
     },
     {
-      "id": "313a23216d11c31a",
+      "id": "8f1becff7b1bb533",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 99
         },
         "illusion.LocalTransform": {
@@ -12080,10 +14374,10 @@
       }
     },
     {
-      "id": "2cc2239fa70957ed",
+      "id": "786a194278521e22",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 100
         },
         "illusion.LocalTransform": {
@@ -12107,10 +14401,10 @@
       }
     },
     {
-      "id": "0aabb05f8218e0ec",
+      "id": "858a39d8b570b73f",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 101
         },
         "illusion.LocalTransform": {
@@ -12134,10 +14428,10 @@
       }
     },
     {
-      "id": "a4293797c975da29",
+      "id": "b43966d65add4874",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 102
         },
         "illusion.LocalTransform": {
@@ -12161,10 +14455,10 @@
       }
     },
     {
-      "id": "3195a3506b066f87",
+      "id": "9692b7a23308590d",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 103
         },
         "illusion.LocalTransform": {
@@ -12188,10 +14482,10 @@
       }
     },
     {
-      "id": "438b1504472ecb8d",
+      "id": "f6f7639daec394dd",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 104
         },
         "illusion.LocalTransform": {
@@ -12215,10 +14509,10 @@
       }
     },
     {
-      "id": "a5cedc295e7f5f04",
+      "id": "4f3721611b465bb6",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 105
         },
         "illusion.LocalTransform": {
@@ -12242,10 +14536,10 @@
       }
     },
     {
-      "id": "890e21c909b51340",
+      "id": "9c1ac0a5434214ed",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 106
         },
         "illusion.LocalTransform": {
@@ -12269,10 +14563,10 @@
       }
     },
     {
-      "id": "6669b38f3f68919d",
+      "id": "51368c337f27b537",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 107
         },
         "illusion.LocalTransform": {
@@ -12296,10 +14590,10 @@
       }
     },
     {
-      "id": "0090ea2f4af83a6a",
+      "id": "9c4168fa54de1f0e",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 108
         },
         "illusion.LocalTransform": {
@@ -12323,10 +14617,10 @@
       }
     },
     {
-      "id": "048a589c6f7e96d8",
+      "id": "e3dd4384d34c20b8",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 109
         },
         "illusion.LocalTransform": {
@@ -12350,10 +14644,10 @@
       }
     },
     {
-      "id": "0f252671a39f5b54",
+      "id": "80255a3e7d5b4536",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 110
         },
         "illusion.LocalTransform": {
@@ -12377,10 +14671,10 @@
       }
     },
     {
-      "id": "67563d706a7c391f",
+      "id": "87bdab2ff6d90772",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 111
         },
         "illusion.LocalTransform": {
@@ -12404,10 +14698,10 @@
       }
     },
     {
-      "id": "ad612e25b71347ef",
+      "id": "2a573fc196d473ec",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 112
         },
         "illusion.LocalTransform": {
@@ -12431,10 +14725,10 @@
       }
     },
     {
-      "id": "5e14226ed2a8c441",
+      "id": "5279fd7ba10b4b16",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 113
         },
         "illusion.LocalTransform": {
@@ -12458,10 +14752,10 @@
       }
     },
     {
-      "id": "dd394e82ec10c0cf",
+      "id": "1d150bf3a1bdd50f",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 114
         },
         "illusion.LocalTransform": {
@@ -12485,10 +14779,10 @@
       }
     },
     {
-      "id": "fa2c02e4d303c317",
+      "id": "3849fdb1d8613157",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 115
         },
         "illusion.LocalTransform": {
@@ -12512,10 +14806,10 @@
       }
     },
     {
-      "id": "d9b2579cbb859f0d",
+      "id": "0ac6c52923b9a436",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 116
         },
         "illusion.LocalTransform": {
@@ -12539,10 +14833,10 @@
       }
     },
     {
-      "id": "09ca262157f4a632",
+      "id": "33379edfbdc112c8",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 117
         },
         "illusion.LocalTransform": {
@@ -12566,10 +14860,10 @@
       }
     },
     {
-      "id": "2a70705ab01dd422",
+      "id": "be841a20410e7536",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 118
         },
         "illusion.LocalTransform": {
@@ -12593,10 +14887,10 @@
       }
     },
     {
-      "id": "382d01d7d4f0a39f",
+      "id": "f825eefb1d181a2c",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 119
         },
         "illusion.LocalTransform": {
@@ -12620,10 +14914,10 @@
       }
     },
     {
-      "id": "a326ea3cae224c55",
+      "id": "8f49563507e544fb",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 120
         },
         "illusion.LocalTransform": {
@@ -12647,10 +14941,10 @@
       }
     },
     {
-      "id": "5fed3c355379d12e",
+      "id": "b65e73fc92d7413d",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 121
         },
         "illusion.LocalTransform": {
@@ -12674,10 +14968,10 @@
       }
     },
     {
-      "id": "ad80f97f68d21677",
+      "id": "54da5dba1d3f5aed",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 122
         },
         "illusion.LocalTransform": {
@@ -12701,10 +14995,10 @@
       }
     },
     {
-      "id": "bb7c52b91c937991",
+      "id": "fd2687f1f3cb692d",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 123
         },
         "illusion.LocalTransform": {
@@ -12728,10 +15022,10 @@
       }
     },
     {
-      "id": "8ef5a3e3785c2727",
+      "id": "ed48bc0b45e0f13e",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 124
         },
         "illusion.LocalTransform": {
@@ -12755,10 +15049,10 @@
       }
     },
     {
-      "id": "cee64e97a552c32a",
+      "id": "bfff0cce0d22ddae",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 125
         },
         "illusion.LocalTransform": {
@@ -12782,10 +15076,10 @@
       }
     },
     {
-      "id": "3b28a0358ed9519f",
+      "id": "2489f12c886a6874",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 126
         },
         "illusion.LocalTransform": {
@@ -12809,10 +15103,10 @@
       }
     },
     {
-      "id": "bf1778a0bad1cdfc",
+      "id": "0d3f32263f2815f4",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 127
         },
         "illusion.LocalTransform": {
@@ -12836,10 +15130,10 @@
       }
     },
     {
-      "id": "24ab5b9e6dd98480",
+      "id": "870deda420ffa331",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 128
         },
         "illusion.LocalTransform": {
@@ -12863,10 +15157,10 @@
       }
     },
     {
-      "id": "3f7732a1293cc704",
+      "id": "cf322bd800af3d7e",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 129
         },
         "illusion.LocalTransform": {
@@ -12890,10 +15184,10 @@
       }
     },
     {
-      "id": "9d93211c4616ce22",
+      "id": "329f098236933de9",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 130
         },
         "illusion.LocalTransform": {
@@ -12917,10 +15211,10 @@
       }
     },
     {
-      "id": "9eb33113bdb72825",
+      "id": "b9e10b47672fbd2d",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 131
         },
         "illusion.LocalTransform": {
@@ -12944,10 +15238,10 @@
       }
     },
     {
-      "id": "52f509197ad15b02",
+      "id": "634910902e5b50e9",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 132
         },
         "illusion.LocalTransform": {
@@ -12971,10 +15265,10 @@
       }
     },
     {
-      "id": "f82010887d393fd1",
+      "id": "ed8fc8d6db84df8f",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 133
         },
         "illusion.LocalTransform": {
@@ -12998,10 +15292,10 @@
       }
     },
     {
-      "id": "b03e7736ac1bce62",
+      "id": "9db4e5615c05e58e",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 134
         },
         "illusion.LocalTransform": {
@@ -13025,10 +15319,10 @@
       }
     },
     {
-      "id": "849b1788eaca1088",
+      "id": "ebfad8c3fd45fd4e",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 135
         },
         "illusion.LocalTransform": {
@@ -13052,10 +15346,10 @@
       }
     },
     {
-      "id": "23aa39c0c9b0e82a",
+      "id": "45af27951286dd06",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 136
         },
         "illusion.LocalTransform": {
@@ -13079,10 +15373,10 @@
       }
     },
     {
-      "id": "2d896aca818b8adc",
+      "id": "04cc0b407a255ad5",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 137
         },
         "illusion.LocalTransform": {
@@ -13106,10 +15400,10 @@
       }
     },
     {
-      "id": "48545c441fdef894",
+      "id": "3011933889fdcca9",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 138
         },
         "illusion.LocalTransform": {
@@ -13133,10 +15427,10 @@
       }
     },
     {
-      "id": "753b221216c8d851",
+      "id": "443ebbfcb369006b",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 139
         },
         "illusion.LocalTransform": {
@@ -13160,10 +15454,10 @@
       }
     },
     {
-      "id": "300c96f748699e67",
+      "id": "cbd6839ede7bedc2",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 140
         },
         "illusion.LocalTransform": {
@@ -13187,10 +15481,10 @@
       }
     },
     {
-      "id": "b3961f8539f9624e",
+      "id": "077a98d7149729cc",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 141
         },
         "illusion.LocalTransform": {
@@ -13214,10 +15508,10 @@
       }
     },
     {
-      "id": "edaf6a9f3fcadb0a",
+      "id": "11d0e75df92e851b",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 142
         },
         "illusion.LocalTransform": {
@@ -13241,10 +15535,10 @@
       }
     },
     {
-      "id": "07cf6eafd30e5099",
+      "id": "e9e6e30f0621c077",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 143
         },
         "illusion.LocalTransform": {
@@ -13268,10 +15562,10 @@
       }
     },
     {
-      "id": "dc1110eb6e3a6692",
+      "id": "0920390d6e0fa25b",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 144
         },
         "illusion.LocalTransform": {
@@ -13295,10 +15589,10 @@
       }
     },
     {
-      "id": "2bfa9611776b6c63",
+      "id": "27e604eed3d422dc",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 145
         },
         "illusion.LocalTransform": {
@@ -13322,10 +15616,10 @@
       }
     },
     {
-      "id": "9109d84f8a322878",
+      "id": "8edf5135b210be01",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 146
         },
         "illusion.LocalTransform": {
@@ -13349,10 +15643,10 @@
       }
     },
     {
-      "id": "8f1becff7b1bb533",
+      "id": "b563a3e47b752f40",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 147
         },
         "illusion.LocalTransform": {
@@ -13376,10 +15670,10 @@
       }
     },
     {
-      "id": "2a93b07382cc9f2d",
+      "id": "5e25173bafcd82a7",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 148
         },
         "illusion.LocalTransform": {
@@ -13403,10 +15697,10 @@
       }
     },
     {
-      "id": "e41f6bc7a012fd0d",
+      "id": "43bf1ac4aef7b71c",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 149
         },
         "illusion.LocalTransform": {
@@ -13430,10 +15724,10 @@
       }
     },
     {
-      "id": "786a194278521e22",
+      "id": "6bbc0a80a7487e21",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 150
         },
         "illusion.LocalTransform": {
@@ -13457,10 +15751,10 @@
       }
     },
     {
-      "id": "858a39d8b570b73f",
+      "id": "e56cfb71cc1bef07",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 151
         },
         "illusion.LocalTransform": {
@@ -13484,10 +15778,10 @@
       }
     },
     {
-      "id": "6e7507dfd8e30c80",
+      "id": "467008c7b209e3fe",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 152
         },
         "illusion.LocalTransform": {
@@ -13511,10 +15805,10 @@
       }
     },
     {
-      "id": "1bf88565b19db3e9",
+      "id": "1004d5dc041dd977",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 153
         },
         "illusion.LocalTransform": {
@@ -13538,10 +15832,10 @@
       }
     },
     {
-      "id": "9c4168fa54de1f0e",
+      "id": "1832b243d3604d00",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 154
         },
         "illusion.LocalTransform": {
@@ -13565,10 +15859,10 @@
       }
     },
     {
-      "id": "e3dd4384d34c20b8",
+      "id": "a3b0d94244645e44",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 155
         },
         "illusion.LocalTransform": {
@@ -13592,10 +15886,10 @@
       }
     },
     {
-      "id": "80255a3e7d5b4536",
+      "id": "ad02b4f0ec24119e",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 156
         },
         "illusion.LocalTransform": {
@@ -13619,10 +15913,10 @@
       }
     },
     {
-      "id": "87bdab2ff6d90772",
+      "id": "7ef4747a2885be2e",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 157
         },
         "illusion.LocalTransform": {
@@ -13646,10 +15940,10 @@
       }
     },
     {
-      "id": "5db633681cafd205",
+      "id": "dfbbbf2b97d72559",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 158
         },
         "illusion.LocalTransform": {
@@ -13673,10 +15967,10 @@
       }
     },
     {
-      "id": "ca54a7b31af92a03",
+      "id": "61fb564df3048a15",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 159
         },
         "illusion.LocalTransform": {
@@ -13700,10 +15994,10 @@
       }
     },
     {
-      "id": "a718d41ff2c353ac",
+      "id": "ff2cac20d255942a",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 160
         },
         "illusion.LocalTransform": {
@@ -13727,10 +16021,10 @@
       }
     },
     {
-      "id": "26c1fc95204e11b8",
+      "id": "055c22ebcd39b8f6",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 161
         },
         "illusion.LocalTransform": {
@@ -13754,10 +16048,10 @@
       }
     },
     {
-      "id": "54da5dba1d3f5aed",
+      "id": "6430832b2121b6cb",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 162
         },
         "illusion.LocalTransform": {
@@ -13781,10 +16075,10 @@
       }
     },
     {
-      "id": "fd2687f1f3cb692d",
+      "id": "8de2843d3b36e921",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 163
         },
         "illusion.LocalTransform": {
@@ -13808,10 +16102,10 @@
       }
     },
     {
-      "id": "2489f12c886a6874",
+      "id": "88dbc27602167ed2",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 164
         },
         "illusion.LocalTransform": {
@@ -13835,10 +16129,10 @@
       }
     },
     {
-      "id": "0d3f32263f2815f4",
+      "id": "acaf504279bd9267",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 165
         },
         "illusion.LocalTransform": {
@@ -13862,10 +16156,10 @@
       }
     },
     {
-      "id": "5d57d7628bb9df61",
+      "id": "42e2179d7ecf4288",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 166
         },
         "illusion.LocalTransform": {
@@ -13889,10 +16183,10 @@
       }
     },
     {
-      "id": "307b560d2cfeb028",
+      "id": "cc33fb96e9382cdc",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 167
         },
         "illusion.LocalTransform": {
@@ -13916,10 +16210,10 @@
       }
     },
     {
-      "id": "329f098236933de9",
+      "id": "06a12583f0f9c30b",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 168
         },
         "illusion.LocalTransform": {
@@ -13943,10 +16237,10 @@
       }
     },
     {
-      "id": "b9e10b47672fbd2d",
+      "id": "5db2603de43b9dbf",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 169
         },
         "illusion.LocalTransform": {
@@ -13970,10 +16264,10 @@
       }
     },
     {
-      "id": "9db4e5615c05e58e",
+      "id": "4c03ce95b54bf8a8",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 170
         },
         "illusion.LocalTransform": {
@@ -13997,10 +16291,10 @@
       }
     },
     {
-      "id": "ebfad8c3fd45fd4e",
+      "id": "b8d72a404c607f39",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 171
         },
         "illusion.LocalTransform": {
@@ -14024,10 +16318,10 @@
       }
     },
     {
-      "id": "8d6d2e89dd593f00",
+      "id": "b4c6a619f5a16487",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 172
         },
         "illusion.LocalTransform": {
@@ -14051,10 +16345,10 @@
       }
     },
     {
-      "id": "62132a812ee0e1c2",
+      "id": "d29d5d0ec7892313",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 173
         },
         "illusion.LocalTransform": {
@@ -14078,10 +16372,10 @@
       }
     },
     {
-      "id": "45af27951286dd06",
+      "id": "b9f95302c161fb1d",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 174
         },
         "illusion.LocalTransform": {
@@ -14105,10 +16399,10 @@
       }
     },
     {
-      "id": "04cc0b407a255ad5",
+      "id": "5f0dceb6838c4266",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 175
         },
         "illusion.LocalTransform": {
@@ -14132,10 +16426,10 @@
       }
     },
     {
-      "id": "cbd6839ede7bedc2",
+      "id": "5482ed98e1f518a4",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 176
         },
         "illusion.LocalTransform": {
@@ -14159,10 +16453,10 @@
       }
     },
     {
-      "id": "077a98d7149729cc",
+      "id": "3883898cd6b09652",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 177
         },
         "illusion.LocalTransform": {
@@ -14186,10 +16480,10 @@
       }
     },
     {
-      "id": "fdef660af109f1f7",
+      "id": "a9a7da3e6ac22cbc",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 178
         },
         "illusion.LocalTransform": {
@@ -14213,10 +16507,10 @@
       }
     },
     {
-      "id": "52e8ca171a012edd",
+      "id": "8b3f5add34ba9c66",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 179
         },
         "illusion.LocalTransform": {
@@ -14240,10 +16534,10 @@
       }
     },
     {
-      "id": "11d0e75df92e851b",
+      "id": "7e3f5318a3794365",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 180
         },
         "illusion.LocalTransform": {
@@ -14267,10 +16561,10 @@
       }
     },
     {
-      "id": "e9e6e30f0621c077",
+      "id": "e7bd70bd90384799",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3909c671e10230d6",
+          "parent": "614b046433652de8",
           "order": 181
         },
         "illusion.LocalTransform": {
@@ -14294,7 +16588,7 @@
       }
     },
     {
-      "id": "b563a3e47b752f40",
+      "id": "09736869fc727113",
       "components": {
         "illusion.AiPerception": {
           "sightRadius": 22.0,
@@ -14417,7 +16711,7 @@
       }
     },
     {
-      "id": "5e25173bafcd82a7",
+      "id": "32a0375a8c0c08b2",
       "components": {
         "illusion.BoneAttachment": {
           "joint": "hand_r",
@@ -14426,7 +16720,7 @@
           "scale": [0.06, 0.75, 0.12]
         },
         "illusion.Hierarchy": {
-          "parent": "b563a3e47b752f40",
+          "parent": "09736869fc727113",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -14450,7 +16744,7 @@
       }
     },
     {
-      "id": "43bf1ac4aef7b71c",
+      "id": "c37c27651a273249",
       "components": {
         "illusion.AiPerception": {
           "sightRadius": 22.0,
@@ -14573,7 +16867,7 @@
       }
     },
     {
-      "id": "6bbc0a80a7487e21",
+      "id": "b227d3bf6b95f142",
       "components": {
         "illusion.BoneAttachment": {
           "joint": "hand_r",
@@ -14582,7 +16876,7 @@
           "scale": [0.06, 0.75, 0.12]
         },
         "illusion.Hierarchy": {
-          "parent": "43bf1ac4aef7b71c",
+          "parent": "c37c27651a273249",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -14606,7 +16900,7 @@
       }
     },
     {
-      "id": "e56cfb71cc1bef07",
+      "id": "51fefb42ac2e4185",
       "components": {
         "illusion.AiPerception": {
           "sightRadius": 22.0,
@@ -14729,7 +17023,7 @@
       }
     },
     {
-      "id": "b823c01f299a52ae",
+      "id": "2a1d5c4ac7f28f14",
       "components": {
         "illusion.BoneAttachment": {
           "joint": "hand_r",
@@ -14738,7 +17032,7 @@
           "scale": [0.06, 0.75, 0.12]
         },
         "illusion.Hierarchy": {
-          "parent": "e56cfb71cc1bef07",
+          "parent": "51fefb42ac2e4185",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -14762,7 +17056,7 @@
       }
     },
     {
-      "id": "1004d5dc041dd977",
+      "id": "4c1788ec76750972",
       "components": {
         "illusion.Hierarchy": {
           "parent": null,
@@ -14784,10 +17078,10 @@
       }
     },
     {
-      "id": "3b179ef691f74047",
+      "id": "116eede9447b022a",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "1004d5dc041dd977",
+          "parent": "4c1788ec76750972",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -14799,7 +17093,7 @@
           "value": "Talk Prompt"
         },
         "illusion.UiAnchor": {
-          "target": "467008c7b209e3fe",
+          "target": "1e8797be72713a8b",
           "offset": [0.0, 2.1, 0.0],
           "clampToEdge": false,
           "edgeMargin": 32.0,
@@ -14834,10 +17128,10 @@
       }
     },
     {
-      "id": "9240cad7d3ae5df6",
+      "id": "b706b2e703d82b36",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3b179ef691f74047",
+          "parent": "116eede9447b022a",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -14884,10 +17178,10 @@
       }
     },
     {
-      "id": "3eef8d05d9b8169f",
+      "id": "1b48cb1cc2774d4f",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3b179ef691f74047",
+          "parent": "116eede9447b022a",
           "order": 1
         },
         "illusion.LocalTransform": {
@@ -14931,10 +17225,10 @@
       }
     },
     {
-      "id": "551e8a9d300128db",
+      "id": "0ec50ab89b8c08a3",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "1004d5dc041dd977",
+          "parent": "4c1788ec76750972",
           "order": 1
         },
         "illusion.LocalTransform": {
@@ -14985,10 +17279,10 @@
       }
     },
     {
-      "id": "ba41b66def79d35f",
+      "id": "da042320648f5dcb",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "551e8a9d300128db",
+          "parent": "0ec50ab89b8c08a3",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -15032,10 +17326,10 @@
       }
     },
     {
-      "id": "f4453d5ca33cb690",
+      "id": "c42bfdc4b2960495",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "551e8a9d300128db",
+          "parent": "0ec50ab89b8c08a3",
           "order": 1
         },
         "illusion.LocalTransform": {
@@ -15079,10 +17373,10 @@
       }
     },
     {
-      "id": "df74fd8b8b7656c5",
+      "id": "13392acc7182f547",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "551e8a9d300128db",
+          "parent": "0ec50ab89b8c08a3",
           "order": 2
         },
         "illusion.LocalTransform": {
@@ -15121,10 +17415,10 @@
       }
     },
     {
-      "id": "e0207c9463f4467f",
+      "id": "f5cacda28569f2cb",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "df74fd8b8b7656c5",
+          "parent": "13392acc7182f547",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -15171,10 +17465,10 @@
       }
     },
     {
-      "id": "61b6f09ced325975",
+      "id": "2e013d84d963f359",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "df74fd8b8b7656c5",
+          "parent": "13392acc7182f547",
           "order": 1
         },
         "illusion.LocalTransform": {
@@ -15218,7 +17512,7 @@
       }
     },
     {
-      "id": "a819664344623d29",
+      "id": "f954ee4d6660fd3d",
       "components": {
         "illusion.Hierarchy": {
           "parent": null,
@@ -15240,10 +17534,10 @@
       }
     },
     {
-      "id": "3a62209c3fcf0186",
+      "id": "b97ec73a1182d143",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "a819664344623d29",
+          "parent": "f954ee4d6660fd3d",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -15294,10 +17588,10 @@
       }
     },
     {
-      "id": "423174f8a22e843f",
+      "id": "08647fe2b45244f4",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3a62209c3fcf0186",
+          "parent": "b97ec73a1182d143",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -15341,10 +17635,10 @@
       }
     },
     {
-      "id": "1832b243d3604d00",
+      "id": "e8bf81c0ea3b6f62",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3a62209c3fcf0186",
+          "parent": "b97ec73a1182d143",
           "order": 1
         },
         "illusion.LocalTransform": {
@@ -15388,10 +17682,10 @@
       }
     },
     {
-      "id": "a3b0d94244645e44",
+      "id": "5f9e3509d0f1c80b",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "a819664344623d29",
+          "parent": "f954ee4d6660fd3d",
           "order": 1
         },
         "illusion.LocalTransform": {
@@ -15438,10 +17732,10 @@
       }
     },
     {
-      "id": "ad02b4f0ec24119e",
+      "id": "2ca7fd55e4204544",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "a3b0d94244645e44",
+          "parent": "5f9e3509d0f1c80b",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -15481,10 +17775,10 @@
       }
     },
     {
-      "id": "7ef4747a2885be2e",
+      "id": "39e73acc8fd71224",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "a3b0d94244645e44",
+          "parent": "5f9e3509d0f1c80b",
           "order": 1
         },
         "illusion.LocalTransform": {
@@ -15528,10 +17822,10 @@
       }
     },
     {
-      "id": "dfbbbf2b97d72559",
+      "id": "a34eb7fcf5d5cd05",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "a819664344623d29",
+          "parent": "f954ee4d6660fd3d",
           "order": 2
         },
         "illusion.LocalTransform": {
@@ -15615,6 +17909,42 @@
         },
         "illusion.Transform": {
           "position": [-12.0, 0.0, -22.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        }
+      }
+    },
+    {
+      "id": "04dc1927211f696b",
+      "components": {
+        "illusion.Name": {
+          "value": "Outpost Navigation"
+        },
+        "illusion.NavMeshSurface": {
+          "size": [63.0, 6.0, 95.0],
+          "agentType": 0,
+          "agentRadius": 0.4,
+          "agentHeight": 1.8,
+          "agentMaxClimb": 0.35,
+          "agentMaxSlope": 0.87266463,
+          "build": {
+            "cellSize": 0.25,
+            "cellHeight": 0.1,
+            "tileSize": 64,
+            "minRegionArea": 1.0,
+            "mergeRegionArea": 4.0,
+            "maxEdgeLength": 12.0,
+            "maxSimplificationError": 1.3,
+            "detailSampleDistance": 6.0,
+            "detailSampleMaxError": 1.0
+          },
+          "layerMask": 4294967263,
+          "areaCosts": [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0],
+          "data": "assets:/navigation/outpost.navmesh",
+          "rebuildAtRuntime": false
+        },
+        "illusion.Transform": {
+          "position": [0.0, 1.0, -12.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "scale": [1.0, 1.0, 1.0]
         }
@@ -15995,6 +18325,60 @@
       }
     },
     {
+      "id": "1e8797be72713a8b",
+      "components": {
+        "illusion.Animator": {
+          "skeleton": "assets:/models/player.gltf#skin/0",
+          "clip": "",
+          "graph": "assets:/animations/npc.animgraph",
+          "speed": 1.0,
+          "time": 0.0,
+          "loop": true,
+          "playing": true
+        },
+        "illusion.CharacterController": {
+          "radius": 0.35,
+          "height": 1.8,
+          "maxSlope": 0.87266463,
+          "stepHeight": 0.35,
+          "mass": 80.0,
+          "maxPushForce": 100.0,
+          "gravityFactor": 1.0,
+          "layer": 1
+        },
+        "illusion.LookAt": {
+          "joint": "head",
+          "chainLength": 2,
+          "target": null,
+          "point": [0.0, 0.0, 0.0],
+          "targetJoint": "head",
+          "targetOffset": [0.0, 0.05, 0.08],
+          "forward": [0.0, 0.0, 1.0],
+          "maxAngle": 1.2,
+          "weight": 0.0,
+          "speed": 4.0
+        },
+        "illusion.MeshRenderer": {
+          "mesh": "assets:/models/player.gltf#mesh/0",
+          "submesh": 0,
+          "material": "assets:/materials/guide.material",
+          "layers": 1,
+          "castShadows": true,
+          "visible": true,
+          "lodBias": 1.0,
+          "decalLayers": 1
+        },
+        "illusion.Name": {
+          "value": "Guide"
+        },
+        "illusion.Transform": {
+          "position": [-2.0, 0.0, 16.0],
+          "rotation": [0.0, 0.7071068, 0.0, 0.7071068],
+          "scale": [1.0, 1.0, 1.0]
+        }
+      }
+    },
+    {
       "id": "1eb967d7929813bb",
       "components": {
         "illusion.MeshRenderer": {
@@ -16059,7 +18443,7 @@
           "sunAzimuth": 0.9,
           "sunTilt": 0.5,
           "moonOffset": 0.0,
-          "turbidity": 4.0,
+          "turbidity": 2.0,
           "skyIntensity": 1.2,
           "sunIntensity": 5.0,
           "moonIntensity": 0.15,
@@ -16505,60 +18889,6 @@
       }
     },
     {
-      "id": "467008c7b209e3fe",
-      "components": {
-        "illusion.Animator": {
-          "skeleton": "assets:/models/player.gltf#skin/0",
-          "clip": "",
-          "graph": "assets:/animations/npc.animgraph",
-          "speed": 1.0,
-          "time": 0.0,
-          "loop": true,
-          "playing": true
-        },
-        "illusion.CharacterController": {
-          "radius": 0.35,
-          "height": 1.8,
-          "maxSlope": 0.87266463,
-          "stepHeight": 0.35,
-          "mass": 80.0,
-          "maxPushForce": 100.0,
-          "gravityFactor": 1.0,
-          "layer": 1
-        },
-        "illusion.LookAt": {
-          "joint": "head",
-          "chainLength": 2,
-          "target": null,
-          "point": [0.0, 0.0, 0.0],
-          "targetJoint": "head",
-          "targetOffset": [0.0, 0.05, 0.08],
-          "forward": [0.0, 0.0, 1.0],
-          "maxAngle": 1.2,
-          "weight": 0.0,
-          "speed": 4.0
-        },
-        "illusion.MeshRenderer": {
-          "mesh": "assets:/models/player.gltf#mesh/0",
-          "submesh": 0,
-          "material": "assets:/materials/guide.material",
-          "layers": 1,
-          "castShadows": true,
-          "visible": true,
-          "lodBias": 1.0,
-          "decalLayers": 1
-        },
-        "illusion.Name": {
-          "value": "Guide"
-        },
-        "illusion.Transform": {
-          "position": [-2.0, 0.0, 16.0],
-          "rotation": [0.0, 0.7071068, 0.0, 0.7071068],
-          "scale": [1.0, 1.0, 1.0]
-        }
-      }
-    },
-    {
       "id": "47a9dc6739325fac",
       "components": {
         "illusion.MeshRenderer": {
@@ -16730,7 +19060,7 @@
           "chromaticAberration": 0.0,
           "lensDirt": "",
           "lensDirtIntensity": 0.0,
-          "flareIntensity": 0.12,
+          "flareIntensity": 0.04,
           "flareThreshold": 1.0,
           "flareGhosts": 4,
           "flareGhostSpacing": 0.3,
@@ -16906,6 +19236,24 @@
         },
         "illusion.Transform": {
           "position": [0.0, 1.0, -34.5],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        }
+      }
+    },
+    {
+      "id": "6a7817cb5b93bcef",
+      "components": {
+        "illusion.Name": {
+          "value": "Player Start"
+        },
+        "illusion.PlayerSpawn": {
+          "prefab": "assets:/prefabs/player.scene",
+          "tag": "player",
+          "placeArriving": true
+        },
+        "illusion.Transform": {
+          "position": [0.0, 0.0, 22.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "scale": [1.0, 1.0, 1.0]
         }
@@ -17204,7 +19552,7 @@
           "castShadows": false,
           "visible": true,
           "lodBias": 1.0,
-          "decalLayers": 1
+          "decalLayers": 3
         },
         "illusion.Name": {
           "value": "Terrain Soil"
@@ -17281,42 +19629,6 @@
         "illusion.Transform": {
           "position": [-7.0, 0.0, 28.0],
           "rotation": [0.0, 0.7071068, 0.0, 0.7071068],
-          "scale": [1.0, 1.0, 1.0]
-        }
-      }
-    },
-    {
-      "id": "8edf5135b210be01",
-      "components": {
-        "illusion.Name": {
-          "value": "Outpost Navigation"
-        },
-        "illusion.NavMeshSurface": {
-          "size": [63.0, 6.0, 95.0],
-          "agentType": 0,
-          "agentRadius": 0.4,
-          "agentHeight": 1.8,
-          "agentMaxClimb": 0.35,
-          "agentMaxSlope": 0.87266463,
-          "build": {
-            "cellSize": 0.25,
-            "cellHeight": 0.1,
-            "tileSize": 64,
-            "minRegionArea": 1.0,
-            "mergeRegionArea": 4.0,
-            "maxEdgeLength": 12.0,
-            "maxSimplificationError": 1.3,
-            "detailSampleDistance": 6.0,
-            "detailSampleMaxError": 1.0
-          },
-          "layerMask": 4294967263,
-          "areaCosts": [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0],
-          "data": "assets:/navigation/outpost.navmesh",
-          "rebuildAtRuntime": false
-        },
-        "illusion.Transform": {
-          "position": [0.0, 1.0, -12.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
           "scale": [1.0, 1.0, 1.0]
         }
       }
@@ -17514,24 +19826,6 @@
         },
         "illusion.Transform": {
           "position": [0.0, 0.0, -38.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [1.0, 1.0, 1.0]
-        }
-      }
-    },
-    {
-      "id": "9a8be7fe5556c866",
-      "components": {
-        "illusion.Name": {
-          "value": "Player Start"
-        },
-        "illusion.PlayerSpawn": {
-          "prefab": "assets:/prefabs/player.scene",
-          "tag": "player",
-          "placeArriving": true
-        },
-        "illusion.Transform": {
-          "position": [0.0, 0.0, 22.0],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "scale": [1.0, 1.0, 1.0]
         }
@@ -18371,7 +20665,7 @@
           "castShadows": false,
           "visible": true,
           "lodBias": 1.0,
-          "decalLayers": 1
+          "decalLayers": 3
         },
         "illusion.Name": {
           "value": "Terrain Rock"
@@ -18531,14 +20825,14 @@
           "value": "Haze"
         },
         "illusion.VolumetricFog": {
-          "density": 0.005,
-          "heightFalloff": 0.12,
+          "density": 0.0035,
+          "heightFalloff": 0.3,
           "baseHeight": 0.0,
           "albedo": [1.0, 0.84, 0.66],
           "anisotropy": 0.6,
           "lightIntensity": 3.0,
-          "ambientIntensity": 0.6,
-          "maxDistance": 160.0,
+          "ambientIntensity": 0.35,
+          "maxDistance": 120.0,
           "noiseAmount": 0.45,
           "noiseSize": 14.0,
           "windFactor": 0.4
@@ -18602,7 +20896,7 @@
           "castShadows": false,
           "visible": true,
           "lodBias": 1.0,
-          "decalLayers": 1
+          "decalLayers": 3
         },
         "illusion.Name": {
           "value": "Terrain"

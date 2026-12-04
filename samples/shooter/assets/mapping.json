@@ -1,7 +1,7 @@
 {
   "format": "shooter.mapping",
   "version": 1,
-  "comment": "Which file of the pack folder assets/external replaces which placeholder (ADR 0069). Paths of assets are relative to assets/external, placeholders to assets/. An entry applies only when its file is there; tools/map_assets.py copies the owner's packs from the override folder and writes the graphs, props scenes, model materials (materialFrom), model parts (the operator's head gear and eyelashes, separate skinned meshes, baked rigid on the neck joint) and textured materials (textures of the fetched Poly Haven packs of assets/manifest.json) named here. The operator's own base colour is near black (about 2% reflectance), so its material is the glTF one at three times the base colour, still dark tactical cloth. This mapping is for the owner's SWAT operator, rifles, forest props, the Quaternius Universal Animation Library and Mixamo clips (README) and the CC0 packs of the manifest.",
+  "comment": "Which file of the pack folder assets/external replaces which placeholder (ADR 0069). Paths of assets are relative to assets/external, placeholders to assets/. An entry applies only when its file is there; tools/map_assets.py copies the owner's packs from the override folder and writes the graphs, props scenes, model materials (materialFrom), model parts (the operator's head gear and eyelashes, separate skinned meshes, baked rigid on the neck joint) and textured materials (textures of the fetched Poly Haven packs of assets/manifest.json) named here. The operator's own base colour is a flat near-black grey (about 2% reflectance, no colour in the texture), so its material is the glTF one at 3.5 times the base colour dyed olive (baseColorTint) with a deeper normal map: dark olive tactical cloth whose folds read in low light. This mapping is for the owner's SWAT operator, rifles, forest props, the Quaternius Universal Animation Library and Mixamo clips (README) and the CC0 packs of the manifest.",
   "models": [
     {
       "placeholder": "models/player.gltf",
@@ -11,7 +11,9 @@
       "material": "mapped/swat_operator.material",
       "materialFrom": {
         "material": 0,
-        "baseColorScale": 3.0
+        "baseColorScale": 3.5,
+        "baseColorTint": [1.0, 1.12, 0.78],
+        "normalScale": 1.4
       },
       "rotation": [
         0,
@@ -77,7 +79,9 @@
       "material": "mapped/swat_operator.material",
       "materialFrom": {
         "material": 0,
-        "baseColorScale": 3.0
+        "baseColorScale": 3.5,
+        "baseColorTint": [1.0, 1.12, 0.78],
+        "normalScale": 1.4
       },
       "rotation": [
         0,
@@ -267,12 +271,7 @@
         "occlusion": "polyhaven/brown_mud_leaves_01/brown_mud_leaves_01_arm_1k.jpg"
       },
       "values": {
-        "baseColorFactor": [
-          1.0,
-          1.0,
-          1.0,
-          1.0
-        ],
+        "baseColorFactor": [0.62, 0.55, 0.5, 1.0],
         "metallicFactor": 0.0,
         "roughnessFactor": 1.0
       }
@@ -287,12 +286,7 @@
         "occlusion": "polyhaven/forest_leaves_02/forest_leaves_02_arm_1k.jpg"
       },
       "values": {
-        "baseColorFactor": [
-          1.0,
-          1.0,
-          1.0,
-          1.0
-        ],
+        "baseColorFactor": [0.55, 0.68, 0.42, 1.0],
         "metallicFactor": 0.0,
         "roughnessFactor": 1.0
       }
@@ -1117,7 +1111,7 @@
         {
           "name": "Mossy Rocks",
           "model": "polyhaven/rock_moss_set_02/rock_moss_set_02_1k.gltf",
-          "count": 8,
+          "count": 18,
           "seed": 19,
           "area": [
             -80,
@@ -1150,7 +1144,7 @@
         {
           "name": "Boulder",
           "model": "polyhaven/boulder_01/boulder_01_1k.gltf",
-          "count": 14,
+          "count": 30,
           "seed": 20,
           "area": [
             -90,

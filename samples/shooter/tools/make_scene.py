@@ -114,16 +114,16 @@ OUTPOST_SOLDIERS = [
     ("Soldier Tower", (-2.0, -32.0), 0.0, [(-4.0, -32.0), (3.0, -32.0)]),
 ]
 # Sunset: late afternoon light low in the west, the clock running 24 hours in two hours of play.
-SUNSET = {"timeOfDay": 17.4, "sunAzimuth": 0.9, "sunTilt": 0.5, "turbidity": 4.0, "skyIntensity": 1.2,
+SUNSET = {"timeOfDay": 17.4, "sunAzimuth": 0.9, "sunTilt": 0.5, "turbidity": 2.0, "skyIntensity": 1.2,
           "sunIntensity": 5.0}
 # How the camera exposes and grades each level: warm and soft at sunset, cool and contrasted at night.
 OUTPOST_POST = {"autoExposure": True, "exposureCompensation": -0.2, "minExposure": -2.0, "maxExposure": 2.0,
                 "tonemapper": "AgX", "contrast": 1.2, "saturation": 1.1, "temperature": 0.12, "vignette": 0.22,
-                "grain": 0.03, "flareIntensity": 0.12, "lift": [0.0, 0.004, 0.012], "gain": [1.04, 1.0, 0.96],
+                "grain": 0.03, "flareIntensity": 0.04, "lift": [0.0, 0.004, 0.012], "gain": [1.04, 1.0, 0.96],
                 "ambientOcclusionIntensity": 1.25}
 FACILITY_POST = {"autoExposure": True, "exposureCompensation": -0.2, "minExposure": -1.0, "maxExposure": 1.2,
                  "tonemapper": "AgX", "contrast": 1.15, "saturation": 0.95, "temperature": -0.12,
-                 "vignette": 0.3, "grain": 0.05, "flareIntensity": 0.1, "flareHalo": 0.1,
+                 "vignette": 0.3, "grain": 0.05, "flareIntensity": 0.0,
                  "lift": [0.004, 0.008, 0.018], "gamma": [1.08, 1.08, 1.08], "ambientOcclusionIntensity": 1.2}
 SUNSET_CYCLE = {"dayLength": 7200.0, "speed": 1.0}
 # The pines of the outpost's woods nearer than this (metres from the compound's centre) give way to the owner's
@@ -170,6 +170,9 @@ FLOODLIGHTS = [("Floodlight Gate West", (-5.0, 18.0)), ("Floodlight Gate East", 
 FAILING_LIGHT = "Floodlight Laboratory"
 EFFECTS_PREFAB = "assets:/prefabs/effects.scene"
 MARKS_MATERIAL = "assets:/materials/ground_marks.material"
+# The terrain is on decal layers 0 and 1; the meadows land only on layer 1, so their deep boxes leave the trees,
+# rocks and characters standing in them alone.
+TERRAIN_DECAL_LAYERS = 3
 # The music of both missions: one clip, "explore" (the module plays it when a level starts) and "combat"
 # (while shots are fired), each looping on its own (tools/make_effects.py).
 MUSIC_SECTION_SECONDS = 8.0
@@ -566,9 +569,9 @@ def build_outpost(m):
     entity("Sky", {"illusion.SkyAtmosphere": SUNSET, "illusion.DayNightCycle": SUNSET_CYCLE})
     entity("Camera Look", {"illusion.PostEffects": OUTPOST_POST})
     # Dust in the low sun: light shafts through the gate and past the buildings, the hills fading into haze.
-    entity("Haze", {"illusion.VolumetricFog": {"density": 0.005, "heightFalloff": 0.12, "baseHeight": 0.0,
+    entity("Haze", {"illusion.VolumetricFog": {"density": 0.0035, "heightFalloff": 0.3, "baseHeight": 0.0,
                                                "albedo": [1.0, 0.84, 0.66], "anisotropy": 0.6, "lightIntensity": 3.0,
-                                               "ambientIntensity": 0.6, "maxDistance": 160.0, "noiseAmount": 0.45,
+                                               "ambientIntensity": 0.35, "maxDistance": 120.0, "noiseAmount": 0.45,
                                                "noiseSize": 14.0, "windFactor": 0.4}})
     entity("Wind", {"illusion.Wind": {"direction": [0.7, 0.0, -0.7], "speed": 2.5, "gustStrength": 0.5,
                                       "gustFrequency": 0.1}})
@@ -577,7 +580,7 @@ def build_outpost(m):
     entity("Ground", {"illusion.Transform": {"position": [gx, -0.5, gz], "scale": [2.0 * hx, 1.0, 2.0 * hz]},
                       "illusion.RigidBody": {"motionType": "Static"},
                       "illusion.Collider": {"shape": "Box"}})
-    kit("Terrain", "terrain_outpost", (0.0, 0.0), 0.0, k, shadows=False)
+    kit("Terrain", "terrain_outpost", (0.0, 0.0), 0.0, k, shadows=False, decal_layers=TERRAIN_DECAL_LAYERS)
 
     # The walls, the gate, the buildings and the radio tower: colliders, then the kit that shows them.
     half_height = WALL_HEIGHT / 2.0
@@ -709,6 +712,37 @@ def outpost_ground_cover(k):
         mark(f"Ground Patch {index}", (x, 0.0, z), (size, size * rng.range(0.6, 1.0), 0.8), 5 if leaves else 4,
              yaw=rng.range(0.0, math.pi), colour=[0.3, 0.32, 0.12] if leaves else [0.2, 0.15, 0.1],
              parent="/Ground Cover")
+    meadows(rng, "outpost", OUTPOST_GROUND, 56, [0.16, 0.2, 0.07], "/Ground Cover")
+    placed = 0
+    while placed < 18:
+        x, z = rng.range(gx - hx + 3.0, gx + hx - 3.0), rng.range(gz - hz + 3.0, gz + hz - 3.0)
+        compound = abs(x) < OUTPOST_HALF_WIDTH + 2.0 and OUTPOST_BACK - 2.0 < z < OUTPOST_FRONT + 2.0
+        road = abs(x) < 5.0 + 0.12 * max(z - OUTPOST_FRONT, 0.0) and z > OUTPOST_FRONT - 2.0
+        if compound or road:
+            continue
+        size = rng.range(6.0, 14.0)
+        mark(f"Near Meadow {placed}", (x, 0.0, z), (size, size * rng.range(0.6, 1.0), 2.0), 7,
+             yaw=rng.range(0.0, math.pi), colour=[0.15, 0.19, 0.07], parent="/Ground Cover",
+             receivers=TERRAIN_DECAL_LAYERS & ~1)
+        placed += 1
+
+
+def meadows(rng, level, ground, count, colour, parent):
+    """Wide patches of grass and moss (ground.shader variant 7) over the open ground round the playable area and
+    up the hills, so the terrain is not one texture; each box is deep enough for the slope under it."""
+    (gx, gz), (hx, hz) = ground
+    placed = 0
+    while placed < count:
+        x, z = rng.range(gx - 3.0 * hx, gx + 3.0 * hx), rng.range(gz - 2.5 * hz, gz + 2.5 * hz)
+        if abs(x - gx) < hx - 4.0 and abs(z - gz) < hz - 4.0:
+            continue
+        size = rng.range(14.0, 34.0)
+        y = terrain_height(level, x, z)
+        tone = rng.range(0.8, 1.2)
+        mark(f"Meadow {placed}", (x, y, z), (size, size * rng.range(0.6, 1.0), 12.0), 7,
+             yaw=rng.range(0.0, math.pi), colour=[quantize(c * tone) for c in colour], parent=parent,
+             draw_distance=0.0, receivers=TERRAIN_DECAL_LAYERS & ~1)
+        placed += 1
 
 
 def forest_positions(count=150, seed=31):
@@ -751,7 +785,7 @@ def kit_slots(piece):
     return slots
 
 
-def kit(name, piece, centre, yaw, materials, parent=None, shadows=True, scale=1.0, height=0.0):
+def kit(name, piece, centre, yaw, materials, parent=None, shadows=True, scale=1.0, height=0.0, decal_layers=None):
     """The Entities that draw @p piece of the kit at @p centre (x, z) turned by @p yaw: one per material slot,
     "<name>" for the first and "<name> <slot>" for the others; nothing collides with them."""
     for index, slot in enumerate(kit_slots(piece)):
@@ -761,6 +795,8 @@ def kit(name, piece, centre, yaw, materials, parent=None, shadows=True, scale=1.
         renderer = {"mesh": f"assets:/models/kit.gltf#node/{piece}.{slot}", "material": materials[slot]}
         if not shadows or slot in ("glass", "lit", "blades", "dry"):
             renderer["castShadows"] = False
+        if decal_layers is not None:
+            renderer["decalLayers"] = decal_layers
         entity(name if index == 0 else f"{name} {slot.title()}", {"illusion.Transform": transform,
                                                                   "illusion.MeshRenderer": renderer}, parent)
 
@@ -837,7 +873,7 @@ def build_facility(m):
     entity("Ground", {"illusion.Transform": {"position": [gx, -0.5, gz], "scale": [2.0 * hx, 1.0, 2.0 * hz]},
                       "illusion.RigidBody": {"motionType": "Static"},
                       "illusion.Collider": {"shape": "Box", "surface": "concrete"}})
-    kit("Terrain", "terrain_facility", (0.0, 0.0), 0.0, k, shadows=False)
+    kit("Terrain", "terrain_facility", (0.0, 0.0), 0.0, k, shadows=False, decal_layers=TERRAIN_DECAL_LAYERS)
     player_start(FACILITY_START)
 
     # The walls with the gate, the barriers before the courtyard, the buildings, the crates and the pad.
@@ -977,7 +1013,8 @@ def dress_facility(k):
     facility_marks()
 
 
-def mark(name, position, size, variant, yaw=0.0, colour=None, normal="up", parent=None):
+def mark(name, position, size, variant, yaw=0.0, colour=None, normal="up", parent=None, draw_distance=70.0,
+         receivers=None):
     """A decal of assets:/materials/ground_marks.material (assets/shaders/ground.shader) on the ground or on a
     wall facing +z ("front")."""
     if normal == "up":
@@ -987,9 +1024,11 @@ def mark(name, position, size, variant, yaw=0.0, colour=None, normal="up", paren
     else:
         rotation = [0.0, 0.0, 0.0, 1.0]
     decal = {"material": MARKS_MATERIAL, "size": [quantize(v) for v in size], "variant": variant,
-             "drawDistance": 70.0}
+             "drawDistance": draw_distance}
     if colour:
         decal["color"] = colour + [1.0]
+    if receivers is not None:
+        decal["receiverLayers"] = receivers
     entity(name, {"illusion.Transform": {"position": [quantize(v) for v in position], "rotation": rotation},
                   "illusion.Decal": decal}, parent)
 
@@ -1024,6 +1063,16 @@ def facility_marks():
         for index, x in enumerate((cx - hx * 0.5, cx + hx * 0.4)):
             mark(f"{name} Grime {index}", (x, 2.0 * hy - 1.4, cz + hz + 0.12), (rng.range(1.5, 3.0), 2.8, 0.5), 6,
                  normal="front", parent="/Ground Marks")
+    meadows(rng, "facility", FACILITY_GROUND, 40, [0.1, 0.11, 0.06], "/Ground Marks")
+    # Patches of dirt and tar over the apron and the yard, so the asphalt is not one even grey at night.
+    for index in range(28):
+        x, z = rng.range(-FACILITY_HALF_WIDTH + 1.0, FACILITY_HALF_WIDTH - 1.0), rng.range(FACILITY_BACK + 2.0, 34.0)
+        if any(abs(x - cx) < h[0] + 0.5 and abs(z - cz) < h[2] + 0.5 for (cx, cz), h in buildings):
+            continue
+        size = rng.range(3.0, 7.0)
+        mark(f"Apron Patch {index}", (x, 0.0, z), (size, size * rng.range(0.5, 0.9), 0.6), 4,
+             yaw=rng.range(0.0, math.pi), colour=[0.04, 0.037, 0.034] if index % 2 else [0.08, 0.07, 0.06],
+             parent="/Ground Marks")
 
 
 def soundscape(ambience):
