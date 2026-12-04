@@ -361,7 +361,9 @@ void mapModel(World& world, const SceneService& scenes, Entity entity, MeshRende
     const std::string asset = external(model.asset);
     renderer.mesh = AssetRef(std::format("{}#mesh/{}", asset, model.mesh));
     renderer.submesh = model.submesh;
-    renderer.material = externalRef(model.material);
+    // A material that tools/map_assets.py has not written yet leaves the model its own.
+    const bool written = !model.material.empty() && scenes.exists(external(filePart(model.material)));
+    renderer.material = written ? externalRef(model.material) : AssetRef{};
     if (Animator* animator = world.tryGet<Animator>(entity))
     {
         animator->skeleton = AssetRef(std::format("{}#skin/{}", asset, model.skin));

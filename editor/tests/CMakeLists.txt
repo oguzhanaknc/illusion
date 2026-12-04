@@ -61,6 +61,7 @@ illusion_add_editor_executable(illusion_editor_tests
     ${PROJECT_SOURCE_DIR}/samples/shooter/modules/shooter/Missions.cpp
     ${PROJECT_SOURCE_DIR}/samples/shooter/modules/shooter/Mapping.cpp
     ${PROJECT_SOURCE_DIR}/samples/shooter/modules/shooter/UiRules.cpp
+    ${PROJECT_SOURCE_DIR}/samples/shooter/modules/shooter/Effects.cpp
     play/TestTetris.cpp
     rpc/TestEditorClient.cpp
     rpc/TestRpcApprovals.cpp
@@ -129,7 +130,8 @@ illusion_add_module(illusion_shooter_module SHARED
             ${PROJECT_SOURCE_DIR}/samples/shooter/modules/shooter/Mapping.cpp
             ${PROJECT_SOURCE_DIR}/samples/shooter/modules/shooter/Ui.cpp
             ${PROJECT_SOURCE_DIR}/samples/shooter/modules/shooter/UiRules.cpp
-    USES physics animation camera input runtime ai nav ui save render audio)
+            ${PROJECT_SOURCE_DIR}/samples/shooter/modules/shooter/Effects.cpp
+    USES physics animation camera input runtime ai nav ui save render audio particles)
 target_include_directories(illusion_editor_tests PRIVATE ${PROJECT_SOURCE_DIR}/samples/shooter/modules)
 target_compile_definitions(illusion_editor_tests PRIVATE SHOOTER_MODULE="$<TARGET_FILE:illusion_shooter_module>")
 add_dependencies(illusion_editor_tests illusion_shooter_module)
@@ -168,6 +170,7 @@ illusion_add_editor_executable(illusion_editor_gpu_tests
     ${PROJECT_SOURCE_DIR}/tests/AllocationCounter.cpp
     gpu/TestEditorShellGpu.cpp
     gpu/TestThumbnailGpu.cpp
+    gpu/TestShooterGpu.cpp
     gpu/TestShowcaseGpu.cpp
     gpu/TestTechDemoGpu.cpp
     gpu/TestUiRenderer.cpp
@@ -189,11 +192,14 @@ target_compile_definitions(illusion_editor_gpu_tests PRIVATE
     ILLUSION_SAMPLES_DIR="${PROJECT_SOURCE_DIR}/samples"
     ILLUSION_EDITOR_EXECUTABLE="$<TARGET_FILE:illusion_editor>")
 add_dependencies(illusion_editor_gpu_tests illusion_editor_data illusion_editor)
-# The showcase module (tests/CMakeLists.txt) for the Play mode golden of tests/gpu/TestShowcaseGpu.cpp.
+# The showcase module (tests/CMakeLists.txt) for the Play mode golden of tests/gpu/TestShowcaseGpu.cpp, the
+# tech demo's and the shooter's for theirs.
 target_compile_definitions(illusion_editor_gpu_tests PRIVATE
     SHOWCASE_MODULE="$<TARGET_FILE:illusion_showcase_module>"
-    TECHDEMO_MODULE="$<TARGET_FILE:illusion_techdemo_module>")
-add_dependencies(illusion_editor_gpu_tests illusion_showcase_module illusion_techdemo_module)
+    TECHDEMO_MODULE="$<TARGET_FILE:illusion_techdemo_module>"
+    SHOOTER_MODULE="$<TARGET_FILE:illusion_shooter_module>")
+add_dependencies(illusion_editor_gpu_tests illusion_showcase_module illusion_techdemo_module
+    illusion_shooter_module)
 illusion_configure_target(illusion_editor_gpu_tests)
 doctest_discover_tests(illusion_editor_gpu_tests
     PROPERTIES LABELS "gpu"

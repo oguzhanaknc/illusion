@@ -311,7 +311,7 @@ class MakeSceneTest(unittest.TestCase):
 
     def test_each_scene_starts_empty_saves_once_and_creates_parents_first(self):
         self.assertEqual(list(self.scenes), [make_scene.RANGE_SCENE, make_scene.PLAYER_PREFAB,
-                                             make_scene.OUTPOST_SCENE, make_scene.FACILITY_SCENE,
+                                             make_scene.EFFECTS_PREFAB, make_scene.OUTPOST_SCENE, make_scene.FACILITY_SCENE,
                                              make_scene.UI_SCENE, make_scene.MENU_SCENE])
         self.assertEqual(sum(len(commands) for commands in self.scenes.values()), len(make_scene.commands))
         for scene, commands in self.scenes.items():
@@ -352,6 +352,12 @@ class MakeSceneTest(unittest.TestCase):
                 continue
             if scene == make_scene.MENU_SCENE:
                 self.assertEqual(len(names), len(set(names)), scene)
+                continue
+            if scene == make_scene.EFFECTS_PREFAB:
+                # The module finds the emitters and the muzzle light by name (Effects.hpp).
+                effects = (PROJECT / "modules" / "shooter" / "Effects.hpp").read_text(encoding="utf-8")
+                emitters = re.search(r"kEmitterNames[{](.*?)[}];", effects, re.S).group(1)
+                self.assertEqual(set(names), set(re.findall(r'"([^"]+)"', emitters)) | {"Muzzle Light"})
                 continue
             self.assertEqual(len(names), len(set(names)), scene)
             canvases = {c["params"]["name"] for c in self.scenes[scene] if c["call"] == "gameui.create"}
@@ -626,6 +632,20 @@ class MapAssetsTest(unittest.TestCase):
                               "assets:/external/clips/ual.glb#animation/Walk",
                               "assets:/external/clips/ual.glb#animation/Jog"])
             self.assertEqual(states["roll"]["clip"], "assets:/animations/mannequin.gltf#animation/roll")
+            layers = {layer["name"]: layer for layer in graph["layers"]}
+            self.assertEqual(layers["aim"]["blend"], "Additive")
+            # Blends change the layers of a mapped graph only.
+            mapping["graphs"][0]["blends"] = {"aim": "Override"}
+            map_assets.prepare(assets, mapping, log=lambda _: None)
+            graph = json.loads((assets / "external" / "mapped" / "player.animgraph").read_text(encoding="utf-8"))
+            self.assertEqual({layer["name"]: layer["blend"] for layer in graph["layers"] if "blend" in layer},
+                             {"aim": "Override", "reaction": "Additive"})
+            placeholder = json.loads((assets / "animations" / "player.animgraph").read_text(encoding="utf-8"))
+            self.assertEqual(map_assets.mapped_graph(placeholder, {}, assets / "external", lambda _: None,
+                                                     {"aim": "Override"}), placeholder)
+            with self.assertRaises(map_assets.MappingError):
+                map_assets.mapped_graph(placeholder, {}, assets / "external", lambda _: None, {"legs": "Override"})
+            del mapping["graphs"][0]["blends"]
             # A state the graph lacks, or a clip count its blend does not have, is an error.
             for clips in ({"base/swim": "clips/ual.glb#animation/Swim"},
                           {"base/locomotion": "clips/ual.glb#animation/Idle"}):
@@ -660,6 +680,44 @@ class MapAssetsTest(unittest.TestCase):
             map_assets.prepare(assets, mapping, log=lambda _: None)
             self.assertFalse((assets / "external" / "mapped" / "outpost_props.scene").exists())
 
+    def test_a_model_material_is_its_gltf_material_with_the_base_colour_scaled_and_its_images_copied_out(self):
+        with tempfile.TemporaryDirectory() as folder:
+            assets = Path(folder)
+            image = b"PNG fake"
+            document = {"asset": {"version": "2.0"}, "buffers": [{"byteLength": len(image)}],
+                        "bufferViews": [{"buffer": 0, "byteLength": len(image)}],
+                        "images": [{"bufferView": 0, "mimeType": "image/png"}], "textures": [{"source": 0}],
+                        "materials": [{"name": "Body", "doubleSided": True, "alphaMode": "MASK",
+                                       "pbrMetallicRoughness": {"baseColorFactor": [0.5, 0.25, 0.5, 1.0],
+                                                                "baseColorTexture": {"index": 0},
+                                                                "metallicFactor": 0.0},
+                                       "occlusionTexture": {"index": 0, "strength": 0.5}}]}
+            text = json.dumps(document).encode()
+            text += b" " * (-len(text) % 4)
+            binary = image + b"\0" * (-len(image) % 4)
+            glb = (b"glTF" + (2).to_bytes(4, "little") + (28 + len(text) + len(binary)).to_bytes(4, "little") +
+                   len(text).to_bytes(4, "little") + b"JSON" + text + len(binary).to_bytes(4, "little") + b"BIN\0" +
+                   binary)
+            (assets / "external" / "characters").mkdir(parents=True)
+            (assets / "external" / "characters" / "hero.glb").write_bytes(glb)
+            mapping = {"format": "shooter.mapping", "version": 1, "models": [{
+                "placeholder": "models/player.gltf", "asset": "characters/hero.glb",
+                "material": "mapped/hero.material", "materialFrom": {"baseColorScale": 2.0}}]}
+            map_assets.prepare(assets, mapping, log=lambda _: None)
+            material = json.loads((assets / "external" / "mapped" / "hero.material").read_text(encoding="utf-8"))
+            self.assertEqual(material["material"]["baseColorFactor"], [1.0, 0.5, 1.0, 1.0])
+            self.assertEqual((material["material"]["alphaMode"], material["material"]["doubleSided"]), ("Mask", True))
+            self.assertEqual(material["material"]["occlusionStrength"], 0.5)
+            self.assertEqual(material["textures"]["baseColor"], "assets:/external/mapped/hero_0.png")
+            self.assertEqual(material["textures"]["occlusion"], "assets:/external/mapped/hero_0.png")
+            self.assertEqual(material["textures"]["normal"], "")
+            self.assertEqual((assets / "external" / "mapped" / "hero_0.png").read_bytes(), image)
+            # Without the model nothing is written.
+            mapping["models"][0]["material"] = "mapped/other.material"
+            (assets / "external" / "characters" / "hero.glb").unlink()
+            map_assets.prepare(assets, mapping, log=lambda _: None)
+            self.assertFalse((assets / "external" / "mapped" / "other.material").exists())
+
     def test_paths_outside_the_pack_folder_and_malformed_mappings_are_refused(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "mapping.json"
@@ -668,7 +726,10 @@ class MapAssetsTest(unittest.TestCase):
                               "graphs": [{"placeholder": "a.animgraph", "asset": "../b.animgraph"}]},
                              {"format": "shooter.mapping", "version": 1,
                               "props": [{"scene": "s.scene", "asset": "p.scene", "items": [{"name": "X",
-                                                                                          "model": "C:/x.glb"}]}]}):
+                                                                                          "model": "C:/x.glb"}]}]},
+                             {"format": "shooter.mapping", "version": 1,
+                              "models": [{"placeholder": "m.gltf", "asset": "m.glb", "material": "m.material",
+                                          "materialFrom": {"baseColorScale": 0}}]}):
                 path.write_text(json.dumps(document), encoding="utf-8")
                 with self.assertRaises(map_assets.MappingError):
                     map_assets.load_mapping(path)

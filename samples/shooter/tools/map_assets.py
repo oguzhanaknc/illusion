@@ -7,9 +7,11 @@ module uses each one that is there and keeps the placeholder of the others. This
      ILLUSION_ASSET_OVERRIDE), laid out as `<override>/shooter/<path in assets/external>`, into the pack
      folder; files that are already there with the same size and contents are left alone;
   2. writes the files the mapping describes instead of naming: each graph with `clips` (the placeholder graph
-     with the clips of the states it names; a state whose clip file is missing keeps its placeholder clips)
+     with the clips of the states it names, and its layers combined as `blends` says; a state whose clip file
+     is missing keeps its placeholder clips)
      and each props entry with `items` (a scene of a "Mapped Props" root with one Entity per item whose model
-     is there);
+     is there), and the `material` of each model with `materialFrom` (the model's own glTF material with its
+     base colour scaled, its images copied out of the .glb next to it);
   3. prints which entries of the mapping are there and which keep their placeholders.
 
 Nothing it copies or writes is committed. Run it from anywhere, with the Python standard library only:
@@ -19,6 +21,7 @@ Nothing it copies or writes is committed. Run it from anywhere, with the Python 
 
 import argparse
 import filecmp
+import struct
 import json
 import math
 import os
@@ -61,6 +64,9 @@ def load_mapping(path):
         where = f"/graphs/{index}"
         check_relative(graph.get("placeholder"), where + "/placeholder")
         check_relative(graph.get("asset"), where + "/asset")
+        blends = graph.get("blends", {})
+        if not isinstance(blends, dict) or any(b not in ("Override", "Additive") for b in blends.values()):
+            raise MappingError(where + "/blends: expected an object of layers, \"Override\" or \"Additive\"")
         clips = graph.get("clips", {})
         if not isinstance(clips, dict):
             raise MappingError(where + "/clips: expected an object of states, \"layer/state\"")
@@ -69,6 +75,15 @@ def load_mapping(path):
                 raise MappingError(f"{where}/clips/{state}: expected a state as \"layer/state\"")
             for i, one in enumerate(clip if isinstance(clip, list) else [clip]):
                 check_relative(one, f"{where}/clips/{state}" + (f"/{i}" if isinstance(clip, list) else ""))
+    for index, model in enumerate(document.get("models", [])):
+        where = f"/models/{index}"
+        check_relative(model.get("asset"), where + "/asset")
+        if "materialFrom" in model:
+            check_relative(model.get("material"), where + "/material")
+            options = model["materialFrom"]
+            scale = options.get("baseColorScale", 1.0) if isinstance(options, dict) else None
+            if not isinstance(scale, (int, float)) or not 0 < scale <= 16:
+                raise MappingError(where + "/materialFrom/baseColorScale: expected a number above 0, at most 16")
     for index, props in enumerate(document.get("props", [])):
         where = f"/props/{index}"
         check_relative(props.get("scene"), where + "/scene")
@@ -131,10 +146,17 @@ def set_clips(state, clips):
     state["clip"] = clips[0]
 
 
-def mapped_graph(placeholder, clips, external: Path, log: Callable[[str], None] = print):
+def mapped_graph(placeholder, clips, external: Path, log: Callable[[str], None] = print, blends=None):
     """The graph @p placeholder (a parsed .animgraph) with @p clips (`layer/state` to a clip or a list of
-    clips, relative to @p external) in its states; a state whose clip files are not all there keeps its own."""
+    clips, relative to @p external) in its states; a state whose clip files are not all there keeps its own.
+    @p blends (layer to "Override" or "Additive") changes how layers combine once any state took a clip: the
+    pack's clips hold no weapon, so the mapped graphs replace the upper body with the placeholder's hold pose."""
     graph = json.loads(json.dumps(placeholder))
+    layers = {layer["name"]: layer for layer in graph["layers"]}
+    for name in blends or {}:
+        if name not in layers:
+            raise MappingError(f"blends/{name}: the graph has no such layer")
+    mapped = False
     states = {f"{layer['name']}/{state['name']}": state for layer in graph["layers"] for state in layer["states"]}
     for name, clip in clips.items():
         state = states.get(name)
@@ -149,6 +171,10 @@ def mapped_graph(placeholder, clips, external: Path, log: Callable[[str], None] 
             log(f"  {name} keeps its placeholder clips: {', '.join(m.split('#')[0] for m in missing)} missing")
             continue
         set_clips(state, [EXTERNAL + one for one in wanted])
+        mapped = True
+    for name, blend in (blends or {}).items():
+        if mapped:
+            layers[name]["blend"] = blend
     return graph
 
 
@@ -192,6 +218,77 @@ def props_scene(items, external: Path):
             "entities": entities}
 
 
+TEXTURE_SLOTS = (("baseColor", ("pbrMetallicRoughness", "baseColorTexture")),
+                 ("metallicRoughness", ("pbrMetallicRoughness", "metallicRoughnessTexture")),
+                 ("normal", ("normalTexture",)), ("occlusion", ("occlusionTexture",)),
+                 ("emissive", ("emissiveTexture",)))
+IMAGE_EXTENSIONS = {"image/png": ".png", "image/jpeg": ".jpg"}
+
+
+def read_glb(path: Path):
+    """The JSON and the binary chunk of the .glb at @p path; MappingError if it is not one."""
+    data = path.read_bytes()
+    if len(data) < 20 or data[:4] != b"glTF":
+        raise MappingError(f"{path.name}: not a .glb")
+    json_length = struct.unpack_from("<I", data, 12)[0]
+    document = json.loads(data[20:20 + json_length])
+    binary = data[20 + json_length + 8:] if len(data) > 20 + json_length + 8 else b""
+    return document, binary
+
+
+def model_material(entry, external: Path):
+    """The .material of a model entry with `materialFrom`: its glTF material `material` (default 0) with the base
+    colour scaled by `baseColorScale` (default 1), every texture an image copied out of the .glb as
+    `<material without extension>_<image>.<ext>`. Returns None when the model is not there."""
+    source = external / entry["asset"]
+    if not source.is_file():
+        return None
+    options = entry["materialFrom"]
+    document, binary = read_glb(source)
+    materials = document.get("materials", [])
+    index = int(options.get("material", 0))
+    if not 0 <= index < len(materials):
+        raise MappingError(f"{entry['asset']}: has no material {index}")
+    gltf = materials[index]
+    target = Path(entry["material"])
+    textures = {}
+    for slot, keys in TEXTURE_SLOTS:
+        info = gltf
+        for key in keys:
+            info = info.get(key, {}) if isinstance(info, dict) else {}
+        if "index" not in info:
+            textures[slot] = ""
+            continue
+        image_index = document["textures"][info["index"]]["source"]
+        image = document["images"][image_index]
+        view = document["bufferViews"][image["bufferView"]]
+        start = view.get("byteOffset", 0)
+        name = f"{target.stem}_{image_index}{IMAGE_EXTENSIONS.get(image.get('mimeType'), '.png')}"
+        path = external / target.parent / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        payload = binary[start:start + view["byteLength"]]
+        if not path.is_file() or path.read_bytes() != payload:
+            path.write_bytes(payload)
+        textures[slot] = f"{EXTERNAL}{(target.parent / name).as_posix()}"
+    pbr = gltf.get("pbrMetallicRoughness", {})
+    scale = float(options.get("baseColorScale", 1.0))
+    factor = [float(v) for v in pbr.get("baseColorFactor", [1.0, 1.0, 1.0, 1.0])]
+    no_texture = {"image": -1, "wrapU": "Repeat", "wrapV": "Repeat"}
+    return {"format": "illusion.material", "version": 1, "material": {
+        "name": gltf.get("name", target.stem),
+        "baseColorFactor": [round(v * scale, 6) for v in factor[:3]] + [factor[3]],
+        "metallicFactor": float(pbr.get("metallicFactor", 1.0)),
+        "roughnessFactor": float(pbr.get("roughnessFactor", 1.0)),
+        "emissiveFactor": [float(v) for v in gltf.get("emissiveFactor", [0.0, 0.0, 0.0])],
+        "normalScale": float(gltf.get("normalTexture", {}).get("scale", 1.0)),
+        "occlusionStrength": float(gltf.get("occlusionTexture", {}).get("strength", 1.0)),
+        "alphaCutoff": float(gltf.get("alphaCutoff", 0.5)), "alphaMode": gltf.get("alphaMode", "OPAQUE").title(),
+        "doubleSided": bool(gltf.get("doubleSided", False)), "windSway": 0.0, "windFlutter": 0.0,
+        "diffuseTransmission": 0.0, "diffuseTransmissionColor": [1.0, 1.0, 1.0],
+        "baseColorTexture": no_texture, "metallicRoughnessTexture": no_texture, "normalTexture": no_texture,
+        "occlusionTexture": no_texture, "emissiveTexture": no_texture}, "textures": textures}
+
+
 def write_json(path: Path, document) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(document, indent=2) + "\n", encoding="utf-8", newline="\n")
@@ -206,7 +303,7 @@ def prepare(assets: Path, mapping, check: bool = False, log: Callable[[str], Non
         if "clips" in graph and not check:
             log(f"graph {graph['asset']}:")
             placeholder = json.loads((assets / graph["placeholder"]).read_text(encoding="utf-8"))
-            mapped = mapped_graph(placeholder, graph["clips"], external, log)
+            mapped = mapped_graph(placeholder, graph["clips"], external, log, graph.get("blends"))
             if mapped != placeholder:
                 write_json(external / graph["asset"], mapped)
             elif (external / graph["asset"]).is_file():
@@ -218,6 +315,11 @@ def prepare(assets: Path, mapping, check: bool = False, log: Callable[[str], Non
                 write_json(external / props["asset"], scene)
             elif (external / props["asset"]).is_file():
                 (external / props["asset"]).unlink()
+    for model in mapping.get("models", []):
+        if "materialFrom" in model and not check:
+            material = model_material(model, external)
+            if material is not None:
+                write_json(external / model["material"], material)
     for key in ("models", "materials", "graphs", "sockets", "props"):
         for index, entry in enumerate(mapping.get(key, [])):
             asset = entry.get("asset", "")

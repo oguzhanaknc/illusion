@@ -2463,9 +2463,23 @@ an engine gap found on the way becomes an engine package first:
     `bindingGlyph()`), saved bindings (`saveBindings()` to `user:/input/bindings.txt`, `cache:/` in Play mode,
     read at the session's start, all or nothing; `resetBindings()`), `UiService::setImage()` and
     `reloadImage()` for overwritten slot images, and an LRU image table in `UiRenderAssets`. Module API 24.
-- SHOOTER-7 (`implementer`): Presentation: sky, fog, light shafts, muzzle flashes, tracers, sparks, smoke,
+- ✅ SHOOTER-7 (`implementer`): Presentation: sky, fog, light shafts, muzzle flashes, tracers, sparks, smoke,
   explosions, decals, weapon and footstep sounds, ambience, music; GPU goldens of key moments on lavapipe;
   export smoke test.
+  Built: `Effects.cpp` (the emitters and muzzle light of `assets/prefabs/effects.scene`, instantiated once per
+  level and `Persistent`, moved to each shot and burst through `ParticleService`; bullet holes on the level and
+  the wreck's scorch mark through `DecalService`; one-shot sounds decoded at the level's start; the music's
+  `explore`/`combat` sections), `tools/make_effects.py` (every sound, the music, the sprites and the decal
+  textures from fixed seeds), the levels' `VolumetricFog`, `Wind`, ambience and music in `build.jsonl`, the
+  player's footstep sounds per surface; tests in `TestShooter.cpp` (counts of flashes, tracers, impacts,
+  holes and sounds, the music sections, the levels' atmosphere), `TestShooterGpu.cpp` (goldens
+  `shooter-outpost`, `shooter-facility`, `shooter-range-burst`), `TestShooterGame.cpp` (the exported game).
+  Owner's packs: the SWAT operator's base colour is near black (about 2% reflectance; no importer fault), so
+  `map_assets.py` writes a brighter copy of its material (`materialFrom`); the pack's clips hold no weapon, so
+  the mapped graphs' `aim` layer is `Override` (`blends`); an opt-in test (only with the pack folder) checks the
+  rifle in the hands and plays both missions.
+  Open: the operator's helmet and eyelashes are separate meshes the mapping cannot draw yet; mixer snapshots;
+  impact decals per surface type; the frame-time work of the quality/performance package.
 - SHOOTER-7b (`implementer`): Quality and performance (the owner's bar: AAA look with original art, 120 fps or
   more without hitches): a Tracy profile of both missions in Release at 1920 x 1080 with and without the owner's
   packs; the costs it shows fixed in the engine (LOD selection and culling of props and characters, instanced

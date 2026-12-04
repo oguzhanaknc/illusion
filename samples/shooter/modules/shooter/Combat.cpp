@@ -165,7 +165,7 @@ Vec3 eyeOf(const ModuleContext& context, Entity entity, const Transform& transfo
 }
 
 bool shootAt(ModuleContext& context, const EnemyWeaponSpec& weapon, Entity shooter, const Vec3& eye,
-             const Vec3& aim, Entity player, Random& random)
+             const Vec3& aim, Entity player, Random& random, Sound sound)
 {
     if (glm::length(aim - eye) < 1e-3f)
     {
@@ -180,6 +180,13 @@ bool shootAt(ModuleContext& context, const EnemyWeaponSpec& weapon, Entity shoot
     const Health* health = context.world().tryGet<Health>(player);
     const bool onPlayer =
         hit && (hit->entity == player || (health != nullptr && hit->entity == health->model));
+    if (Effects* effects = findEffects(context.world()))
+    {
+        // The muzzle is a little ahead of the eye, towards the target.
+        const Vec3 muzzle = eye + direction * 0.6f;
+        const Vec3 end = hit ? hit->point : eye + direction * weapon.range;
+        shotEffect(context, *effects, muzzle, direction, end, sound, hit ? &*hit : nullptr);
+    }
     return onPlayer && hurt(context, player, weapon.damage, eye, hit->bodyPart).applied > 0.0f;
 }
 

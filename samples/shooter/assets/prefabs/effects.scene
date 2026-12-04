@@ -1,0 +1,281 @@
+{
+  "format": "illusion.scene",
+  "version": 2,
+  "types": {
+    "illusion.Name": 1,
+    "illusion.ParticleEmitter": 1,
+    "illusion.PointLight": 1,
+    "illusion.Transform": 1
+  },
+  "settings": {},
+  "entities": [
+    {
+      "id": "28bff9ea304d9f96",
+      "components": {
+        "illusion.Name": {
+          "value": "Impact Dust"
+        },
+        "illusion.ParticleEmitter": {
+          "maxParticles": 256,
+          "rate": 0.0,
+          "burst": 0,
+          "loop": false,
+          "duration": 5.0,
+          "playOnStart": false,
+          "lifetimeMin": 0.6,
+          "lifetimeMax": 1.2,
+          "speedMin": 0.4,
+          "speedMax": 1.4,
+          "shape": "Point",
+          "radius": 0.5,
+          "boxExtents": [0.5, 0.5, 0.5],
+          "spread": 0.6,
+          "gravityFactor": -0.05,
+          "drag": 2.0,
+          "windFactor": 0.5,
+          "sizeStart": 0.12,
+          "sizeEnd": 0.6,
+          "colorStart": [0.5, 0.46, 0.4, 0.6],
+          "colorEnd": [0.55, 0.52, 0.48, 0.0],
+          "blend": "Alpha",
+          "space": "World",
+          "texture": "assets:/textures/smoke.png",
+          "seed": 74,
+          "simulation": "Cpu"
+        },
+        "illusion.Transform": {
+          "position": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        }
+      }
+    },
+    {
+      "id": "4d4673ef77ba0574",
+      "components": {
+        "illusion.Name": {
+          "value": "Muzzle Light"
+        },
+        "illusion.PointLight": {
+          "color": [1.0, 0.7, 0.35],
+          "intensity": 25.0,
+          "range": 7.0,
+          "castShadows": false,
+          "sourceRadius": 0.05,
+          "shadowBias": 0.03,
+          "shadowNearPlane": 0.1
+        },
+        "illusion.Transform": {
+          "position": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        }
+      }
+    },
+    {
+      "id": "530e0e6118e9685e",
+      "components": {
+        "illusion.Name": {
+          "value": "Impact Sparks"
+        },
+        "illusion.ParticleEmitter": {
+          "maxParticles": 512,
+          "rate": 0.0,
+          "burst": 0,
+          "loop": false,
+          "duration": 5.0,
+          "playOnStart": false,
+          "lifetimeMin": 0.15,
+          "lifetimeMax": 0.4,
+          "speedMin": 2.5,
+          "speedMax": 7.0,
+          "shape": "Point",
+          "radius": 0.5,
+          "boxExtents": [0.5, 0.5, 0.5],
+          "spread": 0.9,
+          "gravityFactor": 1.0,
+          "drag": 0.5,
+          "windFactor": 0.0,
+          "sizeStart": 0.04,
+          "sizeEnd": 0.01,
+          "colorStart": [7.0, 4.0, 1.5, 1.0],
+          "colorEnd": [2.0, 0.5, 0.1, 0.0],
+          "blend": "Additive",
+          "space": "World",
+          "texture": "assets:/textures/spark.png",
+          "seed": 73,
+          "simulation": "Cpu"
+        },
+        "illusion.Transform": {
+          "position": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        }
+      }
+    },
+    {
+      "id": "d6de6acd12c87e38",
+      "components": {
+        "illusion.Name": {
+          "value": "Tracer"
+        },
+        "illusion.ParticleEmitter": {
+          "maxParticles": 256,
+          "rate": 0.0,
+          "burst": 0,
+          "loop": false,
+          "duration": 5.0,
+          "playOnStart": false,
+          "lifetimeMin": 0.04,
+          "lifetimeMax": 0.06,
+          "speedMin": 0.0,
+          "speedMax": 0.1,
+          "shape": "Box",
+          "radius": 0.5,
+          "boxExtents": [0.01, 1.0, 0.01],
+          "spread": 3.1415927,
+          "gravityFactor": 0.0,
+          "drag": 0.0,
+          "windFactor": 0.0,
+          "sizeStart": 0.05,
+          "sizeEnd": 0.02,
+          "colorStart": [8.0, 6.0, 2.5, 1.0],
+          "colorEnd": [3.0, 1.5, 0.3, 0.0],
+          "blend": "Additive",
+          "space": "World",
+          "texture": "assets:/textures/spark.png",
+          "seed": 72,
+          "simulation": "Cpu"
+        },
+        "illusion.Transform": {
+          "position": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        }
+      }
+    },
+    {
+      "id": "de70d1019fc66081",
+      "components": {
+        "illusion.Name": {
+          "value": "Muzzle Flash"
+        },
+        "illusion.ParticleEmitter": {
+          "maxParticles": 64,
+          "rate": 0.0,
+          "burst": 0,
+          "loop": false,
+          "duration": 5.0,
+          "playOnStart": false,
+          "lifetimeMin": 0.04,
+          "lifetimeMax": 0.07,
+          "speedMin": 1.0,
+          "speedMax": 3.0,
+          "shape": "Point",
+          "radius": 0.5,
+          "boxExtents": [0.5, 0.5, 0.5],
+          "spread": 0.35,
+          "gravityFactor": 0.0,
+          "drag": 0.0,
+          "windFactor": 0.0,
+          "sizeStart": 0.35,
+          "sizeEnd": 0.1,
+          "colorStart": [9.0, 5.5, 2.0, 1.0],
+          "colorEnd": [4.0, 1.2, 0.2, 0.0],
+          "blend": "Additive",
+          "space": "World",
+          "texture": "assets:/textures/flash.png",
+          "seed": 71,
+          "simulation": "Cpu"
+        },
+        "illusion.Transform": {
+          "position": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        }
+      }
+    },
+    {
+      "id": "e4d9303221373073",
+      "components": {
+        "illusion.Name": {
+          "value": "Explosion Fire"
+        },
+        "illusion.ParticleEmitter": {
+          "maxParticles": 256,
+          "rate": 0.0,
+          "burst": 0,
+          "loop": false,
+          "duration": 5.0,
+          "playOnStart": false,
+          "lifetimeMin": 0.3,
+          "lifetimeMax": 0.8,
+          "speedMin": 2.0,
+          "speedMax": 8.0,
+          "shape": "Sphere",
+          "radius": 0.6,
+          "boxExtents": [0.5, 0.5, 0.5],
+          "spread": 3.1415927,
+          "gravityFactor": -0.3,
+          "drag": 3.0,
+          "windFactor": 0.0,
+          "sizeStart": 0.9,
+          "sizeEnd": 2.2,
+          "colorStart": [10.0, 4.0, 1.0, 1.0],
+          "colorEnd": [1.5, 0.2, 0.0, 0.0],
+          "blend": "Additive",
+          "space": "World",
+          "texture": "assets:/textures/smoke.png",
+          "seed": 75,
+          "simulation": "Cpu"
+        },
+        "illusion.Transform": {
+          "position": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        }
+      }
+    },
+    {
+      "id": "e9a6100461edd57a",
+      "components": {
+        "illusion.Name": {
+          "value": "Explosion Smoke"
+        },
+        "illusion.ParticleEmitter": {
+          "maxParticles": 128,
+          "rate": 0.0,
+          "burst": 0,
+          "loop": false,
+          "duration": 5.0,
+          "playOnStart": false,
+          "lifetimeMin": 2.0,
+          "lifetimeMax": 4.0,
+          "speedMin": 1.0,
+          "speedMax": 3.0,
+          "shape": "Sphere",
+          "radius": 0.8,
+          "boxExtents": [0.5, 0.5, 0.5],
+          "spread": 3.1415927,
+          "gravityFactor": -0.15,
+          "drag": 1.0,
+          "windFactor": 0.4,
+          "sizeStart": 1.2,
+          "sizeEnd": 4.5,
+          "colorStart": [0.12, 0.11, 0.1, 0.8],
+          "colorEnd": [0.25, 0.24, 0.23, 0.0],
+          "blend": "Alpha",
+          "space": "World",
+          "texture": "assets:/textures/smoke.png",
+          "seed": 76,
+          "simulation": "Cpu"
+        },
+        "illusion.Transform": {
+          "position": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        }
+      }
+    }
+  ]
+}

@@ -165,6 +165,10 @@ void stepLunge(ModuleContext& context, const Services& services, const EnemySpec
         {
             creature.bitten = true;
             const Vec3 mouth = transform.position + Vec3(0.0f, kMouthHeight, 0.0f);
+            if (Effects* effects = findEffects(context.world()))
+            {
+                playSound(context, *effects, Sound::Bite, mouth);
+            }
             if (hurt(context, player, melee.damage, mouth, BodyPart{}).applied > 0.0f)
             {
                 ++creature.bites;

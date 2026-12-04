@@ -1,13 +1,15 @@
 {
   "format": "shooter.mapping",
   "version": 1,
-  "comment": "Which file of the pack folder assets/external replaces which placeholder (ADR 0069). Paths of assets are relative to assets/external, placeholders to assets/. An entry applies only when its file is there; tools/map_assets.py copies the owner's packs from the override folder and writes the graphs and props scenes named here. This mapping is for the owner's SWAT operator, rifles, forest props, the Quaternius Universal Animation Library and Mixamo clips (README).",
+  "comment": "Which file of the pack folder assets/external replaces which placeholder (ADR 0069). Paths of assets are relative to assets/external, placeholders to assets/. An entry applies only when its file is there; tools/map_assets.py copies the owner's packs from the override folder and writes the graphs, props scenes and model materials (materialFrom) named here; the operator's own base colour is near black (about 2% reflectance), so its material is the glTF one at five times the base colour. This mapping is for the owner's SWAT operator, rifles, forest props, the Quaternius Universal Animation Library and Mixamo clips (README).",
   "models": [
     {
       "placeholder": "models/player.gltf",
       "asset": "characters/swat_operator.glb",
       "mesh": 0,
       "skin": 0,
+      "material": "mapped/swat_operator.material",
+      "materialFrom": {"material": 0, "baseColorScale": 5.0},
       "rotation": [0, 0, 0],
       "scale": 1.0,
       "aimForward": [0, 1, 0],
@@ -37,6 +39,8 @@
       "asset": "characters/swat_operator.glb",
       "mesh": 0,
       "skin": 0,
+      "material": "mapped/swat_operator.material",
+      "materialFrom": {"material": 0, "baseColorScale": 5.0},
       "rotation": [0, 0, 0],
       "scale": 1.0,
       "aimForward": [0, 1, 0],
@@ -67,6 +71,7 @@
     {
       "placeholder": "animations/player.animgraph",
       "asset": "mapped/player.animgraph",
+      "blends": {"aim": "Override"},
       "clips": {
         "base/locomotion": [
           "animations/mixamo/breathing_idle.fbx#animation/mixamo.com",
@@ -84,6 +89,7 @@
     {
       "placeholder": "animations/soldier.animgraph",
       "asset": "mapped/soldier.animgraph",
+      "blends": {"aim": "Override"},
       "clips": {
         "base/locomotion": [
           "animations/mixamo/breathing_idle.fbx#animation/mixamo.com",

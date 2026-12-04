@@ -10,6 +10,7 @@
 
 #include "core/EditorCoreTestSupport.hpp"
 #include "shooter/Creatures.hpp"
+#include "shooter/Effects.hpp"
 #include "shooter/Mapping.hpp"
 #include "shooter/Mechs.hpp"
 #include "shooter/MissionRun.hpp"
@@ -23,21 +24,25 @@
 #include <illusion/animation/AnimationComponents.hpp>
 #include <illusion/assets/AssetStreamer.hpp>
 #include <illusion/audio/AudioComponents.hpp>
+#include <illusion/audio/AudioWorld.hpp>
 #include <illusion/camera/CameraComponents.hpp>
 #include <illusion/core/JobSystem.hpp>
 #include <illusion/ecs/Hierarchy.hpp>
 #include <illusion/ecs/Name.hpp>
 #include <illusion/ecs/Persistent.hpp>
 #include <illusion/ecs/Transform.hpp>
+#include <illusion/ecs/Wind.hpp>
 #include <illusion/editor/play/PlaySession.hpp>
 #include <illusion/input/InputActions.hpp>
 #include <illusion/nav/NavComponents.hpp>
+#include <illusion/particles/ParticleComponents.hpp>
 #include <illusion/physics/CharacterMovement.hpp>
 #include <illusion/physics/HitVolumes.hpp>
 #include <illusion/physics/PhysicsComponents.hpp>
 #include <illusion/physics/PhysicsWorld.hpp>
 #include <illusion/physics/Ragdoll.hpp>
 #include <illusion/render/Components.hpp>
+#include <illusion/render/DecalPool.hpp>
 #include <illusion/render/LightAnimation.hpp>
 #include <illusion/render/SceneComponents.hpp>
 #include <illusion/runtime/Footsteps.hpp>
@@ -246,6 +251,7 @@ struct RangeOptions
     // Files of the pack folder assets/external: a path in it and the bytes.
     std::vector<std::pair<std::string, std::string>> external{};
     bool thumbnails = false; // saves get a small slot image
+    bool ownerPack = false;  // copies the owner's pack folder assets/external (git-ignored) too
 };
 
 // The enemies of the range but @p kept.
@@ -278,7 +284,7 @@ struct RangeFixture
         for (const std::filesystem::directory_entry& entry :
              std::filesystem::directory_iterator(shooterAssets()))
         {
-            if (entry.is_directory() && entry.path().filename() != "external")
+            if (entry.is_directory() && (options.ownerPack || entry.path().filename() != "external"))
             {
                 std::filesystem::copy(entry.path(), assets / entry.path().filename(),
                                       std::filesystem::copy_options::recursive |
@@ -1092,6 +1098,8 @@ struct MechRun
     shooter::Outcome outcome = shooter::Outcome::Fighting;
     Vec3 end{0.0f};
     Vec3 playerHips{0.0f};
+    shooter::EffectCounts effects{};
+    u32 decalsAlive = 0; // in the decal pool at the end
 };
 
 std::string baseState(RangeFixture& f, std::string_view entity)
@@ -1157,11 +1165,17 @@ MechRun runMech(std::string_view track)
     run.outcome = f.world().get<shooter::Combat>(f.self).outcome;
     run.end = f.world().get<Transform>(mech).position;
     run.playerHips = hips(f.play->game()->physics().ragdollJoints(f.named("Body")));
+    run.effects = f.world().get<shooter::Effects>(f.self).counts;
+    run.decalsAlive = f.play->game()->decals().aliveCount();
     return run;
 }
 
 void checkSame(const MechRun& first, const MechRun& second)
 {
+    CHECK(second.effects.shots == first.effects.shots);
+    CHECK(second.effects.impacts == first.effects.impacts);
+    CHECK(second.effects.decals == first.effects.decals);
+    CHECK(second.effects.sounds == first.effects.sounds);
     CHECK(second.saw == first.saw);
     CHECK(second.telegraph == first.telegraph);
     CHECK(second.firstShot == first.firstShot);
@@ -1205,6 +1219,14 @@ TEST_CASE("the shooter's mech advances, telegraphs its volleys and kills a playe
     CHECK(first.health == doctest::Approx(600.0));
     CHECK(first.outcome == shooter::Outcome::Lost);
     CHECK(first.playerHips.y < 0.5f);
+    // Every telegraph whines and every cannon shot flashes and sounds; nothing explodes.
+    const auto sounds = [&first](shooter::Sound sound) {
+        return first.effects.bySound.at(static_cast<u32>(sound));
+    };
+    CHECK(sounds(shooter::Sound::MechCharge) == first.telegraphs);
+    CHECK(sounds(shooter::Sound::MechCannon) == first.shots);
+    CHECK(first.effects.shots >= first.shots); // and the player's
+    CHECK(first.effects.explosions == 0);
 
     const MechRun second = runMech("mech_lost.json");
     checkSame(first, second);
@@ -1237,6 +1259,12 @@ TEST_CASE("the shooter's mech misses a player who moves out of its telegraphed v
     CHECK(first.wrecked - first.died == doctest::Approx(150).epsilon(0.03));
     CHECK(first.outcome == shooter::Outcome::Won);
     CHECK(first.playerDied < 0);
+    // The wreck explodes once and scorches the ground; the misses and the player's shots mark the range.
+    CHECK(first.effects.explosions == 1);
+    CHECK(first.effects.bySound.at(static_cast<u32>(shooter::Sound::Explosion)) == 1);
+    CHECK(first.effects.decals > 1);
+    CHECK(first.decalsAlive > 0);
+    CHECK(first.decalsAlive <= first.effects.decals);
 
     const MechRun second = runMech("mech_won.json");
     checkSame(first, second);
@@ -3766,4 +3794,424 @@ TEST_CASE("a saved game shows the image of its slot in the slot list")
     REQUIRE_FALSE(slot->screenshot.empty());
     CHECK(f.world().get<UiImage>(current(f, "Slot 1 Image")).image.path() == slot->screenshot);
     CHECK(f.world().get<UiImage>(current(f, "Slot 2 Image")).image.empty());
+}
+
+// ---- Presentation: effects, sounds, music and the levels' atmosphere (SHOOTER-7)
+// ---------------------------
+
+namespace
+{
+
+u32 soundCount(const shooter::EffectCounts& counts, shooter::Sound sound)
+{
+    return counts.bySound.at(static_cast<u32>(sound));
+}
+
+u32 aliveParticles(RangeFixture& f, std::string_view emitter)
+{
+    const ParticlePool* pool = f.world().tryGet<ParticlePool>(current(f, emitter));
+    return pool != nullptr ? pool->count : 0u;
+}
+
+} // namespace
+
+TEST_CASE("the shooter's music section is explore until shots are fired and combat for a while after")
+{
+    CHECK(shooter::musicSection(1.0e6f) == "explore");
+    CHECK(shooter::musicSection(0.0f) == "combat");
+    CHECK(shooter::musicSection(shooter::kCombatMusicSeconds - 0.01f) == "combat");
+    CHECK(shooter::musicSection(shooter::kCombatMusicSeconds) == "explore");
+}
+
+TEST_CASE("the range's shots flash, trace, spark and leave bullet holes on the targets, each with its sound, "
+          "and a reload sounds once")
+{
+    RangeFixture f({.without = enemiesBut("")});
+    World& world = f.world();
+    // Components move with structural changes: read the counts afresh after every step.
+    const auto counts = [&]() -> shooter::EffectCounts {
+        return world.get<shooter::Effects>(f.self).counts;
+    };
+    const shooter::Effects effects = world.get<shooter::Effects>(f.self);
+    for (u32 i = 0; i < shooter::kEmitterCount; ++i)
+    {
+        CAPTURE(shooter::kEmitterNames.at(i));
+        CHECK(world.isAlive(effects.emitters.at(i)));
+        CHECK(world.has<Persistent>(effects.emitters.at(i)));
+    }
+    CHECK(world.isAlive(effects.muzzleLight));
+    CHECK(world.get<PointLight>(effects.muzzleLight).intensity == 0.0f);
+    // The clips load in the background before the first shot.
+    f.step(30);
+    ok(f.editor(), "input.inject", R"({"mouseButtons":[{"button":"Left","down":true}]})");
+    f.step(30);
+    const u32 shots = f.player().shots;
+    REQUIRE(shots >= 3);
+    CHECK(counts().shots == shots);
+    CHECK(counts().tracers == shots);
+    CHECK(soundCount(counts(), shooter::Sound::RifleShot) == shots);
+    // The near target is straight ahead: every shot lands on it or the range behind.
+    CHECK(counts().impacts == shots);
+    CHECK(soundCount(counts(), shooter::Sound::Impact) == shots);
+    CHECK(counts().decals == shots);
+    CHECK(f.play->game()->decals().aliveCount() == shots);
+    CHECK(aliveParticles(f, "Impact Sparks") > 0);
+    CHECK(aliveParticles(f, "Impact Dust") > 0);
+    CHECK(aliveParticles(f, "Tracer") > 0);
+    CHECK(world.get<PointLight>(effects.muzzleLight).intensity > 0.0f);
+    ok(f.editor(), "input.inject", R"({"mouseButtons":[{"button":"Left","down":false}]})");
+    f.step(60);
+    // The flashes and sparks are gone and the light is out; the holes stay.
+    CHECK(aliveParticles(f, "Muzzle Flash") == 0);
+    CHECK(aliveParticles(f, "Impact Sparks") == 0);
+    CHECK(world.get<PointLight>(effects.muzzleLight).intensity == 0.0f);
+    CHECK(f.play->game()->decals().aliveCount() == shots);
+
+    pressKey(f, "R");
+    CHECK(f.player().weapons[0].reloadLeft > 0.0f);
+    CHECK(soundCount(counts(), shooter::Sound::Reload) == 1);
+    f.step(5);
+    CHECK(soundCount(counts(), shooter::Sound::Reload) == 1);
+}
+
+TEST_CASE("a shot that hits a character leaves no bullet hole on it")
+{
+    RangeFixture f;
+    World& world = f.world();
+    CHECK_FALSE(shooter::marksSurface(world, f.named("Body")));
+    CHECK_FALSE(shooter::marksSurface(world, f.named("Soldier")));
+    CHECK_FALSE(shooter::marksSurface(world, f.named("Player")));
+    CHECK(shooter::marksSurface(world, f.named("Target Near")));
+    CHECK(shooter::marksSurface(world, f.named("Floor")));
+    CHECK_FALSE(shooter::marksSurface(world, Entity{}));
+}
+
+TEST_CASE(
+    "the outpost has its haze, wind, ambience and music, which turns to combat while shots are fired and "
+    "back to explore after them; the player's steps sound on its ground")
+{
+    // Without the soldiers, whose shots would keep the music in combat.
+    const std::vector<std::string> soldiers(kOutpostSoldiers.begin(), kOutpostSoldiers.end());
+    RangeFixture f({.without = soldiers, .scene = std::string(kOutpostScenePath)});
+    World& world = f.world();
+    AudioWorld& audio = f.play->game()->audio();
+    const auto effects = [&]() -> const shooter::Effects& {
+        return world.get<shooter::Effects>(f.self);
+    };
+    CHECK(world.has<VolumetricFog>(f.named("Haze")));
+    CHECK(world.has<Wind>(f.named("Wind")));
+    const Entity music = f.named("Music");
+    CHECK(effects().music == music);
+    f.step(30);
+    CHECK(audio.isPlaying(f.named("Ambience")));
+    CHECK(audio.music().track == music);
+    CHECK(audio.music().section == 0u);
+    CHECK_FALSE(effects().combatMusic);
+
+    // Walk forward: the steps play the dirt clip of the Footsteps.
+    ok(f.editor(), "input.inject", R"({"keys":[{"key":"W","down":true}]})");
+    f.step(60);
+    ok(f.editor(), "input.inject", R"({"keys":[{"key":"W","down":false}]})");
+    const FootstepsState& steps = world.get<FootstepsState>(current(f, "Player"));
+    CHECK(steps.steps > 0);
+    CHECK(steps.soundCount == 2);
+
+    ok(f.editor(), "input.inject", R"({"mouseButtons":[{"button":"Left","down":true}]})");
+    f.step(3);
+    ok(f.editor(), "input.inject", R"({"mouseButtons":[{"button":"Left","down":false}]})");
+    f.step(2);
+    CHECK(effects().counts.shots > 0);
+    CHECK(effects().combatMusic);
+    CHECK(audio.music().section == 1u);
+    f.step(static_cast<u32>(shooter::kCombatMusicSeconds * 60.0f) + 10);
+    CHECK_FALSE(effects().combatMusic);
+    CHECK(audio.music().section == 0u);
+}
+
+TEST_CASE("the facility has its night mist, its ambience and music, and its ground is concrete")
+{
+    RangeFixture f({.scene = std::string(kFacilityScene)});
+    World& world = f.world();
+    CHECK(world.has<VolumetricFog>(f.named("Night Mist")));
+    CHECK(world.get<Collider>(f.named("Ground")).surface == "concrete");
+    f.step(30);
+    CHECK(f.play->game()->audio().isPlaying(f.named("Ambience")));
+    CHECK(f.play->game()->audio().music().track == world.get<shooter::Effects>(f.self).music);
+    CHECK(world.get<shooter::Effects>(f.self).music == f.named("Music"));
+}
+
+// ---- The owner's packs (git-ignored assets/external; opt-in, runs only where the folder is)
+// ------------------
+
+namespace
+{
+
+bool hasOwnerPack()
+{
+    return std::filesystem::is_regular_file(shooterAssets() / "external" / "characters" /
+                                            "swat_operator.glb") &&
+           std::filesystem::is_regular_file(shooterAssets() / "external" / "mapped" /
+                                            "swat_operator.material");
+}
+
+// The objective marker's target, null while it is hidden or its target is gone.
+Entity markerEntity(RangeFixture& f)
+{
+    const Entity marker = current(f, "Objective Marker");
+    if (!f.world().isAlive(marker) || !isEnabledInHierarchy(f.world(), marker))
+    {
+        return Entity{};
+    }
+    const Entity target = f.world().get<UiAnchor>(marker).target;
+    return f.world().isAlive(target) ? target : Entity{};
+}
+
+// Plays the running mission by aim instead of by a recorded track, so it works whatever the models look like:
+// it shoots the nearest living enemy in sight (aiming down the sights at its chest), and otherwise walks to
+// the objective marker's target, talking to it with E when it is someone to talk to. Deterministic: it reads
+// only the World. Returns the steps it took, at most @p maxSteps, stopping 120 steps after the mission ends.
+u32 autopilot(RangeFixture& f, u32 maxSteps)
+{
+    constexpr f32 kSensitivity = 0.0022f; // radians per mouse unit (settings/input)
+    constexpr f32 kAimScale = 0.5f;       // the look slows down while aiming
+    const auto yawOf = [](const Vec3& d) {
+        return std::atan2(d.x, d.z);
+    };
+    const auto wrap = [](f32 a) {
+        return std::remainder(a, 2.0f * std::numbers::pi_v<f32>);
+    };
+    Vec2 mouse{0.0f};
+    Vec2 residual{0.0f};
+    std::map<std::string, bool, std::less<>> held;
+    const auto key = [&](std::string_view name, bool down) {
+        if (held[std::string(name)] != down)
+        {
+            held[std::string(name)] = down;
+            ok(f.editor(), "input.inject",
+               std::format(R"({{"keys":[{{"key":"{}","down":{}}}]}})", name, down ? "true" : "false"));
+        }
+    };
+    const auto button = [&](std::string_view name, bool down) {
+        if (held[std::string(name)] != down)
+        {
+            held[std::string(name)] = down;
+            ok(f.editor(), "input.inject",
+               std::format(R"({{"mouseButtons":[{{"button":"{}","down":{}}}]}})", name,
+                           down ? "true" : "false"));
+        }
+    };
+    i32 lastShot = -100;
+    i32 lastTalk = -100;
+    i32 completeAt = -1;
+    // Where the player stood when the objective began: a place is walked through, away from there, since
+    // its trigger may lie past the marker.
+    u32 objective = ~0u;
+    Vec3 from{0.0f};
+    u32 step = 0;
+    for (; step < maxSteps; ++step)
+    {
+        World& world = f.world();
+        const shooter::Player& player = f.player();
+        const shooter::MissionProgress progress = progressOf(f);
+        const shooter::MissionBook& book = world.get<shooter::MissionBook>(f.self);
+        if (completeAt < 0 && progress.mission < book.missions.size() &&
+            shooter::missionComplete(book.missions[progress.mission], progress))
+        {
+            completeAt = static_cast<i32>(step);
+        }
+        if (completeAt >= 0 && static_cast<i32>(step) > completeAt + 120)
+        {
+            break;
+        }
+        if (!world.isAlive(player.body) || !world.isAlive(current(f, "Camera")))
+        {
+            // A checkpoint is loading after a death.
+            f.step();
+            continue;
+        }
+        const Transform body = world.get<Transform>(player.body);
+        if (progress.objective != objective)
+        {
+            objective = progress.objective;
+            from = body.position;
+        }
+        const Transform camera = world.get<Transform>(current(f, "Camera"));
+        const Vec3 cameraForward = glm::normalize(camera.rotation * Vec3(0.0f, 0.0f, -1.0f));
+        const Vec3 bodyForward = glm::normalize(body.rotation * Vec3(0.0f, 0.0f, -1.0f));
+        bool walk = false;
+        bool aim = false;
+        bool fire = false;
+        bool talk = false;
+        // Out of a mech volley's locked aim point: strafe aside, the side alternating per volley.
+        std::string_view dodge;
+        world.query<const shooter::Mech>().each([&](Entity, const shooter::Mech& mech) {
+            const bool coming = mech.volley.phase == shooter::VolleyPhase::Telegraph ||
+                                mech.volley.phase == shooter::VolleyPhase::Firing;
+            const Vec2 away(body.position.x - mech.volley.aimPoint.x,
+                            body.position.z - mech.volley.aimPoint.z);
+            if (!mech.dead && coming && glm::length(away) < 4.0f)
+            {
+                dodge = mech.telegraphs % 2u == 0u ? "D" : "A";
+            }
+        });
+        Vec2 look{0.0f};
+        const auto walkTo = [&](const Vec3& goal, f32 stop) {
+            const Vec2 to(goal.x - body.position.x, goal.z - body.position.z);
+            if (glm::length(to) < stop)
+            {
+                return true;
+            }
+            const f32 error = wrap(std::atan2(to.x, to.y) - yawOf(bodyForward));
+            look.x += -error / kSensitivity * 0.5f;
+            look.y += -(-0.08f - player.pitch) / kSensitivity * 0.5f;
+            walk = std::abs(error) < 0.5f;
+            return false;
+        };
+        // The nearest living enemy in sight within 40 m.
+        Entity target{};
+        Vec3 aimAt{0.0f};
+        f32 nearest = 40.0f;
+        world.query<const shooter::Health, const Transform>().each(
+            [&](Entity enemy, const shooter::Health& health, const Transform& placed) {
+                if (enemy == player.body || health.dead || world.has<Persistent>(enemy))
+                {
+                    return;
+                }
+                const Vec3 point = placed.position + Vec3(0.0f, health.max > 300.0f ? 1.8f : 1.25f, 0.0f);
+                const Vec3 toward = point - camera.position;
+                const f32 distance = glm::length(toward);
+                if (distance >= nearest)
+                {
+                    return;
+                }
+                const std::optional<RaycastHit> hit =
+                    f.play->game()->physics().raycast(camera.position, toward / distance, distance + 1.0f,
+                                                      shooter::kPlayerShotMask, player.body);
+                Entity owner = hit ? hit->entity : Entity{};
+                while (!owner.isNull() && owner != enemy)
+                {
+                    owner = parentOf(world, owner);
+                }
+                if (owner == enemy)
+                {
+                    nearest = distance;
+                    target = enemy;
+                    aimAt = point;
+                }
+            });
+        if (!target.isNull())
+        {
+            aim = true;
+            const Vec3 d = glm::normalize(aimAt - camera.position);
+            const f32 yawError = wrap(yawOf(d) - yawOf(cameraForward));
+            const f32 pitchError =
+                std::asin(std::clamp(d.y, -1.0f, 1.0f)) - std::asin(std::clamp(cameraForward.y, -1.0f, 1.0f));
+            look = Vec2(-yawError, -pitchError) / (kAimScale * kSensitivity) * 0.6f;
+            if (player.aiming && std::abs(yawError) < 0.012f && std::abs(pitchError) < 0.012f &&
+                static_cast<i32>(step) - lastShot >= 8)
+            {
+                fire = true;
+                lastShot = static_cast<i32>(step);
+            }
+        }
+        else if (const Entity goal = markerEntity(f); completeAt < 0 && world.isAlive(goal))
+        {
+            const bool enemy = world.has<shooter::Health>(goal);
+            const bool person = enemy || world.has<Animator>(goal);
+            Vec3 at = world.get<Transform>(goal).position;
+            if (!person && glm::length(Vec2(at.x - from.x, at.z - from.z)) > 0.5f)
+            {
+                at += glm::normalize(Vec3(at.x - from.x, 0.0f, at.z - from.z)) * 4.0f;
+            }
+            if (walkTo(at, enemy ? 8.0f : (person ? 1.5f : 0.3f)) && person && !enemy &&
+                static_cast<i32>(step) - lastTalk > 40)
+            {
+                talk = true;
+                lastTalk = static_cast<i32>(step);
+            }
+        }
+        key("E", talk);
+        key("W", walk && !aim && dodge.empty());
+        // An empty magazine reloads; with nothing left to load, the other weapon comes out.
+        const shooter::WeaponState& weapon = player.weapons.at(player.weapon);
+        const bool empty = weapon.ammo == 0 && weapon.reloadLeft <= 0.0f;
+        key("R", empty && weapon.reserve > 0 && !held["R"]);
+        key(player.weapon == 0 ? "Num2" : "Num1",
+            empty && weapon.reserve == 0 && !held["Num1"] && !held["Num2"]);
+        key("A", dodge == "A");
+        key("D", dodge == "D");
+        button("Right", aim);
+        button("Left", fire);
+        residual += look;
+        const Vec2 whole(std::round(residual.x), std::round(residual.y));
+        if (whole != Vec2(0.0f))
+        {
+            residual -= whole;
+            mouse += whole;
+            ok(f.editor(), "input.inject",
+               std::format(R"({{"mousePosition":[{},{}]}})", static_cast<int>(mouse.x),
+                           static_cast<int>(mouse.y)));
+        }
+        f.step();
+    }
+    return step;
+}
+} // namespace
+
+TEST_CASE(
+    "with the owner's packs the operator wears its brightened material, holds the rifle in front of it, and "
+    "an autopilot that aims at live enemies finishes both missions")
+{
+    if (!hasOwnerPack())
+    {
+        MESSAGE(
+            "no owner's pack in samples/shooter/assets/external (run tools/map_assets.py): nothing to check");
+        return;
+    }
+    RangeFixture f({.scene = "assets:/scenes/outpost.scene",
+                    .mapping = readText(shooterAssets() / "mapping.json"),
+                    .ownerPack = true});
+    World& world = f.world();
+    f.step(60);
+    const Entity body = current(f, "Body");
+    CHECK(world.get<MeshRenderer>(body).mesh.path() ==
+          "assets:/external/characters/swat_operator.glb#mesh/0");
+    CHECK(world.get<MeshRenderer>(body).material.path() == "assets:/external/mapped/swat_operator.material");
+    // The pack's clips hold no weapon: the mapped graph's aim layer puts the hold pose over them, so the
+    // barrel (the AK's local y) lies level along the way the player faces instead of hanging down.
+    const Entity rifle = current(f, "rifle");
+    REQUIRE(world.isAlive(rifle));
+    const Transform& player = world.get<Transform>(current(f, "Player"));
+    const Transform& held = world.get<Transform>(rifle);
+    const Vec3 barrel = glm::normalize(held.rotation * Vec3(0.0f, 1.0f, 0.0f));
+    const Vec3 facing = player.rotation * Vec3(0.0f, 0.0f, 1.0f);
+    CAPTURE(barrel);
+    CHECK(std::abs(barrel.y) < 0.6f);
+    CHECK(std::abs(glm::dot(barrel, facing)) > 0.7f);
+    CHECK(held.position.y - player.position.y > 0.8f);
+
+    // The recorded tracks aim at the placeholders; the autopilot aims at whatever is there.
+    static_cast<void>(autopilot(f, 7000));
+    const shooter::MissionProgress outpost = progressOf(f);
+    CAPTURE(outpost.objective);
+    CAPTURE(missionOf(f).sceneChanges);
+    const SceneService& scenes = f.play->game()->scenes();
+    for (u32 update = 0; update < 900 && !(scenes.currentScene() == kFacilityScene && scenes.isReady());
+         ++update)
+    {
+        f.step();
+    }
+    REQUIRE(scenes.currentScene() == kFacilityScene);
+    static_cast<void>(autopilot(f, 9000));
+    const shooter::MissionProgress progress = progressOf(f);
+    CAPTURE(nameOf(f, markerEntity(f)));
+    CAPTURE(world.get<Transform>(f.player().body).position.z);
+    CAPTURE(missionOf(f).deaths);
+    CAPTURE(missionOf(f).loads);
+    CAPTURE(f.player().weapon);
+    CAPTURE(f.player().weapons[0].ammo + f.player().weapons[0].reserve);
+    CAPTURE(f.player().weapons[1].ammo + f.player().weapons[1].reserve);
+    CHECK(progress.mission == 1);
+    CHECK(progress.objective == 4);
+    CHECK(world.get<shooter::Effects>(f.self).counts.shots > 0);
 }

@@ -2,8 +2,8 @@
 the soldier, the same figure with a helmet and a vest; the mannequin, a taller figure with Mixamo-style joint
 names that carries the clips, so that both play them retargeted (ADR 0065) as they will play the clips of a
 fetched pack; the heavy mech and the melee creature, rigs of their own with their own clips; the animation
-graphs of the player, the soldier, the mech, the creature and the friendly NPC; the ragdoll profiles; and the
-behaviour trees of the enemies.
+graphs of the player, the soldier, the mech, the creature and the friendly NPC; the ragdoll profiles; the
+behaviour trees of the enemies; and, through make_effects.py, the sounds, music, sprites and decals.
 
 Everything is made here from numbers, so it is the same on every machine and carries no third-party licence;
 the greybox of the range and the weapons use the engine's built-in meshes. Real art comes later from the packs
@@ -16,6 +16,8 @@ import json
 import math
 import struct
 from pathlib import Path
+
+import make_effects
 
 ROOT = Path(__file__).resolve().parent.parent / "assets"
 PLAYER_MODEL = "assets:/models/player.gltf"
@@ -900,6 +902,7 @@ def main():
     write_creature_graph(ROOT / "animations" / "creature.animgraph")
     write_ragdoll(ROOT / "animations" / "creature.ragdoll", CREATURE_RAGDOLL_PARTS)
     write_creature_tree(ROOT / "ai" / "creature.behavior")
+    make_effects.write_effects(ROOT)
 
 
 if __name__ == "__main__":

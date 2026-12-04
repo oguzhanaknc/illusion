@@ -140,6 +140,25 @@ is logged with the JSON path of the problem and leaves that part of the game out
 The text lives in `assets/locales/en.json` and `tr.json`, the game's [string tables](../localization.md);
 the prompt and the subtitles show in the language the player picked.
 
+## Presentation
+
+The effects of a fight are the roots of `assets:/prefabs/effects.scene`: six `ParticleEmitter`s that emit only
+the bursts the module asks for (muzzle flash, tracer, impact sparks, impact dust, explosion fire and smoke) and
+the muzzle's `PointLight`. Each level instantiates the prefab once and keeps it (`Persistent`); `Effects.cpp`
+moves an emitter to where a shot leaves or lands and emits there through `ParticleService`, so no shot creates an
+Entity, a pool or a material. A shot on the level leaves a bullet hole (`DecalService`, a 2 x 2 atlas, attached to
+moving bodies, fading after 30 s); characters take none. The mech's wreck explodes once and leaves a scorch mark.
+
+The sounds are one-shot clips of `AudioService` decoded when the level starts: the rifle, the pistol, the mech's
+cannon and its charge whine, reloads, impacts, the explosion and the creature's bite. The player's `Footsteps`
+play a dirt or concrete clip by the `surface` of the ground's `Collider`. Each level has an `Ambience` loop and a
+`Music` track with an `explore` and a `combat` section: the module plays `combat` while shots are fired and
+returns to `explore` 8 seconds after the last. The outpost has a dusty `VolumetricFog` (light shafts through the
+low sun) and `Wind`, the facility a night mist that the floodlights cut through.
+
+Everything is generated with fixed seeds by `tools/make_effects.py` (no third-party licence); `make_assets.py`
+calls it.
+
 ## Real assets
 
 The placeholders can be replaced by real art on your machine without touching the scenes: `assets/mapping.json`
@@ -150,9 +169,9 @@ placeholder, so the game is complete without the folder, and CI only ever sees t
 
 | List | An entry names | What changes |
 | --- | --- | --- |
-| `models` | `placeholder` (a model under `assets/`), `asset`, `mesh`, `submesh`, `skin`, `material` (empty: the model's own), `rotation` (degrees about x, y, z), `scale`, `aimForward`, `joints` (placeholder joint to mapped joint), `profile` | every Entity whose `MeshRenderer` draws the placeholder: its mesh and material, the skeleton of its `Animator`, its local rotation and scale, the joints of its `Aim`, `LookAt` and `HitVolumes`, and the `.ragdoll` profile of its `Ragdoll` and `HitVolumes` (empty, or a file not there, makes one from the skeleton) |
+| `models` | `placeholder` (a model under `assets/`), `asset`, `mesh`, `submesh`, `skin`, `material` (empty: the model's own), `materialFrom` (`material`, `baseColorScale`: `map_assets.py` writes `material` from the model's own glTF material with its base colour scaled), `rotation` (degrees about x, y, z), `scale`, `aimForward`, `joints` (placeholder joint to mapped joint), `profile` | every Entity whose `MeshRenderer` draws the placeholder: its mesh and material, the skeleton of its `Animator`, its local rotation and scale, the joints of its `Aim`, `LookAt` and `HitVolumes`, and the `.ragdoll` profile of its `Ragdoll` and `HitVolumes` (empty, or a file not there, makes one from the skeleton) |
 | `materials` | `placeholder`, `asset` (a `.material` or `model.glb#material/N`) | every `MeshRenderer` that uses the placeholder material |
-| `graphs` | `placeholder`, `asset`, `clips` (per state, `"layer/state"`, a clip or a list of clips in the order of its blend points) | every `Animator` that plays the placeholder graph |
+| `graphs` | `placeholder`, `asset`, `clips` (per state, `"layer/state"`, a clip or a list of clips in the order of its blend points), `blends` (per layer, `Override` or `Additive`) | every `Animator` that plays the placeholder graph |
 | `sockets` | `model` (the placeholder model of the parent), `attachment` (the name of the attachment's Entity, or its last word), `asset`, `mesh`, `material`, `joint`, `translation`, `rotation`, `scale` | the `BoneAttachment` children of mapped models (a weapon in the hand); without the asset only the joint is renamed through the model's `joints` |
 | `props` | `scene`, `asset`, `items` (`name`, `model`, `position`, `rotation`, `scale`) | the scene is dressed with the props: a scene file instantiated into it once |
 
@@ -179,6 +198,12 @@ under `samples/shooter/assets/external/`):
 | `animations/mixamo/breathing_idle.fbx`, `standard_walk.fbx` | the Mixamo clips Breathing Idle and Standard Walk |
 | `props/*.glb` | the forest props of the outpost: `slope_in_the_forest`, `tree`, `old_stump`, `broken_tree_log`, `tree_root`, `mossy_embankment`, `forest_ledge` (the low levels of detail) |
 
+The operator's own base colour is nearly black (about 2% reflectance), so the committed mapping draws it with
+`mapped/swat_operator.material`, its glTF material at five times the base colour; its helmet and its own rifle
+are separate meshes of the file and are not drawn. The pack's clips hold no weapon, so the mapped player and
+soldier graphs turn their `aim` layer to `Override`: the placeholder's hold and aim poses replace the upper body,
+and the rifle lies in both hands instead of hanging at the side.
+
 The mech, the creature and the facility keep their placeholders until their packs are mapped. A saved game keeps
 the asset paths of its saved Entities, so a slot saved with the pack folder shows nothing for them where the
 folder is missing.
@@ -187,7 +212,8 @@ folder is missing.
 
 - `tools/make_assets.py` writes the placeholders: the rigged figures of the player, the soldier, the mannequin
   that carries the human clips, the mech and the creature with their own clips, the animation graphs, the
-  ragdoll profiles and the behaviour trees.
+  ragdoll profiles and the behaviour trees; through `tools/make_effects.py`, the sounds, the music, the sprites
+  and the decals.
 - `tools/make_scene.py` writes `build.jsonl`, the editor commands that build `assets/scenes/range.scene`,
   `outpost.scene` and `facility.scene` and bake their navmeshes (the mech walks one of its own), and the UI
   scenes `ui.scene` and `menu.scene`.
@@ -197,7 +223,7 @@ folder is missing.
   the weapons and the damage), `Enemies.cpp` (the tuning and the pure rules of the enemies), `Soldiers.cpp`,
   `Mechs.cpp` and `Creatures.cpp` (the enemies), `Dialogue.cpp` and `Npc.cpp` (the conversations),
   `Missions.cpp` and `MissionRun.cpp` (the missions, checkpoints and the scene change to the next mission),
-  `Ui.cpp` and `UiRules.cpp` (the UI flow and its pure rules),
+  `Ui.cpp` and `UiRules.cpp` (the UI flow and its pure rules), `Effects.cpp` (the effects, sounds and music),
   `Mapping.cpp` (the real assets of `mapping.json`).
 
 ```bash
@@ -220,4 +246,10 @@ changes. The UI flow is tested from the main menu: it starts the first mission b
 HUD follows the health, the ammunition, the hits and the view, the pause menu saves into a slot and loads it
 back, the mission-complete panel shows and returns to the main menu, Continue loads the saved game through
 its mission's scene, the settings change the game's settings, and every string resolves in English and Turkish.
+The presentation is counted: every shot flashes, traces and sounds, every hit on the level leaves a bullet hole,
+the mech's telegraphs whine and its wreck explodes once, the music turns to combat and back, the steps sound on
+each ground. Where the owner's pack folder is, one more test checks the operator's material and the rifle in
+its hands and plays both missions with it. `editor/tests/gpu/TestShooterGpu.cpp` compares the outpost, the
+facility and a burst on the range with golden images, and `tests/gpu/TestShooterGame.cpp` runs the exported
+`shooter_game` for fixed frames with a screenshot.
 `tools/test_tools.py` tests the scripts, `map_assets.py` and the data; CI runs it.

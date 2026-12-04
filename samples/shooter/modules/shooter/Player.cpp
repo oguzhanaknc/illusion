@@ -1,6 +1,7 @@
 #include "Player.hpp"
 
 #include "Combat.hpp"
+#include "Effects.hpp"
 
 #include <illusion/ai/AiService.hpp>
 #include <illusion/animation/AnimationService.hpp>
@@ -17,6 +18,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <optional>
 #include <span>
 
 namespace shooter
@@ -34,6 +36,7 @@ constexpr f32 kMinPitch = -1.0f;
 constexpr f32 kMaxPitch = 0.9f;
 constexpr f32 kSprintForward = 0.5f; // the forward input from which Sprint runs
 constexpr f32 kAimDistance = 100.0f; // where the crosshair points when the centre ray hits nothing
+constexpr f32 kMuzzleReach = 0.45f;  // metres from the weapon's centre to its muzzle
 
 Entity findNamed(const SceneService* scenes, std::string_view name)
 {
@@ -170,10 +173,21 @@ f32 useWeapon(ModuleContext& context, const InputService& input, const Arsenal& 
     const PhysicsService* physics = context.service<PhysicsService>();
     const WeaponSpec& spec = arsenal.weapons.at(player.weapon);
     WeaponState& state = player.weapons.at(player.weapon);
+    const bool wasReloading = state.reloadLeft > 0.0f;
     stepWeapon(spec, state, seconds, player.aiming);
     if (ready && input.wasPressed(player.actions.reload))
     {
         static_cast<void>(startReload(spec, state));
+    }
+    Effects* effects = findEffects(world);
+    const Transform* weaponModel = world.isAlive(player.weaponModels.at(player.weapon))
+                                       ? world.tryGet<Transform>(player.weaponModels.at(player.weapon))
+                                       : nullptr;
+    const std::optional<Vec3> held =
+        weaponModel != nullptr ? std::optional<Vec3>(weaponModel->position) : std::nullopt;
+    if (effects != nullptr && !wasReloading && state.reloadLeft > 0.0f && held)
+    {
+        playSound(context, *effects, Sound::Reload, *held);
     }
     const bool trigger =
         spec.automatic ? input.isDown(player.actions.fire) : input.wasPressed(player.actions.fire);
@@ -215,6 +229,14 @@ f32 useWeapon(ModuleContext& context, const InputService& input, const Arsenal& 
         {
             ++player.enemyHits;
         }
+    }
+    if (effects != nullptr)
+    {
+        // The muzzle is ahead of the weapon in hand, the bullet leaves along the view.
+        const Vec3 muzzle = held.value_or(origin) + shot->direction * kMuzzleReach;
+        const Vec3 end = hit ? hit->point : origin + shot->direction * spec.range;
+        shotEffect(context, *effects, muzzle, glm::normalize(end - muzzle), end,
+                   spec.label() == "pistol" ? Sound::PistolShot : Sound::RifleShot, hit ? &*hit : nullptr);
     }
     return shot->recoilYaw;
 }

@@ -21,17 +21,18 @@ python samples/shooter/tools/map_assets.py --override /path/to/my-packs   # your
 
 ## Real assets
 
-`assets/mapping.json` names which file of the pack folder `assets/external/` (git-ignored; never commit
-anything in it) replaces which placeholder: `models` (with `joints`, the placeholder joint names on the mapped
-skeleton, `rotation`, `scale`, `aimForward` and the hit-volume `profile`), `materials`, `graphs` (with their
-`clips` per `"layer/state"`), `sockets` (the weapon a model holds, its joint and placement) and `props` (scene
-dressing). `modules/shooter/Mapping.cpp` uses every entry whose file is there after each start, scene change and
-load, and keeps the placeholder of every other, so without the folder nothing changes.
+`assets/mapping.json` names which file of the pack folder `assets/external/` (git-ignored; never commit anything in
+it) replaces which placeholder: `models` (with `joints`, the placeholder joint names on the mapped skeleton,
+`rotation`, `scale`, `aimForward`, the hit-volume `profile` and an optional `material`, which `materialFrom` has
+written from the model's own glTF material with a brighter base colour), `materials`, `graphs` (with their `clips`
+per `"layer/state"`), `sockets` (the weapon a model holds, its joint and placement) and `props` (scene dressing).
+`modules/shooter/Mapping.cpp` uses every entry whose file is there after each start, scene change and load, and
+keeps the placeholder of every other, so without the folder nothing changes.
 
 `tools/map_assets.py` copies your packs from the override folder `<override>/shooter/` (`--override`, or the
 environment variable `ILLUSION_ASSET_OVERRIDE` of `tools/fetch_assets.py`) into `assets/external/` and writes the
-graphs and the props scene the mapping describes; `--check` only reports what is mapped. The committed mapping
-expects these files (rename them as shown):
+graphs, the props scene and the model materials the mapping describes; `--check` only reports what is mapped.
+The committed mapping expects these files (rename them as shown):
 
 | Put it at (under `<override>/shooter/` or `assets/external/`) | Your file |
 | --- | --- |

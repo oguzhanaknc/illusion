@@ -1,0 +1,15 @@
+{
+  "format": "illusion.material",
+  "version": 2,
+  "shader": "builtin:/shader/decal",
+  "material": {
+    "name": "Bullet Hole"
+  },
+  "parameters": {
+    "baseColorTexture": "assets:/textures/bullet_holes.png",
+    "baseColorFactor": [1.0, 1.0, 1.0, 1.0],
+    "roughnessFactor": 0.9,
+    "atlasColumns": 2,
+    "atlasRows": 2
+  }
+}
