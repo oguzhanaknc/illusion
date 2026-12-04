@@ -12,11 +12,6 @@ version changes are in the contributor guide ("Versions and releases"). The vers
 
 - `Animator::applyRootMotion` (saved, default true): off, a graph's root motion is removed from the pose but
   not applied, for characters that game code moves with clips that are not "in place".
-
-### Fixed
-
-- Root motion yaw is the twist about +y of the root joint (swing-twist), not the heading of its forward axis,
-  which flipped by 180 degrees in a roll and turned the character around in mid-air.
 - Cursor capture in the scripting API (SHOOTER-10): `InputService::setCursorCaptured()` and `isCursorCaptured()`
   (module API version 25; modules must be rebuilt). The player hides and locks the cursor while the game asks,
   frees it on focus loss and takes it back on a click; the shooter and the tech demo ask in gameplay only.
@@ -371,6 +366,8 @@ version changes are in the contributor guide ("Versions and releases"). The vers
 
 ### Fixed
 
+- Root motion yaw is the twist about +y of the root joint (swing-twist), not the heading of its forward axis,
+  which flipped by 180 degrees in a roll and turned the character around in mid-air.
 - The navmesh bake skips sensor bodies (triggers) as it skips Dynamic ones: a trigger volume no longer blocks
   agents or makes a walkable floor in the air, and a body that becomes or stops being a sensor rebuilds its tiles.
 - A navmesh baked by `nav.bake` is no longer "stale" in Play mode or the player: the bake reads its sources in
