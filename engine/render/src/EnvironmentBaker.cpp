@@ -12,7 +12,6 @@ namespace
 {
 
 constexpr u32 kGroupSize = 8;
-constexpr u32 kMaxSpecularMips = 6;
 
 u32 groups(u32 size) noexcept
 {
@@ -60,6 +59,7 @@ bool EnvironmentBaker::initialize(nvrhi::IDevice* device)
     m_downsample = createPipeline(device, m_layout, shaders::iblDownsample(), "IBL downsample");
     m_prefilter = createPipeline(device, m_layout, shaders::iblPrefilter(), "IBL prefilter");
     m_brdfLut = createPipeline(device, m_layout, shaders::iblBrdfLut(), "IBL BRDF table");
+    m_captureFace = createPipeline(device, m_layout, shaders::iblCaptureFace(), "Reflection probe face");
 
     nvrhi::BindingLayoutDesc atmosphereLayout;
     atmosphereLayout.visibility = nvrhi::ShaderType::Compute;
@@ -83,8 +83,8 @@ bool EnvironmentBaker::initialize(nvrhi::IDevice* device)
     dummy.debugName = "IBL dummy source";
     dummy.enableAutomaticStateTracking(nvrhi::ResourceStates::ShaderResource);
     m_dummySource = device->createTexture(dummy);
-    return m_sampler && m_equirectToCube && m_downsample && m_prefilter && m_brdfLut && m_atmosphereCube &&
-           m_dummySource;
+    return m_sampler && m_equirectToCube && m_downsample && m_prefilter && m_brdfLut && m_captureFace &&
+           m_atmosphereCube && m_dummySource;
 }
 
 nvrhi::TextureHandle EnvironmentBaker::createCube(u32 size, u32 mips, const char* debugName) const
@@ -274,6 +274,76 @@ void EnvironmentBaker::redrawAtmosphere(nvrhi::ICommandList* commands,
             6);
     }
     commands->endMarker();
+}
+
+nvrhi::BindingSetHandle EnvironmentBaker::createCaptureFaceSet(nvrhi::ITexture* source,
+                                                               nvrhi::ITexture* cube) const
+{
+    return passSet(nvrhi::BindingSetItem::Texture_SRV(0, source),
+                   nvrhi::BindingSetItem::Texture_UAV(0, cube, nvrhi::Format::UNKNOWN,
+                                                      nvrhi::TextureSubresourceSet(0, 1, 0, 6),
+                                                      nvrhi::TextureDimension::Texture2DArray));
+}
+
+void EnvironmentBaker::captureFace(nvrhi::ICommandList* commands, nvrhi::IComputePipeline* pipeline,
+                                   nvrhi::IBindingSet* set, u32 size, u32 face)
+{
+    run(commands, pipeline, set, Params{size, 0.0f, 0.0f, face}, 1);
+}
+
+std::vector<nvrhi::BindingSetHandle> EnvironmentBaker::createDownsampleSets(nvrhi::ITexture* cube) const
+{
+    std::vector<nvrhi::BindingSetHandle> sets;
+    const u32 mips = cube->getDesc().mipLevels;
+    for (u32 mip = 1; mip < mips; ++mip)
+    {
+        sets.push_back(
+            passSet(nvrhi::BindingSetItem::Texture_SRV(0, cube, nvrhi::Format::UNKNOWN,
+                                                       nvrhi::TextureSubresourceSet(mip - 1, 1, 0, 6),
+                                                       nvrhi::TextureDimension::Texture2DArray),
+                    nvrhi::BindingSetItem::Texture_UAV(0, cube, nvrhi::Format::UNKNOWN,
+                                                       nvrhi::TextureSubresourceSet(mip, 1, 0, 6),
+                                                       nvrhi::TextureDimension::Texture2DArray)));
+    }
+    return sets;
+}
+
+std::vector<nvrhi::BindingSetHandle>
+EnvironmentBaker::createPrefilterSets(nvrhi::ITexture* source, nvrhi::ITexture* target, u32 firstLayer) const
+{
+    std::vector<nvrhi::BindingSetHandle> sets;
+    const u32 mips = target->getDesc().mipLevels;
+    for (u32 mip = 0; mip < mips; ++mip)
+    {
+        sets.push_back(
+            passSet(nvrhi::BindingSetItem::Texture_SRV(0, source),
+                    nvrhi::BindingSetItem::Texture_UAV(0, target, nvrhi::Format::UNKNOWN,
+                                                       nvrhi::TextureSubresourceSet(mip, 1, firstLayer, 6),
+                                                       nvrhi::TextureDimension::Texture2DArray)));
+    }
+    return sets;
+}
+
+void EnvironmentBaker::prefilterCapture(nvrhi::ICommandList* commands,
+                                        std::span<const nvrhi::BindingSetHandle> downsampleSets,
+                                        std::span<const nvrhi::BindingSetHandle> prefilterSets,
+                                        u32 sourceSize, u32 targetSize, u32 sampleCount)
+{
+    ILL_PROFILE_SCOPE();
+    for (usize i = 0; i < downsampleSets.size(); ++i)
+    {
+        run(commands, m_downsample, downsampleSets[i],
+            Params{std::max(sourceSize >> (i + 1), 1u), 0.0f, 0.0f, 0}, 6);
+    }
+    const auto mips = static_cast<u32>(prefilterSets.size());
+    for (u32 mip = 0; mip < mips; ++mip)
+    {
+        const f32 roughness = mips > 1 ? static_cast<f32>(mip) / static_cast<f32>(mips - 1) : 0.0f;
+        run(commands, m_prefilter, prefilterSets[mip],
+            Params{std::max(targetSize >> mip, 1u), roughness, static_cast<f32>(sourceSize),
+                   std::max(sampleCount, 1u)},
+            6);
+    }
 }
 
 RenderResources::GpuEnvironment EnvironmentBaker::makeBlack(nvrhi::ICommandList* commands)

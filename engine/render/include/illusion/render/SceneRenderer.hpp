@@ -151,6 +151,13 @@ struct RenderStats
     /// Compute dispatches of the cinematic effects (depth of field, motion blur, lens flares) recorded this
     /// frame; 0 without them.
     u32 cinematicPasses = 0;
+    /// Captured ReflectionProbes whose box reaches into the view (at most kMaxVisibleReflectionProbes).
+    u32 reflectionProbes = 0;
+    u32 reflectionProbeCaptures = 0; ///< ReflectionProbes captured this frame (six views each).
+    u32 reflectionProbesPending = 0; ///< ReflectionProbes still waiting for a capture after this frame.
+    /// Active ReflectionProbes without a slot (beyond ReflectionProbeSettings::slots) or beyond
+    /// kMaxVisibleReflectionProbes in the view.
+    u32 reflectionProbesDropped = 0;
 };
 
 /// Completed GPU pass measurements in milliseconds, obtained without blocking the graphics queue.
@@ -180,6 +187,16 @@ struct SkinnedVertexRange
     u32 vertexCount = 0; ///< Vertices of its mesh.
 };
 
+/// Reflection probes of a SceneRenderer (docs/adr/0073-reflection-and-irradiance-probes.md).
+struct ReflectionProbeSettings
+{
+    bool enabled = true;  ///< Capture and sample ReflectionProbes; false shades with the sky alone.
+    u32 resolution = 128; ///< Face size in texels of every probe's cube map: a power of two, 16 to 512.
+    /// Probes kept on the GPU at once, 1 to 128; when all are taken, the slot unseen for longest is reused.
+    u32 slots = 32;
+    u32 capturesPerFrame = 1; ///< Probes captured per render() at most (six views each), 1 to 16.
+};
+
 /// Creation parameters for SceneRenderer.
 struct SceneRendererDesc
 {
@@ -203,12 +220,15 @@ struct SceneRendererDesc
     /// frame waits for a pipeline compile. False builds them when first drawn, for views that must show every
     /// surface in their first frame (tests, thumbnails, fixed-step runs).
     bool backgroundPipelines = false;
+    /// ReflectionProbe capture and sampling; the cube map array is created when the first probe is seen.
+    ReflectionProbeSettings reflectionProbes;
 };
 
 /// Renders World entities that have Transform + RenderMesh, lit by DirectionalLight, PointLight, SpotLight
-/// and SkyLight (+ RenderSky) entities, with the SkyLight's environment as background, and projects the
-/// Decals with a RenderDecal onto them. A RenderAssetResolver turns the saved MeshRenderer, SkyLight and
-/// Decal Components into RenderMesh, RenderSky and RenderDecal. Use on the render thread.
+/// and SkyLight (+ RenderSky) entities, with the SkyLight's environment as background and reflections from
+/// the ReflectionProbes it captures, and projects the Decals with a RenderDecal onto them. A
+/// RenderAssetResolver turns the saved MeshRenderer, SkyLight and Decal Components into RenderMesh, RenderSky
+/// and RenderDecal. Use on the render thread.
 class SceneRenderer : NonCopyable
 {
 public:
@@ -220,6 +240,9 @@ public:
     static constexpr u32 kMaxLocalLights = 1024;
     /// Decals drawn per view; beyond it the nearest are kept (RenderStats::decalsDropped).
     static constexpr u32 kMaxVisibleDecals = 4096;
+    /// ReflectionProbes sampled per view: the captured ones whose box reaches into it, by priority, then the
+    /// smallest boxes.
+    static constexpr u32 kMaxVisibleReflectionProbes = 64;
 
     /// Creates the renderer. Returns nullptr (and logs why) on failure.
     [[nodiscard]] static std::unique_ptr<SceneRenderer>
@@ -240,6 +263,11 @@ public:
     void setBackgroundPipelines(bool enabled);
     /// Polls completed timestamp queries; never waits. Retains the last complete frame while GPU work runs.
     [[nodiscard]] const RenderGpuTimings& gpuTimings();
+
+    /// Captures every ReflectionProbe again, within ReflectionProbeSettings::capturesPerFrame per render().
+    void refreshReflectionProbes() noexcept;
+    /// Captures the ReflectionProbe of @p entity again at the next opportunity; ignored for other entities.
+    void refreshReflectionProbe(Entity entity);
 
     /// Changes the ambient radiance used without a SkyLight.
     void setAmbient(Vec3 ambient) noexcept;

@@ -86,7 +86,7 @@ Mat4 jitterProjection(const Mat4& projection, Vec2 pixelOffset, Vec2 size) noexc
     return shift * projection;
 }
 
-bool PostProcessor::initialize(nvrhi::IDevice* device, nvrhi::Format outputFormat)
+bool PostProcessor::initialize(nvrhi::IDevice* device, nvrhi::Format outputFormat, u32 constantVersions)
 {
     m_device = device;
     m_encodeSrgb = !nvrhi::getFormatInfo(outputFormat).isSRGB;
@@ -121,8 +121,8 @@ bool PostProcessor::initialize(nvrhi::IDevice* device, nvrhi::Format outputForma
     {
         return false;
     }
-    m_constants = device->createBuffer(
-        nvrhi::utils::CreateVolatileConstantBufferDesc(sizeof(Constants), "Post-process constants", 16));
+    m_constants = device->createBuffer(nvrhi::utils::CreateVolatileConstantBufferDesc(
+        sizeof(Constants), "Post-process constants", constantVersions));
     m_linearClamp = device->createSampler(
         nvrhi::SamplerDesc().setAllFilters(true).setAllAddressModes(nvrhi::SamplerAddressMode::Clamp));
     m_dummy = createTarget(device, 1, 1, kHdrFormat, 1, "Post-process placeholder");

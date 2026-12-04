@@ -14,7 +14,7 @@ Header'lar: `#include <illusion/render/RenderDevice.hpp>`, `<illusion/render/Swa
 
 ## Gereksinimler
 
-- Vulkan 1.3 destekli bir GPU sürücüsü (dynamic rendering, synchronization2, timeline semaphore).
+- Vulkan 1.3 destekli bir GPU sürücüsü (dynamic rendering, synchronization2, timeline semaphore, cube map array).
   Güncel tüm NVIDIA, AMD ve Intel sürücüleri ile Mesa (CI'da kullanılan lavapipe yazılım renderer'ı
   dahil) bu koşulu karşılar.
 - Derlemek veya çalıştırmak için Vulkan SDK **gerekmez**. Validation layer'larını elde etmek için
@@ -719,7 +719,8 @@ düşürür (yukarıya bakın).
 
 Parlak opak yüzeyler kameranın gördüğünü yansıtır: yüzeyden çıkan bir ışın depth buffer içinde ilerler ve
 çarptığı yerde önceki karenin oradaki rengini alır. Işın ekrandan çıktığında ya da bir şey bulamadığında
-yansıma ortamınkine (`SkyLight` ya da atmosfer) geçer; böylece ıslak zemin çevresindeki lambaları, duvarları
+yansıma yüzeyin çevresindeki [yansıma probe'larına](reflection-probes.md), onların dışında da
+ortamınkine (`SkyLight` ya da atmosfer) geçer; böylece ıslak zemin çevresindeki lambaları, duvarları
 ve karakterleri gösterir. `PostProcessSettings::reflections` (`ScreenSpaceReflectionSettings`) onları
 renderer için ayarlar:
 

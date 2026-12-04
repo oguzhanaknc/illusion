@@ -1,0 +1,58 @@
+#pragma once
+
+/// @file
+/// Probes (docs/adr/0073-reflection-and-irradiance-probes.md): the saved ReflectionProbe Component, which
+/// gives the surfaces inside its box reflections of their surroundings in place of the sky's. This header
+/// needs no GPU headers, so game modules use it through `USES render`.
+///
+/// @code
+/// world.create(illusion::Transform{.position = {0.0f, 1.5f, 0.0f}},
+///              illusion::ReflectionProbe{.size = {8.0f, 3.0f, 6.0f}, .blendDistance = 0.5f});
+/// @endcode
+
+#include <illusion/core/Base.hpp>
+#include <illusion/core/Math.hpp>
+#include <illusion/ecs/Reflection.hpp>
+
+#include <array>
+
+namespace illusion
+{
+
+/// When a SceneRenderer captures a ReflectionProbe again.
+enum class ReflectionProbeMode : u8
+{
+    /// Once, then only when the probe itself changes or SceneRenderer::refreshReflectionProbe() asks.
+    Baked,
+    /// Continuously, in turn with the other pending probes (SceneRendererDesc::reflectionProbes).
+    Realtime,
+};
+
+/// Reflections of the surroundings captured at the Transform's position, for the surfaces inside a box
+/// (reflected as "illusion.ReflectionProbe"). The box is centred on the Entity, turned by its rotation and
+/// `size` times its scale.
+struct ReflectionProbe
+{
+    Vec3 size{10.0f, 4.0f, 10.0f}; ///< Box size in metres along local x, y and z.
+    /// Metres inside the box over which its weight falls from one at this distance from the nearest face to
+    /// zero at the face.
+    f32 blendDistance = 1.0f;
+    /// Correct the reflection's parallax against the box (exact for a box-shaped room); false treats the
+    /// surroundings as infinitely distant.
+    bool boxProjection = true;
+    f32 intensity = 1.0f; ///< Multiplier for the captured radiance.
+    i32 priority = 0;     ///< Probes with a higher priority are blended over lower ones where boxes overlap.
+    ReflectionProbeMode mode = ReflectionProbeMode::Baked; ///< When it is captured again.
+    f32 nearPlane = 0.05f;   ///< Metres from the centre before which the capture sees nothing.
+    u32 captureLayers = ~0u; ///< RenderMesh layer bits its capture draws.
+};
+
+} // namespace illusion
+
+/// Stable scene-file names of reflection probe modes.
+template <>
+struct illusion::EnumReflection<illusion::ReflectionProbeMode>
+{
+    /// Value names.
+    static constexpr std::array kValues{illusion::EnumValue{"Baked", 0}, illusion::EnumValue{"Realtime", 1}};
+};

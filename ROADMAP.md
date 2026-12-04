@@ -1714,8 +1714,9 @@ Correct indirect light indoors and in shadow until ray tracing (M10) is availabl
   `reflectionProbesDropped`. Done: GPU tests on lavapipe: a glossy floor in a closed red room reflects red
   inside the probe's box and the sky outside it, two overlapping probes blend over the blend distance and the
   higher priority wins, box projection moves the reflection of a wall with the shaded point, a `Baked` probe
-  is captured once and again after a refresh or a move, a `Realtime` probe each turn, slots are reused, a
-  renderer without probes allocates no array, bound and bindless give the same image; golden
+  is captured once and again after a refresh or a move, a `Realtime` probe each turn, slots are reused, probes
+  turned off shade as before, bound and bindless give the same image; the scheduler's slots, change hash,
+  capture order and record order tested on the CPU (`tests/render/TestReflectionProbes.cpp`); golden
   `reflection-probes` (generated from CI's `render-captures`); validation errors zero; benchmarks
   `render/reflection-probes-32` and `render/reflection-probe-capture`; the showcase's `build.jsonl` sets every
   `ReflectionProbe` field; manual page `manual/reflection-probes.md` (EN/TR).

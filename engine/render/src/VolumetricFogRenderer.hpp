@@ -33,7 +33,8 @@ public:
         u32 frameIndex = 0;
     };
 
-    bool initialize(nvrhi::IDevice* device);
+    // @p constantVersions: writes of its volatile constant buffer that may be in flight at once.
+    bool initialize(nvrhi::IDevice* device, u32 constantVersions = 16);
 
     // The render targets the fog is applied to (both of the render size; `hdr` is a UAV). Call when they
     // change.

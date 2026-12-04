@@ -44,6 +44,9 @@ StructuredBuffer<uint> g_lightGrid : register(t15, space0);
 // frame's HDR colour.
 Texture2D<float> g_reflectionDepth : register(t16, space0);
 Texture2D<float4> g_previousColor : register(t17, space0);
+// Reflection probes (ReflectionProbes.slang): the prefiltered cube maps of their slots and the view's records.
+TextureCubeArray g_probeCubes : register(t18, space0);
+StructuredBuffer<ReflectionProbeData> g_reflectionProbes : register(t19, space0);
 [[vk::push_constant]] ConstantBuffer<PushConstants> g_push;
 
 #include "FogSample.slang"

@@ -8,6 +8,7 @@
 #include <illusion/ecs/World.hpp>
 #include <illusion/platform/FileSystem.hpp>
 #include <illusion/render/Components.hpp>
+#include <illusion/render/ProbeComponents.hpp>
 #include <illusion/render/RenderAssets.hpp>
 
 #include <doctest/doctest.h>
@@ -256,6 +257,52 @@ TEST_CASE("Decals are saved in scenes with every field and their RenderDecal is 
     CHECK_FALSE(copy.visible);
     CHECK_FALSE(loaded.has<RenderDecal>(result.entities[0]));
     CHECK(loaded.get<MeshRenderer>(result.entities[1]).decalLayers == 0x6u);
+}
+
+TEST_CASE("ReflectionProbes are saved in scenes with every field and stable mode names")
+{
+    reflectCoreComponents();
+    reflectRenderComponents();
+    const ComponentRegistry& registry = ComponentRegistry::instance();
+    CHECK(registry.findByStableName("illusion.ReflectionProbe") == componentId<ReflectionProbe>());
+    const TypeReflection* reflection = registry.reflection(componentId<ReflectionProbe>());
+    REQUIRE(reflection != nullptr);
+    CHECK(reflection->field("size")->meta.unit == Unit::Meters);
+    CHECK(reflection->field("blendDistance")->meta.unit == Unit::Meters);
+    CHECK(reflection->field("nearPlane")->meta.unit == Unit::Meters);
+    CHECK(reflection->field("captureLayers")->meta.hint == FieldHint::LayerMask);
+    CHECK_FALSE(reflection->meta.icon.empty());
+    CHECK(reflection->meta.requiredComponents.size() == 1);
+
+    ReflectionProbe probe;
+    probe.size = Vec3(6.0f, 3.0f, 4.0f);
+    probe.blendDistance = 0.75f;
+    probe.boxProjection = false;
+    probe.intensity = 1.5f;
+    probe.priority = -2;
+    probe.mode = ReflectionProbeMode::Realtime;
+    probe.nearPlane = 0.2f;
+    probe.captureLayers = 0x5u;
+    World world;
+    world.create(Transform{}, probe);
+    assignMissingGuids(world);
+    const SceneSaveResult saved = saveScene(world, {.order = SceneOrder::AsGiven});
+    REQUIRE(saved.ok());
+    CHECK(saved.json.find("\"Realtime\"") != std::string::npos);
+
+    World loaded;
+    const SceneLoadResult result = loadScene(loaded, saved.json, SceneLoadOptions{});
+    REQUIRE(result.ok());
+    REQUIRE(result.entities.size() == 1);
+    const ReflectionProbe& copy = loaded.get<ReflectionProbe>(result.entities[0]);
+    CHECK(copy.size == probe.size);
+    CHECK(copy.blendDistance == probe.blendDistance);
+    CHECK_FALSE(copy.boxProjection);
+    CHECK(copy.intensity == probe.intensity);
+    CHECK(copy.priority == probe.priority);
+    CHECK(copy.mode == ReflectionProbeMode::Realtime);
+    CHECK(copy.nearPlane == probe.nearPlane);
+    CHECK(copy.captureLayers == probe.captureLayers);
 }
 
 TEST_CASE("the source key of a Decal follows its material and is never 0")

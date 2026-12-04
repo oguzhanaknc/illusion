@@ -38,7 +38,7 @@ nvrhi::BufferHandle createBuffer(nvrhi::IDevice* device, u32 elements, u32 strid
 
 } // namespace
 
-bool GpuCulling::initialize(nvrhi::IDevice* device)
+bool GpuCulling::initialize(nvrhi::IDevice* device, u32 constantVersions)
 {
     m_device = device;
     nvrhi::BindingLayoutDesc cull;
@@ -72,8 +72,8 @@ bool GpuCulling::initialize(nvrhi::IDevice* device)
     };
     m_cullPipeline = pipeline(shaders::occlusionCull(), m_cullLayout, "Occlusion cull");
     m_hizPipeline = pipeline(shaders::hizReduce(), m_hizLayout, "Hi-Z reduce");
-    m_constants = device->createBuffer(
-        nvrhi::utils::CreateVolatileConstantBufferDesc(sizeof(Constants), "Cull constants", 16));
+    m_constants = device->createBuffer(nvrhi::utils::CreateVolatileConstantBufferDesc(
+        sizeof(Constants), "Cull constants", constantVersions));
     nvrhi::BufferDesc readback;
     readback.byteSize = sizeof(u32);
     readback.cpuAccess = nvrhi::CpuAccessMode::Read;

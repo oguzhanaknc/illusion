@@ -352,8 +352,10 @@ bool RenderDevice::Impl::selectPhysicalDevice(const RenderDeviceDesc& desc)
         }
         DeviceFeatures features;
         d.vkGetPhysicalDeviceFeatures2(candidate, &features.core);
+        // Cube map arrays hold the reflection probes (docs/adr/0073-reflection-and-irradiance-probes.md).
         if (!features.v13.dynamicRendering || !features.v13.synchronization2 ||
-            !features.v12.timelineSemaphore || !features.v11.shaderDrawParameters)
+            !features.v12.timelineSemaphore || !features.v11.shaderDrawParameters ||
+            !features.core.features.imageCubeArray)
         {
             reject("required Vulkan 1.3 features missing");
             continue;
@@ -437,6 +439,7 @@ bool RenderDevice::Impl::createLogicalDevice()
     enabled.v12.descriptorBindingUpdateUnusedWhilePending =
         supported.v12.descriptorBindingUpdateUnusedWhilePending;
     enabled.v11.shaderDrawParameters = VK_TRUE;
+    enabled.core.features.imageCubeArray = VK_TRUE;
     enabled.core.features.samplerAnisotropy = supported.core.features.samplerAnisotropy;
     enabled.core.features.fillModeNonSolid = supported.core.features.fillModeNonSolid;
     enabled.core.features.independentBlend = supported.core.features.independentBlend;

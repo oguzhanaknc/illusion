@@ -57,7 +57,7 @@ bool finite(Vec3 value) noexcept
 
 } // namespace
 
-bool VolumetricFogRenderer::initialize(nvrhi::IDevice* device)
+bool VolumetricFogRenderer::initialize(nvrhi::IDevice* device, u32 constantVersions)
 {
     m_device = device;
     nvrhi::BindingLayoutDesc layout;
@@ -82,8 +82,8 @@ bool VolumetricFogRenderer::initialize(nvrhi::IDevice* device)
     {
         return false;
     }
-    m_constants = device->createBuffer(
-        nvrhi::utils::CreateVolatileConstantBufferDesc(sizeof(Constants), "Volumetric fog constants", 16));
+    m_constants = device->createBuffer(nvrhi::utils::CreateVolatileConstantBufferDesc(
+        sizeof(Constants), "Volumetric fog constants", constantVersions));
     m_linearClamp = device->createSampler(
         nvrhi::SamplerDesc().setAllFilters(true).setAllAddressModes(nvrhi::SamplerAddressMode::Clamp));
     m_shadowCompare = device->createSampler(nvrhi::SamplerDesc()

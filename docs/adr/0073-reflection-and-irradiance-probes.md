@@ -97,7 +97,8 @@ Chebyshev's inequality) removes for a few more texture reads.
   captured per `render()`, nearest to the camera first, ties by Entity index; `RenderStats` counts
   `reflectionProbeCaptures` and `reflectionProbesPending`.
 - A capture draws six square 90-degree views from the box centre with a second `SceneRenderer` owned by the
-  first, created on the first capture with reflection probes, screen-space reflections, temporal
+  first, created with it (creating a renderer uploads, which cannot happen while a frame is recorded; its
+  targets follow on the first capture) with reflection probes, screen-space reflections, temporal
   anti-aliasing, bloom, occlusion culling and entity ids off, at most one shadowed point light and two
   shadow cascades of 1024 texels, and pipelines built on first use. It reads the same World, hidden entities,
   poses and decal pool as the view and stops after shading; a compute pass copies its HDR colour into the

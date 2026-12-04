@@ -282,6 +282,7 @@ float3 shadeSurface(VertexOutput input, SurfaceInput surfaceIn, SurfaceOutput ou
     surface.alpha = roughness * roughness;
     surface.normal = normal;
     surface.view = surfaceIn.viewDirection;
+    surface.position = input.worldPosition;
     // The thinner the surface, the more light passes to its other side (TwoSidedFoliage) or wraps around it
     // (Subsurface), tinted by the subsurface colour.
     const float transmission = saturate(1.0 - output.thickness);

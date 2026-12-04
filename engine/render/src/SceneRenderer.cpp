@@ -1,7 +1,9 @@
+#include "EnvironmentBaker.hpp"
 #include "GpuCulling.hpp"
 #include "LightClusters.hpp"
 #include "ParticleRenderer.hpp"
 #include "PostProcessor.hpp"
+#include "ReflectionProbes.hpp"
 #include "RenderResourcesImpl.hpp"
 #include "VolumetricFogRenderer.hpp"
 
@@ -28,6 +30,7 @@
 #include <bit>
 #include <cmath>
 #include <cstddef>
+#include <numbers>
 #include <numeric>
 #include <unordered_map>
 #include <vector>
@@ -99,6 +102,7 @@ struct GpuViewConstants
     GpuPointShadow pointShadows[kMaxShadowedPointLights]; // the shadowed point lights (ADR 0051)
     Vec4 reflections;      // x: 1 with screen-space reflections, y: max roughness, z: max distance, w: steps
     Vec4 reflectionParams; // x: thickness, y: intensity, z: frame index
+    Vec4 probes;           // x: reflection probe records, y: last mip of their cube maps
 };
 static_assert(offsetof(GpuViewConstants, directional) == 112);
 static_assert(offsetof(GpuViewConstants, inverseViewProjection) == 240);
@@ -366,6 +370,8 @@ constexpr u32 kMaterialPipelines = kMaterialPipelineKinds * kMaterialFragments *
                                       : MaterialFragment::Opaque;
 }
 
+// GGX samples per texel of a reflection probe's prefilter.
+constexpr u32 kProbePrefilterSamples = 64;
 constexpr nvrhi::Format kDepthFormat = nvrhi::Format::D32;
 constexpr nvrhi::Format kHdrFormat = nvrhi::Format::RGBA16_FLOAT;
 constexpr nvrhi::Format kMotionFormat = nvrhi::Format::RG16_FLOAT;
@@ -421,6 +427,7 @@ Entity findMainCamera(World& world)
 
 struct SceneRenderer::Impl
 {
+    RenderDevice* renderDevice = nullptr;
     nvrhi::IDevice* device = nullptr;
     RenderResources* resources = nullptr;
     SceneRendererDesc desc;
@@ -581,6 +588,40 @@ struct SceneRenderer::Impl
     bool reflectionPlaceholdersCleared = false;
     bool previousColorValid = false; // previousColor holds the last frame of this view
     void ensureReflectionTargets(bool enabled);
+
+    // Reflection probes (docs/adr/0073-reflection-and-irradiance-probes.md): the slots' prefiltered cube
+    // maps, made when the first probe is seen (a black 1x1 placeholder before), and this view's records.
+    ReflectionProbeScheduler probeScheduler;
+    std::vector<GpuReflectionProbe> probeRecords; // kMaxVisibleReflectionProbes
+    u32 probeRecordCount = 0;
+    nvrhi::TextureHandle probeCubes;
+    bool probeCubesCleared = false;
+    nvrhi::BufferHandle probeBuffer;
+    u32 probeMips = 1;
+    bool probeResourcesFailed = false; // logged once, then probes are skipped
+    // A capture renderer draws the six views of a capture and stops after shading; captureView marks it.
+    bool captureView = false;
+    // Writes of each volatile constant buffer that may be in flight at once: a capture renderer draws six
+    // views per frame.
+    u32 constantVersions = 16;
+    std::unique_ptr<SceneRenderer> captureRenderer;
+    nvrhi::TextureHandle captureTarget; // its output target (unused)
+    nvrhi::TextureHandle captureCube;   // the capture with its full mip chain, the prefilter's source
+    EnvironmentBaker probeBaker;
+    nvrhi::BindingSetHandle captureFaceSet;
+    nvrhi::ITexture* captureFaceSource = nullptr; // the capture renderer's HDR target captureFaceSet reads
+    std::vector<nvrhi::BindingSetHandle> captureDownsampleSets;
+    std::vector<std::vector<nvrhi::BindingSetHandle>>
+        probePrefilterSets; // per slot, made on its first capture
+    // Fills the fields create() takes and creates the GPU objects; false (logged) on failure.
+    bool setup(RenderDevice& device, RenderResources& resources, const SceneRendererDesc& settings);
+    // The capture renderer, made with its owner (creating a renderer uploads, which cannot happen while a
+    // frame is recorded).
+    bool createCaptureRenderer();
+    bool ensureProbeResources();
+    void gatherReflectionProbes(World& world, const RenderView& view);
+    void captureReflectionProbes(nvrhi::ICommandList* commandList, World& world, const RenderView& view,
+                                 JobSystem* jobs);
 
     // Render-size targets: HDR colour and depth, with the forward and prepass framebuffers.
     nvrhi::TextureHandle hdr;
@@ -904,9 +945,11 @@ bool SceneRenderer::Impl::initialize()
         nvrhi::BindingLayoutItem::Texture_SRV(13),          // decal buffer: normal
         nvrhi::BindingLayoutItem::Texture_SRV(14),          // decal buffer: occlusion, roughness, metallic
         nvrhi::BindingLayoutItem::StructuredBuffer_SRV(15), // light clusters (LightClusters.hpp)
-        nvrhi::BindingLayoutItem::Texture_SRV(16),       // screen-space reflections: depth after the prepass
-        nvrhi::BindingLayoutItem::Texture_SRV(17),       // screen-space reflections: the last frame's colour
-        nvrhi::BindingLayoutItem::Sampler(2).setSize(9), // material samplers
+        nvrhi::BindingLayoutItem::Texture_SRV(16), // screen-space reflections: depth after the prepass
+        nvrhi::BindingLayoutItem::Texture_SRV(17), // screen-space reflections: the last frame's colour
+        nvrhi::BindingLayoutItem::Texture_SRV(18), // reflection probes: cube map array
+        nvrhi::BindingLayoutItem::StructuredBuffer_SRV(19), // reflection probes: the view's records
+        nvrhi::BindingLayoutItem::Sampler(2).setSize(9),    // material samplers
         nvrhi::BindingLayoutItem::Sampler(0),
         nvrhi::BindingLayoutItem::Sampler(1), // shadow comparison
         // Push constants take a constant-buffer slot in NVRHI, so they cannot share b0 with the view.
@@ -927,8 +970,8 @@ bool SceneRenderer::Impl::initialize()
     {
         return false;
     }
-    viewConstants = device->createBuffer(
-        nvrhi::utils::CreateVolatileConstantBufferDesc(sizeof(GpuViewConstants), "View constants", 16));
+    viewConstants = device->createBuffer(nvrhi::utils::CreateVolatileConstantBufferDesc(
+        sizeof(GpuViewConstants), "View constants", constantVersions));
     nvrhi::BufferDesc lightsDesc;
     lightsDesc.byteSize = static_cast<u64>(SceneRenderer::kMaxLocalLights) * sizeof(GpuLocalLight);
     lightsDesc.structStride = sizeof(GpuLocalLight);
@@ -954,6 +997,27 @@ bool SceneRenderer::Impl::initialize()
     {
         return false;
     }
+    nvrhi::TextureDesc probePlaceholder;
+    probePlaceholder.dimension = nvrhi::TextureDimension::TextureCubeArray;
+    probePlaceholder.arraySize = 6;
+    probePlaceholder.format = kHdrFormat;
+    probePlaceholder.isUAV = true;
+    probePlaceholder.debugName = "Reflection probe placeholder";
+    probePlaceholder.enableAutomaticStateTracking(nvrhi::ResourceStates::ShaderResource);
+    probeCubes = device->createTexture(probePlaceholder);
+    nvrhi::BufferDesc probeBufferDesc;
+    probeBufferDesc.byteSize =
+        static_cast<u64>(SceneRenderer::kMaxVisibleReflectionProbes) * sizeof(GpuReflectionProbe);
+    probeBufferDesc.structStride = sizeof(GpuReflectionProbe);
+    probeBufferDesc.debugName = "Reflection probes";
+    probeBufferDesc.enableAutomaticStateTracking(nvrhi::ResourceStates::ShaderResource);
+    probeBuffer = device->createBuffer(probeBufferDesc);
+    if (!probeCubes || !probeBuffer)
+    {
+        return false;
+    }
+    probeRecords.resize(SceneRenderer::kMaxVisibleReflectionProbes);
+    probeScheduler.configure(desc.reflectionProbes.slots, desc.reflectionProbes.capturesPerFrame);
     localLights.reserve(SceneRenderer::kMaxLocalLights);
     localLightBounds.reserve(SceneRenderer::kMaxLocalLights);
     if (!localLightBuffer || !lightGridBuffer)
@@ -1053,8 +1117,10 @@ bool SceneRenderer::Impl::initialize()
     skinningPipeline = device->createComputePipeline(
         nvrhi::ComputePipelineDesc().setComputeShader(skinningShader).addBindingLayout(skinningLayout));
     ensureSkinnedCapacity(1024);
-    if (!skinningPipeline || !post.initialize(device, desc.colorFormat) || !culling.initialize(device) ||
-        !particles.initialize(device, *resources, kHdrFormat) || !fog.initialize(device))
+    if (!skinningPipeline || !post.initialize(device, desc.colorFormat, constantVersions) ||
+        !culling.initialize(device, constantVersions) ||
+        !particles.initialize(device, *resources, kHdrFormat, constantVersions) ||
+        !fog.initialize(device, constantVersions))
     {
         return false;
     }
@@ -1752,6 +1818,8 @@ nvrhi::IBindingSet* SceneRenderer::Impl::viewSetFor(EnvironmentHandle environmen
                                                                    : reflectionPlaceholderDepth),
             nvrhi::BindingSetItem::Texture_SRV(17,
                                                previousColor ? previousColor : reflectionPlaceholderColor),
+            nvrhi::BindingSetItem::Texture_SRV(18, probeCubes),
+            nvrhi::BindingSetItem::StructuredBuffer_SRV(19, probeBuffer),
             nvrhi::BindingSetItem::Sampler(0, clampSampler),
             nvrhi::BindingSetItem::Sampler(1, shadowSampler),
             nvrhi::BindingSetItem::PushConstants(1, sizeof(ForwardPush)),
@@ -2582,6 +2650,173 @@ void SceneRenderer::Impl::selectPointShadows(const RenderView& view, GpuViewCons
     }
 }
 
+bool SceneRenderer::Impl::createCaptureRenderer()
+{
+    // The capture views draw what the reflections show, without what needs the view's history or would
+    // capture probes inside a capture.
+    SceneRendererDesc views;
+    views.colorFormat = kHdrFormat;
+    views.ambient = desc.ambient;
+    views.clearColor = desc.clearColor;
+    views.shadows = desc.shadows;
+    views.shadows.cascadeCount = std::min(views.shadows.cascadeCount, 2u);
+    views.shadows.resolution = std::min(views.shadows.resolution, 1024u);
+    views.shadows.pointLightCount = std::min(views.shadows.pointLightCount, 1u);
+    views.shadows.pointResolution = std::min(views.shadows.pointResolution, 512u);
+    views.post = desc.post;
+    views.post.temporalAntiAliasing.enabled = false;
+    views.post.bloom.enabled = false;
+    views.post.reflections.enabled = false;
+    views.post.depthOfField = false;
+    views.post.motionBlur = false;
+    views.occlusionCulling = false;
+    views.bindless = desc.bindless;
+    views.entityIds = false;
+    views.gpuTimers = false;
+    views.decals = desc.decals;
+    views.backgroundPipelines = false;
+    views.reflectionProbes.enabled = false;
+    std::unique_ptr<SceneRenderer> renderer(new SceneRenderer());
+    Impl& capture = *renderer->m_impl;
+    capture.captureView = true;
+    capture.constantVersions = 128;
+    if (!capture.setup(*renderDevice, *resources, views))
+    {
+        return false;
+    }
+    captureRenderer = std::move(renderer);
+    return true;
+}
+
+bool SceneRenderer::Impl::ensureProbeResources()
+{
+    if (captureCube)
+    {
+        return true;
+    }
+    if (probeResourcesFailed || !captureRenderer)
+    {
+        return false;
+    }
+    ILL_PROFILE_SCOPE();
+    const u32 resolution = std::bit_floor(std::clamp(desc.reflectionProbes.resolution, 16u, 512u));
+    const u32 slots = probeScheduler.slotCount();
+    probeMips = std::min(fullMipCount(resolution, resolution), EnvironmentBaker::kMaxSpecularMips);
+
+    nvrhi::TextureDesc cubesDesc;
+    cubesDesc.dimension = nvrhi::TextureDimension::TextureCubeArray;
+    cubesDesc.width = resolution;
+    cubesDesc.height = resolution;
+    cubesDesc.arraySize = 6 * slots;
+    cubesDesc.mipLevels = probeMips;
+    cubesDesc.format = kHdrFormat;
+    cubesDesc.isUAV = true;
+    cubesDesc.debugName = "Reflection probes";
+    cubesDesc.enableAutomaticStateTracking(nvrhi::ResourceStates::ShaderResource);
+    nvrhi::TextureHandle cubes = device->createTexture(cubesDesc);
+    nvrhi::TextureDesc captureDesc = cubesDesc;
+    captureDesc.dimension = nvrhi::TextureDimension::TextureCube;
+    captureDesc.arraySize = 6;
+    captureDesc.mipLevels = fullMipCount(resolution, resolution);
+    captureDesc.debugName = "Reflection probe capture";
+    captureCube = device->createTexture(captureDesc);
+    nvrhi::TextureDesc targetDesc;
+    targetDesc.width = resolution;
+    targetDesc.height = resolution;
+    targetDesc.format = kHdrFormat;
+    targetDesc.isRenderTarget = true;
+    targetDesc.debugName = "Reflection probe target";
+    targetDesc.enableAutomaticStateTracking(nvrhi::ResourceStates::RenderTarget);
+    captureTarget = device->createTexture(targetDesc);
+
+    if (!cubes || !captureCube || !captureTarget || !probeBaker.initialize(device))
+    {
+        ILL_LOG_ERROR("Render", "SceneRenderer: cannot create the reflection probe resources");
+        probeResourcesFailed = true;
+        captureCube = nullptr;
+        captureTarget = nullptr;
+        return false;
+    }
+    probeCubes = cubes;
+    captureDownsampleSets = probeBaker.createDownsampleSets(captureCube);
+    probePrefilterSets.assign(slots, {});
+    viewSets.clear();
+    return true;
+}
+
+void SceneRenderer::Impl::gatherReflectionProbes(World& world, const RenderView& view)
+{
+    ILL_PROFILE_SCOPE();
+    probeScheduler.beginFrame();
+    probeRecordCount = 0;
+    if (!desc.reflectionProbes.enabled || captureView)
+    {
+        return;
+    }
+    world.query<const Transform, const ReflectionProbe>().without<Inactive>().each(
+        [&](Entity entity, const Transform& transform, const ReflectionProbe& probe) {
+            probeScheduler.add(entity, transform, probe);
+        });
+    probeScheduler.schedule(view.position);
+}
+
+void SceneRenderer::Impl::captureReflectionProbes(nvrhi::ICommandList* commandList, World& world,
+                                                  const RenderView& view, JobSystem* jobs)
+{
+    const std::span<const ReflectionProbeCapture> captures = probeScheduler.captures();
+    if (captures.empty() || !ensureProbeResources())
+    {
+        return;
+    }
+    ILL_PROFILE_SCOPE();
+    commandList->beginMarker("Reflection probe captures");
+    // Face order and up vectors of a cube map (+x, -x, +y, -y, +z, -z); the face copy mirrors each view.
+    static constexpr std::array<Vec3, 6> kForward{Vec3(1, 0, 0),  Vec3(-1, 0, 0), Vec3(0, 1, 0),
+                                                  Vec3(0, -1, 0), Vec3(0, 0, 1),  Vec3(0, 0, -1)};
+    static constexpr std::array<Vec3, 6> kUp{Vec3(0, 1, 0), Vec3(0, 1, 0), Vec3(0, 0, -1),
+                                             Vec3(0, 0, 1), Vec3(0, 1, 0), Vec3(0, 1, 0)};
+    const u32 resolution = captureCube->getDesc().width;
+    for (usize i = 0; i < captures.size(); ++i)
+    {
+        const ReflectionProbeCapture& capture = captures[i];
+        for (u32 face = 0; face < 6; ++face)
+        {
+            RenderView faceView;
+            faceView.view = glm::lookAt(capture.position, capture.position + kForward[face], kUp[face]);
+            faceView.projection =
+                perspectiveReversedZ(std::numbers::pi_v<f32> * 0.5f, 1.0f, capture.nearPlane);
+            faceView.position = capture.position;
+            faceView.deltaSeconds = view.deltaSeconds;
+            faceView.layerMask = capture.layers;
+            faceView.lodPixelError = view.lodPixelError;
+            faceView.lodFadeSeconds = 0.0f;
+            faceView.hiddenEntities = view.hiddenEntities;
+            faceView.animation = view.animation;
+            faceView.decals = view.decals;
+            faceView.cameraCut = true;
+            captureRenderer->render(commandList, captureTarget, world, faceView, jobs);
+            nvrhi::ITexture* source = captureRenderer->viewTargets().hdr;
+            if (source != captureFaceSource)
+            {
+                captureFaceSet = probeBaker.createCaptureFaceSet(source, captureCube);
+                captureFaceSource = source;
+            }
+            EnvironmentBaker::captureFace(commandList, probeBaker.captureFacePipeline(), captureFaceSet,
+                                          resolution, face);
+        }
+        std::vector<nvrhi::BindingSetHandle>& prefilterSets = probePrefilterSets[capture.slot];
+        if (prefilterSets.empty())
+        {
+            prefilterSets = probeBaker.createPrefilterSets(captureCube, probeCubes, capture.slot * 6);
+        }
+        probeBaker.prefilterCapture(commandList, captureDownsampleSets, prefilterSets, resolution, resolution,
+                                    kProbePrefilterSamples);
+        probeScheduler.markCaptured(i);
+        ++stats.reflectionProbeCaptures;
+    }
+    commandList->endMarker();
+}
+
 void SceneRenderer::Impl::updateAtmosphere(nvrhi::ICommandList* commandList, const SkyAtmosphere& atmosphere,
                                            const SkyAtmosphereState& sky)
 {
@@ -2705,32 +2940,42 @@ SceneRenderer::SceneRenderer()
 
 SceneRenderer::~SceneRenderer() = default;
 
+bool SceneRenderer::Impl::setup(RenderDevice& renderDeviceRef, RenderResources& resourcesRef,
+                                const SceneRendererDesc& settings)
+{
+    renderDevice = &renderDeviceRef;
+    device = renderDeviceRef.device();
+    resources = &resourcesRef;
+    desc = settings;
+    multiDrawIndirect = renderDeviceRef.gpu().multiDrawIndirect;
+    wireframeSupported = renderDeviceRef.gpu().wireframe;
+    timings.available = settings.gpuTimers && renderDeviceRef.gpu().timestamps;
+    setStorageLimits(renderDeviceRef.gpu());
+    if (timings.available)
+    {
+        for (auto& frame : timerRing)
+        {
+            for (auto& query : frame.passes)
+            {
+                query = device->createTimerQuery();
+                timings.available = timings.available && query != nullptr;
+            }
+        }
+    }
+    if (!initialize())
+    {
+        ILL_LOG_ERROR("Render", "SceneRenderer: pipeline creation failed");
+        return false;
+    }
+    return captureView || !settings.reflectionProbes.enabled || createCaptureRenderer();
+}
+
 std::unique_ptr<SceneRenderer> SceneRenderer::create(RenderDevice& device, RenderResources& resources,
                                                      const SceneRendererDesc& desc)
 {
     std::unique_ptr<SceneRenderer> renderer(new SceneRenderer());
-    Impl& impl = *renderer->m_impl;
-    impl.device = device.device();
-    impl.resources = &resources;
-    impl.desc = desc;
-    impl.multiDrawIndirect = device.gpu().multiDrawIndirect;
-    impl.wireframeSupported = device.gpu().wireframe;
-    impl.timings.available = desc.gpuTimers && device.gpu().timestamps;
-    impl.setStorageLimits(device.gpu());
-    if (impl.timings.available)
+    if (!renderer->m_impl->setup(device, resources, desc))
     {
-        for (auto& frame : impl.timerRing)
-        {
-            for (auto& query : frame.passes)
-            {
-                query = impl.device->createTimerQuery();
-                impl.timings.available = impl.timings.available && query != nullptr;
-            }
-        }
-    }
-    if (!impl.initialize())
-    {
-        ILL_LOG_ERROR("Render", "SceneRenderer: pipeline creation failed");
         return nullptr;
     }
     return renderer;
@@ -2749,6 +2994,9 @@ void SceneRenderer::render(nvrhi::ICommandList* commandList, nvrhi::ITexture* co
         resetTemporalHistory();
         impl.motionWorld = &world;
     }
+    // Probe captures draw whole views of their own before this view starts.
+    impl.gatherReflectionProbes(world, view);
+    impl.captureReflectionProbes(commandList, world, view, jobs);
     if (!impl.updateShadowResources())
     {
         ILL_LOG_ERROR("Render", "SceneRenderer: cannot create shadow resources");
@@ -3033,6 +3281,16 @@ void SceneRenderer::render(nvrhi::ICommandList* commandList, nvrhi::ITexture* co
     }
     constants.skyRotation = glm::mat4_cast(glm::inverse(glm::normalize(skyOrientation)));
     constants.sky = Vec4(skyIntensity, static_cast<f32>(gpuEnvironment.specularMips - 1), skyIntensity, 0.0f);
+    if (impl.captureCube)
+    {
+        impl.probeRecordCount = impl.probeScheduler.buildRecords(
+            Frustum::fromViewProjection(view.projection * view.view), impl.probeRecords);
+    }
+    constants.probes =
+        Vec4(static_cast<f32>(impl.probeRecordCount), static_cast<f32>(impl.probeMips - 1), 0.0f, 0.0f);
+    impl.stats.reflectionProbes = impl.probeRecordCount;
+    impl.stats.reflectionProbesPending = impl.probeScheduler.pending();
+    impl.stats.reflectionProbesDropped = impl.probeScheduler.dropped();
     const bool drawBackground = atmosphere != nullptr || (skyLight != nullptr && skyLight->background);
 
     // Rigid opaque and masked items come first in the camera order; they form batches of identical
@@ -3128,6 +3386,11 @@ void SceneRenderer::render(nvrhi::ICommandList* commandList, nvrhi::ITexture* co
         }
     };
     commandList->beginMarker("SceneRenderer");
+    if (!impl.probeCubesCleared && !impl.captureCube)
+    {
+        commandList->clearTextureFloat(impl.probeCubes, nvrhi::AllSubresources, nvrhi::Color(0.0f));
+        impl.probeCubesCleared = true;
+    }
     // The placeholder is cleared once, in a frame that binds it (clears alone do not keep it alive).
     if (!impl.decalPlaceholderCleared && !impl.decalBuffer[0])
     {
@@ -3153,6 +3416,11 @@ void SceneRenderer::render(nvrhi::ICommandList* commandList, nvrhi::ITexture* co
     }
     commandList->writeBuffer(impl.lightGridBuffer, impl.lightClusters.grid().data(),
                              impl.lightClusters.gridSize() * sizeof(u32));
+    if (impl.probeRecordCount > 0)
+    {
+        commandList->writeBuffer(impl.probeBuffer, impl.probeRecords.data(),
+                                 static_cast<usize>(impl.probeRecordCount) * sizeof(GpuReflectionProbe));
+    }
     if (instanceCount > 0)
     {
         commandList->writeBuffer(impl.instanceBuffer, impl.instances.data(),
@@ -3567,6 +3835,15 @@ void SceneRenderer::render(nvrhi::ICommandList* commandList, nvrhi::ITexture* co
     impl.culling.finish(commandList);
 
     endPass(3);
+    if (impl.captureView)
+    {
+        // A probe capture reads the HDR colour; post processing would only blur and tonemap it.
+        commandList->endMarker();
+        impl.previousViewProjection = view.projection * view.view;
+        impl.cameraHistoryValid = true;
+        ++impl.frameIndex;
+        return;
+    }
     beginPass(4);
     commandList->beginMarker("Post-processing");
     impl.post.resolveTemporal(commandList, post);
@@ -3708,6 +3985,16 @@ void SceneRenderer::resetTemporalHistory() noexcept
     m_impl->fog.invalidateHistory();
     m_impl->post.invalidateHistory();
     m_impl->previousColorValid = false;
+}
+
+void SceneRenderer::refreshReflectionProbes() noexcept
+{
+    m_impl->probeScheduler.refreshAll();
+}
+
+void SceneRenderer::refreshReflectionProbe(Entity entity)
+{
+    m_impl->probeScheduler.refresh(entity);
 }
 
 void SceneRenderer::setAmbient(Vec3 ambient) noexcept

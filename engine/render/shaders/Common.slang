@@ -149,6 +149,15 @@ struct ViewConstants
     PointShadowData pointShadows[kMaxShadowedPointLights]; // the shadowed point lights of the frame
     float4 reflections;      // screen-space reflections: x: 1 when on, y: max roughness, z: max distance (m), w: steps
     float4 reflectionParams; // x: thickness (m), y: intensity, z: frame index (ray noise)
+    float4 probes;           // reflection probes (ReflectionProbes.slang): x: records in the list, y: last mip
+};
+
+// A reflection probe of the view (docs/adr/0073-reflection-and-irradiance-probes.md), in the order it is blended.
+struct ReflectionProbeData
+{
+    float4x4 worldToBox; // rigid: world -> box space in metres, the capture point at the origin
+    float4 halfSize;     // xyz: half the box size (m), w: blend distance (m)
+    float4 params;       // x: slot in the probe cube map array, y: intensity, z: 1 with box projection
 };
 
 // Gust factor of the wind at a world position: 1 on average, fronts travel downwind. Matches windGust() in
