@@ -95,10 +95,10 @@ TEST_CASE("the exported shooter runs its main menu for fixed frames and writes i
     CHECK(differing > pixels.size() / 40);
 }
 
-// The frame-time budget of the outpost, met by a software rasterizer (lavapipe) in a Debug build at this
-// size; a real GPU in Release runs the mission at 1080p in about 3 ms
-// (docs/content/en/manual/editor/shooter.md).
-constexpr f64 kOutpostMedianBudgetMs = 1000.0;
+// The frame-time budget of the outpost for a software rasterizer (lavapipe) in a Debug build at this
+// size, about three times the 1.3 s CI measured with the level art; a real GPU in Release runs the
+// mission at 1080p in about 3 ms (docs/content/en/manual/editor/shooter.md).
+constexpr f64 kOutpostMedianBudgetMs = 4000.0;
 
 TEST_CASE("the exported shooter renders the outpost within its frame-time budget while its assets stream")
 {
