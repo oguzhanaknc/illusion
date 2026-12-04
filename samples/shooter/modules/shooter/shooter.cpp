@@ -151,10 +151,11 @@ AssetMapping readMapping(const SceneService& scenes)
 void mapAssets(ModuleContext& context, const AssetMapping& mapping)
 {
     const shooter::MappingCounts counts = shooter::applyMapping(context, mapping);
-    if (counts.models + counts.materials + counts.graphs + counts.sockets + counts.props > 0)
+    if (counts.models + counts.materials + counts.graphs + counts.sockets + counts.props + counts.parts > 0)
     {
-        ILL_LOG_INFO("Shooter", "mapped {} models, {} materials, {} graphs, {} sockets and {} props",
-                     counts.models, counts.materials, counts.graphs, counts.sockets, counts.props);
+        ILL_LOG_INFO(
+            "Shooter", "mapped {} models, {} parts, {} materials, {} graphs, {} sockets and {} props",
+            counts.models, counts.parts, counts.materials, counts.graphs, counts.sockets, counts.props);
     }
 }
 

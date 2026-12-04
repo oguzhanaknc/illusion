@@ -4,6 +4,7 @@
 """
 
 import json
+import struct
 import math
 import re
 import shutil
@@ -19,6 +20,7 @@ sys.path.insert(0, str(PROJECT.parent.parent / "tools"))
 
 import fetch_assets  # noqa: E402
 import make_assets  # noqa: E402
+import make_kit  # noqa: E402
 import map_assets  # noqa: E402
 import make_scene  # noqa: E402
 
@@ -33,6 +35,39 @@ HUMANOID = {"hips": "hips", "spine": "spine", "head": "head", "leftUpperArm": "u
 def asset_path(virtual):
     """The file of an `assets:/` path, without a `#fragment`."""
     return PROJECT / "assets" / virtual.split("#")[0][len("assets:/"):]
+
+
+
+def glb_model(nodes, meshes=1, primitives=1, skin=None):
+    """A .glb of @p nodes whose meshes each hold @p primitives copies of one triangle; @p skin is (joint nodes,
+    the 16 numbers of every inverse bind matrix one after another)."""
+    blob = bytearray()
+    for v in ((0.0, 0.0, 0.0), (1.0, 0.0, 0.0), (0.0, 0.0, 1.0)):
+        blob += struct.pack("<3f", *v)
+    for n in ((0.0, 1.0, 0.0),) * 3:
+        blob += struct.pack("<3f", *n)
+    blob += struct.pack("<3H", 0, 1, 2) + b"\0\0"
+    views = [{"buffer": 0, "byteOffset": 0, "byteLength": 36}, {"buffer": 0, "byteOffset": 36, "byteLength": 36},
+             {"buffer": 0, "byteOffset": 72, "byteLength": 6}]
+    accessors = [{"bufferView": 0, "componentType": 5126, "count": 3, "type": "VEC3", "min": [0, 0, 0],
+                  "max": [1, 0, 1]}, {"bufferView": 1, "componentType": 5126, "count": 3, "type": "VEC3"},
+                 {"bufferView": 2, "componentType": 5123, "count": 3, "type": "SCALAR"}]
+    primitive = {"attributes": {"POSITION": 0, "NORMAL": 1}, "indices": 2}
+    document = {"asset": {"version": "2.0"}, "scene": 0, "scenes": [{"nodes": [0]}], "nodes": nodes,
+                "meshes": [{"primitives": [primitive] * primitives} for _ in range(meshes)],
+                "bufferViews": views, "accessors": accessors}
+    if skin:
+        joints, matrices = skin
+        views.append({"buffer": 0, "byteOffset": len(blob), "byteLength": 64 * len(joints)})
+        blob += struct.pack(f"<{16 * len(joints)}f", *(matrices * len(joints))[:16 * len(joints)])
+        accessors.append({"bufferView": 3, "componentType": 5126, "count": len(joints), "type": "MAT4"})
+        document["skins"] = [{"joints": joints, "inverseBindMatrices": 3}]
+    document["buffers"] = [{"byteLength": len(blob)}]
+    text = json.dumps(document).encode()
+    text += b" " * (-len(text) % 4)
+    blob += b"\0" * (-len(blob) % 4)
+    return (b"glTF" + (2).to_bytes(4, "little") + (28 + len(text) + len(blob)).to_bytes(4, "little") +
+            len(text).to_bytes(4, "little") + b"JSON" + text + len(blob).to_bytes(4, "little") + b"BIN\0" + bytes(blob))
 
 
 class MakeAssetsTest(unittest.TestCase):
@@ -428,7 +463,16 @@ class MakeSceneTest(unittest.TestCase):
         self.assertTrue(facility["Sky"]["illusion.SkyAtmosphere"]["timeOfDay"] >= 21.0)
         self.assertFalse([n for n, c in facility.items() if "illusion.Persistent" in c])
         lights = [n for n, c in facility.items() if "illusion.LightAnimator" in c]
-        self.assertEqual(lights, [name for name, _ in make_scene.FLOODLIGHTS] + ["Hangar Beacon"])
+        self.assertEqual(lights[:len(make_scene.FLOODLIGHTS) + 1],
+                         [name for name, _ in make_scene.FLOODLIGHTS] + ["Hangar Beacon"])
+        self.assertTrue(all(name.startswith("Chimney") for name in lights[len(make_scene.FLOODLIGHTS) + 1:]))
+        # Both levels expose and grade their image, and are drawn with the kit (colliders are not drawn).
+        for scene in (outpost, facility):
+            self.assertTrue(scene["Camera Look"]["illusion.PostEffects"]["autoExposure"])
+            self.assertNotIn("illusion.MeshRenderer", scene["Ground"])
+            self.assertTrue(scene["Terrain"]["illusion.MeshRenderer"]["mesh"].startswith(make_kit.KIT))
+        self.assertIn("Forest Near", outpost)
+        self.assertIn("Forest Far", outpost)
         for name, _ in make_scene.FLOODLIGHTS:
             self.assertTrue(facility[name]["illusion.LightAnimator"]["followDayNight"], name)
         settings = json.loads((PROJECT / "settings" / "physics.json").read_text(encoding="utf-8"))
@@ -657,7 +701,10 @@ class MapAssetsTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             assets = Path(folder)
             (assets / "external" / "props").mkdir(parents=True)
-            (assets / "external" / "props" / "stump.glb").write_bytes(b"glb")
+            # Two primitives on a node scaled to centimetres under a turned root, as exporters write them.
+            (assets / "external" / "props" / "stump.glb").write_bytes(glb_model(
+                [{"name": "Root", "rotation": [-math.sqrt(0.5), 0.0, 0.0, math.sqrt(0.5)], "children": [1]},
+                 {"name": "Stump", "mesh": 0, "scale": [0.01, 0.01, 0.01]}], primitives=2))
             mapping = {"format": "shooter.mapping", "version": 1, "props": [{
                 "scene": "scenes/outpost.scene", "asset": "mapped/outpost_props.scene",
                 "items": [{"name": "Stump", "model": "props/stump.glb", "position": [3, 0, -2],
@@ -667,18 +714,81 @@ class MapAssetsTest(unittest.TestCase):
             scene = json.loads((assets / "external" / "mapped" / "outpost_props.scene").read_text(encoding="utf-8"))
             self.assertEqual((scene["format"], scene["version"]), ("illusion.scene", 2))
             names = [e["components"]["illusion.Name"]["value"] for e in scene["entities"]]
-            self.assertEqual(names, [map_assets.PROPS_ROOT, "Stump"])
+            self.assertEqual(names, [map_assets.PROPS_ROOT, "Stump", "Stump 1"])
             stump = scene["entities"][1]["components"]
             self.assertEqual(stump["illusion.Hierarchy"]["parent"], scene["entities"][0]["id"])
             self.assertEqual(stump["illusion.MeshRenderer"]["mesh"], "assets:/external/props/stump.glb#mesh/0")
-            self.assertEqual(stump["illusion.LocalTransform"]["scale"], [2.0, 2.0, 2.0])
-            for got, wanted in zip(stump["illusion.LocalTransform"]["rotation"], [0.0, math.sqrt(0.5), 0.0,
-                                                                                    math.sqrt(0.5)]):
+            self.assertEqual(scene["entities"][2]["components"]["illusion.MeshRenderer"]["submesh"], 1)
+            for got, wanted in zip(stump["illusion.LocalTransform"]["scale"], [0.02, 0.02, 0.02]):
                 self.assertAlmostEqual(got, wanted, places=6)
+            # The item's quarter turn about +y after the root's quarter turn about -x.
+            turn = map_assets.multiply(map_assets.compose([0, 0, 0], [0.0, math.sqrt(0.5), 0.0, math.sqrt(0.5)],
+                                                          [1, 1, 1]),
+                                       map_assets.compose([0, 0, 0], [-math.sqrt(0.5), 0.0, 0.0, math.sqrt(0.5)],
+                                                          [1, 1, 1]))
+            _, wanted, _ = map_assets.decompose(turn)
+            for got, value in zip(stump["illusion.LocalTransform"]["rotation"], wanted):
+                self.assertAlmostEqual(got, value, places=6)
+            self.assertEqual(stump["illusion.LocalTransform"]["position"], [3.0, 0.0, -2.0])
             # Without any of its models the scene is not written, and an old one goes.
             (assets / "external" / "props" / "stump.glb").unlink()
             map_assets.prepare(assets, mapping, log=lambda _: None)
             self.assertFalse((assets / "external" / "mapped" / "outpost_props.scene").exists())
+
+    def test_scattered_props_are_deterministic_spaced_outside_their_avoided_areas_and_on_the_terrain(self):
+        scatter = {"name": "Rock", "model": "props/rock.glb", "count": 30, "seed": 4, "area": [-80, -80, 80, 80],
+                   "avoid": [[-20, -20, 20, 20]], "spacing": 6.0, "scale": [1.0, 2.0], "terrain": "outpost",
+                   "sink": 0.1}
+        items = map_assets.scatter_items(scatter)
+        self.assertEqual(items, map_assets.scatter_items(scatter))
+        self.assertEqual(len(items), 30)
+        self.assertEqual(items[0]["name"], "Rock 0")
+        for item in items:
+            x, y, z = item["position"]
+            self.assertFalse(-20 <= x <= 20 and -20 <= z <= 20)
+            self.assertAlmostEqual(y, make_kit.OUTPOST_TERRAIN.height(x, z) - 0.1, places=2)
+            self.assertTrue(1.0 <= item["scale"] <= 2.0)
+        for i, a in enumerate(items):
+            for b in items[i + 1:]:
+                self.assertGreaterEqual(math.dist(a["position"][::2], b["position"][::2]), 6.0 - 1e-3)
+
+    def test_a_part_is_baked_rigid_in_the_space_of_its_joint_with_the_inverse_bind_matrix(self):
+        with tempfile.TemporaryDirectory() as folder:
+            external = Path(folder)
+            # A skin whose joint "neck" was bound 1.5 m up: the part's vertices come out 1.5 m lower.
+            nodes = [{"name": "hips", "children": [1]}, {"name": "neck", "translation": [0, 1.5, 0]},
+                     {"name": "Body", "mesh": 0, "skin": 0}, {"name": "Helmet", "mesh": 1, "skin": 0}]
+            inverse = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, -1.5, 0, 1]
+            (external / "hero.glb").write_bytes(glb_model(nodes, meshes=2, skin=([0, 1], inverse)))
+            model = {"asset": "hero.glb", "skin": 0}
+            part = {"sourceMesh": 1, "asset": "mapped/helmet.gltf", "joint": "neck"}
+            self.assertTrue(map_assets.bake_part(model, part, external))
+            baked = map_assets.Model(external / "mapped" / "helmet.gltf")
+            positions = baked.accessor(baked.document["meshes"][0]["primitives"][0]["attributes"]["POSITION"])
+            self.assertEqual(positions[0], (0.0, -1.5, 0.0))
+            self.assertEqual(positions[1], (1.0, -1.5, 0.0))
+            with self.assertRaises(map_assets.MappingError):
+                map_assets.bake_part(model, dict(part, joint="tail"), external)
+            self.assertFalse(map_assets.bake_part(dict(model, asset="missing.glb"), part, external))
+
+    def test_a_textured_material_is_written_only_when_all_its_textures_are_there(self):
+        with tempfile.TemporaryDirectory() as folder:
+            assets = Path(folder)
+            (assets / "external" / "tex").mkdir(parents=True)
+            (assets / "external" / "tex" / "wood_diff.jpg").write_bytes(b"jpg")
+            entry = {"placeholder": "materials/wood.material", "asset": "mapped/wood.material",
+                     "textures": {"baseColor": "tex/wood_diff.jpg", "normal": "tex/wood_nor.jpg"},
+                     "values": {"roughnessFactor": 0.7}}
+            mapping = {"format": "shooter.mapping", "version": 1, "materials": [entry]}
+            map_assets.prepare(assets, mapping, log=lambda _: None)
+            self.assertFalse((assets / "external" / "mapped" / "wood.material").exists())
+            (assets / "external" / "tex" / "wood_nor.jpg").write_bytes(b"jpg")
+            map_assets.prepare(assets, mapping, log=lambda _: None)
+            material = json.loads((assets / "external" / "mapped" / "wood.material").read_text(encoding="utf-8"))
+            self.assertEqual(material["textures"]["baseColor"], "assets:/external/tex/wood_diff.jpg")
+            self.assertEqual(material["textures"]["normal"], "assets:/external/tex/wood_nor.jpg")
+            self.assertEqual(material["textures"]["occlusion"], "")
+            self.assertEqual(material["material"]["roughnessFactor"], 0.7)
 
     def test_a_model_material_is_its_gltf_material_with_the_base_colour_scaled_and_its_images_copied_out(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -734,6 +844,42 @@ class MapAssetsTest(unittest.TestCase):
                 with self.assertRaises(map_assets.MappingError):
                     map_assets.load_mapping(path)
 
+
+
+class MakeKitTest(unittest.TestCase):
+    def test_every_piece_and_slot_has_tangents_and_metre_uvs_and_the_terrain_is_flat_where_the_levels_play(self):
+        document = json.loads((PROJECT / "assets" / "models" / "kit.gltf").read_text(encoding="utf-8"))
+        names = [node["name"] for node in document["nodes"]]
+        self.assertEqual(len(names), len(set(names)))
+        for mesh in document["meshes"]:
+            self.assertEqual(set(mesh["primitives"][0]["attributes"]), {"POSITION", "NORMAL", "TANGENT", "TEXCOORD_0"})
+        for name in ("terrain_outpost.soil", "terrain_outpost.grass", "terrain_facility.asphalt", "barracks.roof",
+                     "watchtower.bark", "hangar.cladding", "pine_0.foliage"):
+            self.assertIn(name, names)
+        for terrain, (centre, half) in ((make_kit.OUTPOST_TERRAIN, make_scene.OUTPOST_GROUND),
+                                        (make_kit.FACILITY_TERRAIN, make_scene.FACILITY_GROUND)):
+            for fx in (-1.0, 0.0, 1.0):
+                for fz in (-1.0, 0.0, 1.0):
+                    self.assertEqual(terrain.height(centre[0] + fx * half[0], centre[1] + fz * half[1]), 0.0)
+            self.assertGreater(terrain.height(centre[0], centre[1] + half[1] + 120.0), 1.0)
+
+    def test_a_bevelled_box_is_closed_and_its_faces_point_outwards(self):
+        mesh = make_kit.Mesh()
+        mesh.box((-1.0, 0.5, -1.0), (1.0, 2.5, 1.0), bevel=0.1)
+        centre = (0.0, 1.5, 0.0)
+        for t in range(0, len(mesh.indices), 3):
+            a, b, c = (mesh.positions[i] for i in mesh.indices[t:t + 3])
+            normal = make_kit.cross(make_kit.sub(b, a), make_kit.sub(c, a))
+            self.assertGreater(make_kit.dot(normal, make_kit.sub(a, centre)), 0.0)
+        self.assertEqual(len(mesh.indices) // 3, 6 * 2 + 12 * 2 + 8)
+
+    def test_the_committed_kit_is_what_the_script_writes(self):
+        with tempfile.TemporaryDirectory() as folder:
+            make_kit.write_kit(Path(folder) / "kit.gltf")
+            for name in ("kit.gltf", "kit.bin"):
+                self.assertEqual((Path(folder) / name).read_bytes(),
+                                 (PROJECT / "assets" / "models" / name).read_bytes(),
+                                 f"{name} is out of date: run tools/make_kit.py")
 
 if __name__ == "__main__":
     unittest.main()

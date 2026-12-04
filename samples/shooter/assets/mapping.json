@@ -1,7 +1,7 @@
 {
   "format": "shooter.mapping",
   "version": 1,
-  "comment": "Which file of the pack folder assets/external replaces which placeholder (ADR 0069). Paths of assets are relative to assets/external, placeholders to assets/. An entry applies only when its file is there; tools/map_assets.py copies the owner's packs from the override folder and writes the graphs, props scenes and model materials (materialFrom) named here; the operator's own base colour is near black (about 2% reflectance), so its material is the glTF one at five times the base colour. This mapping is for the owner's SWAT operator, rifles, forest props, the Quaternius Universal Animation Library and Mixamo clips (README).",
+  "comment": "Which file of the pack folder assets/external replaces which placeholder (ADR 0069). Paths of assets are relative to assets/external, placeholders to assets/. An entry applies only when its file is there; tools/map_assets.py copies the owner's packs from the override folder and writes the graphs, props scenes, model materials (materialFrom), model parts (the operator's head gear and eyelashes, separate skinned meshes, baked rigid on the neck joint) and textured materials (textures of the fetched Poly Haven packs of assets/manifest.json) named here. The operator's own base colour is near black (about 2% reflectance), so its material is the glTF one at three times the base colour, still dark tactical cloth. This mapping is for the owner's SWAT operator, rifles, forest props, the Quaternius Universal Animation Library and Mixamo clips (README) and the CC0 packs of the manifest.",
   "models": [
     {
       "placeholder": "models/player.gltf",
@@ -9,10 +9,21 @@
       "mesh": 0,
       "skin": 0,
       "material": "mapped/swat_operator.material",
-      "materialFrom": {"material": 0, "baseColorScale": 5.0},
-      "rotation": [0, 0, 0],
+      "materialFrom": {
+        "material": 0,
+        "baseColorScale": 3.0
+      },
+      "rotation": [
+        0,
+        0,
+        0
+      ],
       "scale": 1.0,
-      "aimForward": [0, 1, 0],
+      "aimForward": [
+        0,
+        1,
+        0
+      ],
       "profile": "",
       "joints": {
         "hips": "mixamorig:Hips_01",
@@ -32,7 +43,31 @@
         "thigh_r": "mixamorig:RightUpLeg_059",
         "shin_r": "mixamorig:RightLeg_060",
         "foot_r": "mixamorig:RightFoot_061"
-      }
+      },
+      "parts": [
+        {
+          "sourceMesh": 1,
+          "asset": "mapped/swat_operator_head.gltf",
+          "mesh": 0,
+          "joint": "mixamorig:Neck_04",
+          "material": "mapped/swat_operator_head.material",
+          "materialFrom": {
+            "material": 1
+          }
+        },
+        {
+          "sourceMesh": 2,
+          "asset": "mapped/swat_operator_eyelashes.gltf",
+          "mesh": 0,
+          "joint": "mixamorig:Neck_04",
+          "material": "mapped/swat_operator_eyelashes.material",
+          "materialFrom": {
+            "material": 2,
+            "alphaMode": "Mask",
+            "alphaCutoff": 0.25
+          }
+        }
+      ]
     },
     {
       "placeholder": "models/soldier.gltf",
@@ -40,10 +75,21 @@
       "mesh": 0,
       "skin": 0,
       "material": "mapped/swat_operator.material",
-      "materialFrom": {"material": 0, "baseColorScale": 5.0},
-      "rotation": [0, 0, 0],
+      "materialFrom": {
+        "material": 0,
+        "baseColorScale": 3.0
+      },
+      "rotation": [
+        0,
+        0,
+        0
+      ],
       "scale": 1.0,
-      "aimForward": [0, 1, 0],
+      "aimForward": [
+        0,
+        1,
+        0
+      ],
       "profile": "",
       "joints": {
         "hips": "mixamorig:Hips_01",
@@ -63,15 +109,342 @@
         "thigh_r": "mixamorig:RightUpLeg_059",
         "shin_r": "mixamorig:RightLeg_060",
         "foot_r": "mixamorig:RightFoot_061"
+      },
+      "parts": [
+        {
+          "sourceMesh": 1,
+          "asset": "mapped/swat_operator_head.gltf",
+          "mesh": 0,
+          "joint": "mixamorig:Neck_04",
+          "material": "mapped/swat_operator_head.material",
+          "materialFrom": {
+            "material": 1
+          }
+        },
+        {
+          "sourceMesh": 2,
+          "asset": "mapped/swat_operator_eyelashes.gltf",
+          "mesh": 0,
+          "joint": "mixamorig:Neck_04",
+          "material": "mapped/swat_operator_eyelashes.material",
+          "materialFrom": {
+            "material": 2,
+            "alphaMode": "Mask",
+            "alphaCutoff": 0.25
+          }
+        }
+      ]
+    }
+  ],
+  "materials": [
+    {
+      "placeholder": "materials/outpost_wood.material",
+      "asset": "mapped/outpost_wood.material",
+      "textures": {
+        "baseColor": "polyhaven/brown_planks_04/brown_planks_04_diff_1k.jpg",
+        "normal": "polyhaven/brown_planks_04/brown_planks_04_nor_gl_1k.jpg",
+        "metallicRoughness": "polyhaven/brown_planks_04/brown_planks_04_arm_1k.jpg",
+        "occlusion": "polyhaven/brown_planks_04/brown_planks_04_arm_1k.jpg"
+      },
+      "values": {
+        "baseColorFactor": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "metallicFactor": 0.0,
+        "roughnessFactor": 1.0
+      }
+    },
+    {
+      "placeholder": "materials/outpost_bark.material",
+      "asset": "mapped/outpost_bark.material",
+      "textures": {
+        "baseColor": "polyhaven/bark_brown_02/bark_brown_02_diff_1k.jpg",
+        "normal": "polyhaven/bark_brown_02/bark_brown_02_nor_gl_1k.jpg",
+        "metallicRoughness": "polyhaven/bark_brown_02/bark_brown_02_arm_1k.jpg",
+        "occlusion": "polyhaven/bark_brown_02/bark_brown_02_arm_1k.jpg"
+      },
+      "values": {
+        "baseColorFactor": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "metallicFactor": 0.0,
+        "roughnessFactor": 1.0
+      }
+    },
+    {
+      "placeholder": "materials/outpost_metal.material",
+      "asset": "mapped/outpost_metal.material",
+      "textures": {
+        "baseColor": "polyhaven/rusty_metal_02/rusty_metal_02_diff_1k.jpg",
+        "normal": "polyhaven/rusty_metal_02/rusty_metal_02_nor_gl_1k.jpg",
+        "metallicRoughness": "polyhaven/rusty_metal_02/rusty_metal_02_arm_1k.jpg",
+        "occlusion": "polyhaven/rusty_metal_02/rusty_metal_02_arm_1k.jpg"
+      },
+      "values": {
+        "baseColorFactor": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "metallicFactor": 1.0,
+        "roughnessFactor": 1.0
+      }
+    },
+    {
+      "placeholder": "materials/outpost_roof.material",
+      "asset": "mapped/outpost_roof.material",
+      "textures": {
+        "baseColor": "polyhaven/rusty_corrugated_iron/rusty_corrugated_iron_diff_1k.jpg",
+        "normal": "polyhaven/rusty_corrugated_iron/rusty_corrugated_iron_nor_gl_1k.jpg",
+        "metallicRoughness": "polyhaven/rusty_corrugated_iron/rusty_corrugated_iron_arm_1k.jpg",
+        "occlusion": "polyhaven/rusty_corrugated_iron/rusty_corrugated_iron_arm_1k.jpg"
+      },
+      "values": {
+        "baseColorFactor": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "metallicFactor": 1.0,
+        "roughnessFactor": 1.0
+      }
+    },
+    {
+      "placeholder": "materials/outpost_stone.material",
+      "asset": "mapped/outpost_stone.material",
+      "textures": {
+        "baseColor": "polyhaven/rustic_stone_wall/rustic_stone_wall_diff_1k.jpg",
+        "normal": "polyhaven/rustic_stone_wall/rustic_stone_wall_nor_gl_1k.jpg",
+        "metallicRoughness": "polyhaven/rustic_stone_wall/rustic_stone_wall_arm_1k.jpg",
+        "occlusion": "polyhaven/rustic_stone_wall/rustic_stone_wall_arm_1k.jpg"
+      },
+      "values": {
+        "baseColorFactor": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "metallicFactor": 0.0,
+        "roughnessFactor": 1.0
+      }
+    },
+    {
+      "placeholder": "materials/outpost_soil.material",
+      "asset": "mapped/outpost_soil.material",
+      "textures": {
+        "baseColor": "polyhaven/brown_mud_leaves_01/brown_mud_leaves_01_diff_1k.jpg",
+        "normal": "polyhaven/brown_mud_leaves_01/brown_mud_leaves_01_nor_gl_1k.jpg",
+        "metallicRoughness": "polyhaven/brown_mud_leaves_01/brown_mud_leaves_01_arm_1k.jpg",
+        "occlusion": "polyhaven/brown_mud_leaves_01/brown_mud_leaves_01_arm_1k.jpg"
+      },
+      "values": {
+        "baseColorFactor": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "metallicFactor": 0.0,
+        "roughnessFactor": 1.0
+      }
+    },
+    {
+      "placeholder": "materials/outpost_forest_floor.material",
+      "asset": "mapped/outpost_forest_floor.material",
+      "textures": {
+        "baseColor": "polyhaven/forest_leaves_02/forest_leaves_02_diff_1k.jpg",
+        "normal": "polyhaven/forest_leaves_02/forest_leaves_02_nor_gl_1k.jpg",
+        "metallicRoughness": "polyhaven/forest_leaves_02/forest_leaves_02_arm_1k.jpg",
+        "occlusion": "polyhaven/forest_leaves_02/forest_leaves_02_arm_1k.jpg"
+      },
+      "values": {
+        "baseColorFactor": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "metallicFactor": 0.0,
+        "roughnessFactor": 1.0
+      }
+    },
+    {
+      "placeholder": "materials/outpost_rock.material",
+      "asset": "mapped/outpost_rock.material",
+      "textures": {
+        "baseColor": "polyhaven/mossy_rock/mossy_rock_diff_1k.jpg",
+        "normal": "polyhaven/mossy_rock/mossy_rock_nor_gl_1k.jpg",
+        "metallicRoughness": "polyhaven/mossy_rock/mossy_rock_arm_1k.jpg",
+        "occlusion": "polyhaven/mossy_rock/mossy_rock_arm_1k.jpg"
+      },
+      "values": {
+        "baseColorFactor": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "metallicFactor": 0.0,
+        "roughnessFactor": 1.0
+      }
+    },
+    {
+      "placeholder": "materials/facility_concrete.material",
+      "asset": "mapped/facility_concrete.material",
+      "textures": {
+        "baseColor": "polyhaven/chipped_concrete/chipped_concrete_diff_1k.jpg",
+        "normal": "polyhaven/chipped_concrete/chipped_concrete_nor_gl_1k.jpg",
+        "metallicRoughness": "polyhaven/chipped_concrete/chipped_concrete_arm_1k.jpg",
+        "occlusion": "polyhaven/chipped_concrete/chipped_concrete_arm_1k.jpg"
+      },
+      "values": {
+        "baseColorFactor": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "metallicFactor": 0.0,
+        "roughnessFactor": 1.0
+      }
+    },
+    {
+      "placeholder": "materials/facility_cladding.material",
+      "asset": "mapped/facility_cladding.material",
+      "textures": {
+        "baseColor": "polyhaven/box_profile_metal_sheet/box_profile_metal_sheet_diff_1k.jpg",
+        "normal": "polyhaven/box_profile_metal_sheet/box_profile_metal_sheet_nor_gl_1k.jpg",
+        "metallicRoughness": "polyhaven/box_profile_metal_sheet/box_profile_metal_sheet_arm_1k.jpg",
+        "occlusion": "polyhaven/box_profile_metal_sheet/box_profile_metal_sheet_arm_1k.jpg"
+      },
+      "values": {
+        "baseColorFactor": [
+          0.55,
+          0.65,
+          0.75,
+          1.0
+        ],
+        "metallicFactor": 1.0,
+        "roughnessFactor": 1.0
+      }
+    },
+    {
+      "placeholder": "materials/facility_steel.material",
+      "asset": "mapped/facility_steel.material",
+      "textures": {
+        "baseColor": "polyhaven/metal_plate/metal_plate_diff_1k.jpg",
+        "normal": "polyhaven/metal_plate/metal_plate_nor_gl_1k.jpg",
+        "metallicRoughness": "polyhaven/metal_plate/metal_plate_arm_1k.jpg",
+        "occlusion": "polyhaven/metal_plate/metal_plate_arm_1k.jpg"
+      },
+      "values": {
+        "baseColorFactor": [
+          0.6,
+          0.6,
+          0.6,
+          1.0
+        ],
+        "metallicFactor": 1.0,
+        "roughnessFactor": 1.0
+      }
+    },
+    {
+      "placeholder": "materials/facility_container.material",
+      "asset": "mapped/facility_container.material",
+      "textures": {
+        "baseColor": "polyhaven/rusty_painted_metal/rusty_painted_metal_diff_1k.jpg",
+        "normal": "polyhaven/rusty_painted_metal/rusty_painted_metal_nor_gl_1k.jpg",
+        "metallicRoughness": "polyhaven/rusty_painted_metal/rusty_painted_metal_arm_1k.jpg",
+        "occlusion": "polyhaven/rusty_painted_metal/rusty_painted_metal_arm_1k.jpg"
+      },
+      "values": {
+        "baseColorFactor": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "metallicFactor": 1.0,
+        "roughnessFactor": 1.0
+      }
+    },
+    {
+      "placeholder": "materials/facility_asphalt.material",
+      "asset": "mapped/facility_asphalt.material",
+      "textures": {
+        "baseColor": "polyhaven/asphalt_02/asphalt_02_diff_1k.jpg",
+        "normal": "polyhaven/asphalt_02/asphalt_02_nor_gl_1k.jpg",
+        "metallicRoughness": "polyhaven/asphalt_02/asphalt_02_arm_1k.jpg",
+        "occlusion": "polyhaven/asphalt_02/asphalt_02_arm_1k.jpg"
+      },
+      "values": {
+        "baseColorFactor": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "metallicFactor": 0.0,
+        "roughnessFactor": 0.55
+      }
+    },
+    {
+      "placeholder": "materials/facility_gravel.material",
+      "asset": "mapped/facility_gravel.material",
+      "textures": {
+        "baseColor": "polyhaven/gravel_floor/gravel_floor_diff_1k.jpg",
+        "normal": "polyhaven/gravel_floor/gravel_floor_nor_gl_1k.jpg",
+        "metallicRoughness": "polyhaven/gravel_floor/gravel_floor_arm_1k.jpg",
+        "occlusion": "polyhaven/gravel_floor/gravel_floor_arm_1k.jpg"
+      },
+      "values": {
+        "baseColorFactor": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "metallicFactor": 0.0,
+        "roughnessFactor": 1.0
+      }
+    },
+    {
+      "placeholder": "materials/facility_crate_wood.material",
+      "asset": "mapped/facility_crate_wood.material",
+      "textures": {
+        "baseColor": "polyhaven/brown_planks_05/brown_planks_05_diff_1k.jpg",
+        "normal": "polyhaven/brown_planks_05/brown_planks_05_nor_gl_1k.jpg",
+        "metallicRoughness": "polyhaven/brown_planks_05/brown_planks_05_arm_1k.jpg",
+        "occlusion": "polyhaven/brown_planks_05/brown_planks_05_arm_1k.jpg"
+      },
+      "values": {
+        "baseColorFactor": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "metallicFactor": 0.0,
+        "roughnessFactor": 1.0
       }
     }
   ],
-  "materials": [],
   "graphs": [
     {
       "placeholder": "animations/player.animgraph",
       "asset": "mapped/player.animgraph",
-      "blends": {"aim": "Override"},
+      "blends": {
+        "aim": "Override"
+      },
       "clips": {
         "base/locomotion": [
           "animations/mixamo/breathing_idle.fbx#animation/mixamo.com",
@@ -89,7 +462,9 @@
     {
       "placeholder": "animations/soldier.animgraph",
       "asset": "mapped/soldier.animgraph",
-      "blends": {"aim": "Override"},
+      "blends": {
+        "aim": "Override"
+      },
       "clips": {
         "base/locomotion": [
           "animations/mixamo/breathing_idle.fbx#animation/mixamo.com",
@@ -114,40 +489,953 @@
       "model": "models/player.gltf",
       "attachment": "rifle",
       "asset": "weapons/ak47.glb",
-      "translation": [0.0, 0.1, 0.03],
-      "rotation": [0, 0, 180],
-      "scale": [1.0, 1.0, 1.0]
+      "translation": [
+        0.0,
+        0.1,
+        0.03
+      ],
+      "rotation": [
+        0,
+        0,
+        180
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ]
     },
     {
       "model": "models/player.gltf",
       "attachment": "pistol",
       "asset": "weapons/mac10/source/SM_MAC10.fbx",
-      "translation": [0.0, 0.08, 0.03],
-      "rotation": [0, 0, 0],
-      "scale": [1.0, 1.0, 1.0]
+      "translation": [
+        0.0,
+        0.08,
+        0.03
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ]
     },
     {
       "model": "models/soldier.gltf",
       "attachment": "Rifle",
       "asset": "weapons/ak47.glb",
-      "translation": [0.0, 0.1, 0.03],
-      "rotation": [0, 0, 180],
-      "scale": [1.0, 1.0, 1.0]
+      "translation": [
+        0.0,
+        0.1,
+        0.03
+      ],
+      "rotation": [
+        0,
+        0,
+        180
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ]
     }
   ],
   "props": [
     {
       "scene": "scenes/outpost.scene",
       "asset": "mapped/outpost_props.scene",
+      "hide": [
+        "Forest Near"
+      ],
+      "modelMaterials": [
+        {
+          "asset": "props/tree.glb",
+          "material": "mapped/tree_bark.material",
+          "materialFrom": {
+            "material": 0,
+            "windSway": 0.012
+          }
+        },
+        {
+          "asset": "props/tree.glb",
+          "material": "mapped/tree_leaves.material",
+          "materialFrom": {
+            "material": 1,
+            "alphaMode": "Mask",
+            "alphaCutoff": 0.4,
+            "doubleSided": true,
+            "windSway": 0.012,
+            "windFlutter": 0.03,
+            "diffuseTransmission": 0.35
+          }
+        }
+      ],
       "items": [
-        {"name": "Slope", "model": "props/slope_in_the_forest.glb", "position": [0, -0.5, -70], "rotation": [0, 0, 0], "scale": 1.0},
-        {"name": "Tree West", "model": "props/tree.glb", "position": [-24, 0, -10], "rotation": [0, 30, 0], "scale": 1.0},
-        {"name": "Tree East", "model": "props/tree.glb", "position": [26, 0, -4], "rotation": [0, 140, 0], "scale": 1.1},
-        {"name": "Stump", "model": "props/old_stump.glb", "position": [-12, 0, 14], "rotation": [0, 70, 0], "scale": 1.0},
-        {"name": "Log", "model": "props/broken_tree_log.glb", "position": [14, 0, 16], "rotation": [0, 20, 0], "scale": 1.0},
-        {"name": "Roots", "model": "props/tree_root.glb", "position": [20, 0, -18], "rotation": [0, 200, 0], "scale": 1.0},
-        {"name": "Embankment", "model": "props/mossy_embankment.glb", "position": [-28, 0, 6], "rotation": [0, 90, 0], "scale": 1.0},
-        {"name": "Ledge", "model": "props/forest_ledge.glb", "position": [30, 0, 12], "rotation": [0, 270, 0], "scale": 1.0}
+        {
+          "name": "Crate Stack Store",
+          "model": "polyhaven/wooden_military_crate/wooden_military_crate_1k.gltf",
+          "position": [
+            -9.2,
+            0,
+            -37.4
+          ],
+          "rotation": [
+            0,
+            8,
+            0
+          ],
+          "scale": 1.0
+        },
+        {
+          "name": "Crate Stack Store Top",
+          "model": "polyhaven/wooden_military_crate/wooden_military_crate_1k.gltf",
+          "position": [
+            -9.1,
+            0.46,
+            -37.4
+          ],
+          "rotation": [
+            0,
+            -4,
+            0
+          ],
+          "scale": 1.0
+        },
+        {
+          "name": "Crate Store East",
+          "model": "polyhaven/wooden_military_crate/wooden_military_crate_1k.gltf",
+          "position": [
+            -11.0,
+            0,
+            -37.3
+          ],
+          "rotation": [
+            0,
+            88,
+            0
+          ],
+          "scale": 1.0
+        },
+        {
+          "name": "Old Crate Barracks",
+          "model": "polyhaven/old_military_crate/old_military_crate_1k.gltf",
+          "position": [
+            13.6,
+            0,
+            -31.0
+          ],
+          "rotation": [
+            0,
+            90,
+            0
+          ],
+          "scale": 1.0
+        },
+        {
+          "name": "Ammo Box Crate",
+          "model": "polyhaven/ammo_box/ammo_box_1k.gltf",
+          "position": [
+            -4.1,
+            1.2,
+            -16.1
+          ],
+          "rotation": [
+            0,
+            20,
+            0
+          ],
+          "scale": 1.0
+        },
+        {
+          "name": "Ammo Box Crate 2",
+          "model": "polyhaven/ammo_box/ammo_box_1k.gltf",
+          "position": [
+            5.3,
+            1.0,
+            -14.0
+          ],
+          "rotation": [
+            0,
+            -70,
+            0
+          ],
+          "scale": 1.0
+        },
+        {
+          "name": "Jerrycan Barracks",
+          "model": "polyhaven/metal_jerrycan_green/metal_jerrycan_green_1k.gltf",
+          "position": [
+            13.3,
+            0,
+            -28.2
+          ],
+          "rotation": [
+            0,
+            90,
+            0
+          ],
+          "scale": 1.0
+        },
+        {
+          "name": "Jerrycan Barracks 2",
+          "model": "polyhaven/metal_jerrycan_green/metal_jerrycan_green_1k.gltf",
+          "position": [
+            13.35,
+            0,
+            -27.75
+          ],
+          "rotation": [
+            0,
+            80,
+            0
+          ],
+          "scale": 1.0
+        },
+        {
+          "name": "Generator Barracks",
+          "model": "polyhaven/portable_generator/portable_generator_1k.gltf",
+          "position": [
+            9.0,
+            0,
+            -33.7
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": 1.0
+        },
+        {
+          "name": "Barrel Fire",
+          "model": "polyhaven/Barrel_01/Barrel_01_1k.gltf",
+          "position": [
+            13.6,
+            0,
+            -41.6
+          ],
+          "rotation": [
+            0,
+            30,
+            0
+          ],
+          "scale": 1.0
+        },
+        {
+          "name": "Barrel Fire 2",
+          "model": "polyhaven/Barrel_01/Barrel_01_1k.gltf",
+          "position": [
+            14.3,
+            0,
+            -41.0
+          ],
+          "rotation": [
+            0,
+            75,
+            0
+          ],
+          "scale": 1.0
+        },
+        {
+          "name": "Stump Gate",
+          "model": "props/old_stump.glb",
+          "position": [
+            -9.0,
+            0,
+            -1.0
+          ],
+          "rotation": [
+            0,
+            70,
+            0
+          ],
+          "scale": 1.0
+        },
+        {
+          "name": "Log Road",
+          "model": "props/broken_tree_log.glb",
+          "position": [
+            9.5,
+            0,
+            10.0
+          ],
+          "rotation": [
+            0,
+            20,
+            0
+          ],
+          "scale": 1.2
+        },
+        {
+          "name": "Roots Wall",
+          "model": "props/tree_root.glb",
+          "position": [
+            -18.5,
+            0,
+            -20.0
+          ],
+          "rotation": [
+            0,
+            200,
+            0
+          ],
+          "scale": 1.0
+        },
+        {
+          "name": "Embankment West",
+          "model": "props/mossy_embankment.glb",
+          "position": [
+            -21,
+            0,
+            -10
+          ],
+          "rotation": [
+            0,
+            90,
+            0
+          ],
+          "scale": 1.6
+        },
+        {
+          "name": "Ledge East",
+          "model": "props/forest_ledge.glb",
+          "position": [
+            21,
+            0,
+            -30
+          ],
+          "rotation": [
+            0,
+            270,
+            0
+          ],
+          "scale": 1.6
+        },
+        {
+          "name": "Dead Trunk",
+          "model": "polyhaven/dead_tree_trunk_02/dead_tree_trunk_02_1k.gltf",
+          "position": [
+            -12.0,
+            0.2,
+            8.0
+          ],
+          "rotation": [
+            0,
+            35,
+            0
+          ],
+          "scale": 1.0
+        }
+      ],
+      "scatter": [
+        {
+          "name": "Beech",
+          "model": "props/tree.glb",
+          "count": 40,
+          "seed": 11,
+          "area": [
+            -95,
+            -120,
+            95,
+            85
+          ],
+          "avoid": [
+            [
+              -26,
+              -54,
+              26,
+              2
+            ],
+            [
+              -10,
+              -10,
+              10,
+              80
+            ],
+            [
+              -14,
+              10,
+              14,
+              34
+            ]
+          ],
+          "spacing": 9.0,
+          "scale": [
+            0.75,
+            1.15
+          ],
+          "terrain": "outpost",
+          "sink": 0.15,
+          "materials": {
+            "0": "mapped/tree_bark.material",
+            "1": "mapped/tree_leaves.material"
+          }
+        },
+        {
+          "name": "Stump",
+          "model": "polyhaven/tree_stump_01/tree_stump_01_1k.gltf",
+          "count": 14,
+          "seed": 12,
+          "area": [
+            -60,
+            -90,
+            60,
+            60
+          ],
+          "avoid": [
+            [
+              -17,
+              -45,
+              17,
+              -7
+            ],
+            [
+              -10,
+              -10,
+              10,
+              80
+            ]
+          ],
+          "spacing": 4.0,
+          "scale": [
+            0.8,
+            1.2
+          ],
+          "terrain": "outpost",
+          "sink": 0.05
+        },
+        {
+          "name": "Owner Stump",
+          "model": "props/old_stump.glb",
+          "count": 10,
+          "seed": 13,
+          "area": [
+            -60,
+            -90,
+            60,
+            60
+          ],
+          "avoid": [
+            [
+              -17,
+              -45,
+              17,
+              -7
+            ],
+            [
+              -10,
+              -10,
+              10,
+              80
+            ]
+          ],
+          "spacing": 4.0,
+          "scale": [
+            0.9,
+            1.3
+          ],
+          "terrain": "outpost",
+          "sink": 0.05
+        },
+        {
+          "name": "Fallen Log",
+          "model": "props/broken_tree_log.glb",
+          "count": 14,
+          "seed": 14,
+          "area": [
+            -60,
+            -90,
+            60,
+            60
+          ],
+          "avoid": [
+            [
+              -17,
+              -45,
+              17,
+              -7
+            ],
+            [
+              -10,
+              -10,
+              10,
+              80
+            ]
+          ],
+          "spacing": 4.0,
+          "scale": [
+            0.9,
+            1.5
+          ],
+          "terrain": "outpost",
+          "sink": 0.05
+        },
+        {
+          "name": "Roots",
+          "model": "props/tree_root.glb",
+          "count": 18,
+          "seed": 15,
+          "area": [
+            -50,
+            -80,
+            50,
+            50
+          ],
+          "avoid": [
+            [
+              -10,
+              -10,
+              10,
+              80
+            ]
+          ],
+          "spacing": 3.0,
+          "scale": [
+            0.8,
+            1.3
+          ],
+          "terrain": "outpost",
+          "sink": 0.02
+        },
+        {
+          "name": "Mossy Branch",
+          "model": "props/mossy_branch.glb",
+          "count": 40,
+          "seed": 16,
+          "area": [
+            -40,
+            -70,
+            40,
+            45
+          ],
+          "avoid": [
+            [
+              -10,
+              -10,
+              10,
+              80
+            ]
+          ],
+          "spacing": 1.5,
+          "scale": [
+            0.8,
+            1.5
+          ],
+          "terrain": "outpost",
+          "sink": 0.0
+        },
+        {
+          "name": "Pine Branch",
+          "model": "props/pine_branch.glb",
+          "count": 30,
+          "seed": 17,
+          "area": [
+            -45,
+            -75,
+            45,
+            45
+          ],
+          "avoid": [
+            [
+              -10,
+              -10,
+              10,
+              80
+            ],
+            [
+              -16,
+              -44,
+              16,
+              -8
+            ]
+          ],
+          "spacing": 2.0,
+          "scale": [
+            0.8,
+            1.2
+          ],
+          "terrain": "outpost",
+          "sink": 0.0
+        },
+        {
+          "name": "Pine Cones",
+          "model": "props/pine_cones.glb",
+          "count": 20,
+          "seed": 18,
+          "area": [
+            -35,
+            -60,
+            35,
+            40
+          ],
+          "avoid": [
+            [
+              -10,
+              -10,
+              10,
+              80
+            ]
+          ],
+          "spacing": 1.0,
+          "scale": [
+            1.5,
+            2.5
+          ],
+          "terrain": "outpost",
+          "sink": 0.0,
+          "shadows": false
+        },
+        {
+          "name": "Mossy Rocks",
+          "model": "polyhaven/rock_moss_set_02/rock_moss_set_02_1k.gltf",
+          "count": 8,
+          "seed": 19,
+          "area": [
+            -80,
+            -110,
+            80,
+            70
+          ],
+          "avoid": [
+            [
+              -26,
+              -54,
+              26,
+              2
+            ],
+            [
+              -10,
+              -10,
+              10,
+              80
+            ]
+          ],
+          "spacing": 12.0,
+          "scale": [
+            0.8,
+            1.4
+          ],
+          "terrain": "outpost",
+          "sink": 0.2
+        },
+        {
+          "name": "Boulder",
+          "model": "polyhaven/boulder_01/boulder_01_1k.gltf",
+          "count": 14,
+          "seed": 20,
+          "area": [
+            -90,
+            -120,
+            90,
+            80
+          ],
+          "avoid": [
+            [
+              -26,
+              -54,
+              26,
+              2
+            ],
+            [
+              -10,
+              -10,
+              10,
+              80
+            ]
+          ],
+          "spacing": 8.0,
+          "scale": [
+            1.0,
+            2.5
+          ],
+          "terrain": "outpost",
+          "sink": 0.3
+        },
+        {
+          "name": "Embankment",
+          "model": "props/mossy_embankment.glb",
+          "count": 10,
+          "seed": 21,
+          "area": [
+            -70,
+            -100,
+            70,
+            70
+          ],
+          "avoid": [
+            [
+              -26,
+              -54,
+              26,
+              2
+            ],
+            [
+              -10,
+              -10,
+              10,
+              80
+            ]
+          ],
+          "spacing": 10.0,
+          "scale": [
+            1.2,
+            2.0
+          ],
+          "terrain": "outpost",
+          "sink": 0.05
+        }
+      ]
+    },
+    {
+      "scene": "scenes/facility.scene",
+      "asset": "mapped/facility_props.scene",
+      "items": [
+        {
+          "name": "Covered Car Gate",
+          "model": "polyhaven/covered_car/covered_car_1k.gltf",
+          "position": [
+            -15.0,
+            0,
+            24.0
+          ],
+          "rotation": [
+            0,
+            15,
+            0
+          ],
+          "scale": 1.0
+        },
+        {
+          "name": "Covered Car Back",
+          "model": "polyhaven/covered_car/covered_car_1k.gltf",
+          "position": [
+            16.0,
+            0,
+            -51.0
+          ],
+          "rotation": [
+            0,
+            90,
+            0
+          ],
+          "scale": 1.0
+        },
+        {
+          "name": "Covered Car Yard",
+          "model": "polyhaven/covered_car/covered_car_1k.gltf",
+          "position": [
+            -20.3,
+            0,
+            6.0
+          ],
+          "rotation": [
+            0,
+            2,
+            0
+          ],
+          "scale": 1.0
+        },
+        {
+          "name": "Trash Cans Laboratory",
+          "model": "polyhaven/metal_trash_can/metal_trash_can_1k.gltf",
+          "position": [
+            -11.5,
+            0,
+            4.8
+          ],
+          "rotation": [
+            0,
+            180,
+            0
+          ],
+          "scale": 1.0
+        },
+        {
+          "name": "Utility Box Generator",
+          "model": "polyhaven/utility_box_01/utility_box_01_1k.gltf",
+          "position": [
+            12.0,
+            0,
+            4.35
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": 1.0
+        },
+        {
+          "name": "Utility Box Laboratory",
+          "model": "polyhaven/utility_box_01/utility_box_01_1k.gltf",
+          "position": [
+            -8.75,
+            0,
+            -6.0
+          ],
+          "rotation": [
+            0,
+            90,
+            0
+          ],
+          "scale": 1.0
+        },
+        {
+          "name": "Propane Generator",
+          "model": "polyhaven/propane_tank/propane_tank_1k.gltf",
+          "position": [
+            17.4,
+            0,
+            4.5
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": 1.0
+        },
+        {
+          "name": "Propane Generator 2",
+          "model": "polyhaven/propane_tank/propane_tank_1k.gltf",
+          "position": [
+            17.85,
+            0,
+            4.45
+          ],
+          "rotation": [
+            0,
+            40,
+            0
+          ],
+          "scale": 1.0
+        },
+        {
+          "name": "Tyre Truck",
+          "model": "polyhaven/old_tyre/old_tyre_1k.gltf",
+          "position": [
+            21.0,
+            0.3,
+            2.0
+          ],
+          "rotation": [
+            0,
+            90,
+            0
+          ],
+          "scale": 1.0
+        },
+        {
+          "name": "Tyre Truck 2",
+          "model": "polyhaven/old_tyre/old_tyre_1k.gltf",
+          "position": [
+            21.0,
+            0.3,
+            2.7
+          ],
+          "rotation": [
+            0,
+            95,
+            0
+          ],
+          "scale": 1.0
+        },
+        {
+          "name": "Security Light Gate",
+          "model": "polyhaven/security_light/security_light_1k.gltf",
+          "position": [
+            3.6,
+            3.1,
+            16.45
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": 1.0
+        },
+        {
+          "name": "Security Light Gate 2",
+          "model": "polyhaven/security_light/security_light_1k.gltf",
+          "position": [
+            -3.6,
+            3.1,
+            16.45
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": 1.0
+        },
+        {
+          "name": "Road Barrier 0",
+          "model": "polyhaven/concrete_road_barrier/concrete_road_barrier_1k.gltf",
+          "position": [
+            -8.5,
+            0,
+            19.5
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": 1.0
+        },
+        {
+          "name": "Road Barrier 1",
+          "model": "polyhaven/concrete_road_barrier/concrete_road_barrier_1k.gltf",
+          "position": [
+            -6.7,
+            0,
+            19.5
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": 1.0
+        },
+        {
+          "name": "Road Barrier 2",
+          "model": "polyhaven/concrete_road_barrier/concrete_road_barrier_1k.gltf",
+          "position": [
+            6.7,
+            0,
+            19.5
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": 1.0
+        },
+        {
+          "name": "Road Barrier 3",
+          "model": "polyhaven/concrete_road_barrier/concrete_road_barrier_1k.gltf",
+          "position": [
+            8.5,
+            0,
+            19.5
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": 1.0
+        }
       ]
     }
   ]

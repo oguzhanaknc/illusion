@@ -3,10 +3,11 @@
 // Real assets in place of the placeholders (ADR 0069): assets:/mapping.json names, for files of the pack
 // folder assets/external (fetched, or copied from the owner's override folder by tools/map_assets.py), which
 // placeholder each replaces: models (with their joint names, extra rotation and scale, and the hit-volume
-// profile), materials, animation graphs (whose clips per state map_assets.py writes into the mapped graph),
-// the sockets of the attachments on a model (a weapon model and its placement on a joint) and the props a
-// scene is dressed with (a scene file map_assets.py writes). An entry applies only when its file is in the
-// pack folder; everything else keeps its placeholder, so the game is complete without the folder.
+// profile and the further meshes drawn on its joints), materials, animation graphs (whose clips per state
+// map_assets.py writes into the mapped graph), the sockets of the attachments on a model (a weapon model and
+// its placement on a joint) and the props a scene is dressed with (a scene file map_assets.py writes). An
+// entry applies only when its file is in the pack folder; everything else keeps its placeholder, so the game
+// is complete without the folder.
 
 #include <illusion/core/Base.hpp>
 #include <illusion/core/Expected.hpp>
@@ -33,12 +34,24 @@ inline constexpr std::string_view kExternalFolder = "assets:/external/";
 inline constexpr std::string_view kMappedPropsRoot = "Mapped Props";
 /// Most entries of one list of mapping.json.
 inline constexpr u32 kMaxMappingEntries = 64;
+/// Most parts of one mapped model.
+inline constexpr u32 kMaxMappedParts = 8;
 
 /// A placeholder joint name and the joint of the mapped skeleton that takes its place.
 struct JointRename
 {
     std::string from;
     std::string to;
+};
+
+/// A further mesh of a mapped model (a helmet, eyelashes) that map_assets.py has baked rigid in the space of
+/// a joint: a child of every Entity drawing the model follows that joint.
+struct MappedPart
+{
+    std::string asset;    ///< Relative to the pack folder.
+    u32 mesh = 0;         ///< `#mesh/N` of the asset.
+    std::string material; ///< Relative to the pack folder; empty uses the part's own material.
+    std::string joint;    ///< The joint of the mapped skeleton it follows.
 };
 
 /// A model that replaces a placeholder model on every Entity whose MeshRenderer draws it.
@@ -59,6 +72,7 @@ struct MappedModel
     /// The `.ragdoll` profile of the Ragdoll and the HitVolumes, relative to the pack folder; empty, or a
     /// file not there, makes one from the skeleton.
     std::string profile;
+    std::vector<MappedPart> parts; ///< Further meshes on its joints.
 
     /// The mapped name of the placeholder joint @p joint; @p joint itself when the table does not name it.
     [[nodiscard]] std::string_view rename(std::string_view joint) const noexcept;
@@ -98,6 +112,8 @@ struct MappedProps
 {
     std::string scene; ///< Relative to `assets:/`, e.g. "scenes/outpost.scene".
     std::string asset; ///< Relative to the pack folder; map_assets.py writes it from the props.
+    /// Entities of the scene, by name, that the props replace: they and their descendants are not drawn.
+    std::vector<std::string> hide;
 };
 
 /// The data of mapping.json (runtime, "shooter.AssetMapping").
@@ -118,13 +134,16 @@ struct MappingCounts
     u32 graphs = 0;    ///< Animators that took a mapped graph.
     u32 sockets = 0;   ///< Attachments that took a mapped model.
     u32 props = 0;     ///< Entities instantiated from props scenes.
+    u32 parts = 0;     ///< Part Entities made on mapped models.
+    u32 hidden = 0;    ///< MeshRenderers the props replaced.
 };
 
 /// Reads a mapping.json document; the error names the JSON path of the problem.
 [[nodiscard]] illusion::Expected<AssetMapping, std::string> parseMapping(std::string_view json);
 
-/// Puts the mapped assets that are in the pack folder in place of their placeholders in the World and dresses
-/// the running scene with its props. Entities already mapped stay as they are, so it runs after every load.
+/// Puts the mapped assets that are in the pack folder in place of their placeholders in the World, gives
+/// every Entity drawing a mapped model its parts and dresses the running scene with its props. Entities
+/// already mapped stay as they are, so it runs after every load.
 MappingCounts applyMapping(illusion::ModuleContext& context, const AssetMapping& mapping);
 
 } // namespace shooter

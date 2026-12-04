@@ -15,6 +15,7 @@
 #include <illusion/render/SceneComponents.hpp>
 #include <illusion/runtime/SceneService.hpp>
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <format>
@@ -185,6 +186,40 @@ Expected<void, std::string> joints(const JsonValue& object, std::string_view whe
     return {};
 }
 
+Expected<void, std::string> parts(const JsonValue& object, std::string_view where, MappedModel& model)
+{
+    const JsonValue list = object.find("parts");
+    if (list.isAbsent())
+    {
+        return {};
+    }
+    if (!list.isArray() || list.size() > kMaxMappedParts)
+    {
+        return unexpected(
+            std::format("{}/parts: expected an array of up to {} parts", where, kMaxMappedParts));
+    }
+    usize i = 0;
+    for (const JsonValue entry : list.elements())
+    {
+        const std::string at = std::format("{}/parts/{}", where, i++);
+        if (!entry.isObject())
+        {
+            return unexpected(at + ": expected an object");
+        }
+        MappedPart part;
+        Expected<void, std::string> read =
+            data::firstError({path(entry, at, "asset", part.asset, true), index(entry, at, "mesh", part.mesh),
+                              path(entry, at, "material", part.material, false, true),
+                              name(entry, at, "joint", part.joint, true)});
+        if (!read)
+        {
+            return read;
+        }
+        model.parts.push_back(std::move(part));
+    }
+    return {};
+}
+
 Expected<MappedModel, std::string> parseModel(const JsonValue& entry, const std::string& where)
 {
     MappedModel model;
@@ -198,7 +233,8 @@ Expected<MappedModel, std::string> parseModel(const JsonValue& entry, const std:
          path(entry, where, "asset", model.asset, true), index(entry, where, "mesh", model.mesh),
          index(entry, where, "submesh", model.submesh), index(entry, where, "skin", model.skin),
          path(entry, where, "material", model.material, false, true), rotation(entry, where, model.rotation),
-         path(entry, where, "profile", model.profile, false), joints(entry, where, model)});
+         path(entry, where, "profile", model.profile, false), joints(entry, where, model),
+         parts(entry, where, model)});
     if (!read)
     {
         return unexpected(std::move(read).error());
@@ -271,6 +307,38 @@ Expected<MappedSocket, std::string> parseSocket(const JsonValue& entry, const st
         return unexpected(std::move(read).error());
     }
     return socket;
+}
+
+Expected<MappedProps, std::string> parseProps(const JsonValue& entry, const std::string& where)
+{
+    Expected<MappedGraph, std::string> pair = parsePair<MappedGraph>(entry, where, "scene");
+    if (!pair)
+    {
+        return unexpected(std::move(pair).error());
+    }
+    MappedProps props{std::move(pair->placeholder), std::move(pair->asset), {}};
+    const JsonValue hide = entry.find("hide");
+    if (hide.isAbsent())
+    {
+        return props;
+    }
+    if (!hide.isArray() || hide.size() > kMaxMappingEntries)
+    {
+        return unexpected(
+            std::format("{}/hide: expected an array of up to {} Entity names", where, kMaxMappingEntries));
+    }
+    usize i = 0;
+    for (const JsonValue value : hide.elements())
+    {
+        const std::optional<std::string_view> text = value.asString();
+        if (!text || text->empty() || text->size() > kMaxPathBytes)
+        {
+            return unexpected(std::format("{}/hide/{}: expected the name of an Entity", where, i));
+        }
+        props.hide.emplace_back(*text);
+        ++i;
+    }
+    return props;
 }
 
 template <typename T, typename Parse>
@@ -456,6 +524,91 @@ u32 mapSockets(World& world, const AssetMapping& mapping, std::span<const u8> pr
     return count;
 }
 
+// Stops drawing the Entities named in @p names and their descendants; returns how many MeshRenderers it hid.
+u32 hideReplaced(World& world, const SceneService& scenes, std::span<const std::string> names)
+{
+    std::vector<Entity> roots;
+    for (const std::string& name : names)
+    {
+        if (const Entity found = scenes.find(name); world.isAlive(found))
+        {
+            roots.push_back(found);
+        }
+    }
+    u32 hidden = 0;
+    world.query<MeshRenderer>().each([&](Entity entity, MeshRenderer& renderer) {
+        for (Entity at = entity; !at.isNull(); at = parentOf(world, at))
+        {
+            if (std::find(roots.begin(), roots.end(), at) != roots.end())
+            {
+                hidden += renderer.visible ? 1u : 0u;
+                renderer.visible = false;
+                return;
+            }
+        }
+    });
+    world.markChanged<MeshRenderer>();
+    return hidden;
+}
+
+// The parts of the mapped models that Entities drawing them lack: a child per part named "<Entity> Part <i>"
+// that follows its joint. Entities of the running World only gain parts, so this runs after every load.
+u32 makeParts(World& world, const SceneService& scenes, const AssetMapping& mapping,
+              std::span<const u8> present)
+{
+    struct Missing
+    {
+        Entity owner;
+        const MappedPart* part;
+        std::string name;
+    };
+    std::vector<Missing> missing;
+    world.query<const MeshRenderer, const Name>().each(
+        [&](Entity entity, const MeshRenderer&, const Name& label) {
+            const MappedModel* model = mappedModelOf(world, entity, mapping, present);
+            if (model == nullptr)
+            {
+                return;
+            }
+            for (usize i = 0; i < model->parts.size(); ++i)
+            {
+                const MappedPart& part = model->parts[i];
+                if (scenes.exists(external(part.asset)))
+                {
+                    missing.push_back(Missing{entity, &part, std::format("{} Part {}", label.value, i)});
+                }
+            }
+        });
+    if (missing.empty())
+    {
+        return 0;
+    }
+    world.query<const Hierarchy, const Name>().each(
+        [&](Entity, const Hierarchy& hierarchy, const Name& label) {
+            std::erase_if(missing, [&](const Missing& wanted) {
+                return hierarchy.parent == wanted.owner && label.value == wanted.name;
+            });
+        });
+    for (const Missing& wanted : missing)
+    {
+        const MappedPart& part = *wanted.part;
+        const bool written = !part.material.empty() && scenes.exists(external(filePart(part.material)));
+        MeshRenderer renderer;
+        renderer.mesh = AssetRef(std::format("{}#mesh/{}", external(part.asset), part.mesh));
+        renderer.material = written ? externalRef(part.material) : AssetRef{};
+        renderer.decalLayers = 0;
+        BoneAttachment attachment;
+        attachment.joint = part.joint;
+        const Entity created = world.create(Name{wanted.name}, Transform{}, attachment, renderer);
+        if (!setParent(world, created, wanted.owner, ParentMode::KeepLocal))
+        {
+            world.destroy(created);
+        }
+    }
+    world.markChanged<Hierarchy>();
+    return static_cast<u32>(missing.size());
+}
+
 } // namespace
 
 Expected<AssetMapping, std::string> parseMapping(std::string_view json)
@@ -495,11 +648,7 @@ Expected<AssetMapping, std::string> parseMapping(std::string_view json)
     }
     if (read)
     {
-        read = list(root, "props", mapping.props, [](const JsonValue& entry, const std::string& where) {
-            Expected<MappedGraph, std::string> pair = parsePair<MappedGraph>(entry, where, "scene");
-            return pair ? Expected<MappedProps, std::string>(MappedProps{pair->placeholder, pair->asset})
-                        : Expected<MappedProps, std::string>(unexpected(std::move(pair).error()));
-        });
+        read = list(root, "props", mapping.props, &parseProps);
     }
     if (!read)
     {
@@ -553,6 +702,7 @@ MappingCounts applyMapping(ModuleContext& context, const AssetMapping& mapping)
         }
     });
     counts.sockets = mapSockets(world, mapping, models, sockets);
+    counts.parts = makeParts(world, *scenes, mapping, models);
     world.query<LookAt>().each([&](Entity, LookAt& lookAt) {
         if (const MappedModel* model = mappedModelOf(world, lookAt.target, mapping, models))
         {
@@ -592,6 +742,7 @@ MappingCounts applyMapping(ModuleContext& context, const AssetMapping& mapping)
         if (const std::optional<u32> created = scenes->instantiate(external(dressing.asset), root))
         {
             counts.props += *created;
+            counts.hidden += hideReplaced(world, *scenes, dressing.hide);
         }
         else
         {

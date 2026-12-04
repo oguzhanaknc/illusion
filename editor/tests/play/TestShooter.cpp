@@ -2062,7 +2062,7 @@ TEST_CASE("the shooter's outpost mission at sunset: the Guide gives it, the mark
     CHECK(first.completedAt == doctest::Approx(first.progress.seconds));
     CHECK(first.end.z < -30.0f);
     // Sunset: the sun stands low and sinks while the mission runs, and night has not fallen yet.
-    CHECK(first.timeOfDay > 17.6f);
+    CHECK(first.timeOfDay > 17.4f);
     CHECK(first.timeOfDay < 18.0f);
     CHECK(first.sunHeight > 0.0f);
     CHECK(first.sunHeight < 0.3f);
@@ -2336,7 +2336,7 @@ TEST_CASE(
         RangeFixture f(outpost());
         World& world = f.world();
         const Entity sky = f.named("Sky");
-        CHECK(world.get<SkyAtmosphere>(sky).timeOfDay == doctest::Approx(17.6).epsilon(0.001));
+        CHECK(world.get<SkyAtmosphere>(sky).timeOfDay == doctest::Approx(17.4).epsilon(0.001));
         CHECK(world.get<DayNightCycle>(sky).dayLength == doctest::Approx(7200.0));
         const NavMeshSurface& surface = world.get<NavMeshSurface>(f.named("Outpost Navigation"));
         for (const std::string_view name : {"Gate Trigger", "Tower Trigger"})
@@ -2924,9 +2924,9 @@ std::string withMixamoJoints(std::string text, std::string_view key)
 }
 
 // A small pack folder generated from the placeholders: the soldier with Mixamo joint names and its ragdoll
-// profile, the creature as a rifle, the player's graph with another roll clip, a wall material and the props
-// of the range. Its mapping also names files the folder lacks (the mech, the pistol, a cover material and
-// the soldier's graph), which keep their placeholders.
+// profile, the creature as a rifle and as the hero's head (a part on its neck), the player's graph with
+// another roll clip, a wall material and the props of the range. Its mapping also names files the folder
+// lacks (the mech, the pistol, a cover material and the soldier's graph), which keep their placeholders.
 std::vector<std::pair<std::string, std::string>> generatedPack()
 {
     const std::filesystem::path assets = shooterAssets();
@@ -2940,6 +2940,8 @@ std::vector<std::pair<std::string, std::string>> generatedPack()
         {"heroes/soldier.bin", readText(assets / "models" / "soldier.bin")},
         {"heroes/hero.ragdoll",
          withMixamoJoints(readText(assets / "animations" / "humanoid.ragdoll"), "joint")},
+        {"heroes/head.gltf", readText(assets / "models" / "creature.gltf")},
+        {"heroes/head.material", readText(assets / "materials" / "range_wall.material")},
         {"weapons/rifle.gltf", readText(assets / "models" / "creature.gltf")},
         {"weapons/creature.bin", readText(assets / "models" / "creature.bin")},
         {"graphs/player.animgraph", graph},
@@ -2970,7 +2972,9 @@ std::string generatedMapping()
     return std::format(R"({{"format": "shooter.mapping", "version": 1,
 "models": [
   {{"placeholder": "models/player.gltf", "asset": "heroes/hero.gltf", "rotation": [0, 90, 0], "scale": 1.1,
-   "aimForward": [0, 1, 0], "profile": "heroes/hero.ragdoll", "joints": {{{}}}}},
+   "aimForward": [0, 1, 0], "profile": "heroes/hero.ragdoll", "joints": {{{}}},
+   "parts": [{{"asset": "heroes/head.gltf", "joint": "mixamorig:Neck", "material": "heroes/head.material"}},
+             {{"asset": "heroes/visor.gltf", "mesh": 2, "joint": "mixamorig:Head"}}]}},
   {{"placeholder": "models/mech.gltf", "asset": "enemies/mech.glb", "skin": 1}}],
 "materials": [
   {{"placeholder": "materials/range_wall.material", "asset": "materials/wall.material"}},
@@ -2982,7 +2986,7 @@ std::string generatedMapping()
   {{"model": "models/player.gltf", "attachment": "rifle", "asset": "weapons/rifle.gltf",
    "translation": [0, 0.1, 0.02], "rotation": [90, 0, 0], "scale": [0.5, 0.5, 0.5]}},
   {{"model": "models/player.gltf", "attachment": "pistol", "asset": "weapons/pistol.glb"}}],
-"props": [{{"scene": "scenes/range.scene", "asset": "scenes/range_props.scene"}}]}})",
+"props": [{{"scene": "scenes/range.scene", "asset": "scenes/range_props.scene", "hide": ["Back Wall", "Cover 3"]}}]}})",
                        joints);
 }
 
@@ -3023,6 +3027,13 @@ TEST_CASE("the shooter's mapping.json maps the owner's packs, and a mapping read
     CHECK(mapping->sockets[0].attachment == "rifle");
     CHECK(mapping->sockets[0].scale == Vec3(0.5f));
     CHECK(mapping->props.at(0).scene == "scenes/range.scene");
+    CHECK(mapping->props.at(0).hide == std::vector<std::string>{"Back Wall", "Cover 3"});
+    REQUIRE(hero.parts.size() == 2);
+    CHECK(hero.parts[0].asset == "heroes/head.gltf");
+    CHECK(hero.parts[0].joint == "mixamorig:Neck");
+    CHECK(hero.parts[0].material == "heroes/head.material");
+    CHECK(hero.parts[1].mesh == 2);
+    CHECK(hero.parts[1].material.empty());
     CHECK(shooter::parseMapping(R"({"format": "shooter.mapping", "version": 1})")->models.empty());
 }
 
@@ -3060,6 +3071,18 @@ TEST_CASE("mapping.json problems are reported with the JSON path of the value")
               .starts_with("/materials/0/asset: expected a relative path"));
     CHECK(mappingError(R"({"format": "shooter.mapping", "version": 1, "props": [{"asset": "props.scene"}]})")
               .starts_with("/props/0/scene: expected a relative path"));
+    CHECK(mappingError(R"({"format": "shooter.mapping", "version": 1,
+"props": [{"scene": "scenes/outpost.scene", "asset": "props.scene", "hide": "Forest"}]})") ==
+          "/props/0/hide: expected an array of up to 64 Entity names");
+    CHECK(mappingError(R"({"format": "shooter.mapping", "version": 1,
+"props": [{"scene": "scenes/outpost.scene", "asset": "props.scene", "hide": ["Forest", ""]}]})") ==
+          "/props/0/hide/1: expected the name of an Entity");
+    CHECK(mappingError(R"({"format": "shooter.mapping", "version": 1,
+"models": [{"placeholder": "models/player.gltf", "asset": "hero.glb", "parts": [{"asset": "head.gltf"}]}]})") ==
+          "/models/0/parts/0/joint: expected a name of 1 to 256 bytes");
+    CHECK(mappingError(R"({"format": "shooter.mapping", "version": 1,
+"models": [{"placeholder": "models/player.gltf", "asset": "hero.glb", "parts": {}}]})") ==
+          "/models/0/parts: expected an array of up to 8 parts");
 }
 
 TEST_CASE("the shooter maps the assets of its pack folder in place of their placeholders and keeps the "
@@ -3124,7 +3147,22 @@ TEST_CASE("the shooter maps the assets of its pack folder in place of their plac
     CHECK(walls == 3);
     CHECK(covers == 4);
 
-    // The range is dressed with its props.
+    // The Body and the Guide draw the hero's head on their necks; the visor's file is not there.
+    for (const auto& [owner, part] :
+         {std::pair{body, "Body Part 0"}, std::pair{f.named("Guide"), "Guide Part 0"}})
+    {
+        const Entity head = f.named(part);
+        CHECK(world.get<Hierarchy>(head).parent == owner);
+        CHECK(world.get<BoneAttachment>(head).joint == "mixamorig:Neck");
+        CHECK(world.get<MeshRenderer>(head).mesh.path() == "assets:/external/heroes/head.gltf#mesh/0");
+        CHECK(world.get<MeshRenderer>(head).material.path() == "assets:/external/heroes/head.material");
+    }
+    CHECK(f.play->game()->scenes().find("Body Part 1").isNull());
+
+    // The range is dressed with its props, which replace the back wall and a crate.
+    CHECK_FALSE(world.get<MeshRenderer>(f.named("Back Wall")).visible);
+    CHECK_FALSE(world.get<MeshRenderer>(f.named("Cover 3")).visible);
+    CHECK(world.get<MeshRenderer>(f.named("Cover 2")).visible);
     const Entity stump = f.named("Stump");
     CHECK(world.get<Hierarchy>(stump).parent == f.named("Mapped Props"));
     CHECK(world.get<MeshRenderer>(stump).mesh.path() == "assets:/external/weapons/rifle.gltf#mesh/0");
@@ -4177,6 +4215,19 @@ TEST_CASE(
     CHECK(world.get<MeshRenderer>(body).mesh.path() ==
           "assets:/external/characters/swat_operator.glb#mesh/0");
     CHECK(world.get<MeshRenderer>(body).material.path() == "assets:/external/mapped/swat_operator.material");
+    // The head gear and the eyelashes, separate skinned meshes, follow the neck; the dressing replaces the
+    // near pines with the owner's trees.
+    const auto partsOf = [&](Entity owner) {
+        u32 count = 0;
+        world.query<const Hierarchy, const BoneAttachment>().each(
+            [&](Entity, const Hierarchy& hierarchy, const BoneAttachment& attachment) {
+                count += hierarchy.parent == owner && attachment.joint == "mixamorig:Neck_04" ? 1u : 0u;
+            });
+        return count;
+    };
+    CHECK(partsOf(body) == 2);
+    CHECK_FALSE(world.get<MeshRenderer>(current(f, "Pine 0")).visible ==
+                world.get<MeshRenderer>(current(f, "Pine 1")).visible);
     // The pack's clips hold no weapon: the mapped graph's aim layer puts the hold pose over them, so the
     // barrel (the AK's local y) lies level along the way the player faces instead of hanging down.
     const Entity rifle = current(f, "rifle");
@@ -4202,6 +4253,7 @@ TEST_CASE(
         f.step();
     }
     REQUIRE(scenes.currentScene() == kFacilityScene);
+    CHECK(partsOf(current(f, "Body")) == 2);
     static_cast<void>(autopilot(f, 9000));
     const shooter::MissionProgress progress = progressOf(f);
     CAPTURE(nameOf(f, markerEntity(f)));

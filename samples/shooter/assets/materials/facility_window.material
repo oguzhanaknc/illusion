@@ -1,0 +1,52 @@
+{
+  "format": "illusion.material",
+  "version": 2,
+  "material": {
+    "name": "Facility Window",
+    "baseColorFactor": [0.6, 0.75, 0.9, 1.0],
+    "metallicFactor": 0.0,
+    "roughnessFactor": 0.2,
+    "emissiveFactor": [1.6, 2.2, 2.8],
+    "normalScale": 1.0,
+    "occlusionStrength": 1.0,
+    "alphaCutoff": 0.5,
+    "alphaMode": "Opaque",
+    "doubleSided": false,
+    "windSway": 0.0,
+    "windFlutter": 0.0,
+    "diffuseTransmission": 0.0,
+    "diffuseTransmissionColor": [1.0, 1.0, 1.0],
+    "baseColorTexture": {
+      "image": -1,
+      "wrapU": "Repeat",
+      "wrapV": "Repeat"
+    },
+    "metallicRoughnessTexture": {
+      "image": -1,
+      "wrapU": "Repeat",
+      "wrapV": "Repeat"
+    },
+    "normalTexture": {
+      "image": -1,
+      "wrapU": "Repeat",
+      "wrapV": "Repeat"
+    },
+    "occlusionTexture": {
+      "image": -1,
+      "wrapU": "Repeat",
+      "wrapV": "Repeat"
+    },
+    "emissiveTexture": {
+      "image": -1,
+      "wrapU": "Repeat",
+      "wrapV": "Repeat"
+    }
+  },
+  "textures": {
+    "baseColor": "",
+    "metallicRoughness": "",
+    "normal": "",
+    "occlusion": "",
+    "emissive": ""
+  }
+}

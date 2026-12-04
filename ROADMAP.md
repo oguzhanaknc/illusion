@@ -2489,6 +2489,30 @@ an engine gap found on the way becomes an engine package first:
   material fixes); editor gaps met on the way become editor features. Done: a frame-time benchmark of a shooter
   scene in CI with a budget, both missions at 120 fps or more on the owner's machine with the packs, no frame
   over twice the median in the autoplay tracks, GPU goldens updated.
+- SHOOTER-7c (`implementer`): Level art (the owner's bar: a modern AAA look, original art, stylised-realistic,
+  120 fps or more): the outpost as a forest at sunset (terrain, PBR ground, vegetation, buildings with props, a
+  sky with a horizon) and the facility as an industrial compound at night (modular walls, pipes, catwalks, lamps
+  that light, signage decals, crates, vehicles), each with its sun or moon, local lights, fog and exposure; the
+  mapping draws multi-mesh models; the dark operator fixed.
+  Built: `tools/make_kit.py` (the level kit `assets/models/kit.gltf`, 110 nodes `<piece>.<slot>` of bevelled
+  pieces with UVs in metres and tangents: terrains flat over the playing field rising into hills, palisades,
+  cabins, a watchtower, a radio mast, sandbags, barrels, fences, lamps, a fire pit, pines, concrete walls,
+  barriers, clad industrial buildings, warehouses, a pipe bridge, pipes, a catwalk, containers, trucks,
+  chimneys; the sign atlas `textures/signs.png`), `make_scene.py` places the kit on the unchanged collider
+  boxes (which no longer draw), so navmeshes and autoplay runs keep their behaviour; `PostEffects` per level
+  (auto exposure, AgX, grading), a moon and stars, lamp, fire, beacon and chimney lights, sign decals. Mapping:
+  model `parts` (a further skinned mesh baked rigid on a joint by `map_assets.py`, drawn by a `BoneAttachment`
+  child: the operator's head gear and eyelashes), props `hide`, deterministic `scatter` on the terrain,
+  `modelMaterials` (cut-out, wind-swayed leaves) and textured `materials`; `manifest.json` pins 134 Poly Haven
+  CC0 files (81 MB: 15 ground, wood, metal and concrete materials, crates, barrels, jerrycans, a generator,
+  covered cars, bins, propane tanks, tyres, security lights, road barriers). The operator was dark for want of
+  exposure: the levels now auto-expose and its base colour is scaled three times instead of five. Tests in
+  `TestShooter.cpp` (parts, hide, their errors, the owner test's parts and hidden forest) and `test_tools.py`
+  (scatter determinism, part baking, textured materials, the kit and that it is up to date); GPU goldens of the
+  placeholder levels updated.
+  Open: no HDRI image-based lighting (a `SkyAtmosphere` level takes no `SkyLight`); the pack's
+  `slope_in_the_forest` (8K textures, too slow to cook) and Poly Haven trees are left out; the mech and the
+  creature keep their placeholders; with the packs the facility still reads dark and foggy beside its lit lamps, and 2 of its lights are dropped; frame time is far from 120 fps: single forced frames at 1920 x 1080 with the packs (MSVC Release, validation on, RTX 4070 SUPER) take about 44 ms of GPU at the outpost (2.6 million triangles of scattered props; shadows 12.8, shading 17.7, GTAO 6.5 ms) and 26 ms at the facility, for SHOOTER-7b's LOD and culling work; with the packs in `assets/external` the Debug build's `shooter_game` data step times out cooking them (the 4K operator textures).
 - SHOOTER-8 (`mechanic`): Documentation (a "How the shooter is built" walkthrough, EN/TR), the README,
   `CHANGELOG.md`; the CC0 packs with stable URLs pinned in the manifest.
 - SHOOTER-9 (architect + owner): A tutorial video of at most three minutes, in Turkish and English: the

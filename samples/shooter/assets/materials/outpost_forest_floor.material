@@ -2,8 +2,8 @@
   "format": "illusion.material",
   "version": 2,
   "material": {
-    "name": "Outpost Ground",
-    "baseColorFactor": [0.46, 0.38, 0.28, 1.0],
+    "name": "Outpost Forest Floor",
+    "baseColorFactor": [0.2, 0.22, 0.1, 1.0],
     "metallicFactor": 0.0,
     "roughnessFactor": 0.95,
     "emissiveFactor": [0.0, 0.0, 0.0],
