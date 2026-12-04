@@ -17,6 +17,7 @@ add_executable(illusion_tests
     core/TestEventBus.cpp
     core/TestExpected.cpp
     core/TestFrameProfiler.cpp
+    core/TestFrameTimeStats.cpp
     core/TestHash.cpp
     core/TestInplaceFunction.cpp
     core/TestJobSystem.cpp
@@ -119,6 +120,7 @@ add_executable(illusion_tests
     physics/TestPhysicsWorld.cpp
     physics/TestRagdoll.cpp
     physics/TestSurfaceTypes.cpp
+    player/TestFrameLog.cpp
     player/TestPlayerSetup.cpp
     render/TestBuiltinDecalShader.cpp
     render/TestCinematicEffects.cpp
@@ -413,6 +415,7 @@ add_executable(illusion_gpu_tests
     gpu/TestMotionBlur.cpp
     gpu/TestRenderAssets.cpp
     gpu/TestRenderDevice.cpp
+    gpu/TestFramePacer.cpp
     gpu/TestSceneRenderer.cpp
     gpu/TestMaterialShaders.cpp
     gpu/TestRendererExtensions.cpp

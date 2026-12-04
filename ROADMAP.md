@@ -2489,6 +2489,26 @@ an engine gap found on the way becomes an engine package first:
   material fixes); editor gaps met on the way become editor features. Done: a frame-time benchmark of a shooter
   scene in CI with a budget, both missions at 120 fps or more on the owner's machine with the packs, no frame
   over twice the median in the autoplay tracks, GPU goldens updated.
+  Built (ADR 0071): background Jobs in the Job System (`submitBackground()`, `BackgroundScope`,
+  `JobSystemDesc::backgroundWorkers`; frame waits never run them), used by `AssetStreamer`, the environment
+  compression, the nav tile bakes and `AnimationWorld` (the clips of a loaded file are copied off the frame);
+  textures created within `uploadBytesPerUpdate`; `UploadQueue` uploads one image or Mesh per part;
+  `SceneRendererDesc::backgroundPipelines` (the player; the editor's Game view during Play through
+  `setBackgroundPipelines()`, `buildingPipelines()` holds its picks and readbacks); shadow casters narrower than
+  a texel skipped; `FramePacer` paces the editor's viewports (the "maxVersions = 16" errors); the editor's `--render-viewports` (Play mode measurable headless);
+  `FrameTimeStats` and the player's `--scene`, `--frame-stats` and `--frame-log`; `illusion_pack --cook`
+  compresses on every hardware thread (Release cook with the packs under 3 minutes); tests in
+  `TestJobSystem.cpp`, `TestFrameTimeStats.cpp`, `TestFrameLog.cpp`, `TestAssetCooker.cpp`,
+  `TestAnimationWorld.cpp`, `TestUploadQueue.cpp`, `TestRenderAssets.cpp`, `TestSceneRenderer.cpp`,
+  `TestFramePacer.cpp`, `TestShooterGame.cpp` (the outpost within a median budget while it streams), Benchmark
+  `jobs/frame-while-loading`. With the packs (profile build, 1920 x 1080, RTX 4070 SUPER) the outpost runs at a
+  3.4 ms median (worst 15 ms while loading) and the facility at 2.1 ms (worst 21 ms).
+  Open: the image quality items (TAA for thin geometry, resolution scale, exposure and grading controls, GTAO
+  strength per scene); LOD selection is unchanged (2.6 million triangles at the outpost still cost only about
+  3.4 ms of GPU); one large Texture level still uploads in one frame (6 to 17 ms while loading); the slot image
+  readback (about 8 ms on the main thread); the "twice the median" check of the autoplay tracks (not
+  deterministic on CI machines); a 300 ms frame in Play mode with the packs on a cold cache; the Debug cook of
+  the packs is not measured.
 - SHOOTER-7c (`implementer`): Level art (the owner's bar: a modern AAA look, original art, stylised-realistic,
   120 fps or more): the outpost as a forest at sunset (terrain, PBR ground, vegetation, buildings with props, a
   sky with a horizon) and the facility as an industrial compound at night (modular walls, pipes, catwalks, lamps

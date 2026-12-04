@@ -8,6 +8,11 @@
 /// executes queued jobs on the waiting thread instead of blocking, so jobs may submit and wait on
 /// other jobs without deadlocking.
 ///
+/// Background jobs (JobSystem::submitBackground(): asset decoding, cooking, bakes) wait in a queue of their
+/// own: workers take them only when no frame job is queued, at most JobSystemDesc::backgroundWorkers at a
+/// time, and a wait() for frame jobs never runs one, so a frame never waits behind loading work. Jobs that
+/// a background job submits are background jobs too. See docs/adr/0071-background-jobs.md.
+///
 /// Rules for jobs:
 /// - Jobs must not throw. An exception escaping a job terminates the process.
 /// - A job must not block on anything other than JobSystem::wait() (no mutex held across waits,
@@ -45,6 +50,7 @@ public:
 private:
     friend class JobSystem;
     std::atomic<u32> m_pending{0};
+    std::atomic<bool> m_background{false}; // a background job was submitted with it
 };
 
 /// Creation parameters for JobSystem.
@@ -57,6 +63,10 @@ struct JobSystemDesc
     /// Maximum number of queued jobs (rounded up to a power of two). When the queue is full, submit()
     /// runs the job immediately on the calling thread and trySubmit() returns false.
     u32 queueCapacity = 4096;
+
+    /// Workers that may run background jobs at the same time. 0 selects workerCount - 1 (at least 1), so
+    /// one worker is always free for frame jobs.
+    u32 backgroundWorkers = 0;
 };
 
 /// Fixed pool of worker threads. Thread-safe: any thread, including workers, may submit and wait.
@@ -78,7 +88,12 @@ public:
     /// allowed, for example from inside a library's own job scheduler.
     [[nodiscard]] bool trySubmit(Job job, JobCounter* counter = nullptr);
 
-    /// Returns when @p counter reaches zero. The calling thread executes queued jobs while waiting.
+    /// Queues @p job as a background job (see the file comment). When the background queue is full, the job
+    /// runs immediately on the calling thread.
+    void submitBackground(Job job, JobCounter* counter = nullptr);
+
+    /// Returns when @p counter reaches zero. The calling thread executes queued frame jobs while waiting,
+    /// and background jobs too when @p counter has background jobs or the caller is a background job.
     void wait(JobCounter& counter);
 
     /// Calls `fn(begin, end)` for consecutive ranges of at most @p batchSize items covering
@@ -112,6 +127,21 @@ public:
 
     /// Index of the calling worker thread in [0, workerCount()), or -1 if the caller is not a worker.
     [[nodiscard]] static i32 currentWorkerIndex() noexcept;
+
+    /// True while the calling thread runs a background job (or is inside a BackgroundScope).
+    [[nodiscard]] static bool inBackgroundJob() noexcept;
+
+    /// Makes the jobs that the calling thread submits background jobs while it lives, for loader threads
+    /// that are not jobs themselves (the AssetStreamer's I/O thread).
+    class BackgroundScope : NonCopyable
+    {
+    public:
+        BackgroundScope() noexcept;
+        ~BackgroundScope();
+
+    private:
+        bool m_outer;
+    };
 
 private:
     struct Impl;

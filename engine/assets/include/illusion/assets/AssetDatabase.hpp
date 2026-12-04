@@ -21,6 +21,8 @@
 namespace illusion
 {
 
+class JobSystem;
+
 class ShaderCompiler;
 class VirtualFileSystem;
 struct ShaderDiagnostic;
@@ -79,6 +81,10 @@ public:
     /// version and settings). Exposed for tools and tests.
     [[nodiscard]] std::string cachePath(std::string_view virtualPath, std::string_view importKey) const;
 
+    /// Compresses the images of imports on @p jobs (null: on the calling thread). Keep it alive while loads
+    /// run.
+    void setJobSystem(JobSystem* jobs) noexcept { m_jobs = jobs; }
+
     /// Counters since construction.
     [[nodiscard]] const AssetDatabaseStatistics& statistics() const noexcept { return m_statistics; }
 
@@ -91,6 +97,7 @@ private:
     VirtualFileSystem* m_files;
     std::string m_cacheMount;
     bool m_verifySources = true;
+    JobSystem* m_jobs = nullptr;
     AssetDatabaseStatistics m_statistics;
 };
 

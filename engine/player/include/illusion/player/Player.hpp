@@ -80,7 +80,10 @@ struct PlayerDesc
 /// likewise); `--user-data <directory>` mounts `user` there instead of the user data directory (for tests
 /// and portable installs); `--fixed-step` runs the
 /// session deterministically; `--frames <count>` ends the game after that many frames and
-/// `--screenshot <file.png>` writes the last one; `--no-dialogs` keeps failures to the log and stderr.
+/// `--screenshot <file.png>` writes the last one; `--no-dialogs` keeps failures to the log and stderr;
+/// `--scene <virtual path>` starts in that scene instead of PlayerDesc::startupScene; `--frame-stats` logs
+/// the mean, median, 99th percentile and worst frame time and the frames over twice the median when the game
+/// ends; `--frame-log <file.csv>` writes the CPU time and the GPU pass times of every frame to that file.
 [[nodiscard]] int runPlayer(const PlayerDesc& desc, int argc, char** argv);
 
 } // namespace illusion

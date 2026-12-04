@@ -76,6 +76,10 @@ public:
     /// Waits until the GPU has finished every pick and asset upload (for tests and headless tools).
     void waitIdle();
 
+    /// Whether a viewport the last render() drew left out surfaces whose pipelines are still building (the
+    /// Game view in Play mode); screenshots wait until it is false.
+    [[nodiscard]] bool buildingPipelines() const noexcept;
+
     /// Statistics of the last render().
     [[nodiscard]] const ViewportServiceStats& stats() const noexcept;
 

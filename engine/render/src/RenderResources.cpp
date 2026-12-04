@@ -1373,11 +1373,24 @@ ModelHandles RenderResources::uploadModel(const ModelData& model)
             handles.textures[i] = createTexture(model.images[i], "Model texture");
         }
     }
+    createModelMaterials(model, handles);
+    for (const MeshData& mesh : model.meshes)
+    {
+        handles.meshes.push_back(mesh.vertices.empty() || mesh.indices.empty() || mesh.submeshes.empty()
+                                     ? MeshHandle{}
+                                     : createMesh(mesh, "Model mesh"));
+    }
+    return handles;
+}
+
+void RenderResources::createModelMaterials(const ModelData& model, ModelHandles& handles)
+{
     const auto textureFor = [&](const TextureRef& ref) {
         return ref.isSet() && static_cast<usize>(ref.image) < handles.textures.size()
                    ? handles.textures[static_cast<usize>(ref.image)]
                    : TextureHandle{};
     };
+    handles.materials.reserve(handles.materials.size() + model.materials.size());
     for (const MaterialData& material : model.materials)
     {
         MaterialDesc desc;
@@ -1389,13 +1402,6 @@ ModelHandles RenderResources::uploadModel(const ModelData& model)
         desc.emissive = textureFor(material.emissiveTexture);
         handles.materials.push_back(createMaterial(desc));
     }
-    for (const MeshData& mesh : model.meshes)
-    {
-        handles.meshes.push_back(mesh.vertices.empty() || mesh.indices.empty() || mesh.submeshes.empty()
-                                     ? MeshHandle{}
-                                     : createMesh(mesh, "Model mesh"));
-    }
-    return handles;
 }
 
 EnvironmentHandle RenderResources::createEnvironment(const Image& equirect, const EnvironmentDesc& desc,

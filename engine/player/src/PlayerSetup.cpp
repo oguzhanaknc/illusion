@@ -97,6 +97,20 @@ Expected<PlayerOptions, PlayerFailure> parsePlayerArguments(std::span<const std:
         {
             options.noDialogs = true;
         }
+        else if (argument == "--frame-stats")
+        {
+            options.frameStats = true;
+        }
+        else if (argument == "--scene")
+        {
+            const std::optional<std::string_view> text = value();
+            if (!text || text->find(":/") == std::string_view::npos)
+            {
+                return unexpected(
+                    badArgument("--scene needs a virtual path, e.g. --scene assets:/scenes/main.scene"));
+            }
+            options.scene = std::string(*text);
+        }
         else if (argument == "--size")
         {
             const std::optional<std::string_view> text = value();
@@ -118,7 +132,8 @@ Expected<PlayerOptions, PlayerFailure> parsePlayerArguments(std::span<const std:
             }
             options.frames = *frames;
         }
-        else if (argument == "--screenshot" || argument == "--data" || argument == "--user-data")
+        else if (argument == "--screenshot" || argument == "--data" || argument == "--user-data" ||
+                 argument == "--frame-log")
         {
             const std::optional<std::string_view> text = value();
             if (!text || text->empty())
@@ -132,6 +147,10 @@ Expected<PlayerOptions, PlayerFailure> parsePlayerArguments(std::span<const std:
             else if (argument == "--data")
             {
                 options.dataDirectory = utf8Path(*text);
+            }
+            else if (argument == "--frame-log")
+            {
+                options.frameLog = utf8Path(*text);
             }
             else
             {

@@ -17,11 +17,13 @@
 #include <glm/gtc/packing.hpp>
 
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
 #include <memory>
 #include <numbers>
+#include <thread>
 
 using namespace illusion;
 
@@ -386,6 +388,96 @@ TEST_CASE("one-sided surfaces are visible from the front only")
     CHECK(device->validationErrorCount() == 0);
 }
 
+TEST_CASE("background pipelines can be turned on and off between frames")
+{
+    auto device = RenderDevice::create(headless());
+    REQUIRE(device != nullptr);
+    {
+        RenderResources resources(*device);
+        SceneRendererDesc desc;
+        desc.colorFormat = nvrhi::Format::RGBA8_UNORM;
+        desc.clearColor = Vec4(0.0f, 0.0f, 0.0f, 1.0f);
+        desc.ambient = Vec3(1.0f);
+        auto renderer = SceneRenderer::create(*device, resources, desc);
+        REQUIRE(renderer != nullptr);
+        World world;
+        Transform facing;
+        facing.rotation = glm::angleAxis(std::numbers::pi_v<f32> / 2.0f, Vec3(1.0f, 0.0f, 0.0f));
+        world.create(facing, RenderMesh{resources.createMesh(makePlane(4.0f), "Plane"), 0, MaterialHandle{}});
+
+        renderer->setBackgroundPipelines(true);
+        CHECK(pixelAt(renderScene(*device, *renderer, world, nullptr), 32, 32).r == 0);
+        CHECK(renderer->buildingPipelines());
+
+        // Off again: the next frame builds what it draws and shows the plane.
+        renderer->setBackgroundPipelines(false);
+        CHECK_FALSE(renderer->buildingPipelines());
+        CHECK(pixelAt(renderScene(*device, *renderer, world, nullptr), 32, 32).r > 100);
+        CHECK(renderer->stats().visible == 1);
+    }
+    device->waitIdle();
+    CHECK(device->validationErrorCount() == 0);
+}
+
+TEST_CASE(
+    "background pipelines draw a surface only once its pipelines are built, and no frame waits for them")
+{
+    auto device = RenderDevice::create(headless());
+    REQUIRE(device != nullptr);
+    {
+        RenderResources resources(*device);
+        SceneRendererDesc desc;
+        desc.colorFormat = nvrhi::Format::RGBA8_UNORM;
+        desc.clearColor = Vec4(0.0f, 0.0f, 0.0f, 1.0f);
+        desc.ambient = Vec3(1.0f);
+        desc.backgroundPipelines = true;
+        auto renderer = SceneRenderer::create(*device, resources, desc);
+        REQUIRE(renderer != nullptr);
+        World world;
+        Transform facing;
+        facing.rotation = glm::angleAxis(std::numbers::pi_v<f32> / 2.0f, Vec3(1.0f, 0.0f, 0.0f));
+        world.create(facing, RenderMesh{resources.createMesh(makePlane(4.0f), "Plane"), 0, MaterialHandle{}});
+
+        // The only worker is busy, so the pipelines cannot be built: the frame still ends, without the plane.
+        JobSystem jobs(JobSystemDesc{1, 256, 1});
+        std::atomic<bool> started{false};
+        std::atomic<bool> release{false};
+        JobCounter gate;
+        jobs.submit(
+            [&] {
+                started.store(true, std::memory_order_release);
+                while (!release.load(std::memory_order_acquire))
+                {
+                    std::this_thread::yield();
+                }
+            },
+            &gate);
+        while (!started.load(std::memory_order_acquire))
+        {
+            std::this_thread::yield();
+        }
+        CHECK(pixelAt(renderScene(*device, *renderer, world, &jobs), 32, 32).r == 0);
+        CHECK(renderer->stats().visible == 0);
+        CHECK(renderer->buildingPipelines());
+        CHECK(pixelAt(renderScene(*device, *renderer, world, &jobs), 32, 32).r == 0);
+
+        release.store(true, std::memory_order_release);
+        jobs.wait(gate);
+        u32 frames = 0;
+        int lit = 0;
+        while (lit <= 100 && frames < 10000)
+        {
+            lit = pixelAt(renderScene(*device, *renderer, world, &jobs), 32, 32).r;
+            ++frames;
+        }
+        CHECK(lit > 100);
+        CHECK(renderer->stats().pipelinesBuilt > 0);
+        CHECK_FALSE(renderer->buildingPipelines());
+    }
+    device->waitIdle();
+    CHECK(device->validationErrorCount() == 0);
+}
+
 TEST_CASE("disabled entities and their children are not drawn")
 {
     auto device = RenderDevice::create(headless());
@@ -587,6 +679,47 @@ TEST_CASE("the environment background and lighting follow the SkyLight orientati
         CHECK(right.r > right.b + 40);
         CHECK(left.b > left.r + 40);
         CHECK(pixelAt(pixels, 1, 1).r == 0); // background disabled: clear colour
+    }
+    device->waitIdle();
+    CHECK(device->validationErrorCount() == 0);
+}
+
+TEST_CASE("shadow casters narrower than a texel of a shadow map are not drawn into it")
+{
+    auto device = RenderDevice::create(headless());
+    REQUIRE(device != nullptr);
+    {
+        RenderResources resources(*device);
+        SceneRendererDesc desc = unormTarget();
+        desc.shadows.resolution = 512;
+        auto renderer = SceneRenderer::create(*device, resources, desc);
+        REQUIRE(renderer != nullptr);
+
+        World world;
+        Transform ground;
+        ground.position = Vec3(0.0f, -1.0f, 0.0f);
+        world.create(ground,
+                     RenderMesh{resources.createMesh(makePlane(40.0f, 1), "Ground"), 0, MaterialHandle{}});
+        Transform sun;
+        sun.rotation = glm::angleAxis(-std::numbers::pi_v<f32> / 2.0f, Vec3(1.0f, 0.0f, 0.0f));
+        world.create(sun, DirectionalLight{Vec3(1.0f), 3.0f});
+        (void)renderScene(*device, *renderer, world, nullptr);
+        const u32 groundOnly = renderer->stats().shadowCasters;
+        CHECK(groundOnly >= 1);
+
+        // A 1 mm pebble is far below a texel of every cascade; a 1 m crate is not.
+        Transform pebble;
+        pebble.position = Vec3(0.0f, -0.9f, 0.0f);
+        world.create(pebble,
+                     RenderMesh{resources.createMesh(makePlane(0.001f, 1), "Pebble"), 0, MaterialHandle{}});
+        (void)renderScene(*device, *renderer, world, nullptr);
+        CHECK(renderer->stats().shadowCasters == groundOnly);
+        Transform crate;
+        crate.position = Vec3(0.0f, -0.5f, 0.0f);
+        world.create(crate,
+                     RenderMesh{resources.createMesh(makePlane(1.0f, 1), "Crate"), 0, MaterialHandle{}});
+        (void)renderScene(*device, *renderer, world, nullptr);
+        CHECK(renderer->stats().shadowCasters > groundOnly);
     }
     device->waitIdle();
     CHECK(device->validationErrorCount() == 0);

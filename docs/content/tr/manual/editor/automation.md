@@ -25,6 +25,7 @@ illusion_editor --headless --workspace ~/games --rpc-stdio
 | `--ui-size <w>x<h>` | `editor.screenshot` için ekran dışı arayüzün boyutu (varsayılan 1920x1080). |
 | `--user-dir <dir>` | Tercihler ve kaydedilmiş yerleşimler (varsayılan: bellekte tutulur). |
 | `--frames <n>` | `n` frame sonra durur. |
+| `--render-viewports` | Yalnızca headless: gösterilen panellerin viewport'larını yalnızca ekran görüntüleri ve seçimler için değil, pencerenin yaptığı gibi her frame çizer; `ui.show_panel` `panel.game` ile Play modundaki bir oyunu ölçer (`render.stats`, `profiler.get`). |
 
 Log stderr'e gider; böylece stdout yalnızca protokolü taşır.
 

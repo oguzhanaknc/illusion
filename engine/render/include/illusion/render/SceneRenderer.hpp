@@ -190,6 +190,11 @@ struct SceneRendererDesc
     /// Draw Decal Components (ADR 0066). False creates neither the receiver mask the depth prepass writes nor
     /// the decal buffer, for views that never show decals.
     bool decals = true;
+    /// Build the pipelines of material shaders on background jobs of the Job System given to render() (ADR
+    /// 0071): a surface whose pipelines are not built yet is not drawn (in no pass) until they are, so no
+    /// frame waits for a pipeline compile. False builds them when first drawn, for views that must show every
+    /// surface in their first frame (tests, thumbnails, fixed-step runs).
+    bool backgroundPipelines = false;
 };
 
 /// Renders World entities that have Transform + RenderMesh, lit by DirectionalLight, PointLight and
@@ -218,6 +223,11 @@ public:
 
     /// Counters from the last render() call.
     [[nodiscard]] const RenderStats& stats() const noexcept;
+    /// Whether the last render() left out surfaces whose pipelines were still building on background jobs
+    /// (SceneRendererDesc::backgroundPipelines); a later render() draws them.
+    [[nodiscard]] bool buildingPipelines() const noexcept;
+    /// Changes SceneRendererDesc::backgroundPipelines; turning it off waits for the builds in flight.
+    void setBackgroundPipelines(bool enabled);
     /// Polls completed timestamp queries; never waits. Retains the last complete frame while GPU work runs.
     [[nodiscard]] const RenderGpuTimings& gpuTimings();
 

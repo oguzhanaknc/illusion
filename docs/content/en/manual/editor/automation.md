@@ -25,6 +25,7 @@ illusion_editor --headless --workspace ~/games --rpc-stdio
 | `--ui-size <w>x<h>` | Size of the offscreen UI for `editor.screenshot` (default 1920x1080). |
 | `--user-dir <dir>` | Preferences and saved layouts (default: kept in memory). |
 | `--frames <n>` | Stop after `n` frames. |
+| `--render-viewports` | Headless only: render the viewports of the shown panels every frame, as the window does, instead of only for screenshots and picks; with `ui.show_panel` `panel.game` it measures a game in Play mode (`render.stats`, `profiler.get`). |
 
 The log goes to stderr, so stdout carries only the protocol.
 

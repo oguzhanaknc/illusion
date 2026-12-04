@@ -8,6 +8,7 @@
 
 #include <doctest/doctest.h>
 
+#include <algorithm>
 #include <chrono>
 #include <filesystem>
 #include <fstream>
@@ -92,4 +93,53 @@ TEST_CASE("the exported shooter runs its main menu for fixed frames and writes i
             pixels[i] != pixels[0] || pixels[i + 1] != pixels[1] || pixels[i + 2] != pixels[2] ? 1u : 0u;
     }
     CHECK(differing > pixels.size() / 40);
+}
+
+// The frame-time budget of the outpost for a software rasterizer (lavapipe) in a Debug build at this
+// size, about three times the 1.3 s CI measured with the level art; a real GPU in Release runs the
+// mission at 1080p in about 3 ms (docs/content/en/manual/editor/shooter.md).
+constexpr f64 kOutpostMedianBudgetMs = 4000.0;
+
+TEST_CASE("the exported shooter renders the outpost within its frame-time budget while its assets stream")
+{
+    const std::filesystem::path user = utf8Path(SHOOTER_GAME_CAPTURE).parent_path() / "shooter-frames";
+    std::error_code code;
+    std::filesystem::remove_all(user, code);
+
+    ProcessOptions options;
+    options.executable = utf8Path(SHOOTER_GAME);
+    options.arguments = {"--windowed",
+                         "--size",
+                         "480x270",
+                         "--scene",
+                         "assets:/scenes/outpost.scene",
+                         "--frames",
+                         "120",
+                         "--frame-stats",
+                         "--user-data",
+                         text(user),
+                         "--frame-log",
+                         text(user / "frames.csv"),
+                         "--no-dialogs"};
+    options.captureOutput = false;
+    options.captureError = false;
+    Expected<Process, std::string> process = Process::spawn(options);
+    REQUIRE_MESSAGE(process.hasValue(), (process ? std::string() : process.error()));
+    const std::optional<i32> exit = process->wait(std::chrono::minutes(10));
+    REQUIRE(exit.has_value());
+    CHECK(*exit == 0);
+
+    const std::string log = fileText(user / "player.log");
+    const usize stats = log.find("frame times over 120 frames:");
+    REQUIRE_MESSAGE(stats != std::string::npos, log);
+    const std::string line = log.substr(stats, log.find('\n', stats) - stats);
+    MESSAGE(line);
+    const usize median = line.find("median ");
+    REQUIRE(median != std::string::npos);
+    CHECK(std::stod(line.substr(median + 7)) <= kOutpostMedianBudgetMs);
+
+    // The frame log has its header and one row per frame.
+    const std::string frames = fileText(user / "frames.csv");
+    CHECK(frames.starts_with("frame,cpu_ms,"));
+    CHECK(std::count(frames.begin(), frames.end(), '\n') == 121);
 }

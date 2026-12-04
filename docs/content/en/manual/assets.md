@@ -686,8 +686,11 @@ while (running)
   the last handle is gone.
 - A dedicated I/O thread reads the files; the Job System checks the cache, decodes and deserializes.
   Importing a glTF file for the first time happens on the I/O thread.
-- `UploadQueue` spreads GPU uploads over frames: `process()` uploads loaded models in request order until
-  its byte budget is spent, but always at least one per call.
+- `UploadQueue` spreads GPU uploads over frames: `process()` uploads the images and meshes of loaded models
+  in request order, one at a time, until its byte budget is spent, but always at least one per call; a model
+  counts as uploaded once all its parts are, so a model with several large textures spreads over frames.
+- Decoding, cooking and importing run as background Jobs ([Job System](jobs.md#background-jobs)): a frame never
+  waits behind them, and the main thread never runs them in the middle of a frame.
 - `waitIdle()` blocks until everything requested is published: useful for loading screens and tools.
 - Destroying the streamer skips loads that have not started, finishes the running ones and writes their
   cache entries.
@@ -792,7 +795,8 @@ illusion_pack --cook game data/ build/cooked.illpak
 ```
 
 `--cook` imports every image, glTF model and font under `data/`, mounted as `game` (use the mount name your
-game uses), and packs the resulting cache. In the game, mount the archive as the cache and turn source
+game uses), and packs the resulting cache. Images are compressed on every hardware thread
+(`cookAssets()` with a `JobSystem`, `AssetDatabase::setJobSystem()`); the cooked bytes are the same. In the game, mount the archive as the cache and turn source
 verification off:
 
 ```cpp

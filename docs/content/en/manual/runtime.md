@@ -469,10 +469,14 @@ Command line:
 | `--frames <count>` | Ends the game after that many frames. |
 | `--screenshot <file.png>` | Writes the last frame as a PNG when the game ends. |
 | `--no-dialogs` | Keeps failures to the log and stderr. |
+| `--scene <virtual path>` | Starts in that scene instead of `PlayerDesc::startupScene`, e.g. to measure one level. |
+| `--frame-stats` | Logs the mean, median, 99th percentile and worst frame time and the frames over twice the median when the game ends (`FrameTimeStats`). |
+| `--frame-log <file.csv>` | Writes one row per frame: its CPU time, the GPU times of the renderer's passes (shadows, depth, ambient occlusion, shading, post, skinning, decals; `gpu_valid` is 0 until the first measurement), draw calls and triangles. |
 
 ```bash
 showcase_game --windowed --size 1280x720
 showcase_game --fixed-step --frames 300 --screenshot shot.png --no-dialogs
+shooter_game --scene assets:/scenes/outpost.scene --frames 3000 --frame-stats --frame-log frames.csv
 ```
 
 `illusion_add_game()` (`cmake/IllusionGame.cmake`) builds the executable of a game: it generates the `main()`

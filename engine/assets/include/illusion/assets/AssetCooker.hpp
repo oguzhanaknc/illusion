@@ -14,6 +14,7 @@
 namespace illusion
 {
 
+class JobSystem;
 class VirtualFileSystem;
 
 /// Outcome of cookAssets().
@@ -39,9 +40,10 @@ struct CookResult
 /// the asset's import settings sidecar (ImportSettings.hpp); an invalid sidecar fails its asset, and a
 /// sidecar whose asset does not exist or has no import settings is reported as an error. Material shaders
 /// (.shader) are compiled with @p shaderCompiler; without one each is an error. Files are visited in sorted
-/// order, so the result is deterministic.
+/// order, so the result is deterministic. Image compression runs on @p jobs when given (the same bytes).
 [[nodiscard]] CookResult cookAssets(VirtualFileSystem& files, std::string_view directory,
                                     std::string_view cacheMount,
-                                    const ShaderCompiler* shaderCompiler = nullptr);
+                                    const ShaderCompiler* shaderCompiler = nullptr,
+                                    JobSystem* jobs = nullptr);
 
 } // namespace illusion

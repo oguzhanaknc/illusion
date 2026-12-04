@@ -186,6 +186,38 @@ TEST_CASE("an Animator gets a pose once its model has loaded")
     CHECK(equal(f.skin(entity), expectedSkin(loadRigged(), 0.0f)));
 }
 
+TEST_CASE("with jobs, the clips of a loaded file are copied on a background job before the pose uses them")
+{
+    Fixture f;
+    const Entity entity = character(f.world, animator());
+    f.animation.update(0.0f, &f.jobs, false);
+    f.streamer.waitIdle();
+    // The update that sees the loaded file only starts the copy; the frame does not wait for it.
+    f.animation.update(0.0f, &f.jobs, false);
+    CHECK(f.pose(entity).jointCount == 0);
+    CHECK(f.animation.isLoading());
+
+    f.animation.waitIdle();
+    CHECK_FALSE(f.animation.isLoading());
+    CHECK(f.animation.statistics().failures == 0);
+    CHECK(f.pose(entity).jointCount == 5);
+    REQUIRE(f.animation.clip(f.pose(entity).slot) != nullptr);
+    CHECK(f.animation.clip(f.pose(entity).slot)->duration == doctest::Approx(kLinearDuration));
+    CHECK(equal(f.skin(entity), expectedSkin(loadRigged(), 0.0f)));
+}
+
+TEST_CASE("an AnimationWorld destroyed while it copies clips waits for the copy")
+{
+    Fixture f;
+    auto animation = std::make_unique<AnimationWorld>(f.world, f.streamer);
+    (void)character(f.world, animator());
+    animation->update(0.0f, &f.jobs, false);
+    f.streamer.waitIdle();
+    animation->update(0.0f, &f.jobs, false);
+    animation.reset();
+    CHECK(animation == nullptr);
+}
+
 TEST_CASE("missing skeletons and clips are reported; a missing clip shows the rest pose")
 {
     Fixture f;

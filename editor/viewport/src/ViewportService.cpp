@@ -32,6 +32,7 @@
 #include <illusion/physics/Ragdoll.hpp>
 #include <illusion/render/Components.hpp>
 #include <illusion/render/DebugDraw.hpp>
+#include <illusion/render/FramePacer.hpp>
 #include <illusion/render/ReadbackRing.hpp>
 #include <illusion/render/RenderAssets.hpp>
 #include <illusion/render/RenderDevice.hpp>
@@ -430,6 +431,7 @@ struct ViewportService::Impl
         : device(renderDevice)
         , editor(editorContext)
         , ui(uiRenderer)
+        , pacer(renderDevice)
         , streamer(editorContext.files(), jobs, AssetStreamerDesc{.cacheMount = ""})
         , resources(renderDevice)
         , cache(resources, streamer, assetCacheDesc(editorContext))
@@ -469,6 +471,7 @@ struct ViewportService::Impl
     RenderDevice& device;
     EditorContext& editor;
     ui::UiRenderer& ui;
+    FramePacer pacer; // readbacks and picks may render many frames without a swapchain waiting for the GPU
     JobSystem jobs;
     AssetStreamer streamer;
     RenderResources resources;
@@ -1500,6 +1503,9 @@ struct ViewportService::Impl
             }
             editUi->update({viewport.colorSize});
         }
+        // A running game never stalls on a new material; picks and readbacks wait until every surface is
+        // drawn. Edit-mode views build pipelines when first drawn, so each frame shows the whole scene.
+        viewport.renderer->setBackgroundPipelines(viewport.kind == ViewportKind::Game && game() != nullptr);
         commands->open();
         viewport.renderer->render(commands, viewport.color, shown(), view, &jobs);
         if (viewport.kind == ViewportKind::Game)
@@ -1926,6 +1932,7 @@ void ViewportService::render(bool uiShown)
 {
     ILL_PROFILE_SCOPE();
     Impl& impl = *m_impl;
+    impl.pacer.beginFrame();
     impl.stats = {};
     impl.syncPlayWorld();
     if (GameSession* game = impl.game())
@@ -1963,7 +1970,7 @@ void ViewportService::render(bool uiShown)
             // (a paused game's UI asks for its assets again only when the game updates).
             const bool uiLoading = viewport.kind == ViewportKind::Game && impl.game() == nullptr &&
                                    impl.gameUiAssets->statistics().loading != 0;
-            if (!loading && !uiLoading)
+            if (!loading && !uiLoading && !viewport.renderer->buildingPipelines())
             {
                 if (rendered)
                 {
@@ -2007,6 +2014,15 @@ void ViewportService::render(bool uiShown)
     impl.stats.readbacksPending =
         static_cast<u32>(std::count_if(impl.reads.begin(), impl.reads.end(),
                                        [](const Impl::Readback& read) { return !read.result.has_value(); }));
+    impl.pacer.endFrame();
+}
+
+bool ViewportService::buildingPipelines() const noexcept
+{
+    return std::any_of(m_impl->viewports.begin(), m_impl->viewports.end(),
+                       [](const Impl::Viewport& viewport) {
+                           return viewport.renderer && viewport.renderer->buildingPipelines();
+                       });
 }
 
 void ViewportService::waitIdle()

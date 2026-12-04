@@ -74,6 +74,11 @@ device->waitIdle();
 - Back buffers use an sRGB format when the display supports one, so shaders write linear colour.
 - `vsync` (default on) selects FIFO presentation; without vsync, mailbox or immediate mode is used.
   `setVsync()` changes it at the next frame.
+- A loop that renders without a swapchain (offscreen tools, the editor's viewports) paces itself with
+  `FramePacer` (`<illusion/render/FramePacer.hpp>`): `beginFrame()` before recording a frame and
+  `endFrame()` after executing it keep at most `framesInFlight` frames on the GPU. Without it, more than 16
+  unfinished frames exhaust the versions of a volatile constant buffer and NVRHI reports a validation
+  error.
 
 ## Drawing a scene
 
@@ -162,8 +167,17 @@ resolver.update(world, &jobs);
   was resolved from (in parallel, without allocating) and resolves only those that changed.
 - Assets load in the background: a renderer keeps drawing what it drew before until its new assets are
   on the GPU (new renderers draw nothing until then). Streamed models are uploaded within
-  `RenderAssetCacheDesc::uploadBytesPerUpdate` (levels added by
-  [mip streaming](#texture-compression-and-mip-streaming) have a budget of their own).
+  `RenderAssetCacheDesc::uploadBytesPerUpdate`, one image or mesh at a time; textures have a budget of their
+  own of the same size, shared by new textures and the levels added by
+  [mip streaming](#texture-compression-and-mip-streaming), so textures arriving together spread over frames.
+- With `SceneRendererDesc::backgroundPipelines` the pipelines of a material shader are built on background Jobs
+  of the Job System given to `render()` when a surface first needs them; until they are built the surface is
+  not drawn in any pass, so no frame waits for a pipeline compile. The player turns it on (except with
+  `--fixed-step`) and so does the editor's Game view while a game runs in Play mode
+  (`setBackgroundPipelines()`; its picks and readbacks wait while `SceneRenderer::buildingPipelines()` is true); tests and thumbnails, which must show every surface in their
+  first frame, leave it off.
+- A shadow caster whose bounding sphere is narrower than one texel of a cascade or of a point light's cube
+  face is not drawn into that map: it could not show in it.
 - A mesh that cannot be loaded draws nothing; a material that cannot be loaded draws with the default
   material. The cache logs why, `RenderAssetCache::error()` returns it and
   `RenderAssetResolver::statistics().failures` counts the renderers affected.

@@ -29,6 +29,21 @@ version changes are in the contributor guide ("Versions and releases"). The vers
   `parts` (further skinned meshes baked on a joint: the operator's head gear and eyelashes), props `hide`,
   deterministic `scatter` on the terrain, `modelMaterials` and textured `materials`; `assets/manifest.json` pins
   134 Poly Haven CC0 files for the levels' materials and props.
+- Hitch-free loading (SHOOTER-7b, ADR 0071): background jobs (`JobSystem::submitBackground()`,
+  `JobSystem::BackgroundScope`, `JobSystemDesc::backgroundWorkers`) in a queue of their own that workers take
+  only when no frame job waits and a frame's `wait()` never runs; the `AssetStreamer`, environment bakes and
+  navmesh tile rebuilds use them. `UploadQueue` uploads a model one image or mesh at a time, new textures share
+  the texture upload budget of mip streaming, and `SceneRendererDesc::backgroundPipelines` (on in the player)
+  builds material pipelines on background jobs instead of in the frame that first draws them.
+  `FrameTimeStats` (median, percentiles, worst frame, frames over a multiple of the median) and the player's
+  `--frame-stats` and `--scene <virtual path>` options; a frame-time budget test of the exported shooter's
+  outpost and the benchmark `jobs/frame-while-loading`. The player's `--frame-log <file.csv>` writes the CPU
+  and GPU pass times of every frame; the editor's Game view builds pipelines in the background during Play
+  (`SceneRenderer::setBackgroundPipelines()`), its viewports pace their frames with the new `FramePacer` (no
+  more "maxVersions = 16" errors) and the headless editor renders the shown viewports every frame with
+  `--render-viewports`; `AnimationWorld` copies the clips of a loaded file on
+  a background job; shadow casters narrower than a texel are skipped; `illusion_pack --cook` compresses
+  images on every hardware thread (`AssetDatabase::setJobSystem()`).
 - The shooter's presentation (SHOOTER-7, ADR 0069): muzzle flashes with a flash of light, tracers, impact sparks
   and dust, bullet holes on the level (`DecalService`), the mech's explosion and scorch mark, the sounds of the
   weapons, reloads, impacts, the mech and the creature, footsteps on dirt and concrete, an ambience per level and

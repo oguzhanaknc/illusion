@@ -255,11 +255,12 @@ void cookDirectory(VirtualFileSystem& files, AssetDatabase& database, const Shad
 } // namespace
 
 CookResult cookAssets(VirtualFileSystem& files, std::string_view directory, std::string_view cacheMount,
-                      const ShaderCompiler* shaderCompiler)
+                      const ShaderCompiler* shaderCompiler, JobSystem* jobs)
 {
     ILL_PROFILE_SCOPE();
     CookResult result;
     AssetDatabase database(files, std::string(cacheMount));
+    database.setJobSystem(jobs);
     cookDirectory(files, database, shaderCompiler, std::string(directory), result);
     return result;
 }

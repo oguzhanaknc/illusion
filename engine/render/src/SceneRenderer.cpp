@@ -421,6 +421,69 @@ struct SceneRenderer::Impl
     // The pipeline of the decal shader @p shader for ShaderPass::Decal or ShaderPass::DecalEmission.
     nvrhi::GraphicsPipelineHandle buildDecalPipeline(const RenderResources::GpuShader& shader,
                                                      ShaderPass pass) const;
+
+    // Pipelines built ahead on background jobs (SceneRendererDesc::backgroundPipelines, ADR 0071), per key
+    // shader slot * kWarmKeys + alpha mode * 2 + two-sidedness. Surfaces whose key is not warm are not drawn,
+    // so no frame waits for a pipeline compile.
+    enum class Warmth : u8
+    {
+        Cold,
+        Building,
+        Warm,
+    };
+    struct PipelineWarmup
+    {
+        const Impl* impl = nullptr;
+        u32 shader = 0;
+        AlphaMode mode = AlphaMode::Opaque;
+        bool doubleSided = false;
+        RenderResources::GpuShader gpu; // a copy: the job must not read the shader table
+        u32 generation = 0;
+        std::array<bool, kMaterialPipelines> wanted{};
+        std::array<nvrhi::GraphicsPipelineHandle, kMaterialPipelines> built{};
+        JobCounter done;
+    };
+    static constexpr u32 kWarmKeys = 6;
+    std::vector<Warmth> warmth;
+    std::vector<u64> warmthRevision; // per shader slot
+    std::vector<std::unique_ptr<PipelineWarmup>> warmups;
+    JobSystem* warmupJobs = nullptr;
+    u32 warmGeneration = 0; // changes when cached pipelines are dropped (shadow settings)
+    [[nodiscard]] static u32 warmKey(u32 shader, AlphaMode mode, bool doubleSided) noexcept
+    {
+        return shader * kWarmKeys + static_cast<u32>(mode) * 2u + (doubleSided ? 1u : 0u);
+    }
+    [[nodiscard]] static usize pipelineIndex(MaterialPipeline kind, MaterialFragment fragment,
+                                             bool doubleSided) noexcept
+    {
+        return (static_cast<usize>(kind) * kMaterialFragments + static_cast<usize>(fragment)) * 2 +
+               (doubleSided ? 1u : 0u);
+    }
+    // The shader slot materialPipeline() draws a surface of @p shader with (not a decal kind).
+    [[nodiscard]] u32 surfaceShader(u32 shader) const noexcept;
+    // Calls @p visit(kind, fragment, doubleSided) for the pipelines every frame draws a surface with.
+    template <class F>
+    void forEachSurfacePipeline(AlphaMode mode, bool doubleSided, F&& visit) const;
+    // Starts the warm-ups of the materials of @p world's renderers that are cold, finishes those that are
+    // done. Main thread, before culling.
+    void updateWarmups(World& world, JobSystem* jobs);
+    // Waits for the warm-ups in flight (they read the renderer's settings); updateWarmups() installs them.
+    void waitWarmups();
+    // Forgets the warm-ups: their pipelines are not installed and every surface warms up again.
+    void resetWarmups()
+    {
+        ++warmGeneration;
+        std::fill(warmth.begin(), warmth.end(), Warmth::Cold);
+    }
+    [[nodiscard]] bool surfaceWarm(const RenderResources::GpuMaterial& material) const noexcept
+    {
+        if (!desc.backgroundPipelines)
+        {
+            return true;
+        }
+        const u32 key = warmKey(surfaceShader(material.shader), material.alphaMode, material.doubleSided);
+        return key < warmth.size() && warmth[key] == Warmth::Warm;
+    }
     u32 resourceGeneration = ~0u;
     nvrhi::GraphicsPipelineHandle skyboxPipeline;
     nvrhi::SamplerHandle clampSampler;
@@ -644,6 +707,7 @@ struct SceneRenderer::Impl
                           const SkyAtmosphereState& sky);
     ~Impl()
     {
+        waitWarmups();
         if (resources != nullptr && atmosphereEnvironment.index != 0)
         {
             resources->releaseEnvironment(atmosphereEnvironment);
@@ -954,6 +1018,176 @@ nvrhi::IGraphicsPipeline* SceneRenderer::Impl::materialPipeline(u32 shader, Mate
     return pipeline;
 }
 
+u32 SceneRenderer::Impl::surfaceShader(u32 shader) const noexcept
+{
+    const RenderResources::GpuShader* gpu = resources->shader(shader);
+    if (gpu == nullptr)
+    {
+        return resources->standardShader().index;
+    }
+    return gpu->layout.decalChannels != DecalChannels::None ? resources->errorShader().index : shader;
+}
+
+template <class F>
+void SceneRenderer::Impl::forEachSurfacePipeline(AlphaMode mode, bool doubleSided, F&& visit) const
+{
+    const MaterialFragment fragment = materialFragment(mode);
+    const bool bindless = desc.bindless && resources->bindless() && multiDrawIndirect;
+    if (mode != AlphaMode::Blend)
+    {
+        for (const MaterialFragment prepass : {MaterialFragment::Engine, fragment})
+        {
+            visit(MaterialPipeline::Prepass, prepass, doubleSided);
+            if (bindless)
+            {
+                visit(MaterialPipeline::PrepassBindless, prepass, doubleSided);
+            }
+        }
+        for (const MaterialFragment caster : {MaterialFragment::Engine, MaterialFragment::Opaque, fragment})
+        {
+            visit(MaterialPipeline::Shadow, caster, false);
+            visit(MaterialPipeline::PointShadow, caster, false);
+        }
+    }
+    visit(MaterialPipeline::Forward, fragment, doubleSided);
+    if (bindless)
+    {
+        visit(MaterialPipeline::ForwardBindless, fragment, doubleSided);
+    }
+}
+
+void SceneRenderer::Impl::updateWarmups(World& world, JobSystem* jobs)
+{
+    ILL_PROFILE_SCOPE_N("SceneRenderer::updateWarmups");
+    // Finished warm-ups hand their pipelines to the cache, unless the shader changed meanwhile.
+    for (usize i = 0; i < warmups.size();)
+    {
+        PipelineWarmup& warmup = *warmups[i];
+        if (!warmup.done.isDone())
+        {
+            ++i;
+            continue;
+        }
+        const RenderResources::GpuShader* gpu = resources->shader(warmup.shader);
+        const u32 key = warmKey(warmup.shader, warmup.mode, warmup.doubleSided);
+        if (gpu != nullptr && gpu->revision == warmup.gpu.revision && warmup.generation == warmGeneration &&
+            key < warmth.size())
+        {
+            if (shaderPipelines.size() <= warmup.shader)
+            {
+                shaderPipelines.resize(static_cast<usize>(warmup.shader) + 1);
+            }
+            ShaderPipelines& cache = shaderPipelines[warmup.shader];
+            if (cache.revision != gpu->revision)
+            {
+                cache = ShaderPipelines{};
+                cache.revision = gpu->revision;
+            }
+            for (usize slot = 0; slot < kMaterialPipelines; ++slot)
+            {
+                if (warmup.built[slot] && !cache.pipelines[slot])
+                {
+                    cache.pipelines[slot] = warmup.built[slot];
+                    ++stats.pipelinesBuilt;
+                }
+            }
+            warmth[key] = Warmth::Warm;
+        }
+        else if (key < warmth.size() && warmth[key] == Warmth::Building &&
+                 warmup.generation == warmGeneration)
+        {
+            warmth[key] = Warmth::Cold;
+        }
+        warmups[i] = std::move(warmups.back());
+        warmups.pop_back();
+    }
+
+    const u32 slots = resources->shaderSlots();
+    if (warmth.size() < static_cast<usize>(slots) * kWarmKeys)
+    {
+        warmth.resize(static_cast<usize>(slots) * kWarmKeys, Warmth::Cold);
+        warmthRevision.resize(slots, 0);
+    }
+    for (u32 shader = 0; shader < slots; ++shader)
+    {
+        const RenderResources::GpuShader* gpu = resources->shader(shader);
+        const u64 revision = gpu != nullptr ? gpu->revision : 0;
+        if (warmthRevision[shader] != revision)
+        {
+            warmthRevision[shader] = revision;
+            std::fill_n(warmth.begin() + static_cast<std::ptrdiff_t>(shader * kWarmKeys), kWarmKeys,
+                        Warmth::Cold);
+        }
+    }
+
+    world.query<const RenderMesh>().without<Inactive>().each([&](const RenderMesh& renderer) {
+        const RenderResources::GpuMaterial* material = resources->material(renderer.material);
+        const u32 shader = surfaceShader(material->shader);
+        const u32 key = warmKey(shader, material->alphaMode, material->doubleSided);
+        if (key >= warmth.size() || warmth[key] != Warmth::Cold)
+        {
+            return;
+        }
+        const RenderResources::GpuShader* gpu = resources->shader(shader);
+        if (gpu == nullptr)
+        {
+            return;
+        }
+        auto warmup = std::make_unique<PipelineWarmup>();
+        warmup->impl = this;
+        warmup->shader = shader;
+        warmup->mode = material->alphaMode;
+        warmup->doubleSided = material->doubleSided;
+        warmup->gpu = *gpu;
+        warmup->generation = warmGeneration;
+        // Variants the cache already has are not built again.
+        const ShaderPipelines* cached =
+            shader < shaderPipelines.size() && shaderPipelines[shader].revision == gpu->revision
+                ? &shaderPipelines[shader]
+                : nullptr;
+        forEachSurfacePipeline(material->alphaMode, material->doubleSided,
+                               [&](MaterialPipeline kind, MaterialFragment fragment, bool sided) {
+                                   const usize slot = pipelineIndex(kind, fragment, sided);
+                                   warmup->wanted[slot] = cached == nullptr ||
+                                                          (!cached->pipelines[slot] && !cached->failed[slot]);
+                               });
+        PipelineWarmup* raw = warmup.get();
+        const auto build = [raw] {
+            for (usize slot = 0; slot < kMaterialPipelines; ++slot)
+            {
+                if (raw->wanted[slot])
+                {
+                    raw->built[slot] = raw->impl->buildMaterialPipeline(
+                        raw->gpu, static_cast<MaterialPipeline>(slot / 2 / kMaterialFragments),
+                        static_cast<MaterialFragment>(slot / 2 % kMaterialFragments), slot % 2 != 0);
+                }
+            }
+        };
+        warmth[key] = Warmth::Building;
+        warmupJobs = jobs;
+        if (jobs != nullptr)
+        {
+            jobs->submitBackground(build, &raw->done);
+        }
+        else
+        {
+            build();
+        }
+        warmups.push_back(std::move(warmup));
+    });
+}
+
+void SceneRenderer::Impl::waitWarmups()
+{
+    for (const std::unique_ptr<PipelineWarmup>& warmup : warmups)
+    {
+        if (warmupJobs != nullptr)
+        {
+            warmupJobs->wait(warmup->done);
+        }
+    }
+}
+
 nvrhi::GraphicsPipelineHandle
 SceneRenderer::Impl::buildMaterialPipeline(const RenderResources::GpuShader& shader, MaterialPipeline kind,
                                            MaterialFragment fragment, bool doubleSided) const
@@ -1164,6 +1398,7 @@ bool SceneRenderer::Impl::updateShadowResources()
     {
         pipelines.revision = 0;
     }
+    resetWarmups();
 
     pointShadowSlots = settings.enabled ? std::min(settings.pointLightCount, kMaxShadowedPointLights) : 0u;
     nvrhi::TextureDesc pointDesc = mapDesc;
@@ -1545,6 +1780,15 @@ void SceneRenderer::Impl::cull(World& world, const RenderView& view, f32 viewpor
     }
     const u32 cascadeCount = cascades.count;
     const u32 pointCount = pointShadowCount;
+    // Casters whose bounding sphere is narrower than a shadow-map texel cannot show in it (ADR 0071).
+    std::array<f32, kMaxShadowCascades> minCasterRadius{};
+    for (u32 c = 0; c < cascadeCount; ++c)
+    {
+        minCasterRadius[c] =
+            0.5f * cascades.cascades[c].worldSize / static_cast<f32>(std::max(desc.shadows.resolution, 1u));
+    }
+    // A cube face spans 90 degrees: one texel at distance d is 2 d / resolution wide.
+    const f32 pointTexelPerDistance = 2.0f / static_cast<f32>(std::max(desc.shadows.pointResolution, 1u));
     // Pixels covered by one world unit at distance 1 (perspective) or at any distance (orthographic).
     const bool orthographic = view.projection[3][3] == 1.0f;
     const f32 pixelsPerUnit = 0.5f * viewportHeight * std::abs(view.projection[1][1]);
@@ -1577,6 +1821,10 @@ void SceneRenderer::Impl::cull(World& world, const RenderView& view, f32 viewpor
             return kNoItem;
         }
         const RenderResources::GpuMaterial* material = resources->material(renderer.material);
+        if (!surfaceWarm(*material))
+        {
+            return kNoItem;
+        }
         const Submesh& submesh = mesh->submeshes[renderer.submesh];
         const Sphere local = Sphere::fromAabb(submesh.bounds);
         const Sphere placed = local.transformed(matrix);
@@ -1586,7 +1834,9 @@ void SceneRenderer::Impl::cull(World& world, const RenderView& view, f32 viewpor
         {
             for (u32 c = 0; c < cascadeCount; ++c)
             {
-                passes |= cascadeFrusta[c].intersects(bounds) ? (2u << c) : 0u;
+                passes |= bounds.radius >= minCasterRadius[c] && cascadeFrusta[c].intersects(bounds)
+                              ? (2u << c)
+                              : 0u;
             }
             // Point light casters: within the light's range, then per cube face.
             for (u32 light = 0; light < pointCount; ++light)
@@ -1594,7 +1844,10 @@ void SceneRenderer::Impl::cull(World& world, const RenderView& view, f32 viewpor
                 const PointShadowCandidate& shadow = pointShadows[light];
                 const Vec3 offset = bounds.center - shadow.position;
                 const f32 reach = shadow.range + bounds.radius;
-                if (glm::dot(offset, offset) > reach * reach)
+                const f32 distanceSquared = glm::dot(offset, offset);
+                const f32 texel = 0.5f * pointTexelPerDistance;
+                if (distanceSquared > reach * reach ||
+                    bounds.radius * bounds.radius < texel * texel * distanceSquared)
                 {
                     continue;
                 }
@@ -2459,6 +2712,10 @@ void SceneRenderer::render(nvrhi::ICommandList* commandList, nvrhi::ITexture* co
                                      UVec2(colorTarget->getDesc().width, colorTarget->getDesc().height),
                                      constants.viewProjection,
                                      constants.unjitteredViewProjection};
+    if (impl.desc.backgroundPipelines)
+    {
+        impl.updateWarmups(world, jobs);
+    }
     impl.cull(world, view, size.y, jobs);
     const u32 visibleCount = impl.stats.visible;
     impl.gatherDecals(world, view, jobs);
@@ -3129,6 +3386,28 @@ void SceneRenderer::render(nvrhi::ICommandList* commandList, nvrhi::ITexture* co
     ++impl.frameIndex;
 }
 
+bool SceneRenderer::buildingPipelines() const noexcept
+{
+    return m_impl->desc.backgroundPipelines && !m_impl->warmups.empty();
+}
+
+void SceneRenderer::setBackgroundPipelines(bool enabled)
+{
+    Impl& impl = *m_impl;
+    if (impl.desc.backgroundPipelines == enabled)
+    {
+        return;
+    }
+    if (!enabled)
+    {
+        // Pipelines are built when first drawn from now on; surfaces warm up again if it is turned back on.
+        impl.waitWarmups();
+        impl.warmups.clear();
+        impl.resetWarmups();
+    }
+    impl.desc.backgroundPipelines = enabled;
+}
+
 const RenderGpuTimings& SceneRenderer::gpuTimings()
 {
     m_impl->pollTimers();
@@ -3172,6 +3451,7 @@ const ShadowSettings& SceneRenderer::shadowSettings() const noexcept
 
 void SceneRenderer::setShadowSettings(const ShadowSettings& settings) noexcept
 {
+    m_impl->waitWarmups();
     m_impl->desc.shadows = settings;
     m_impl->shadowResourcesDirty = true;
 }

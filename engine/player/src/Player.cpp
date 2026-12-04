@@ -1,3 +1,4 @@
+#include "FrameLog.hpp"
 #include "PlayerSetup.hpp"
 #include "PresentPass.hpp"
 
@@ -11,6 +12,7 @@
 #include <illusion/camera/CameraComponents.hpp>
 #include <illusion/core/Assert.hpp>
 #include <illusion/core/EventBus.hpp>
+#include <illusion/core/FrameTimeStats.hpp>
 #include <illusion/core/JobSystem.hpp>
 #include <illusion/core/Log.hpp>
 #include <illusion/core/Module.hpp>
@@ -382,6 +384,9 @@ int runGame(const PlayerDesc& desc, const PlayerOptions& options, VirtualFileSys
     rendererDesc.post.quality = postQualityOf(settings.render.quality);
     rendererDesc.post.depthOfField = settings.render.depthOfField;
     rendererDesc.post.motionBlur = settings.render.motionBlur;
+    // Fixed steps draw every surface in its first frame, so that every run is the same.
+    rendererDesc.backgroundPipelines = !options.fixedStep;
+    rendererDesc.gpuTimers = !options.frameLog.empty();
     std::unique_ptr<SceneRenderer> renderer = SceneRenderer::create(*device, resources, rendererDesc);
     if (!renderer)
     {
@@ -456,7 +461,8 @@ int runGame(const PlayerDesc& desc, const PlayerOptions& options, VirtualFileSys
     sessionDesc.bindingsFile = std::string(kPlayerBindingsFile);
     sessionDesc.userFiles = &files;
     sessionDesc.fixedStep = options.fixedStep;
-    sessionDesc.scene = std::string(desc.startupScene);
+    const std::string_view startupScene = options.scene.empty() ? desc.startupScene : options.scene;
+    sessionDesc.scene = std::string(startupScene);
     Expected<std::unique_ptr<GameSession>, std::string> created = GameSession::create(sessionDesc);
     if (!created)
     {
@@ -465,8 +471,7 @@ int runGame(const PlayerDesc& desc, const PlayerOptions& options, VirtualFileSys
                       desc.name, dialogs);
     }
     GameSession& session = **created;
-    if (Expected<void, std::string> loaded = loadStartupScene(session.world(), files, desc.startupScene);
-        !loaded)
+    if (Expected<void, std::string> loaded = loadStartupScene(session.world(), files, startupScene); !loaded)
     {
         return report(
             PlayerFailure{PlayerExit::StartFailed, loaded.error(), PlayerProblem::GameFailed, loaded.error()},
@@ -495,6 +500,13 @@ int runGame(const PlayerDesc& desc, const PlayerOptions& options, VirtualFileSys
     f64 nextFrame = monotonicSeconds();
     f64 frameSeconds = frameSecondsOf(settings.render);
     u64 frames = 0;
+    FrameTimeStats frameStats;
+    detail::FrameLog frameLog;
+    if (!options.frameLog.empty() && !frameLog.open(options.frameLog))
+    {
+        ILL_LOG_ERROR("Player", "cannot write the frame log {}", detail::pathText(options.frameLog));
+    }
+    f64 frameStart = monotonicSeconds();
     while (!window->shouldClose() && !session.exitRequested() &&
            (options.frames == 0 || frames < options.frames))
     {
@@ -575,6 +587,7 @@ int runGame(const PlayerDesc& desc, const PlayerOptions& options, VirtualFileSys
                 renderView.decals = &session.decals();
                 renderView.cameraCut = cuts.update(world, camera);
                 renderer->render(commands, view.texture, world, renderView, &jobs);
+                ILL_PROFILE_SCOPE_N("Game UI and present pass");
                 (void)uiRenderer->render(commands, view.texture, session.ui().drawData());
                 present->draw(commands, swapchain->currentFramebuffer(), view.texture);
                 rendered = true;
@@ -586,11 +599,26 @@ int runGame(const PlayerDesc& desc, const PlayerOptions& options, VirtualFileSys
                 rendered = false;
             }
             commands->close();
-            gpu->executeCommandList(commands);
+            {
+                ILL_PROFILE_SCOPE_N("Submit frame");
+                gpu->executeCommandList(commands);
+            }
             swapchain->present();
         }
         ++frames;
         ILL_PROFILE_FRAME();
+        // Up to the frame's end, before the frame rate cap sleeps.
+        const f64 frameEnd = monotonicSeconds();
+        frameStats.add((frameEnd - frameStart) * 1000.0);
+        if (frameLog.isOpen())
+        {
+            const RenderStats& stats = renderer->stats();
+            frameLog.add({.frame = frames - 1,
+                          .cpuMs = (frameEnd - frameStart) * 1000.0,
+                          .gpu = renderer->gpuTimings(),
+                          .drawCalls = stats.drawCalls + stats.shadowDrawCalls + stats.pointShadowDrawCalls,
+                          .triangles = stats.triangles});
+        }
 
         if (frameSeconds > 0.0)
         {
@@ -601,6 +629,7 @@ int runGame(const PlayerDesc& desc, const PlayerOptions& options, VirtualFileSys
                 std::this_thread::sleep_for(std::chrono::duration<f64>(wait));
             }
         }
+        frameStart = monotonicSeconds();
     }
     session.stop();
     // A save requested in the last frame is written before the player exits.
@@ -628,6 +657,27 @@ int runGame(const PlayerDesc& desc, const PlayerOptions& options, VirtualFileSys
     if (const u32 errors = device->validationErrorCount(); errors != 0)
     {
         ILL_LOG_WARN("Player", "{} Vulkan validation error(s)", errors);
+    }
+    if (options.frameStats)
+    {
+        const f64 median = frameStats.medianMs();
+        ILL_LOG_INFO(
+            "Player",
+            "frame times over {} frames: mean {:.2f} ms, median {:.2f} ms, 99% {:.2f} ms, worst {:.2f} ms "
+            "(frame {}), {} frame(s) over twice the median",
+            frameStats.count(), frameStats.meanMs(), median, frameStats.percentileMs(0.99),
+            frameStats.worstMs(), frameStats.worstFrame(), frameStats.countAbove(2.0 * median));
+    }
+    if (frameLog.isOpen())
+    {
+        if (frameLog.close())
+        {
+            ILL_LOG_INFO("Player", "wrote the frame log {}", detail::pathText(options.frameLog));
+        }
+        else
+        {
+            ILL_LOG_ERROR("Player", "cannot write the frame log {}", detail::pathText(options.frameLog));
+        }
     }
     ILL_LOG_INFO("Player", "ended after {} frames", frames);
     return exit;

@@ -235,6 +235,10 @@ public:
     /// Uploads every mesh, used image and material of @p model.
     [[nodiscard]] ModelHandles uploadModel(const ModelData& model);
 
+    /// Creates the materials of @p model with the textures already in @p handles (one per image) and appends
+    /// them to `handles.materials`: the last step of uploadModel(), for uploads spread over frames.
+    void createModelMaterials(const ModelData& model, ModelHandles& handles);
+
     /// Bakes a lighting environment from an equirectangular image (any format; use RGBA32F from an HDR
     /// file for real lighting): a background cube map, a GGX-prefiltered specular cube map and diffuse
     /// irradiance as spherical harmonics. Runs on the GPU and returns when the bake is done.

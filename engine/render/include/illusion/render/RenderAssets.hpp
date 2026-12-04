@@ -74,8 +74,9 @@ struct ProceduralSky;
 /// Creation parameters of a RenderAssetCache.
 struct RenderAssetCacheDesc
 {
-    /// GPU bytes of streamed models uploaded per update(), and separately of texture levels added by mip
-    /// streaming (at least one model and one texture per update).
+    /// GPU bytes of streamed models uploaded per update(), and separately of textures (new textures and
+    /// levels added by mip streaming); at least one model and one texture per update, so that textures
+    /// arriving together are spread over several frames.
     u64 uploadBytesPerUpdate = 64ull << 20;
     EnvironmentDesc environment{}; ///< Bake resolution of environments.
     /// GPU bytes the textures of material files may take; 0 keeps every level resident (no streaming).

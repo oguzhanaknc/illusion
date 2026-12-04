@@ -480,10 +480,14 @@ Komut satırı:
 | `--frames <count>` | Oyunu o kadar frame sonra bitirir. |
 | `--screenshot <file.png>` | Oyun bittiğinde son frame'i PNG olarak yazar. |
 | `--no-dialogs` | Hataları log'da ve stderr'de bırakır. |
+| `--scene <virtual path>` | `PlayerDesc::startupScene` yerine o sahnede başlar; örneğin tek bir seviyeyi ölçmek için. |
+| `--frame-stats` | Oyun bittiğinde ortalama, medyan, yüzde 99 ve en kötü frame süresini ve medyanın iki katını aşan frame sayısını log'a yazar (`FrameTimeStats`). |
+| `--frame-log <file.csv>` | Her frame için bir satır yazar: CPU süresi, renderer'ın Render Pass'lerinin GPU süreleri (gölgeler, derinlik, ortam kapanması, gölgelendirme, post, skinning, decal'ler; ilk ölçüme kadar `gpu_valid` 0'dır), draw call'lar ve üçgenler. |
 
 ```bash
 showcase_game --windowed --size 1280x720
 showcase_game --fixed-step --frames 300 --screenshot shot.png --no-dialogs
+shooter_game --scene assets:/scenes/outpost.scene --frames 3000 --frame-stats --frame-log frames.csv
 ```
 
 `illusion_add_game()` (`cmake/IllusionGame.cmake`) bir oyunun çalıştırılabilir dosyasını üretir: `PlayerDesc`'i

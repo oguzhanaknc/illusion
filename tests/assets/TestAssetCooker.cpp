@@ -8,7 +8,25 @@
 
 #include <doctest/doctest.h>
 
+#include <filesystem>
+#include <fstream>
+#include <sstream>
+#include <string>
+
 using namespace illusion;
+
+namespace
+{
+
+std::string fileBytes(const std::filesystem::path& path)
+{
+    std::ifstream file(path, std::ios::binary);
+    std::ostringstream buffer;
+    buffer << file.rdbuf();
+    return buffer.str();
+}
+
+} // namespace
 
 TEST_CASE("cooked assets load from an archive without their sources")
 {
@@ -55,4 +73,35 @@ TEST_CASE("cooked assets load from an archive without their sources")
     REQUIRE(image.ready());
     CHECK(streamed.value().meshes.size() == 1);
     CHECK(streamer.statistics().cacheHits == 2);
+}
+
+TEST_CASE("a cook that compresses on the Job System writes the same files as one on the calling thread")
+{
+    test::AssetProject project;
+    const std::filesystem::path serialRoot = project.directory.path / "serial-cache";
+    std::filesystem::create_directories(serialRoot);
+    REQUIRE(project.files.mount("serial", serialRoot, MountAccess::ReadWrite) == FileError::None);
+    const CookResult serial = cookAssets(project.files, "game:/", "serial");
+    JobSystem jobs(JobSystemDesc{4, 256});
+    const CookResult parallel = cookAssets(project.files, "game:/", "cache", nullptr, &jobs);
+    CHECK(parallel.models == serial.models);
+    CHECK(parallel.images == serial.images);
+    CHECK(parallel.errors == serial.errors);
+
+    const std::filesystem::path parallelRoot = project.directory.path / "cache";
+    usize compared = 0;
+    for (const std::filesystem::directory_entry& entry :
+         std::filesystem::recursive_directory_iterator(serialRoot))
+    {
+        if (!entry.is_regular_file())
+        {
+            continue;
+        }
+        const std::filesystem::path relative = std::filesystem::relative(entry.path(), serialRoot);
+        INFO(relative.generic_string());
+        REQUIRE(std::filesystem::exists(parallelRoot / relative));
+        CHECK(fileBytes(entry.path()) == fileBytes(parallelRoot / relative));
+        ++compared;
+    }
+    CHECK(compared >= 10);
 }

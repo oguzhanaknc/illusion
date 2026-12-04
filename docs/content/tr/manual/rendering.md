@@ -78,6 +78,10 @@ device->waitIdle();
   yazar.
 - `vsync` (varsayılan açık) FIFO present modunu seçer; vsync kapalıyken mailbox veya immediate mod
   kullanılır. `setVsync()` bunu bir sonraki karede değiştirir.
+- Swapchain olmadan çizen bir döngü (ekran dışı araçlar, editörün viewport'ları) hızını `FramePacer` ile
+  ayarlar (`<illusion/render/FramePacer.hpp>`): bir kareyi kaydetmeden önce `beginFrame()`, çalıştırdıktan
+  sonra `endFrame()` GPU'da en fazla `framesInFlight` kare bırakır. Bu olmadan 16'dan fazla bitmemiş kare,
+  volatile constant buffer sürümlerini tüketir ve NVRHI bir doğrulama hatası bildirir.
 
 ## Bir sahne çizme
 
@@ -168,8 +172,18 @@ resolver.update(world, &jobs);
   çözüldüğü anahtarla karşılaştırır (paralel ve bellek ayırmadan) ve yalnızca değişenleri yeniden çözer.
 - Asset'ler arka planda yüklenir: bir renderer, yeni Asset'leri GPU'ya ulaşana kadar önceden çizdiğini
   çizmeye devam eder (yeni renderer'lar o zamana kadar hiçbir şey çizmez). Akışla gelen modeller
-  `RenderAssetCacheDesc::uploadBytesPerUpdate` sınırı içinde yüklenir
-  ([mip streaming](#texture-compression-and-mip-streaming) ile eklenen seviyelerin kendi bütçesi vardır).
+  `RenderAssetCacheDesc::uploadBytesPerUpdate` sınırı içinde, birer görüntü ya da Mesh olarak yüklenir;
+  Texture'ların aynı büyüklükte kendi bütçesi vardır, yeni Texture'lar ve
+  [mip streaming](#texture-compression-and-mip-streaming) ile eklenen seviyeler onu paylaşır, böylece birlikte
+  gelen Texture'lar karelere yayılır.
+- `SceneRendererDesc::backgroundPipelines` ile bir Material Shader'ının Pipeline'ları, bir yüzey onlara ilk
+  ihtiyaç duyduğunda `render()`'a verilen Job System'in arka plan Job'larında oluşturulur; oluşana kadar yüzey
+  hiçbir Render Pass'te çizilmez, böylece hiçbir kare bir Pipeline derlemesini beklemez. Player bunu açar
+  (`--fixed-step` dışında), Play modunda bir oyun çalışırken editörün Game görünümü de açar
+  (`setBackgroundPipelines()`; seçimleri ve geri okumaları `SceneRenderer::buildingPipelines()` true iken bekler); ilk karelerinde her yüzeyi göstermesi gereken testler ve
+  küçük resimler kapalı bırakır.
+- Sınırlayıcı küresi bir cascade'in ya da bir nokta ışığının küp yüzünün bir texel'inden dar olan gölge
+  düşüren nesne o haritaya çizilmez: orada görünemezdi.
 - Yüklenemeyen bir Mesh hiçbir şey çizmez; yüklenemeyen bir Material varsayılan Material ile çizilir.
   Önbellek nedenini log'a yazar, `RenderAssetCache::error()` onu döndürür ve
   `RenderAssetResolver::statistics().failures` etkilenen renderer'ları sayar.

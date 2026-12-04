@@ -10,6 +10,7 @@ add_library(illusion_render STATIC
     src/DecalPoolService.cpp
     src/EnvironmentBaker.cpp
     src/FrameCapture.cpp
+    src/FramePacer.cpp
     src/GpuCulling.cpp
     src/LightAnimation.cpp
     src/ParticleRenderer.cpp
