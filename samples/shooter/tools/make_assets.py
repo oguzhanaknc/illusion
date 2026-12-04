@@ -565,8 +565,11 @@ class Gltf:
         while len(self.blob) % 4:
             self.blob.append(0)
         offset = len(self.blob)
+        # Floats are rounded to six decimals so that the platforms' libm (acos, sin) write the same bytes.
+        rows = [tuple(round(v, 6) + 0.0 if isinstance(v, float) else v
+                      for v in (row if isinstance(row, tuple) else (row,))) for row in rows]
         for row in rows:
-            self.blob.extend(struct.pack("<" + fmt, *(row if isinstance(row, tuple) else (row,))))
+            self.blob.extend(struct.pack("<" + fmt, *row))
         self.views.append({"buffer": 0, "byteOffset": offset, "byteLength": len(self.blob) - offset})
         accessor = {"bufferView": len(self.views) - 1, "componentType": component_type, "count": len(rows),
                     "type": kind}
