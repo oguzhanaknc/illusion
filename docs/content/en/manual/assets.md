@@ -47,7 +47,9 @@ const std::vector<illusion::Entity> entities = illusion::spawnModel(world, *mode
   (`AnimationClip`: Step, Linear and CubicSpline keyframes per joint name); morph target weights are
   skipped. `engine/animation` samples and poses them (ADR 0059).
 - Required extensions the engine does not support (Draco, meshopt, KTX2 Textures) make loading fail
-  with a clear error instead of rendering garbage. `KHR_mesh_quantization` is supported.
+  with a clear error instead of rendering garbage. `KHR_mesh_quantization` is supported, and so is
+  `KHR_texture_transform`: the import bakes the transform into the UVs. A material whose textures use
+  different transforms gets the one of its base colour texture for all of them, with a warning.
 
 Relative references inside a model (`../textures/a.png`) resolve within its mount; a model can never
 read files outside it.
