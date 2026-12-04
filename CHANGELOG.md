@@ -10,6 +10,11 @@ version changes are in the contributor guide ("Versions and releases"). The vers
 
 ### Added
 
+- The shooter's facility at night and the outpost's near ground (SHOOTER-7d, ADR 0069): a decal shader of ground
+  and wall marks (`assets/shaders/ground.shader`: puddles, oil, worn lines, dirt, leaves, grime from noise), wet
+  ground and painted lines, buildings with doors, stairs, louvres and downpipes, warm and cold lights within the
+  renderer's 16 point lights, moonlight fill and rim light, a thinner ground mist; grass clumps, ground patches,
+  log fences and the owner's trees in leaf (props `lodBias`) at the outpost.
 - The shooter's level art (SHOOTER-7c, ADR 0069): the outpost and the facility are drawn by a generated kit of
   bevelled pieces (`assets/models/kit.gltf`, `tools/make_kit.py`): a terrain rising into hills, a palisade, log
   cabins, a watchtower, a radio mast, sandbags, barrels, fences, lamps, a fire pit and pine forests at the

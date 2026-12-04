@@ -158,6 +158,26 @@
       }
     },
     {
+      "placeholder": "materials/outpost_fence.material",
+      "asset": "mapped/outpost_fence.material",
+      "textures": {
+        "baseColor": "polyhaven/brown_planks_04/brown_planks_04_diff_1k.jpg",
+        "normal": "polyhaven/brown_planks_04/brown_planks_04_nor_gl_1k.jpg",
+        "metallicRoughness": "polyhaven/brown_planks_04/brown_planks_04_arm_1k.jpg",
+        "occlusion": "polyhaven/brown_planks_04/brown_planks_04_arm_1k.jpg"
+      },
+      "values": {
+        "baseColorFactor": [
+          0.55,
+          0.47,
+          0.4,
+          1.0
+        ],
+        "metallicFactor": 0.0,
+        "roughnessFactor": 1.0
+      }
+    },
+    {
       "placeholder": "materials/outpost_bark.material",
       "asset": "mapped/outpost_bark.material",
       "textures": {
@@ -394,7 +414,7 @@
           1.0
         ],
         "metallicFactor": 0.0,
-        "roughnessFactor": 0.55
+        "roughnessFactor": 0.45
       }
     },
     {
@@ -837,7 +857,7 @@
         {
           "name": "Beech",
           "model": "props/tree.glb",
-          "count": 40,
+          "count": 28,
           "seed": 11,
           "area": [
             -95,
@@ -875,6 +895,9 @@
           "materials": {
             "0": "mapped/tree_bark.material",
             "1": "mapped/tree_leaves.material"
+          },
+          "lodBias": {
+            "1": 0.0
           }
         },
         {

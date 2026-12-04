@@ -35,6 +35,7 @@ from make_assets import Gltf  # noqa: E402
 ROOT = Path(__file__).resolve().parent.parent / "assets"
 KIT = "assets:/models/kit.gltf"
 SIGNS = "assets:/textures/signs.png"
+MARKS_SHADER = "assets:/shaders/ground.shader"
 TILE = 2.0  # metres per texture repeat on walls, props and trims
 GROUND_TILE = 4.0  # metres per texture repeat on the ground
 SIGN_COLUMNS, SIGN_ROWS = 4, 2  # the atlas of signs.png; Decal::variant picks a cell, row by row
@@ -544,9 +545,35 @@ def fence(length):
     for k in range(posts):
         x = -length / 2 + k * length / (posts - 1)
         mesh.tube((x, -0.2, 0.0), (x + rng.range(-0.05, 0.05), 1.25, rng.range(-0.04, 0.04)), 0.07, sides=6)
+    rails = Mesh()
     for y in (0.45, 1.0):
-        mesh.box((-length / 2, y - 0.05, 0.06), (length / 2, y + 0.05, 0.14), bevel=0.02)
-    return {"wood": mesh}
+        sag = rng.range(-0.03, 0.03)
+        rails.box((-length / 2, y - 0.06 + sag, 0.06), (length / 2, y + 0.06 + sag, 0.15), bevel=0.03)
+    return {"bark": mesh, "fence": rails}
+
+
+def grass_patch(seed, size=3.0, clumps=14):
+    """Clumps of grass blades over a @p size metre square: thin double-sided triangles that lean out from each
+    clump's centre, green ones and a few dry ones, their normals bent up so that they light like a meadow."""
+    green, dry = Mesh(), Mesh()
+    rng = Rng(seed)
+    for _ in range(clumps):
+        cx, cz = rng.range(-size / 2, size / 2), rng.range(-size / 2, size / 2)
+        for _ in range(int(rng.range(7, 13))):
+            mesh = dry if rng.next() < 0.2 else green
+            angle = rng.range(0.0, 2.0 * math.pi)
+            lean = rng.range(0.05, 0.25)
+            height = rng.range(0.22, 0.55)
+            dx, dz = math.cos(angle), math.sin(angle)
+            bx, bz = cx + dx * rng.range(0.0, 0.08), cz + dz * rng.range(0.0, 0.08)
+            width = rng.range(0.025, 0.045)
+            up = normalize((dx * 0.3, 1.0, dz * 0.3))
+            base = len(mesh.positions)
+            mesh.vertex((bx - dz * width, -0.02, bz + dx * width), up, (0.0, 0.0))
+            mesh.vertex((bx + dz * width, -0.02, bz - dx * width), up, (1.0, 0.0))
+            mesh.vertex((bx + dx * lean * height * 2.0, height, bz + dz * lean * height * 2.0), up, (0.5, 1.0))
+            mesh.indices += [base, base + 1, base + 2]
+    return {"blades": green, "dry": dry}
 
 
 def lamp_post():
@@ -624,7 +651,7 @@ def concrete_wall(length, height):
 def industrial(width, height, depth, door_side=1, door_width=3.2, roof="flat", seed=1):
     """A clad industrial building filling its collider: a concrete plinth, ribbed cladding, steel corner columns,
     a parapet, a roller door, lit window strips and roof units; `roof` "vault" vaults it like a hangar."""
-    cladding, metal, concrete, glass = Mesh(), Mesh(), Mesh(), Mesh()
+    cladding, metal, concrete, glass, lit = Mesh(), Mesh(), Mesh(), Mesh(), Mesh()
     hw, hd = width / 2, depth / 2
     concrete.box((-hw - 0.1, 0.0, -hd - 0.1), (hw + 0.1, 0.45, hd + 0.1), bevel=0.05)
     rib = 0.3
@@ -695,7 +722,66 @@ def industrial(width, height, depth, door_side=1, door_width=3.2, roof="flat", s
             x, z = rng.range(-hw + 1.2, hw - 1.2), rng.range(-hd + 1.2, hd - 1.2)
             metal.box((x - 0.7, height, z - 0.5), (x + 0.7, height + 0.9, z + 0.5), bevel=0.05)
             metal.tube((x, height + 0.9, z), (x, height + 0.95, z), 0.4, sides=12)
-    return {"cladding": cladding, "metal": metal, "concrete": concrete, "glass": glass}
+        x = rng.range(-hw + 1.0, hw - 1.0)
+        metal.box((x - 0.35, height + 0.35, -hd + 0.8), (x + 0.35, height + 0.85, hd - 0.8), bevel=0.03)
+        for k in range(3):
+            metal.tube((-hw + 0.8 + 0.3 * k, height + 0.35, 0.6), (-hw + 0.8 + 0.3 * k, height + 1.6 + 0.4 * k, 0.6),
+                       0.08, sides=8)
+        stair(metal, -door_side * (hw + 0.55), height, depth)
+    building_details(width, height, depth, door_side, rng, metal, concrete, lit)
+    return {"cladding": cladding, "metal": metal, "concrete": concrete, "glass": glass, "lit": lit}
+
+
+def building_details(width, height, depth, door_side, rng, metal, concrete, lit):
+    """What a clad building shows at eye level: a personnel door with its frame, canopy and lamp on the front
+    (+z), louvres on the back (-z), and downpipes at the corners."""
+    hw, hd = width / 2, depth / 2
+    x = -door_side * (hw - 1.6)
+    z = hd + 0.09
+    concrete.box((x - 0.9, 0.0, z - 0.05), (x + 0.9, 0.6, z + 0.9), bevel=0.04)
+    metal.box((x - 0.5, 0.6, z - 0.02), (x + 0.5, 2.75, z + 0.03))
+    for sx in (-1, 1):
+        metal.box((x + sx * 0.5 - 0.06, 0.6, z - 0.04), (x + sx * 0.5 + 0.06, 2.85, z + 0.08))
+    metal.box((x - 0.56, 2.75, z - 0.04), (x + 0.56, 2.85, z + 0.08))
+    metal.box((x + 0.3, 1.55, z + 0.03), (x + 0.4, 1.62, z + 0.09))
+    metal.box((x - 0.8, 3.0, z - 0.05), (x + 0.8, 3.08, z + 1.0), bevel=0.0)
+    lit.box((x - 0.15, 2.92, z + 0.05), (x + 0.15, 3.0, z + 0.25))
+    zb = -hd - 0.09
+    for xc in (-hw / 2, hw / 2):
+        metal.box((xc - 0.7, 1.6, zb - 0.06), (xc + 0.7, 2.6, zb + 0.06))
+        for s in range(6):
+            y = 1.68 + s * 0.15
+            metal.box((xc - 0.62, y, zb - 0.12), (xc + 0.62, y + 0.05, zb))
+    for cx in (-1, 1):
+        for cz in (-1, 1):
+            px, pz = cx * (hw - 0.45), cz * (hd + 0.16)
+            metal.tube((px, 0.1, pz), (px, height + 0.1, pz), 0.06, sides=6)
+            metal.box((px - 0.12, height - 0.02, pz - 0.1), (px + 0.12, height + 0.25, pz + 0.1))
+
+
+def stair(metal, x, height, depth):
+    """A steel stair along the wall at @p x from the front corner up to a landing at the roof's edge."""
+    rise, tread = 0.2, 0.25
+    steps = max(2, int(height / rise))
+    run = steps * tread
+    z0 = depth / 2 - 0.6
+    if run + 1.6 > depth:
+        return
+    for k in range(steps):
+        y = (k + 1) * height / steps
+        z = z0 - k * tread
+        metal.box((x - 0.42, y - 0.04, z - tread), (x + 0.42, y, z))
+    for side in (-0.45, 0.45):
+        metal.box((x + side - 0.03, 0.0, z0 - 0.05), (x + side + 0.03, 0.1, z0 + 0.05))
+        metal.tube((x + side, 0.1, z0), (x + side, height, z0 - run), 0.05, sides=4)
+        metal.tube((x + side, 1.0, z0), (x + side, height + 1.0, z0 - run), 0.025, sides=6)
+        metal.tube((x + side, 0.1, z0), (x + side, 1.0, z0), 0.025, sides=6)
+    landing = z0 - run
+    metal.box((x - 0.45, height - 0.06, landing - 1.0), (x + 0.45, height, landing))
+    for side in (-0.45, 0.45):
+        metal.tube((x + side, height, landing - 1.0), (x + side, height + 1.0, landing - 1.0), 0.025, sides=6)
+        metal.tube((x + side, height + 1.0, landing), (x + side, height + 1.0, landing - 1.0), 0.025, sides=6)
+    metal.tube((x, 0.0, landing - 0.95), (x, height, landing - 0.95), 0.06, sides=6)
 
 
 def jersey_barriers(length):
@@ -837,9 +923,16 @@ def chimney(height, radius):
 
 
 def warehouse_silhouette(width, height, depth):
-    """A plain distant warehouse block with a sawtooth roof, seen only from afar."""
-    concrete = Mesh()
+    """A plain distant warehouse block with a sawtooth roof and rows of lit windows, seen only from afar."""
+    concrete, glass = Mesh(), Mesh()
     concrete.box((-width / 2, 0.0, -depth / 2), (width / 2, height, depth / 2))
+    rng = Rng(int(width * height))
+    for z in (-depth / 2 - 0.05, depth / 2 + 0.05):
+        for y in (3.0, 7.5):
+            for k in range(int(width / 4)):
+                if rng.next() < 0.65:
+                    x = -width / 2 + 1.0 + k * 4.0
+                    glass.box((x, y, z - 0.05), (x + 2.6, y + 1.2, z + 0.05))
     teeth = int(width / 6)
     for k in range(teeth):
         x0 = -width / 2 + k * width / teeth
@@ -848,7 +941,7 @@ def warehouse_silhouette(width, height, depth):
         concrete.poly(quad, (-1.0, 1.0, 0.0))
         concrete.poly([(x1, height, -depth / 2), (x1, height + 2.0, -depth / 2), (x1, height + 2.0, depth / 2),
                        (x1, height, depth / 2)], (1.0, 0.0, 0.0))
-    return {"concrete": concrete}
+    return {"concrete": concrete, "lit": glass}
 
 
 def pad():
@@ -880,6 +973,8 @@ def outpost_pieces():
         "fire_pit": fire_pit(),
         "log_pile": log_pile(),
     }
+    for seed in range(3):
+        pieces[f"grass_{seed}"] = grass_patch(seed + 41)
     for name, _, half in layout.OUTPOST_BUILDINGS:
         if name == "Watchtower":
             pieces["watchtower"] = watchtower(half)
@@ -925,6 +1020,11 @@ def facility_pieces():
     return pieces
 
 
+def quantize(value):
+    """value to four decimals; -0.0 becomes 0.0, so every platform writes the same bytes."""
+    return round(value, 4) + 0.0
+
+
 def write_kit(path):
     """kit.gltf and kit.bin: one node and mesh per piece and slot, named "<piece>.<slot>"."""
     gltf = Gltf()
@@ -937,13 +1037,13 @@ def write_kit(path):
                 continue
             if len(mesh.positions) > 65535:
                 raise ValueError(f"{piece}.{slot}: {len(mesh.positions)} vertices, more than 16-bit indices hold")
-            rounded = [tuple(round(c, 4) for c in p) for p in mesh.positions]
+            rounded = [tuple(quantize(c) for c in p) for p in mesh.positions]
             attributes = {"POSITION": gltf.accessor("3f", rounded, 5126, "VEC3", minmax=True),
-                          "NORMAL": gltf.accessor("3f", [tuple(round(c, 4) for c in n) for n in mesh.normals],
+                          "NORMAL": gltf.accessor("3f", [tuple(quantize(c) for c in n) for n in mesh.normals],
                                                   5126, "VEC3"),
-                          "TANGENT": gltf.accessor("4f", [tuple(round(c, 4) for c in t) for t in mesh.tangents()],
+                          "TANGENT": gltf.accessor("4f", [tuple(quantize(c) for c in t) for t in mesh.tangents()],
                                                    5126, "VEC4"),
-                          "TEXCOORD_0": gltf.accessor("2f", [tuple(round(c, 4) for c in uv) for uv in mesh.uvs],
+                          "TEXCOORD_0": gltf.accessor("2f", [tuple(quantize(c) for c in uv) for uv in mesh.uvs],
                                                       5126, "VEC2")}
             indices = gltf.accessor("H", mesh.indices, 5123, "SCALAR")
             meshes.append({"name": f"{piece}.{slot}", "primitives": [{"attributes": attributes, "indices": indices}]})
@@ -1058,10 +1158,19 @@ def write_sign_material(path):
                     encoding="utf-8", newline="\n")
 
 
+def write_marks_material(path):
+    """ground_marks.material: the decal material of assets/shaders/ground.shader (puddles, stains, paint, dirt,
+    leaves and grime; Decal::variant picks the mark)."""
+    path.write_text(json.dumps({"format": "illusion.material", "version": 2, "shader": MARKS_SHADER,
+                                "material": {"name": "Ground Marks"}, "parameters": {"strength": 1.0}},
+                               indent=2) + "\n", encoding="utf-8", newline="\n")
+
+
 def main():
     names = write_kit(ROOT / "models" / "kit.gltf")
     write_signs(ROOT / "textures" / "signs.png")
     write_sign_material(ROOT / "materials" / "signs.material")
+    write_marks_material(ROOT / "materials" / "ground_marks.material")
     print(f"kit.gltf: {len(names)} pieces")
 
 

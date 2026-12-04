@@ -2533,6 +2533,24 @@ an engine gap found on the way becomes an engine package first:
   Open: no HDRI image-based lighting (a `SkyAtmosphere` level takes no `SkyLight`); the pack's
   `slope_in_the_forest` (8K textures, too slow to cook) and Poly Haven trees are left out; the mech and the
   creature keep their placeholders; with the packs the facility still reads dark and foggy beside its lit lamps, and 2 of its lights are dropped; frame time is far from 120 fps: single forced frames at 1920 x 1080 with the packs (MSVC Release, validation on, RTX 4070 SUPER) take about 44 ms of GPU at the outpost (2.6 million triangles of scattered props; shadows 12.8, shading 17.7, GTAO 6.5 ms) and 26 ms at the facility, for SHOOTER-7b's LOD and culling work; with the packs in `assets/external` the Debug build's `shooter_game` data step times out cooking them (the 4K operator textures).
+- SHOOTER-7d (`implementer`): The facility as a lit night industrial compound, and a second look at the outpost:
+  a thin height fog, wet ground with puddles and painted lines, varied warm and cold local lights within the
+  renderer's light limit, rim and fill light on the characters, buildings with silhouette detail, an exposure
+  that keeps the moonlit sky; at the outpost, detail on the near ground, a weathered fence and trees in leaf.
+  Built: `assets/shaders/ground.shader`, a decal shader that draws puddles, oil stains, worn solid and dashed
+  lines, dirt, leaf litter and wall grime from world-space noise (`ground_marks.material`, written by
+  `make_kit.py`); the facility's 46 puddles and stains, lane, centre and bay lines and grime on every building;
+  the kit's buildings gain personnel doors with frames, canopies and lamps, steel stairs to the roof, louvres,
+  downpipes, roof ducts and vents, and the distant warehouses rows of lit windows; the facility keeps 15 point
+  lights (the renderer takes 16 per view, `SceneRenderer::kMaxPointLights`, the first found; one is left for the
+  muzzle flash): seven brighter warm floodlights, six wall lamps alternating cold LED and warm sodium, the hangar
+  beacon and one chimney light; a cold `Moon Fill` and a `Rim Light` (directional, unshadowed); a ground mist
+  of a third the density, no ambient term and a lower `maxExposure`. Outpost: 90 grass patches (blade clumps,
+  green and dry, swaying) and 40 dirt and leaf patches, log fences with weathered rails (`outpost_fence`), and
+  the owner's beeches keep their leaf cards whole (props `lodBias` per glTF material: the simplified levels of
+  detail stripped the cards, which left the trees bare) at 28 instead of 40. Tests in `test_tools.py` (the
+  light budget of both levels, the marks and the grass, `lodBias` in a props scene).
+  Open: from the player's camera the wet ground still reads as an even blue-grey sheen at a grazing angle (puddles and lines are there, as a top-down probe shows) and the operator stays nearly black at night; puddles reflect only the lamps' highlights (no screen-space or planar reflections in the renderer); no lights were dropped in either level, but the facility had no room left for more lamps within the 16 point lights; single forced frames at 1920 x 1080 with the packs (MSVC Release, validation on, RTX 4070 SUPER) take about 40 ms of GPU at the outpost (2.1 million triangles) and 26 ms at the facility, for SHOOTER-7b; NVRHI logs "Volatile constant buffer ... maxVersions = 16" errors while the editor renders the facility's Game view.
 - SHOOTER-8 (`mechanic`): Documentation (a "How the shooter is built" walkthrough, EN/TR), the README,
   `CHANGELOG.md`; the CC0 packs with stable URLs pinned in the manifest.
 - SHOOTER-9 (architect + owner): A tutorial video of at most three minutes, in Turkish and English: the

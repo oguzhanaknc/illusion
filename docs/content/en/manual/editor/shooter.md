@@ -169,14 +169,20 @@ collision, so the navmeshes and the scripted runs of the tests are the same with
 
 - **The outpost** stands on a terrain that is flat over the playing field and rises into hills around it, with
   soil, grass and rock by slope and height. A palisade with a gate arch, log cabins with tin roofs, a watchtower,
-  a radio mast with a beacon, sandbags, barrels, fences, log piles, a fire pit with its light and lamp posts with
-  theirs; pines near the yard and a ring of them on the hills make the horizon. A sunset sky, a dusty fog and a
-  warm grade (`PostEffects` with auto exposure and AgX tone mapping) light it.
+  a radio mast with a beacon, sandbags, barrels, log fences, log piles, a fire pit with its light and lamp posts
+  with theirs; clumps of grass and patches of dirt and leaves break up the near ground, and pines near the yard
+  and a ring of them on the hills make the horizon. A sunset sky, a dusty fog and a warm grade (`PostEffects`
+  with auto exposure and AgX tone mapping) light it.
 - **The facility** is a compound of concrete walls and jersey barriers on asphalt and gravel: clad industrial
   buildings (a laboratory, a generator hall, a hangar with a vaulted roof, a control room) with lit windows,
-  warehouses, a pipe bridge with pipe runs and a catwalk, containers, trucks, drums and chimneys with pulsing red
-  lights. Lamps on posts and walls carry `PointLight`s; signs, hazard stripes and floor arrows are `Decal`s of
-  the atlas `textures/signs.png`. A moonlit night sky with stars, a night mist and a cold grade light it.
+  warehouses, a pipe bridge with pipe runs and a catwalk, containers, trucks, drums and chimneys, one with a
+  pulsing red light. The buildings have personnel doors with canopies and lamps, steel stairs to the roof,
+  louvres, downpipes and roof units. Floodlights and warm and cold wall lamps carry `PointLight`s, within the 16
+  point lights the renderer takes per view (one is left for the muzzle flash); a cold moonlight fill and a rim
+  light outline the characters. Signs, hazard stripes and floor arrows are `Decal`s of the atlas
+  `textures/signs.png`; puddles, oil stains, worn lane and bay lines and grime on the buildings are `Decal`s of
+  `assets/shaders/ground.shader`, a decal shader that draws each mark from noise so that no two look alike. A
+  moonlit night sky with stars, a thin ground mist that the lamps light and a cold grade light it.
 
 With the owner's packs and the fetched CC0 assets (see below) the same pieces take photographed materials, the
 forest is replaced by trees and scattered props, and the facility gets cars, bins and road barriers.
@@ -195,7 +201,7 @@ placeholder, so the game is complete without the folder, and CI only ever sees t
 | `materials` | `placeholder`, `asset` (a `.material` or `model.glb#material/N`), `textures` and `values` (`map_assets.py` writes `asset` from textures of the pack folder) | every `MeshRenderer` that uses the placeholder material |
 | `graphs` | `placeholder`, `asset`, `clips` (per state, `"layer/state"`, a clip or a list of clips in the order of its blend points), `blends` (per layer, `Override` or `Additive`) | every `Animator` that plays the placeholder graph |
 | `sockets` | `model` (the placeholder model of the parent), `attachment` (the name of the attachment's Entity, or its last word), `asset`, `mesh`, `material`, `joint`, `translation`, `rotation`, `scale` | the `BoneAttachment` children of mapped models (a weapon in the hand); without the asset only the joint is renamed through the model's `joints` |
-| `props` | `scene`, `asset`, `items` (`name`, `model`, `position`, `rotation`, `scale`, `materials`), `scatter` (`name`, `model`, `count`, `seed`, `area`, `avoid`, `spacing`, `scale`, `terrain`, `sink`, `materials`), `modelMaterials`, `hide` (names of Entities) | the scene is dressed with the props: a scene file instantiated into it once; the Entities of `hide` and their children stop drawing (the placeholder forest the trees replace) |
+| `props` | `scene`, `asset`, `items` (`name`, `model`, `position`, `rotation`, `scale`, `materials`), `scatter` (`name`, `model`, `count`, `seed`, `area`, `avoid`, `spacing`, `scale`, `terrain`, `sink`, `materials`), `modelMaterials`, `lodBias` (per glTF material index of an item or `scatter`, the `MeshRenderer`'s; 0 keeps leaf cards whole), `hide` (names of Entities) | the scene is dressed with the props: a scene file instantiated into it once; the Entities of `hide` and their children stop drawing (the placeholder forest the trees replace) |
 
 A graph names its clips, and a props scene its Entities, so `tools/map_assets.py` writes those files from the
 `clips`, `items` and `scatter` of the mapping (a state whose clip file is missing keeps its placeholder clips;
