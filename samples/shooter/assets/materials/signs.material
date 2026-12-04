@@ -1,0 +1,20 @@
+{
+  "format": "illusion.material",
+  "version": 2,
+  "shader": "builtin:/shader/decal",
+  "material": {
+    "name": "Signs"
+  },
+  "parameters": {
+    "baseColorTexture": "assets:/textures/signs.png",
+    "baseColorFactor": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+    ],
+    "roughnessFactor": 0.55,
+    "atlasColumns": 4,
+    "atlasRows": 2
+  }
+}

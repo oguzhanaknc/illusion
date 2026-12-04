@@ -10,6 +10,15 @@ version changes are in the contributor guide ("Versions and releases"). The vers
 
 ### Added
 
+- The shooter's level art (SHOOTER-7c, ADR 0069): the outpost and the facility are drawn by a generated kit of
+  bevelled pieces (`assets/models/kit.gltf`, `tools/make_kit.py`): a terrain rising into hills, a palisade, log
+  cabins, a watchtower, a radio mast, sandbags, barrels, fences, lamps, a fire pit and pine forests at the
+  outpost; concrete walls, clad industrial buildings, warehouses, a pipe bridge, a catwalk, containers, trucks,
+  chimneys and sign decals at the facility, with lamps that light, a graded `PostEffects` per level and a
+  moonlit sky. The colliders are unchanged, so the navmeshes and scripted runs are too. The mapping gains model
+  `parts` (further skinned meshes baked on a joint: the operator's head gear and eyelashes), props `hide`,
+  deterministic `scatter` on the terrain, `modelMaterials` and textured `materials`; `assets/manifest.json` pins
+  134 Poly Haven CC0 files for the levels' materials and props.
 - The shooter's presentation (SHOOTER-7, ADR 0069): muzzle flashes with a flash of light, tracers, impact sparks
   and dust, bullet holes on the level (`DecalService`), the mech's explosion and scorch mark, the sounds of the
   weapons, reloads, impacts, the mech and the creature, footsteps on dirt and concrete, an ambience per level and

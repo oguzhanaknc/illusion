@@ -13,9 +13,10 @@ screen and mission summary of its UI flow. The manual page is
 
 ```bash
 python samples/shooter/tools/make_assets.py   # regenerate the placeholder assets (committed)
+python samples/shooter/tools/make_kit.py      # regenerate the level kit and sign atlas (committed)
 python samples/shooter/tools/make_scene.py    # regenerate build.jsonl, then replay it:
 illusion_ctl --launch illusion_editor --editor-arg --headless --editor-arg --no-gpu --editor-arg --deterministic --editor-arg --project --editor-arg samples/shooter replay samples/shooter/build.jsonl
-python tools/fetch_assets.py samples/shooter/assets/manifest.json   # the CC0 packs, once they are pinned
+python tools/fetch_assets.py samples/shooter/assets/manifest.json   # the CC0 Poly Haven packs (81 MB)
 python samples/shooter/tools/map_assets.py --override /path/to/my-packs   # your own packs (below)
 ```
 
@@ -24,14 +25,17 @@ python samples/shooter/tools/map_assets.py --override /path/to/my-packs   # your
 `assets/mapping.json` names which file of the pack folder `assets/external/` (git-ignored; never commit anything in
 it) replaces which placeholder: `models` (with `joints`, the placeholder joint names on the mapped skeleton,
 `rotation`, `scale`, `aimForward`, the hit-volume `profile` and an optional `material`, which `materialFrom` has
-written from the model's own glTF material with a brighter base colour), `materials`, `graphs` (with their `clips`
-per `"layer/state"`), `sockets` (the weapon a model holds, its joint and placement) and `props` (scene dressing).
+written from the model's own glTF material with a brighter base colour, and `parts`, further meshes of the model
+baked on a joint), `materials` (also written from fetched `textures`), `graphs` (with their `clips` per
+`"layer/state"`), `sockets` (the weapon a model holds, its joint and placement) and `props` (scene dressing:
+`items`, deterministic `scatter` on the terrain, `modelMaterials`, and `hide`, the placeholder Entities it
+replaces).
 `modules/shooter/Mapping.cpp` uses every entry whose file is there after each start, scene change and load, and
 keeps the placeholder of every other, so without the folder nothing changes.
 
 `tools/map_assets.py` copies your packs from the override folder `<override>/shooter/` (`--override`, or the
 environment variable `ILLUSION_ASSET_OVERRIDE` of `tools/fetch_assets.py`) into `assets/external/` and writes the
-graphs, the props scene and the model materials the mapping describes; `--check` only reports what is mapped.
+graphs, the props scenes, the parts and the materials the mapping describes; `--check` only reports what is mapped.
 The committed mapping expects these files (rename them as shown):
 
 | Put it at (under `<override>/shooter/` or `assets/external/`) | Your file |
@@ -42,12 +46,17 @@ The committed mapping expects these files (rename them as shown):
 | `animations/ual/UAL1_Standard.glb` | the Quaternius Universal Animation Library, `Unreal-Godot/UAL1_Standard.glb` |
 | `animations/mixamo/breathing_idle.fbx` | Mixamo `Breathing Idle.fbx` |
 | `animations/mixamo/standard_walk.fbx` | Mixamo `Standard Walk.fbx` |
-| `props/slope_in_the_forest.glb`, `props/tree.glb` | `slope_in_the_forest.glb`, `tree.glb` |
+| `props/tree.glb` | `tree.glb` |
 | `props/old_stump.glb`, `props/broken_tree_log.glb` | `old_stump_rcnxx_low.glb`, `broken_tree_log_pcbtf_low.glb` |
 | `props/tree_root.glb` | `forest_american_tree_root_mixed_small_03_xdmnec3_low.glb` |
 | `props/mossy_embankment.glb`, `props/forest_ledge.glb` | `mossy_embankment_ti1fbiifa_low.glb`, `nordic_forest_ledge_dirt_root_medium_tkhtchufa_low.glb` |
+| `props/mossy_branch.glb`, `props/pine_cones.glb` | `mossy_tree_branch_qdups_low.glb`, `small_pine_cones_phxua_low.glb` |
+| `props/pine_branch.glb` | `nordic_forest_tree_branch_pine_small_xiejago_mid.glb` |
+| `polyhaven/` | nothing: `tools/fetch_assets.py` downloads the textures and models `assets/manifest.json` pins |
 
-The mech, the creature and the facility keep their placeholders until Fab packs for them are mapped. The exported
+The levels are drawn by the generated kit `assets/models/kit.gltf` (`tools/make_kit.py`); the packs give its
+pieces photographed materials and dress the levels. The mech and the creature keep their placeholders until
+Fab packs for them are mapped. The exported
 game (`shooter_game`) packs whatever is in `assets/external/`.
 
 Controls (keyboard and mouse / gamepad):
@@ -180,8 +189,8 @@ Controls (keyboard and mouse / gamepad):
   `modules/shooter/Mapping.cpp` reads and applies the mapping (`parseMapping()`, `applyMapping()`), and its
   runtime Component `shooter.AssetMapping` keeps it for the next scene change and load.
 - `assets/manifest.json`: the pack for the shared fetcher `tools/fetch_assets.py` (a download cache outside the
-  repository, `--override` for your own packs), fetched into `assets/external/` (git-ignored). It lists no files
-  until the CC0 sources are approved; CI and the tests use only the placeholders.
+  repository, `--override` for your own packs), fetched into `assets/external/` (git-ignored): the Poly Haven
+  textures and models of the levels. CI and the tests use only the placeholders.
 - `settings/physics.json` puts characters and ragdolls on layers that do not collide, and names the layers of
   the hit volumes (`Hitboxes` for the enemies, `Player hitboxes`); shots leave out the character layer.
 - `editor/tests/play/TestShooter.cpp` tests the weapon, damage, armour, cover, volley, flank and dialogue rules and

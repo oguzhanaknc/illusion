@@ -114,8 +114,19 @@ OUTPOST_SOLDIERS = [
     ("Soldier Tower", (-2.0, -32.0), 0.0, [(-4.0, -32.0), (3.0, -32.0)]),
 ]
 # Sunset: late afternoon light low in the west, the clock running 24 hours in two hours of play.
-SUNSET = {"timeOfDay": 17.6, "sunAzimuth": 0.9, "sunTilt": 0.5, "turbidity": 4.0, "sunIntensity": 4.0}
+SUNSET = {"timeOfDay": 17.4, "sunAzimuth": 0.9, "sunTilt": 0.5, "turbidity": 4.0, "skyIntensity": 1.2,
+          "sunIntensity": 5.0}
+# How the camera exposes and grades each level: warm and soft at sunset, cool and contrasted at night.
+OUTPOST_POST = {"autoExposure": True, "exposureCompensation": -0.2, "minExposure": -2.0, "maxExposure": 2.0,
+                "tonemapper": "AgX", "contrast": 1.2, "saturation": 1.1, "temperature": 0.12, "vignette": 0.22,
+                "grain": 0.03, "flareIntensity": 0.12}
+FACILITY_POST = {"autoExposure": True, "exposureCompensation": -0.4, "minExposure": -1.0, "maxExposure": 1.5,
+                 "tonemapper": "AgX", "contrast": 1.15, "saturation": 0.95, "temperature": -0.12,
+                 "vignette": 0.3, "grain": 0.05, "flareIntensity": 0.1}
 SUNSET_CYCLE = {"dayLength": 7200.0, "speed": 1.0}
+# The pines of the outpost's woods nearer than this (metres from the compound's centre) give way to the owner's
+# trees when they are mapped; the farther ones stay as the hills' silhouette.
+FOREST_NEAR = 105.0
 FACILITY_SCENE = "assets:/scenes/facility.scene"
 FACILITY_NAVMESH = "assets:/navigation/facility.navmesh"
 FACILITY_MECH_NAVMESH = "assets:/navigation/facility_mech.navmesh"
@@ -146,7 +157,8 @@ FACILITY_SOLDIERS = [
 # The mech at its post in the courtyard, facing the gap in the wall (+z).
 FACILITY_MECH = (0.0, -38.0)
 # Night: the clock at half past ten, running 24 hours in two hours of play.
-NIGHT = {"timeOfDay": 22.5, "sunAzimuth": 0.9, "sunTilt": 0.5, "turbidity": 3.0, "sunIntensity": 4.0}
+NIGHT = {"timeOfDay": 22.5, "sunAzimuth": 0.9, "sunTilt": 0.5, "turbidity": 3.0, "sunIntensity": 4.0,
+         "moonIntensity": 0.35, "starIntensity": 1.3}
 NIGHT_CYCLE = {"dayLength": 7200.0, "speed": 1.0}
 # The floodlights on posts: name and (x, z); each follows the day and night, FAILING_LIGHT flickers out and on.
 FLOODLIGHTS = [("Floodlight Gate West", (-5.0, 18.0)), ("Floodlight Gate East", (5.0, 18.0)),
@@ -218,12 +230,14 @@ def entity(name, components, parent=None, capture=None):
 
 
 def block(name, centre, half, mat, tags=None):
-    """A static box of the greybox standing on the floor: @p centre is (x, z), @p half its half size."""
+    """A static box standing on the floor: @p centre is (x, z), @p half its half size; drawn with @p mat, or only
+    a collider when @p mat is None (the levels draw the kit of make_kit.py instead)."""
     components = {"illusion.Transform": {"position": [centre[0], half[1], centre[1]],
                                          "scale": [2.0 * h for h in half]},
-                  "illusion.MeshRenderer": {"mesh": "builtin:/mesh/cube", "material": mat},
                   "illusion.RigidBody": {"motionType": "Static"},
                   "illusion.Collider": {"shape": "Box"}}
+    if mat is not None:
+        components["illusion.MeshRenderer"] = {"mesh": "builtin:/mesh/cube", "material": mat}
     if tags:
         components["illusion.Tags"] = {"values": (tags + ["", "", "", ""])[:4]}
     entity(name, components)
@@ -534,49 +548,59 @@ def sensor(name, centre, half):
 
 
 def build_outpost(m):
-    """The first mission's scene: the compound at sunset, its soldiers, the player and the Guide, the mission HUD."""
+    """The first mission's scene: the compound at sunset, its soldiers, the player and the Guide, the mission HUD.
+    The colliders are the boxes of block(); what is seen is the kit of make_kit.py."""
     call("scene.new", {"discardChanges": True})
     m = dict(m)
-    m["ground"] = material("Outpost Ground", {"baseColorFactor": [0.46, 0.38, 0.28, 1.0], "metallicFactor": 0.0,
-                                              "roughnessFactor": 0.95})
-    m["outpost"] = material("Outpost Wall", {"baseColorFactor": [0.58, 0.55, 0.5, 1.0], "metallicFactor": 0.0,
-                                             "roughnessFactor": 0.9})
-    m["mast"] = material("Radio Mast", {"baseColorFactor": [0.7, 0.18, 0.12, 1.0], "metallicFactor": 0.6,
-                                        "roughnessFactor": 0.5})
+    k = outpost_materials()
+    m["outpost"] = k["wood"]
     entity("Sky", {"illusion.SkyAtmosphere": SUNSET, "illusion.DayNightCycle": SUNSET_CYCLE})
-    # Dust in the low sun: light shafts through the gate and past the buildings.
-    entity("Haze", {"illusion.VolumetricFog": {"density": 0.012, "heightFalloff": 0.18, "baseHeight": 0.0,
-                                               "albedo": [1.0, 0.86, 0.7], "anisotropy": 0.6, "lightIntensity": 3.0,
-                                               "ambientIntensity": 0.5, "maxDistance": 90.0, "noiseAmount": 0.5,
-                                               "noiseSize": 10.0, "windFactor": 0.4}})
+    entity("Camera Look", {"illusion.PostEffects": OUTPOST_POST})
+    # Dust in the low sun: light shafts through the gate and past the buildings, the hills fading into haze.
+    entity("Haze", {"illusion.VolumetricFog": {"density": 0.005, "heightFalloff": 0.12, "baseHeight": 0.0,
+                                               "albedo": [1.0, 0.84, 0.66], "anisotropy": 0.6, "lightIntensity": 3.0,
+                                               "ambientIntensity": 0.6, "maxDistance": 160.0, "noiseAmount": 0.45,
+                                               "noiseSize": 14.0, "windFactor": 0.4}})
     entity("Wind", {"illusion.Wind": {"direction": [0.7, 0.0, -0.7], "speed": 2.5, "gustStrength": 0.5,
                                       "gustFrequency": 0.1}})
     soundscape("assets:/audio/ambience_outpost.wav")
     (gx, gz), (hx, hz) = OUTPOST_GROUND
     entity("Ground", {"illusion.Transform": {"position": [gx, -0.5, gz], "scale": [2.0 * hx, 1.0, 2.0 * hz]},
-                      "illusion.MeshRenderer": {"mesh": "builtin:/mesh/cube", "material": m["ground"]},
                       "illusion.RigidBody": {"motionType": "Static"},
                       "illusion.Collider": {"shape": "Box"}})
+    kit("Terrain", "terrain_outpost", (0.0, 0.0), 0.0, k, shadows=False)
 
-    # The walls, the gate, the buildings and the radio tower.
+    # The walls, the gate, the buildings and the radio tower: colliders, then the kit that shows them.
     half_height = WALL_HEIGHT / 2.0
     side = (OUTPOST_HALF_WIDTH - GATE_HALF_WIDTH) / 2.0
     for name, x in (("Wall Front Left", -(GATE_HALF_WIDTH + side)), ("Wall Front Right", GATE_HALF_WIDTH + side)):
-        block(name, (x, OUTPOST_FRONT), (side, half_height, 0.25), m["outpost"])
+        block(name, (x, OUTPOST_FRONT), (side, half_height, 0.25), None)
+        kit(f"{name} Palisade", "palisade_front", (x, OUTPOST_FRONT), 0.0, k)
     depth = (OUTPOST_FRONT - OUTPOST_BACK) / 2.0
-    for name, x in (("Wall West", -OUTPOST_HALF_WIDTH), ("Wall East", OUTPOST_HALF_WIDTH)):
-        block(name, (x, OUTPOST_FRONT - depth), (0.25, half_height, depth), m["outpost"])
-    block("Wall Back", (0.0, OUTPOST_BACK), (OUTPOST_HALF_WIDTH, half_height, 0.25), m["outpost"])
+    for name, x, yaw in (("Wall West", -OUTPOST_HALF_WIDTH, -math.pi / 2), ("Wall East", OUTPOST_HALF_WIDTH, math.pi / 2)):
+        block(name, (x, OUTPOST_FRONT - depth), (0.25, half_height, depth), None)
+        kit(f"{name} Palisade", "palisade_side", (x, OUTPOST_FRONT - depth), yaw, k)
+    block("Wall Back", (0.0, OUTPOST_BACK), (OUTPOST_HALF_WIDTH, half_height, 0.25), None)
+    kit("Wall Back Palisade", "palisade_back", (0.0, OUTPOST_BACK), math.pi, k)
     for name, x in (("Gate Post Left", -GATE_HALF_WIDTH - 0.3), ("Gate Post Right", GATE_HALF_WIDTH + 0.3)):
-        block(name, (x, OUTPOST_FRONT), (0.3, 2.0, 0.4), m["wall"])
+        block(name, (x, OUTPOST_FRONT), (0.3, 2.0, 0.4), None)
     entity("Outpost Gate", {"illusion.Transform": {"position": [0.0, 0.0, OUTPOST_FRONT]}})
+    kit("Gate Arch", "gate", (0.0, OUTPOST_FRONT), 0.0, k)
     for name, centre, half in OUTPOST_BUILDINGS:
-        block(name, centre, half, m["outpost"])
+        block(name, centre, half, None)
+        kit(f"{name} Building", name.lower(), centre, 0.0, k)
     for index, (centre, half) in enumerate(OUTPOST_CRATES):
-        block(f"Crate {index}", centre, half, m["cover"])
-    block("Radio Tower", RADIO_TOWER, (0.4, 5.0, 0.4), m["mast"])
+        block(f"Crate {index}", centre, half, None)
+        kit(f"Crate {index} Box", f"crate_outpost_{index}", centre, 0.0, k)
+    block("Radio Tower", RADIO_TOWER, (0.4, 5.0, 0.4), None)
+    kit("Radio Mast", "radio_mast", RADIO_TOWER, 0.0, k)
+    entity("Mast Beacon", {"illusion.Transform": {"position": [RADIO_TOWER[0], 10.3, RADIO_TOWER[1]]},
+                           "illusion.PointLight": {"color": [1.0, 0.1, 0.05], "intensity": 6.0, "range": 6.0},
+                           "illusion.LightAnimator": {"pattern": "Pulse", "intensity": 6.0, "level": 0.4,
+                                                      "depth": 0.6, "frequency": 0.6}})
     sensor("Gate Trigger", *GATE_TRIGGER)
     sensor("Tower Trigger", *TOWER_TRIGGER)
+    dress_outpost(k)
 
     # The navmesh of the compound and the road, then the soldiers on it.
     entity("Outpost Navigation", {"illusion.Transform": {"position": [gx, 1.0, gz]},
@@ -592,6 +616,113 @@ def build_outpost(m):
     build_guide(m, OUTPOST_GUIDE, look_at=False)
     build_mission_hud()
     call("scene.save_as", {"path": OUTPOST_SCENE, "overwrite": True})
+
+
+def outpost_materials():
+    """The materials of the outpost's kit, one per slot; mapping.json swaps them for textured ones."""
+    def pbr(name, colour, roughness, metallic=0.0, **extra):
+        return material(f"Outpost {name}", dict({"baseColorFactor": colour + [1.0], "metallicFactor": metallic,
+                                                 "roughnessFactor": roughness}, **extra))
+
+    return {
+        "wood": pbr("Wood", [0.36, 0.28, 0.2], 0.85), "bark": pbr("Bark", [0.2, 0.14, 0.1], 0.95),
+        "metal": pbr("Metal", [0.16, 0.16, 0.15], 0.55, 0.8), "roof": pbr("Roof", [0.42, 0.38, 0.33], 0.5, 0.85),
+        "stone": pbr("Stone", [0.38, 0.37, 0.35], 0.9), "cloth": pbr("Sandbag", [0.44, 0.38, 0.27], 0.95),
+        "paint": pbr("Paint", [0.62, 0.12, 0.08], 0.5, 0.3),
+        "glass": pbr("Lantern", [0.9, 0.7, 0.4], 0.3, emissiveFactor=[6.0, 3.2, 1.2]),
+        "soil": pbr("Soil", [0.3, 0.23, 0.16], 0.95), "grass": pbr("Forest Floor", [0.2, 0.22, 0.1], 0.95),
+        "rock": pbr("Rock", [0.33, 0.32, 0.3], 0.85), "foliage": pbr("Pine Needles", [0.08, 0.14, 0.07], 0.9),
+    }
+
+
+def dress_outpost(k):
+    """The outpost's props, which nothing collides with: sandbags, barrels, fences, lamps, a fire pit, log piles
+    and the pines of the woods: those within FOREST_NEAR metres of the compound under "Forest Near", which
+    mapping.json hides for the owner's trees, the others under "Forest Far"."""
+    for name, (x, z), yaw in (("Sandbags Gate West", (-5.2, -6.6), 0.0), ("Sandbags Gate East", (5.2, -6.6), 0.0),
+                              ("Sandbags Tower", (-8.7, -14.0), math.pi / 2), ("Sandbags Yard", (5.0, -26.2), 0.0)):
+        kit(name, "sandbags", (x, z), yaw, k)
+    for index, (x, z, yaw) in enumerate(((13.6, -25.4, 0.3), (14.3, -25.9, 1.1), (13.8, -26.7, 2.0),
+                                         (-14.2, -31.4, 0.4), (-14.5, -32.2, 1.7), (14.2, -12.0, 0.9))):
+        kit(f"Barrel {index}", "barrel", (x, z), yaw, k)
+    for index, z in enumerate((4.0, 16.0, 28.0)):
+        for side, x in (("West", -7.0), ("East", 7.0)):
+            kit(f"Road Fence {side} {index}", "fence", (x, z), math.pi / 2, k)
+    kit("Log Pile Back", "log_pile", (6.0, -42.8), math.pi / 2, k)
+    kit("Log Pile Store", "log_pile", (-14.6, -36.0), 0.0, k)
+    kit("Fire Pit", "fire_pit", (12.0, -40.0), 0.0, k)
+    entity("Fire Light", {"illusion.Transform": {"position": [12.0, 0.6, -40.0]},
+                          "illusion.PointLight": {"color": [1.0, 0.55, 0.22], "intensity": 14.0, "range": 9.0},
+                          "illusion.LightAnimator": {"pattern": "Noise", "intensity": 14.0, "level": 0.8,
+                                                     "depth": 0.35, "frequency": 6.0, "seed": 5}})
+    for name, (x, z), yaw in (("Lamp Gate West", (-3.8, -6.6), math.pi), ("Lamp Gate East", (3.8, -6.6), 0.0),
+                              ("Lamp Yard", (-12.0, -22.0), 0.0), ("Lamp Barracks", (13.4, -18.0), math.pi)):
+        kit(name, "lamp_post", (x, z), yaw, k, shadows=False)
+        lx, lz = x + 0.55 * math.cos(yaw), z - 0.55 * math.sin(yaw)
+        entity(f"{name} Light", {"illusion.Transform": {"position": [round(lx, 4), 3.5, round(lz, 4)]},
+                                 "illusion.PointLight": {"color": [1.0, 0.72, 0.42], "intensity": 9.0, "range": 10.0},
+                                 "illusion.LightAnimator": {"pattern": "Steady", "intensity": 9.0,
+                                                            "followDayNight": True, "nightIntensity": 12.0}})
+    entity("Forest Near", {"illusion.Transform": {}})
+    entity("Forest Far", {"illusion.Transform": {}})
+    for index, (x, z, yaw, size, variant) in enumerate(forest_positions()):
+        near = math.hypot(x, z - (OUTPOST_FRONT + OUTPOST_BACK) / 2.0) < FOREST_NEAR
+        kit(f"Pine {index}", f"pine_{variant}", (x, z), yaw, k, parent="/Forest Near" if near else "/Forest Far",
+            scale=size, height=terrain_height("outpost", x, z))
+
+
+def forest_positions(count=150, seed=31):
+    """Where the pines of the outpost's woods stand: (x, z, yaw, scale, variant), deterministic, outside the
+    compound, the road and the open ground round them, out to the hills."""
+    import make_kit
+    rng = make_kit.Rng(seed)
+    out = []
+    while len(out) < count:
+        x, z = rng.range(-150.0, 150.0), rng.range(-170.0, 130.0)
+        open_ground = abs(x) < OUTPOST_HALF_WIDTH + 9.0 and OUTPOST_BACK - 9.0 < z < OUTPOST_FRONT + 6.0
+        road = abs(x) < 11.0 and z > OUTPOST_FRONT - 2.0
+        start = math.hypot(x - OUTPOST_START[0], z - OUTPOST_START[1]) < 16.0
+        crowded = any((x - px) ** 2 + (z - pz) ** 2 < 25.0 for px, pz, _, _, _ in out)
+        if open_ground or road or start or crowded:
+            rng.next()
+            continue
+        out.append((round(x, 2), round(z, 2), round(rng.range(0.0, 2.0 * math.pi), 3), round(rng.range(0.8, 1.3), 3),
+                    len(out) % 3))
+    return out
+
+
+def terrain_height(level, x, z):
+    import make_kit
+    terrain = make_kit.OUTPOST_TERRAIN if level == "outpost" else make_kit.FACILITY_TERRAIN
+    return round(terrain.height(x, z) - 0.05, 3)
+
+
+KIT_NODES = []
+
+
+def kit_slots(piece):
+    """The material slots of a piece of kit.gltf (written by make_kit.py), from its node names."""
+    if not KIT_NODES:
+        document = json.loads((PROJECT / "assets" / "models" / "kit.gltf").read_text(encoding="utf-8"))
+        KIT_NODES.extend(node["name"] for node in document["nodes"])
+    slots = [name.split(".", 1)[1] for name in KIT_NODES if name.split(".", 1)[0] == piece]
+    if not slots:
+        raise ValueError(f"kit.gltf has no piece {piece}: run make_kit.py")
+    return slots
+
+
+def kit(name, piece, centre, yaw, materials, parent=None, shadows=True, scale=1.0, height=0.0):
+    """The Entities that draw @p piece of the kit at @p centre (x, z) turned by @p yaw: one per material slot,
+    "<name>" for the first and "<name> <slot>" for the others; nothing collides with them."""
+    for index, slot in enumerate(kit_slots(piece)):
+        transform = {"position": [centre[0], height, centre[1]], "rotation": yaw_quaternion(yaw)}
+        if scale != 1.0:
+            transform["scale"] = [scale, scale, scale]
+        renderer = {"mesh": f"assets:/models/kit.gltf#node/{piece}.{slot}", "material": materials[slot]}
+        if not shadows or slot == "glass":
+            renderer["castShadows"] = False
+        entity(name if index == 0 else f"{name} {slot.title()}", {"illusion.Transform": transform,
+                                                                  "illusion.MeshRenderer": renderer}, parent)
 
 
 def player_start(start):
@@ -610,60 +741,87 @@ def build_player_prefab(m):
     call("scene.save_as", {"path": PLAYER_PREFAB, "overwrite": True})
 
 
-def lamp(name, x, z, light, animator, post_material):
-    """A post of the greybox with a light on top: @p light is its PointLight, @p animator its LightAnimator."""
-    block(f"{name} Post", (x, z), (0.12, 2.4, 0.12), post_material)
+def lamp(name, x, z, light, animator, materials):
+    """A floodlight: the collider of its post, the kit's lamp post and its light at the head."""
+    block(f"{name} Post", (x, z), (0.12, 2.4, 0.12), None)
+    kit(f"{name} Lamp", "facility_lamp", (x, z), 0.0, materials, shadows=False)
     entity(name, {"illusion.Transform": {"position": [x, 5.0, z]}, "illusion.PointLight": light,
                   "illusion.LightAnimator": animator})
 
 
+def facility_materials():
+    """The materials of the facility's kit, one per slot; mapping.json swaps them for textured ones."""
+    def pbr(name, colour, roughness, metallic=0.0, **extra):
+        return material(f"Facility {name}", dict({"baseColorFactor": colour + [1.0], "metallicFactor": metallic,
+                                                  "roughnessFactor": roughness}, **extra))
+
+    return {
+        "concrete": pbr("Concrete", [0.42, 0.42, 0.4], 0.85), "cladding": pbr("Cladding", [0.2, 0.25, 0.3], 0.45, 0.6),
+        "metal": pbr("Steel", [0.14, 0.15, 0.16], 0.45, 0.85), "paint": pbr("Container", [0.48, 0.16, 0.08], 0.55, 0.4),
+        "glass": pbr("Window", [0.6, 0.75, 0.9], 0.2, emissiveFactor=[1.6, 2.2, 2.8]),
+        "asphalt": pbr("Asphalt", [0.07, 0.07, 0.075], 0.32), "gravel": pbr("Gravel", [0.22, 0.2, 0.18], 0.95),
+        "wood": pbr("Crate Wood", [0.36, 0.3, 0.22], 0.85),
+    }
+
+
 def build_facility(m):
     """The second mission's scene: the fenced facility at night, its guards and the mech, the floodlights, the
-    extraction pad, the "Player Start" of the player and the mission HUD."""
+    extraction pad, the "Player Start" of the player and the mission HUD. The colliders are the boxes of block();
+    what is seen is the kit of make_kit.py."""
     call("scene.new", {"discardChanges": True})
     m = dict(m)
-    m["concrete"] = material("Facility Ground", {"baseColorFactor": [0.3, 0.31, 0.33, 1.0], "metallicFactor": 0.0,
-                                                 "roughnessFactor": 0.92})
-    m["fence"] = material("Facility Wall", {"baseColorFactor": [0.42, 0.44, 0.46, 1.0], "metallicFactor": 0.1,
-                                            "roughnessFactor": 0.8})
-    m["pad"] = material("Extraction Pad", {"baseColorFactor": [0.85, 0.7, 0.12, 1.0], "metallicFactor": 0.0,
-                                           "roughnessFactor": 0.6})
+    k = facility_materials()
+    m["fence"] = k["cladding"]
+    m["pad"] = material("Extraction Pad", {"baseColorFactor": [0.5, 0.47, 0.4, 1.0], "metallicFactor": 0.0,
+                                           "roughnessFactor": 0.8})
     entity("Sky", {"illusion.SkyAtmosphere": NIGHT, "illusion.DayNightCycle": NIGHT_CYCLE})
+    entity("Camera Look", {"illusion.PostEffects": FACILITY_POST})
     # Night mist that the floodlights cut cones into.
-    entity("Night Mist", {"illusion.VolumetricFog": {"density": 0.02, "heightFalloff": 0.25, "baseHeight": 0.0,
-                                                     "albedo": [0.8, 0.85, 0.95], "anisotropy": 0.45,
-                                                     "lightIntensity": 2.5, "ambientIntensity": 0.3,
-                                                     "maxDistance": 70.0, "noiseAmount": 0.6, "noiseSize": 8.0,
+    entity("Night Mist", {"illusion.VolumetricFog": {"density": 0.006, "heightFalloff": 0.25, "baseHeight": 0.0,
+                                                     "albedo": [0.8, 0.85, 0.95], "anisotropy": 0.5,
+                                                     "lightIntensity": 2.0, "ambientIntensity": 0.06,
+                                                     "maxDistance": 110.0, "noiseAmount": 0.6, "noiseSize": 8.0,
                                                      "windFactor": 0.3}})
     soundscape("assets:/audio/ambience_facility.wav")
     (gx, gz), (hx, hz) = FACILITY_GROUND
     entity("Ground", {"illusion.Transform": {"position": [gx, -0.5, gz], "scale": [2.0 * hx, 1.0, 2.0 * hz]},
-                      "illusion.MeshRenderer": {"mesh": "builtin:/mesh/cube", "material": m["concrete"]},
                       "illusion.RigidBody": {"motionType": "Static"},
                       "illusion.Collider": {"shape": "Box", "surface": "concrete"}})
+    kit("Terrain", "terrain_facility", (0.0, 0.0), 0.0, k, shadows=False)
     player_start(FACILITY_START)
 
-    # The fence with the gate, the wall before the courtyard, the buildings, the crates and the extraction pad.
+    # The walls with the gate, the barriers before the courtyard, the buildings, the crates and the pad.
     half_height = FENCE_HEIGHT / 2.0
     side = (FACILITY_HALF_WIDTH - FACILITY_GATE_HALF_WIDTH) / 2.0
     for name, x in (("Fence Front West", -(FACILITY_GATE_HALF_WIDTH + side)),
                     ("Fence Front East", FACILITY_GATE_HALF_WIDTH + side)):
-        block(name, (x, FACILITY_FRONT), (side, half_height, 0.25), m["fence"])
+        block(name, (x, FACILITY_FRONT), (side, half_height, 0.25), None)
+        kit(f"{name} Wall", "wall_front", (x, FACILITY_FRONT), 0.0, k)
     depth = (FACILITY_FRONT - FACILITY_BACK) / 2.0
-    for name, x in (("Fence West", -FACILITY_HALF_WIDTH), ("Fence East", FACILITY_HALF_WIDTH)):
-        block(name, (x, FACILITY_FRONT - depth), (0.25, half_height, depth), m["fence"])
-    block("Fence Back", (0.0, FACILITY_BACK), (FACILITY_HALF_WIDTH, half_height, 0.25), m["fence"])
+    for name, x, yaw in (("Fence West", -FACILITY_HALF_WIDTH, -math.pi / 2),
+                         ("Fence East", FACILITY_HALF_WIDTH, math.pi / 2)):
+        block(name, (x, FACILITY_FRONT - depth), (0.25, half_height, depth), None)
+        kit(f"{name} Wall", "wall_side", (x, FACILITY_FRONT - depth), yaw, k)
+    block("Fence Back", (0.0, FACILITY_BACK), (FACILITY_HALF_WIDTH, half_height, 0.25), None)
+    kit("Fence Back Wall", "wall_back", (0.0, FACILITY_BACK), math.pi, k)
     entity("Facility Gate", {"illusion.Transform": {"position": [0.0, 0.0, FACILITY_FRONT]}})
     wall = (FACILITY_HALF_WIDTH - COURTYARD_GAP) / 2.0
     for name, x in (("Courtyard Wall West", -(COURTYARD_GAP + wall)), ("Courtyard Wall East", COURTYARD_GAP + wall)):
-        block(name, (x, COURTYARD_WALL), (wall, 0.9, 0.3), m["wall"])
+        block(name, (x, COURTYARD_WALL), (wall, 0.9, 0.3), None)
+        kit(f"{name} Barriers", "barriers", (x, COURTYARD_WALL), 0.0, k)
     for name, centre, half in FACILITY_BUILDINGS:
-        block(name, centre, half, m["fence"])
+        block(name, centre, half, None)
+        kit(f"{name} Building", name.lower().replace(" ", "_"), centre, 0.0, k)
     for index, (centre, half) in enumerate(FACILITY_CRATES):
-        block(f"Facility Crate {index}", centre, half, m["cover"])
+        block(f"Facility Crate {index}", centre, half, None)
+        kit(f"Facility Crate {index} Box", f"crate_facility_{index}", centre, 0.0, k)
     px, pz = EXTRACTION_PAD
-    entity("Extraction Pad", {"illusion.Transform": {"position": [px, 0.02, pz], "scale": [7.0, 0.04, 7.0]},
-                              "illusion.MeshRenderer": {"mesh": "builtin:/mesh/cube", "material": m["pad"]}})
+    entity("Extraction Pad", {"illusion.Transform": {"position": [px, 0.0, pz]},
+                              "illusion.MeshRenderer": {"mesh": "assets:/models/kit.gltf#node/pad.concrete",
+                                                        "material": m["pad"]}})
+    entity("Extraction Pad Lights", {"illusion.Transform": {"position": [px, 0.0, pz]},
+                                     "illusion.MeshRenderer": {"mesh": "assets:/models/kit.gltf#node/pad.glass",
+                                                               "material": k["glass"], "castShadows": False}})
     sensor("Entry Trigger", *ENTRY_TRIGGER)
     sensor("Extraction Trigger", *EXTRACTION_TRIGGER)
 
@@ -674,11 +832,12 @@ def build_facility(m):
                           "sourceRadius": 0.2},
              {"pattern": "Noise" if failing else "Steady", "intensity": 4.0, "level": 0.8 if failing else 1.0,
               "depth": 0.6 if failing else 0.0, "frequency": 2.5, "phase": 0.7 * index, "seed": 11,
-              "followDayNight": True, "nightIntensity": 40.0}, m["fence"])
+              "followDayNight": True, "nightIntensity": 40.0}, k)
     entity("Hangar Beacon", {"illusion.Transform": {"position": [-15.0, 8.6, -30.0]},
                              "illusion.PointLight": {"color": [1.0, 0.12, 0.08], "intensity": 12.0, "range": 10.0},
                              "illusion.LightAnimator": {"pattern": "Pulse", "intensity": 12.0, "level": 0.5,
                                                         "depth": 0.5, "frequency": 0.8}})
+    dress_facility(k)
 
     # The navmeshes of the facility (the guards) and of the mech, then the enemies on them.
     surface = {"size": [2.0 * hx - 1.0, 8.0, 2.0 * hz - 1.0], "build": {"cellSize": 0.25},
@@ -697,6 +856,73 @@ def build_facility(m):
 
     build_mission_hud()
     call("scene.save_as", {"path": FACILITY_SCENE, "overwrite": True})
+
+
+def sign(name, position, yaw, size, variant, pitch=0.0):
+    """A decal of assets:/textures/signs.png (cell @p variant) at @p position, its +z out of the surface."""
+    rotation = yaw_quaternion(yaw)
+    if pitch:
+        cy, sy = math.cos(yaw / 2.0), math.sin(yaw / 2.0)
+        cp, sp = math.cos(pitch / 2.0), math.sin(pitch / 2.0)
+        rotation = [round(cy * sp, 7), round(sy * cp, 7), round(-sy * sp, 7), round(cy * cp, 7)]
+    entity(name, {"illusion.Transform": {"position": list(position), "rotation": rotation},
+                  "illusion.Decal": {"material": "assets:/materials/signs.material", "size": list(size),
+                                     "variant": variant, "drawDistance": 80.0}})
+
+
+def dress_facility(k):
+    """The facility's props, which nothing collides with: pipes, the pipe bridge, a catwalk, wall lamps, signs,
+    floor markings, containers, a truck, drums and the chimneys and warehouses on its skyline."""
+    kit("Pipe Bridge", "pipe_bridge", (0.5, 2.5), 0.0, k)
+    kit("Pipes Laboratory", "pipe_run", (-14.0, 4.45), 0.0, k)
+    kit("Pipes Control Room", "pipe_run", (10.25, -40.0), math.pi / 2, k)
+    kit("Catwalk Control Room", "catwalk", (9.7, -40.0), math.pi / 2, k)
+    for index, (x, y, z, yaw) in enumerate(((-8.9, 3.4, -5.0, math.pi / 2), (-8.9, 3.4, 1.5, math.pi / 2),
+                                            (9.9, 2.8, -2.6, -math.pi / 2), (-9.9, 6.4, -33.0, math.pi / 2),
+                                            (10.4, 3.4, -36.0, -math.pi / 2), (-14.0, 3.6, 4.1, 0.0))):
+        entity(f"Wall Lamp {index}", {"illusion.Transform": {"position": [x, y, z], "rotation": yaw_quaternion(yaw)},
+                                      "illusion.MeshRenderer": {"mesh": "assets:/models/kit.gltf#node/wall_lamp.metal",
+                                                                "material": k["metal"], "castShadows": False}})
+        entity(f"Wall Lamp {index} Glass", {"illusion.Transform": {"position": [x, y, z],
+                                                                   "rotation": yaw_quaternion(yaw)},
+                                            "illusion.MeshRenderer": {
+                                                "mesh": "assets:/models/kit.gltf#node/wall_lamp.glass",
+                                                "material": k["glass"], "castShadows": False}})
+        ox, oz = 0.35 * math.sin(yaw), 0.35 * math.cos(yaw)
+        entity(f"Wall Lamp {index} Light", {"illusion.Transform": {"position": [round(x + ox, 4), y - 0.1,
+                                                                                round(z + oz, 4)]},
+                                            "illusion.PointLight": {"color": [0.75, 0.88, 1.0], "intensity": 5.0,
+                                                                    "range": 7.0}})
+    sign("Sign Sector", (6.5, 2.2, FACILITY_FRONT + 0.3), 0.0, (3.2, 1.6, 0.8), 0)
+    sign("Sign High Voltage", (9.95, 2.4, 2.4), -math.pi / 2, (1.8, 0.9, 0.6), 2)
+    sign("Sign Danger", (9.95, 2.4, -2.4), -math.pi / 2, (1.6, 0.8, 0.6), 1)
+    sign("Sign Hangar", (-9.85, 6.9, -38.0), math.pi / 2, (3.6, 1.8, 0.6), 3)
+    sign("Sign No Entry", (10.45, 2.2, -43.5), -math.pi / 2, (1.8, 0.9, 0.6), 4)
+    for index, x in enumerate((-13.5, 13.5)):
+        sign(f"Barrier Stripes {index}", (x, 0.92, COURTYARD_WALL), 0.0, (17.0, 0.6, 0.4), 5, pitch=-math.pi / 2)
+    for index, z in enumerate((12.0, 6.0, -12.0)):
+        sign(f"Floor Arrow {index}", (0.0, 0.0, z), -math.pi / 2, (3.0, 1.5, 0.6), 6, pitch=-math.pi / 2)
+    px, pz = EXTRACTION_PAD
+    sign("Pad Marking", (px, 0.04, pz), 0.0, (6.0, 6.0, 0.4), 7, pitch=-math.pi / 2)
+    for index, (x, z, yaw, y) in enumerate(((-30.0, 8.0, 0.3, 0.0), (-30.0, 8.0, 0.3, 2.6), (-31.0, -6.0, 1.4, 0.0),
+                                            (30.0, -20.0, 1.6, 0.0), (31.0, -12.0, 1.5, 0.0), (31.0, -12.0, 1.5, 2.6),
+                                            (-20.6, -14.0, math.pi / 2, 0.0))):
+        kit(f"Container {index}", "container", (x, z), yaw, k, height=y)
+    kit("Truck Gate", "truck", (-9.0, 23.0), 0.25, k)
+    kit("Truck Generator", "truck", (20.0, 8.0), math.pi, k)
+    for index, (x, z) in enumerate(((19.6, -5.2), (20.2, -5.9), (19.5, -6.6), (-19.8, -24.0), (-20.3, -24.7))):
+        kit(f"Drum {index}", "barrel_facility", (x, z), 0.7 * index, k)
+    for index, (x, z, scale) in enumerate(((-42.0, -100.0, 1.0), (-28.0, -108.0, 0.8), (55.0, -96.0, 1.1))):
+        kit(f"Chimney {index}", "chimney", (x, z), 0.0, k, scale=scale, height=terrain_height("facility", x, z))
+        entity(f"Chimney {index} Light", {"illusion.Transform": {"position": [x, round(38.5 * scale, 2), z]},
+                                          "illusion.PointLight": {"color": [1.0, 0.08, 0.05], "intensity": 30.0,
+                                                                  "range": 6.0},
+                                          "illusion.LightAnimator": {"pattern": "Pulse", "intensity": 30.0,
+                                                                     "level": 0.3, "depth": 0.7, "frequency": 0.5,
+                                                                     "phase": 1.3 * index}})
+    for index, (x, z, yaw) in enumerate(((60.0, -60.0, 0.2), (-70.0, -40.0, 1.4), (-55.0, 60.0, 0.5),
+                                         (75.0, 30.0, 1.2))):
+        kit(f"Warehouse {index}", "warehouse", (x, z), yaw, k, height=terrain_height("facility", x, z))
 
 
 def soundscape(ambience):

@@ -3,9 +3,9 @@
   "version": 2,
   "material": {
     "name": "Extraction Pad",
-    "baseColorFactor": [0.85, 0.7, 0.12, 1.0],
+    "baseColorFactor": [0.5, 0.47, 0.4, 1.0],
     "metallicFactor": 0.0,
-    "roughnessFactor": 0.6,
+    "roughnessFactor": 0.8,
     "emissiveFactor": [0.0, 0.0, 0.0],
     "normalScale": 1.0,
     "occlusionStrength": 1.0,
