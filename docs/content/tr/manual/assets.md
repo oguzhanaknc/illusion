@@ -48,7 +48,10 @@ const std::vector<illusion::Entity> entities = illusion::spawnModel(world, *mode
   animasyonlar `ModelData::animations` olur (`AnimationClip`: joint adına göre Step, Linear ve CubicSpline
   keyframe'leri); morph target ağırlıkları atlanır. `engine/animation` bunları örnekler ve pozlar (ADR 0059).
 - Motorun desteklemediği zorunlu extension'lar (Draco, meshopt, KTX2 Texture'ları) bozuk görüntü
-  çizmek yerine açık bir hatayla yüklemeyi başarısız kılar. `KHR_mesh_quantization` desteklenir.
+  çizmek yerine açık bir hatayla yüklemeyi başarısız kılar. `KHR_mesh_quantization` desteklenir;
+  `KHR_texture_transform` de bir Material'ın bütün Texture'ları aynı dönüşümü kullanıyorsa desteklenir:
+  import bu dönüşümü UV'lere işler. Texture'ları farklı dönüşümler kullanan bir Material hatayla
+  başarısız olur.
 
 Bir model içindeki göreli referanslar (`../textures/a.png`) kendi mount'u içinde çözülür; bir model
 asla onun dışındaki dosyaları okuyamaz.

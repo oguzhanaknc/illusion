@@ -165,3 +165,31 @@ TEST_CASE("glTF vertex colours import as RGBA8, white for primitives without COL
     REQUIRE(quad.has_value());
     CHECK(quad->meshes[0].colors.empty());
 }
+
+TEST_CASE("glTF texture transforms are baked into the UVs and drop tangents a rotation invalidates")
+{
+    VirtualFileSystem files;
+    mountTestData(files);
+    std::string error;
+    // Offset (0.5, 0.25), rotation 90 degrees, scale (2, 3) on every texture of the material.
+    const std::optional<ModelData> model = loadGltf(files, "test:/gltf/texture_transform.gltf", &error);
+    REQUIRE_MESSAGE(model.has_value(), error);
+    const MeshData& mesh = model->meshes[0];
+    CHECK(mesh.vertices[0].uv.x == doctest::Approx(3.5)); // (0, 1) -> (3 * 1, -2 * 0) + offset
+    CHECK(mesh.vertices[0].uv.y == doctest::Approx(0.25));
+    for (const Vertex& vertex : mesh.vertices)
+    {
+        CHECK(vertex.tangent.w == 0.0f);
+    }
+    CHECK(model->materials[0].baseColorTexture.isSet());
+}
+
+TEST_CASE("glTF materials whose textures use different texture transforms fail with an error")
+{
+    VirtualFileSystem files;
+    mountTestData(files);
+    std::string error;
+    CHECK_FALSE(loadGltf(files, "test:/gltf/texture_transform_mixed.gltf", &error).has_value());
+    CHECK(error.find("KHR_texture_transform") != std::string::npos);
+    CHECK(error.find("checker") != std::string::npos);
+}

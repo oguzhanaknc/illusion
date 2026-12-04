@@ -186,11 +186,69 @@ private:
             ref.wrapU = wrapFromGl(sampler->wrap_s);
             ref.wrapV = wrapFromGl(sampler->wrap_t);
         }
-        if (view.texcoord != 0)
+        const cgltf_int texcoord =
+            view.has_transform && view.transform.has_texcoord ? view.transform.texcoord : view.texcoord;
+        if (texcoord != 0)
         {
-            ILL_LOG_WARN("Assets", "texture uses TEXCOORD_{}; only TEXCOORD_0 is supported", view.texcoord);
+            ILL_LOG_WARN("Assets", "texture uses TEXCOORD_{}; only TEXCOORD_0 is supported", texcoord);
         }
         return ref;
+    }
+
+    // KHR_texture_transform of one texture: uv' = linear * uv + offset.
+    struct UvTransform
+    {
+        std::array<f32, 4> linear{1.0f, 0.0f, 0.0f, 1.0f}; // row-major 2x2
+        Vec2 offset{0.0f};
+
+        [[nodiscard]] bool hasLinear() const noexcept
+        {
+            return linear != std::array<f32, 4>{1.0f, 0.0f, 0.0f, 1.0f};
+        }
+    };
+
+    static UvTransform uvTransform(const cgltf_texture_view& view)
+    {
+        UvTransform transform;
+        if (!view.has_transform)
+        {
+            return transform;
+        }
+        const cgltf_texture_transform& t = view.transform;
+        const f32 c = std::cos(t.rotation);
+        const f32 s = std::sin(t.rotation);
+        transform.linear = {c * t.scale[0], s * t.scale[1], -s * t.scale[0], c * t.scale[1]};
+        transform.offset = Vec2(t.offset[0], t.offset[1]);
+        return transform;
+    }
+
+    // The one transform every texture of @p material uses; the engine bakes it into the UVs, so textures
+    // with different transforms cannot be imported.
+    static bool materialUvTransform(const cgltf_material& material, UvTransform& out, std::string& error)
+    {
+        const std::array<const cgltf_texture_view*, 5> views{
+            &material.pbr_metallic_roughness.base_color_texture,
+            &material.pbr_metallic_roughness.metallic_roughness_texture, &material.normal_texture,
+            &material.occlusion_texture, &material.emissive_texture};
+        bool found = false;
+        for (const cgltf_texture_view* view : views)
+        {
+            if (view->texture == nullptr)
+            {
+                continue;
+            }
+            const UvTransform transform = uvTransform(*view);
+            if (found && (transform.linear != out.linear || transform.offset != out.offset))
+            {
+                error =
+                    std::format("material '{}' uses different KHR_texture_transform values on its textures",
+                                material.name != nullptr ? material.name : "");
+                return false;
+            }
+            out = transform;
+            found = true;
+        }
+        return true;
     }
 
     MaterialData convertMaterial(const cgltf_material& source)
@@ -346,12 +404,29 @@ private:
                         Vec4(scratch[v * 4], scratch[v * 4 + 1], scratch[v * 4 + 2], scratch[v * 4 + 3]);
                 }
             }
+            UvTransform transform;
+            if (primitive.material != nullptr && !materialUvTransform(*primitive.material, transform, error))
+            {
+                return false;
+            }
             if (uvs != nullptr && uvs->count == count)
             {
                 unpack(uvs, 2);
+                const std::array<f32, 4>& m = transform.linear;
                 for (cgltf_size v = 0; v < count; ++v)
                 {
-                    vertices[v].uv = Vec2(scratch[v * 2], scratch[v * 2 + 1]);
+                    const f32 u = scratch[v * 2];
+                    const f32 w = scratch[v * 2 + 1];
+                    vertices[v].uv = Vec2(m[0] * u + m[1] * w, m[2] * u + m[3] * w) + transform.offset;
+                }
+                // Tangents follow the UV directions: a rotated or scaled mapping drops the file's tangents
+                // and the shaders derive them from the transformed UVs.
+                if (transform.hasLinear())
+                {
+                    for (cgltf_size v = 0; v < count; ++v)
+                    {
+                        vertices[v].tangent = Vec4(0.0f);
+                    }
                 }
             }
             // Colours are kept per vertex once any primitive has them; the others are white.
@@ -1118,7 +1193,7 @@ std::optional<ModelData> loadGltf(const VirtualFileSystem& files, std::string_vi
     {
         const std::string_view extension = data->extensions_required[i];
         if (extension != "KHR_mesh_quantization" && extension != "KHR_materials_emissive_strength" &&
-            extension != "KHR_materials_diffuse_transmission")
+            extension != "KHR_materials_diffuse_transmission" && extension != "KHR_texture_transform")
         {
             return fail(std::format("required extension {} is not supported", extension));
         }
