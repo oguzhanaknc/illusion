@@ -3,6 +3,8 @@
 #include "Panels.hpp"
 
 #include <illusion/editor/ui/UiPlatformBackend.hpp>
+#include <illusion/input/CursorCapture.hpp>
+#include <illusion/runtime/GameSession.hpp>
 
 namespace illusion::editor::shell::detail
 {
@@ -36,6 +38,10 @@ void GameInput::release(Impl& shell)
     }
     m_captured = false;
     PlayHost* play = shell.editor.play();
+    if (GameSession* game = play != nullptr ? play->game() : nullptr)
+    {
+        game->cursor().setFocused(false);
+    }
     for (usize i = 0; i < m_keys.size(); ++i)
     {
         if (m_keys[i] && play != nullptr)
@@ -71,7 +77,7 @@ void GameInput::update(Impl& shell)
         return;
     }
     const ImGuiIO& io = ImGui::GetIO();
-    if (!gameRuns(shell) || (io.KeyShift && ImGui::IsKeyPressed(ImGuiKey_F1, false)))
+    if (!gameRuns(shell) || io.AppFocusLost || (io.KeyShift && ImGui::IsKeyPressed(ImGuiKey_F1, false)))
     {
         release(shell);
         return;
@@ -81,7 +87,18 @@ void GameInput::update(Impl& shell)
     {
         return;
     }
-    ui::requestCursorCapture();
+    // The Game view with the input is the game's focused window: the cursor hides and locks only while the
+    // game asks for it (gameplay) and stays free over its menus.
+    GameSession* game = play->game();
+    if (game != nullptr)
+    {
+        game->cursor().setFocused(true);
+        game->cursor().click();
+    }
+    if (game == nullptr || game->cursor().captured())
+    {
+        ui::requestCursorCapture();
+    }
     // Only changes are sent: keys an agent injects in between stay as it left them.
     for (usize i = 1; i < m_keys.size(); ++i)
     {

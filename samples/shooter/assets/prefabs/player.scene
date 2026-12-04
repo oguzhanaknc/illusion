@@ -23,12 +23,13 @@
     "illusion.Saved": 1,
     "illusion.Tags": 1,
     "illusion.Transform": 1,
+    "illusion.TwoBoneIk": 1,
     "illusion.VirtualCamera": 2
   },
   "settings": {},
   "entities": [
     {
-      "id": "bf8c59bb003553c1",
+      "id": "de70d1019fc66081",
       "components": {
         "illusion.AiStimulus": {
           "team": 0,
@@ -104,7 +105,7 @@
       }
     },
     {
-      "id": "d16aa4b296eb9d18",
+      "id": "d6de6acd12c87e38",
       "components": {
         "illusion.Aim": {
           "joint": "hand_r",
@@ -131,7 +132,7 @@
           "playing": true
         },
         "illusion.Hierarchy": {
-          "parent": "bf8c59bb003553c1",
+          "parent": "de70d1019fc66081",
           "order": 0
         },
         "illusion.HitVolumes": {
@@ -181,16 +182,16 @@
       }
     },
     {
-      "id": "ab27a171be5b133c",
+      "id": "530e0e6118e9685e",
       "components": {
         "illusion.BoneAttachment": {
           "joint": "hand_r",
-          "translation": [0.0, -0.3, 0.03],
+          "translation": [0.0, -0.18, 0.03],
           "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [0.06, 0.75, 0.12]
+          "scale": [0.06, 0.6, 0.12]
         },
         "illusion.Hierarchy": {
-          "parent": "d16aa4b296eb9d18",
+          "parent": "d6de6acd12c87e38",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -214,16 +215,33 @@
       }
     },
     {
-      "id": "dca0c749607e2c86",
+      "id": "21af8cfd4c4cbee5",
+      "components": {
+        "illusion.Hierarchy": {
+          "parent": "530e0e6118e9685e",
+          "order": 0
+        },
+        "illusion.LocalTransform": {
+          "position": [0.25, -0.05, -0.4167],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "rifle Grip"
+        }
+      }
+    },
+    {
+      "id": "28bff9ea304d9f96",
       "components": {
         "illusion.BoneAttachment": {
           "joint": "hand_r",
-          "translation": [0.0, -0.1, 0.03],
+          "translation": [0.0, -0.08, 0.03],
           "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [0.04, 0.22, 0.12]
+          "scale": [0.04, 0.2, 0.12]
         },
         "illusion.Hierarchy": {
-          "parent": "d16aa4b296eb9d18",
+          "parent": "d6de6acd12c87e38",
           "order": 1
         },
         "illusion.LocalTransform": {
@@ -247,61 +265,69 @@
       }
     },
     {
-      "id": "3c821fbf59108163",
+      "id": "536000f4bd6ae8f8",
       "components": {
-        "illusion.CameraSpringArm": {
-          "shoulderOffset": [0.55, 1.6, 0.0],
-          "side": 1.0,
-          "sideDamping": 0.2,
-          "armLength": 1.1,
-          "collisionRadius": 0.15,
-          "collisionLayers": 4294967295,
-          "pullInSpeed": 0.0,
-          "recoverySpeed": 4.0,
-          "alignToTarget": true,
-          "yaw": 0.0,
-          "pitch": -0.1,
-          "minPitch": -1.0,
-          "maxPitch": 0.9,
-          "lookAction": "",
-          "lookSpeed": [3.0, 2.0]
+        "illusion.Hierarchy": {
+          "parent": "28bff9ea304d9f96",
+          "order": 0
         },
-        "illusion.Name": {
-          "value": "Aim Camera"
-        },
-        "illusion.Persistent": {},
-        "illusion.Saved": {},
-        "illusion.Transform": {
-          "position": [0.55, 1.7, 1.1],
+        "illusion.LocalTransform": {
+          "position": [1.0, 0.25, -0.5],
           "rotation": [0.0, 0.0, 0.0, 1.0],
           "scale": [1.0, 1.0, 1.0]
         },
-        "illusion.VirtualCamera": {
-          "priority": 0,
-          "enabled": true,
-          "follow": "bf8c59bb003553c1",
-          "lookAt": null,
-          "fovY": 0.8,
-          "nearPlane": 0.05,
-          "dutch": 0.0,
-          "customBlend": false,
-          "blendIn": {
-            "style": "EaseInOut",
-            "duration": 1.0,
-            "control1": [0.42, 0.0],
-            "control2": [0.58, 1.0]
-          },
-          "focusDistance": 10.0,
-          "fStop": 5.6,
-          "shutterAngle": 3.1415927,
-          "focusTarget": null,
-          "focusOffset": 0.0,
-          "focusDamping": 0.2
+        "illusion.Name": {
+          "value": "pistol Grip"
         }
       }
     },
     {
-      "id": "a7ff0d388687ffb2",
+      "id": "f0af3ce429ca1790",
+      "components": {
+        "illusion.Hierarchy": {
+          "parent": "d6de6acd12c87e38",
+          "order": 2
+        },
+        "illusion.LocalTransform": {
+          "position": [0.6, 0.7, -0.1],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Left Elbow"
+        }
+      }
+    },
+    {
+      "id": "64c70b0b0c5b4a8f",
+      "components": {
+        "illusion.Hierarchy": {
+          "parent": "d6de6acd12c87e38",
+          "order": 3
+        },
+        "illusion.LocalTransform": {
+          "position": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Left Hand"
+        },
+        "illusion.TwoBoneIk": {
+          "joint": "hand_l",
+          "target": "21af8cfd4c4cbee5",
+          "point": [0.0, 0.0, 0.0],
+          "targetOffset": [0.0, 0.0, 0.0],
+          "targetJoint": "",
+          "pole": "f0af3ce429ca1790",
+          "polePoint": [0.0, 0.0, 1.0],
+          "weight": 1.0,
+          "alignToTarget": true
+        }
+      }
+    },
+    {
+      "id": "4d4673ef77ba0574",
       "components": {
         "illusion.AudioListener": {},
         "illusion.Camera": {
@@ -339,7 +365,7 @@
       }
     },
     {
-      "id": "b54b3c40881e2907",
+      "id": "e4d9303221373073",
       "components": {
         "illusion.CameraSpringArm": {
           "shoulderOffset": [0.45, 1.55, 0.0],
@@ -371,9 +397,63 @@
         "illusion.VirtualCamera": {
           "priority": 10,
           "enabled": true,
-          "follow": "bf8c59bb003553c1",
+          "follow": "de70d1019fc66081",
           "lookAt": null,
           "fovY": 1.05,
+          "nearPlane": 0.05,
+          "dutch": 0.0,
+          "customBlend": false,
+          "blendIn": {
+            "style": "EaseInOut",
+            "duration": 1.0,
+            "control1": [0.42, 0.0],
+            "control2": [0.58, 1.0]
+          },
+          "focusDistance": 10.0,
+          "fStop": 5.6,
+          "shutterAngle": 3.1415927,
+          "focusTarget": null,
+          "focusOffset": 0.0,
+          "focusDamping": 0.2
+        }
+      }
+    },
+    {
+      "id": "e9a6100461edd57a",
+      "components": {
+        "illusion.CameraSpringArm": {
+          "shoulderOffset": [0.55, 1.6, 0.0],
+          "side": 1.0,
+          "sideDamping": 0.2,
+          "armLength": 1.1,
+          "collisionRadius": 0.15,
+          "collisionLayers": 4294967295,
+          "pullInSpeed": 0.0,
+          "recoverySpeed": 4.0,
+          "alignToTarget": true,
+          "yaw": 0.0,
+          "pitch": -0.1,
+          "minPitch": -1.0,
+          "maxPitch": 0.9,
+          "lookAction": "",
+          "lookSpeed": [3.0, 2.0]
+        },
+        "illusion.Name": {
+          "value": "Aim Camera"
+        },
+        "illusion.Persistent": {},
+        "illusion.Saved": {},
+        "illusion.Transform": {
+          "position": [0.55, 1.7, 1.1],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.VirtualCamera": {
+          "priority": 0,
+          "enabled": true,
+          "follow": "de70d1019fc66081",
+          "lookAt": null,
+          "fovY": 0.8,
           "nearPlane": 0.05,
           "dutch": 0.0,
           "customBlend": false,

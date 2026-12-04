@@ -122,6 +122,7 @@ same name and type, and nullopt if the name is taken by another type.
 | `beginCapture`, `pollCapture`, `cancelCapture` | Capture the player's next input as a binding, with a device filter and cancel inputs; the game sees no input meanwhile ([Rebinding from a game module](../manual/actions.md#rebinding-from-a-game-module)) |
 | `bindingLabel`, `bindingGlyph` | The player-facing label and the glyph id of a binding, copied into a buffer; returns the whole length |
 | `saveBindings`, `resetBindings` | Write the bindings to the player's bindings file, read at the next start; give back the defaults ([Saving bindings](../manual/actions.md#saving-bindings)) |
+| `setCursorCaptured`, `isCursorCaptured` | Ask the host to hide and lock the cursor for gameplay (true) or give it back for menus (false); whether it is captured now ([Cursor capture](../manual/runtime.md#cursor-capture)) |
 
 ## ParticleService
 

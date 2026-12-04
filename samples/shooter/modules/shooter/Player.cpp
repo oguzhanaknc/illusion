@@ -4,6 +4,7 @@
 #include "Effects.hpp"
 
 #include <illusion/ai/AiService.hpp>
+#include <illusion/animation/AnimationComponents.hpp>
 #include <illusion/animation/AnimationService.hpp>
 #include <illusion/camera/CameraService.hpp>
 #include <illusion/core/Module.hpp>
@@ -34,9 +35,10 @@ constexpr f32 kStickTurnRate = 2.6f;       // radians per second at full tilt
 constexpr f32 kAimLookScale = 0.5f;        // slower turning while aiming
 constexpr f32 kMinPitch = -1.0f;
 constexpr f32 kMaxPitch = 0.9f;
-constexpr f32 kSprintForward = 0.5f; // the forward input from which Sprint runs
-constexpr f32 kAimDistance = 100.0f; // where the crosshair points when the centre ray hits nothing
-constexpr f32 kMuzzleReach = 0.45f;  // metres from the weapon's centre to its muzzle
+constexpr f32 kSprintForward = 0.5f;  // the forward input from which Sprint runs
+constexpr f32 kAimDistance = 100.0f;  // where the crosshair points when the centre ray hits nothing
+constexpr f32 kMuzzleReach = 0.45f;   // metres from the weapon's centre to its muzzle
+constexpr f32 kGripBlendRate = 10.0f; // how fast the off hand leaves and takes the grip, per second
 
 Entity findNamed(const SceneService* scenes, std::string_view name)
 {
@@ -95,8 +97,8 @@ PlayerActions makeActions(InputService& input)
     return actions;
 }
 
-// Shows the model of the weapon in hand and hides the others; the aim camera zooms as far as that weapon
-// does.
+// Shows the model of the weapon in hand and hides the others, and puts the off hand on its "Grip"; the aim
+// camera zooms as far as that weapon does.
 void holdWeapon(World& world, CameraService* cameras, const Arsenal& arsenal, Player& player, u32 weapon)
 {
     player.weapon = weapon;
@@ -106,6 +108,11 @@ void holdWeapon(World& world, CameraService* cameras, const Arsenal& arsenal, Pl
         {
             setEnabled(world, player.weaponModels.at(i), i == weapon);
         }
+    }
+    if (TwoBoneIk* hand = world.isAlive(player.leftHand) ? world.tryGet<TwoBoneIk>(player.leftHand) : nullptr)
+    {
+        hand->target = childNamed(world, player.weaponModels.at(weapon), kGripName);
+        world.markChanged<TwoBoneIk>();
     }
     if (cameras != nullptr)
     {
@@ -124,6 +131,7 @@ void armPlayer(World& world, const SceneService* scenes, CameraService* cameras,
         player.weaponModels.at(i) = findNamed(scenes, arsenal.weapons.at(i).label());
     }
     player.weaponsReady = arsenal.count;
+    player.leftHand = childNamed(world, player.model, kLeftHandName);
     holdWeapon(world, cameras, arsenal, player, 0);
 }
 
@@ -441,6 +449,13 @@ void updatePlayer(ModuleContext& context, Player& player, const Arsenal* arsenal
             physics != nullptr ? physics->raycast(origin, forward, kAimDistance, kPlayerShotMask, player.body)
                                : std::nullopt;
         player.aimPoint = hit ? hit->point : origin + forward * kAimDistance;
+    }
+    // The off hand stays on the grip but for a roll, whose clip swings the arms.
+    const f32 grip = rolling ? 0.0f : 1.0f;
+    player.gripWeight += (grip - player.gripWeight) * std::min(kGripBlendRate * seconds, 1.0f);
+    if (TwoBoneIk* hand = world.isAlive(player.leftHand) ? world.tryGet<TwoBoneIk>(player.leftHand) : nullptr)
+    {
+        hand->weight = player.gripWeight;
     }
     if (animation != nullptr)
     {

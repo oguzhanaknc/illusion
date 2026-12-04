@@ -20,7 +20,7 @@
   "settings": {},
   "entities": [
     {
-      "id": "bf5598b91cbf27df",
+      "id": "a25319210399c810",
       "components": {
         "illusion.Disabled": {},
         "illusion.Hierarchy": {
@@ -43,10 +43,10 @@
       }
     },
     {
-      "id": "ee425f259a182828",
+      "id": "c718aad956842b94",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "bf5598b91cbf27df",
+          "parent": "a25319210399c810",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -86,10 +86,10 @@
       }
     },
     {
-      "id": "285fd286a9698a1f",
+      "id": "b6753563e7a1e8a0",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "ee425f259a182828",
+          "parent": "c718aad956842b94",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -129,10 +129,10 @@
       }
     },
     {
-      "id": "6b07a03af5b49aac",
+      "id": "3c60d6e1aad0f670",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "285fd286a9698a1f",
+          "parent": "b6753563e7a1e8a0",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -172,10 +172,10 @@
       }
     },
     {
-      "id": "5ffe1332299ba64a",
+      "id": "57c30a994c75816c",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "285fd286a9698a1f",
+          "parent": "b6753563e7a1e8a0",
           "order": 1
         },
         "illusion.LocalTransform": {
@@ -219,10 +219,10 @@
       }
     },
     {
-      "id": "5174e331d825a6e3",
+      "id": "556f24325c22c25a",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "bf5598b91cbf27df",
+          "parent": "a25319210399c810",
           "order": 1
         },
         "illusion.LocalTransform": {
@@ -273,10 +273,10 @@
       }
     },
     {
-      "id": "ba27203b2be5277b",
+      "id": "2aea48b846e4b050",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "5174e331d825a6e3",
+          "parent": "556f24325c22c25a",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -320,10 +320,10 @@
       }
     },
     {
-      "id": "988b650e3bb46a3e",
+      "id": "8b896652cd5b4e2b",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "5174e331d825a6e3",
+          "parent": "556f24325c22c25a",
           "order": 1
         },
         "illusion.LocalTransform": {
@@ -367,10 +367,10 @@
       }
     },
     {
-      "id": "433a087abf1b98de",
+      "id": "0cf26dd1480ba928",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "bf5598b91cbf27df",
+          "parent": "a25319210399c810",
           "order": 2
         },
         "illusion.LocalTransform": {
@@ -398,10 +398,10 @@
       }
     },
     {
-      "id": "e2f859e4ee97c359",
+      "id": "53fd1ae1d277725e",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "433a087abf1b98de",
+          "parent": "0cf26dd1480ba928",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -441,10 +441,10 @@
       }
     },
     {
-      "id": "6194c938c4d4902b",
+      "id": "cbb0c578a083a0c1",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "433a087abf1b98de",
+          "parent": "0cf26dd1480ba928",
           "order": 1
         },
         "illusion.LocalTransform": {
@@ -484,10 +484,10 @@
       }
     },
     {
-      "id": "0f3215152885dc97",
+      "id": "aac932c2e0d39d69",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "433a087abf1b98de",
+          "parent": "0cf26dd1480ba928",
           "order": 2
         },
         "illusion.LocalTransform": {
@@ -527,10 +527,10 @@
       }
     },
     {
-      "id": "6be8c1b0c80a3f07",
+      "id": "6aacd517f0cd7626",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "433a087abf1b98de",
+          "parent": "0cf26dd1480ba928",
           "order": 3
         },
         "illusion.LocalTransform": {
@@ -570,10 +570,10 @@
       }
     },
     {
-      "id": "22dd98e9d7a8bafc",
+      "id": "3471f7715037adc3",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "433a087abf1b98de",
+          "parent": "0cf26dd1480ba928",
           "order": 4
         },
         "illusion.LocalTransform": {
@@ -613,10 +613,10 @@
       }
     },
     {
-      "id": "3117aad6b50eaea2",
+      "id": "1d17d3c4e2da5058",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "bf5598b91cbf27df",
+          "parent": "a25319210399c810",
           "order": 3
         },
         "illusion.LocalTransform": {
@@ -644,10 +644,10 @@
       }
     },
     {
-      "id": "479c99119c0925a9",
+      "id": "d809bead536c4b62",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3117aad6b50eaea2",
+          "parent": "1d17d3c4e2da5058",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -687,10 +687,10 @@
       }
     },
     {
-      "id": "0c477c75e7ec430b",
+      "id": "6c6ef5ecb0166377",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "bf5598b91cbf27df",
+          "parent": "a25319210399c810",
           "order": 4
         },
         "illusion.LocalTransform": {
@@ -734,7 +734,7 @@
       }
     },
     {
-      "id": "c9d63523985a78cb",
+      "id": "64d400ffd6550d73",
       "components": {
         "illusion.Disabled": {},
         "illusion.Hierarchy": {
@@ -757,10 +757,10 @@
       }
     },
     {
-      "id": "ba01f31340cbe6dd",
+      "id": "cae072eb750e8dde",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "c9d63523985a78cb",
+          "parent": "64d400ffd6550d73",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -800,10 +800,10 @@
       }
     },
     {
-      "id": "f1a845b3cb4598ed",
+      "id": "5eafce9eb531df09",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "c9d63523985a78cb",
+          "parent": "64d400ffd6550d73",
           "order": 1
         },
         "illusion.LocalTransform": {
@@ -847,10 +847,10 @@
       }
     },
     {
-      "id": "a7ce19e763e51af4",
+      "id": "e418535a5eb4de6d",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "c9d63523985a78cb",
+          "parent": "64d400ffd6550d73",
           "order": 2
         },
         "illusion.LocalTransform": {
@@ -894,10 +894,10 @@
       }
     },
     {
-      "id": "aa94e9bd38d13ad2",
+      "id": "8d2e96e6b9e5ee8c",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "c9d63523985a78cb",
+          "parent": "64d400ffd6550d73",
           "order": 3
         },
         "illusion.LocalTransform": {
@@ -937,10 +937,10 @@
       }
     },
     {
-      "id": "5e0c025aa3e7f0a1",
+      "id": "9633714e1be6b21b",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "aa94e9bd38d13ad2",
+          "parent": "8d2e96e6b9e5ee8c",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -980,7 +980,7 @@
       }
     },
     {
-      "id": "5f5eea379a75a495",
+      "id": "ed658ed4ada161ee",
       "components": {
         "illusion.Disabled": {},
         "illusion.Hierarchy": {
@@ -1003,10 +1003,10 @@
       }
     },
     {
-      "id": "4e9b33a8b5d29cca",
+      "id": "03829a0571320326",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "5f5eea379a75a495",
+          "parent": "ed658ed4ada161ee",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -1046,10 +1046,10 @@
       }
     },
     {
-      "id": "c2322acf76b7e15e",
+      "id": "8fbe6858add25fe6",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "5f5eea379a75a495",
+          "parent": "ed658ed4ada161ee",
           "order": 1
         },
         "illusion.LocalTransform": {
@@ -1110,10 +1110,10 @@
       }
     },
     {
-      "id": "a25319210399c810",
+      "id": "1e2c04bec0af38de",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "c2322acf76b7e15e",
+          "parent": "8fbe6858add25fe6",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -1157,10 +1157,10 @@
       }
     },
     {
-      "id": "c718aad956842b94",
+      "id": "88a250f12a6899f1",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "c2322acf76b7e15e",
+          "parent": "8fbe6858add25fe6",
           "order": 1
         },
         "illusion.LocalTransform": {
@@ -1204,10 +1204,10 @@
       }
     },
     {
-      "id": "b6753563e7a1e8a0",
+      "id": "6d3fa0e816adb81d",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "c2322acf76b7e15e",
+          "parent": "8fbe6858add25fe6",
           "order": 2
         },
         "illusion.LocalTransform": {
@@ -1260,10 +1260,10 @@
       }
     },
     {
-      "id": "3c60d6e1aad0f670",
+      "id": "8543c6cce1aef2fc",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "b6753563e7a1e8a0",
+          "parent": "6d3fa0e816adb81d",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -1307,10 +1307,10 @@
       }
     },
     {
-      "id": "57c30a994c75816c",
+      "id": "db0236863fa6d128",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "c2322acf76b7e15e",
+          "parent": "8fbe6858add25fe6",
           "order": 3
         },
         "illusion.LocalTransform": {
@@ -1363,10 +1363,10 @@
       }
     },
     {
-      "id": "556f24325c22c25a",
+      "id": "93ca55c3f7121519",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "57c30a994c75816c",
+          "parent": "db0236863fa6d128",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -1410,10 +1410,10 @@
       }
     },
     {
-      "id": "2aea48b846e4b050",
+      "id": "b06116855a95092c",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "c2322acf76b7e15e",
+          "parent": "8fbe6858add25fe6",
           "order": 4
         },
         "illusion.LocalTransform": {
@@ -1466,10 +1466,10 @@
       }
     },
     {
-      "id": "8b896652cd5b4e2b",
+      "id": "aadba81696a1cf0f",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "2aea48b846e4b050",
+          "parent": "b06116855a95092c",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -1513,10 +1513,10 @@
       }
     },
     {
-      "id": "0cf26dd1480ba928",
+      "id": "7b6180231bdb577f",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "c2322acf76b7e15e",
+          "parent": "8fbe6858add25fe6",
           "order": 5
         },
         "illusion.LocalTransform": {
@@ -1569,10 +1569,10 @@
       }
     },
     {
-      "id": "53fd1ae1d277725e",
+      "id": "dbff2329f9067814",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "0cf26dd1480ba928",
+          "parent": "7b6180231bdb577f",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -1616,10 +1616,10 @@
       }
     },
     {
-      "id": "cbb0c578a083a0c1",
+      "id": "66f24613e692c4a3",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "c2322acf76b7e15e",
+          "parent": "8fbe6858add25fe6",
           "order": 6
         },
         "illusion.LocalTransform": {
@@ -1672,10 +1672,10 @@
       }
     },
     {
-      "id": "aac932c2e0d39d69",
+      "id": "64815a6b261f7646",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "cbb0c578a083a0c1",
+          "parent": "66f24613e692c4a3",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -1719,7 +1719,7 @@
       }
     },
     {
-      "id": "6aacd517f0cd7626",
+      "id": "51a6c3cf82f3eb55",
       "components": {
         "illusion.Disabled": {},
         "illusion.Hierarchy": {
@@ -1742,10 +1742,10 @@
       }
     },
     {
-      "id": "3471f7715037adc3",
+      "id": "b1b6dea277f9dff0",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "6aacd517f0cd7626",
+          "parent": "51a6c3cf82f3eb55",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -1785,10 +1785,10 @@
       }
     },
     {
-      "id": "1d17d3c4e2da5058",
+      "id": "bde5f6f715094590",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "6aacd517f0cd7626",
+          "parent": "51a6c3cf82f3eb55",
           "order": 1
         },
         "illusion.LocalTransform": {
@@ -1849,10 +1849,10 @@
       }
     },
     {
-      "id": "d809bead536c4b62",
+      "id": "b4b2e182c5f303dd",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "1d17d3c4e2da5058",
+          "parent": "bde5f6f715094590",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -1896,10 +1896,10 @@
       }
     },
     {
-      "id": "6c6ef5ecb0166377",
+      "id": "ed79e6851a1cb681",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "1d17d3c4e2da5058",
+          "parent": "bde5f6f715094590",
           "order": 1
         },
         "illusion.LocalTransform": {
@@ -1952,10 +1952,10 @@
       }
     },
     {
-      "id": "64d400ffd6550d73",
+      "id": "db0dba508519a1be",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "6c6ef5ecb0166377",
+          "parent": "ed79e6851a1cb681",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -1999,10 +1999,10 @@
       }
     },
     {
-      "id": "cae072eb750e8dde",
+      "id": "555c8a4447099029",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "1d17d3c4e2da5058",
+          "parent": "bde5f6f715094590",
           "order": 2
         },
         "illusion.LocalTransform": {
@@ -2055,10 +2055,10 @@
       }
     },
     {
-      "id": "5eafce9eb531df09",
+      "id": "0b404d4e1c4be4f9",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "cae072eb750e8dde",
+          "parent": "555c8a4447099029",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -2102,10 +2102,10 @@
       }
     },
     {
-      "id": "e418535a5eb4de6d",
+      "id": "1af70133ac52e7b7",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "1d17d3c4e2da5058",
+          "parent": "bde5f6f715094590",
           "order": 3
         },
         "illusion.LocalTransform": {
@@ -2158,10 +2158,10 @@
       }
     },
     {
-      "id": "8d2e96e6b9e5ee8c",
+      "id": "c8ec2f683944b280",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "e418535a5eb4de6d",
+          "parent": "1af70133ac52e7b7",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -2205,10 +2205,10 @@
       }
     },
     {
-      "id": "9633714e1be6b21b",
+      "id": "eb446c1194bd35e0",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "1d17d3c4e2da5058",
+          "parent": "bde5f6f715094590",
           "order": 4
         },
         "illusion.LocalTransform": {
@@ -2261,10 +2261,10 @@
       }
     },
     {
-      "id": "ed658ed4ada161ee",
+      "id": "3fcb93761a38dc1f",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "9633714e1be6b21b",
+          "parent": "eb446c1194bd35e0",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -2308,10 +2308,10 @@
       }
     },
     {
-      "id": "03829a0571320326",
+      "id": "fc65977f53e486b6",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "1d17d3c4e2da5058",
+          "parent": "bde5f6f715094590",
           "order": 5
         },
         "illusion.LocalTransform": {
@@ -2364,10 +2364,10 @@
       }
     },
     {
-      "id": "8fbe6858add25fe6",
+      "id": "ab5f2b30d1d16d59",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "03829a0571320326",
+          "parent": "fc65977f53e486b6",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -2411,10 +2411,10 @@
       }
     },
     {
-      "id": "1e2c04bec0af38de",
+      "id": "9fc46e236ff14e7b",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "1d17d3c4e2da5058",
+          "parent": "bde5f6f715094590",
           "order": 6
         },
         "illusion.LocalTransform": {
@@ -2467,10 +2467,10 @@
       }
     },
     {
-      "id": "88a250f12a6899f1",
+      "id": "d400d25427f1df55",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "1e2c04bec0af38de",
+          "parent": "9fc46e236ff14e7b",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -2514,7 +2514,7 @@
       }
     },
     {
-      "id": "6d3fa0e816adb81d",
+      "id": "6e1c831038a7d6bc",
       "components": {
         "illusion.Disabled": {},
         "illusion.Hierarchy": {
@@ -2537,10 +2537,10 @@
       }
     },
     {
-      "id": "8543c6cce1aef2fc",
+      "id": "63623487866b8c2b",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "6d3fa0e816adb81d",
+          "parent": "6e1c831038a7d6bc",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -2580,10 +2580,10 @@
       }
     },
     {
-      "id": "db0236863fa6d128",
+      "id": "38add0a734c86b64",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "6d3fa0e816adb81d",
+          "parent": "6e1c831038a7d6bc",
           "order": 1
         },
         "illusion.LocalTransform": {
@@ -2644,10 +2644,10 @@
       }
     },
     {
-      "id": "93ca55c3f7121519",
+      "id": "2586935460dbeb7d",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "db0236863fa6d128",
+          "parent": "38add0a734c86b64",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -2691,10 +2691,10 @@
       }
     },
     {
-      "id": "b06116855a95092c",
+      "id": "0ed07f7e392990a2",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "db0236863fa6d128",
+          "parent": "38add0a734c86b64",
           "order": 1
         },
         "illusion.LocalTransform": {
@@ -2733,10 +2733,10 @@
       }
     },
     {
-      "id": "aadba81696a1cf0f",
+      "id": "3742277390d708de",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "b06116855a95092c",
+          "parent": "0ed07f7e392990a2",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -2775,10 +2775,10 @@
       }
     },
     {
-      "id": "7b6180231bdb577f",
+      "id": "bfd3a59897fb832a",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "aadba81696a1cf0f",
+          "parent": "3742277390d708de",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -2822,10 +2822,10 @@
       }
     },
     {
-      "id": "dbff2329f9067814",
+      "id": "d44567ef7a1a1564",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "aadba81696a1cf0f",
+          "parent": "3742277390d708de",
           "order": 1
         },
         "illusion.LocalTransform": {
@@ -2878,10 +2878,10 @@
       }
     },
     {
-      "id": "66f24613e692c4a3",
+      "id": "fb4a4dc8819d2daa",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "dbff2329f9067814",
+          "parent": "d44567ef7a1a1564",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -2925,10 +2925,10 @@
       }
     },
     {
-      "id": "64815a6b261f7646",
+      "id": "d0f4ae660045ef1d",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "aadba81696a1cf0f",
+          "parent": "3742277390d708de",
           "order": 2
         },
         "illusion.LocalTransform": {
@@ -2981,10 +2981,10 @@
       }
     },
     {
-      "id": "51a6c3cf82f3eb55",
+      "id": "911144ab9e228500",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "64815a6b261f7646",
+          "parent": "d0f4ae660045ef1d",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -3028,10 +3028,10 @@
       }
     },
     {
-      "id": "b1b6dea277f9dff0",
+      "id": "084f76ab9981c3b0",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "aadba81696a1cf0f",
+          "parent": "3742277390d708de",
           "order": 3
         },
         "illusion.LocalTransform": {
@@ -3041,1291 +3041,6 @@
         },
         "illusion.Name": {
           "value": "Vsync"
-        },
-        "illusion.UiButton": {},
-        "illusion.UiElement": {
-          "placement": {
-            "anchorMin": [0.0, 0.0],
-            "anchorMax": [0.0, 0.0],
-            "offsetMin": [24.0, 24.0],
-            "offsetMax": [264.0, 88.0]
-          },
-          "size": [640.0, 64.0],
-          "pivot": [0.5, 0.5],
-          "rotation": 0.0,
-          "scale": [1.0, 1.0],
-          "opacity": 1.0,
-          "clipChildren": false
-        },
-        "illusion.UiImage": {
-          "image": "",
-          "tint": [0.16, 0.2, 0.18, 0.95],
-          "border": {
-            "left": 0.0,
-            "top": 0.0,
-            "right": 0.0,
-            "bottom": 0.0
-          },
-          "borderScale": 1.0,
-          "preserveAspect": false
-        },
-        "illusion.UiInteractable": {
-          "enabled": true,
-          "focusable": true,
-          "hoveredTint": [1.35, 1.45, 1.3, 1.0],
-          "pressedTint": [0.75, 0.8, 0.75, 1.0],
-          "focusedTint": [1.6, 1.8, 1.45, 1.0],
-          "disabledTint": [0.5, 0.5, 0.5, 0.5],
-          "up": null,
-          "down": null,
-          "left": null,
-          "right": null
-        }
-      }
-    },
-    {
-      "id": "bde5f6f715094590",
-      "components": {
-        "illusion.Hierarchy": {
-          "parent": "b1b6dea277f9dff0",
-          "order": 0
-        },
-        "illusion.LocalTransform": {
-          "position": [0.0, 0.0, 0.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [1.0, 1.0, 1.0]
-        },
-        "illusion.Name": {
-          "value": "Label"
-        },
-        "illusion.UiElement": {
-          "placement": {
-            "anchorMin": [0.0, 0.0],
-            "anchorMax": [1.0, 1.0],
-            "offsetMin": [0.0, 0.0],
-            "offsetMax": [-0.0, -0.0]
-          },
-          "size": [0.0, 0.0],
-          "pivot": [0.5, 0.5],
-          "rotation": 0.0,
-          "scale": [1.0, 1.0],
-          "opacity": 1.0,
-          "clipChildren": false
-        },
-        "illusion.UiText": {
-          "text": "Button",
-          "key": "shooter.settings.vsync.on",
-          "font": "assets:/fonts/Roboto-Regular.ttf",
-          "size": 32.0,
-          "color": [0.94, 0.96, 0.9, 1.0],
-          "align": "Center",
-          "verticalAlign": "Middle",
-          "wrap": false,
-          "lineSpacing": 1.0,
-          "letterSpacing": 0.0,
-          "outlineWidth": 2.0,
-          "outlineColor": [0.01, 0.012, 0.015, 1.0],
-          "shadowOffset": [0.0, 0.0],
-          "shadowColor": [0.0, 0.0, 0.0, 0.5]
-        }
-      }
-    },
-    {
-      "id": "b4b2e182c5f303dd",
-      "components": {
-        "illusion.Hierarchy": {
-          "parent": "aadba81696a1cf0f",
-          "order": 4
-        },
-        "illusion.LocalTransform": {
-          "position": [0.0, 0.0, 0.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [1.0, 1.0, 1.0]
-        },
-        "illusion.Name": {
-          "value": "Render Scale Label"
-        },
-        "illusion.UiElement": {
-          "placement": {
-            "anchorMin": [0.0, 0.0],
-            "anchorMax": [0.0, 0.0],
-            "offsetMin": [0.0, 0.0],
-            "offsetMax": [0.0, 0.0]
-          },
-          "size": [640.0, 36.0],
-          "pivot": [0.5, 0.5],
-          "rotation": 0.0,
-          "scale": [1.0, 1.0],
-          "opacity": 1.0,
-          "clipChildren": false
-        },
-        "illusion.UiText": {
-          "text": "",
-          "key": "shooter.settings.renderScale",
-          "font": "assets:/fonts/Roboto-Regular.ttf",
-          "size": 30.0,
-          "color": [0.94, 0.96, 0.9, 1.0],
-          "align": "Center",
-          "verticalAlign": "Middle",
-          "wrap": false,
-          "lineSpacing": 1.0,
-          "letterSpacing": 0.0,
-          "outlineWidth": 2.0,
-          "outlineColor": [0.01, 0.012, 0.015, 1.0],
-          "shadowOffset": [0.0, 0.0],
-          "shadowColor": [0.0, 0.0, 0.0, 0.5]
-        }
-      }
-    },
-    {
-      "id": "ed79e6851a1cb681",
-      "components": {
-        "illusion.Hierarchy": {
-          "parent": "aadba81696a1cf0f",
-          "order": 5
-        },
-        "illusion.LocalTransform": {
-          "position": [0.0, 0.0, 0.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [1.0, 1.0, 1.0]
-        },
-        "illusion.Name": {
-          "value": "Render Scale"
-        },
-        "illusion.UiElement": {
-          "placement": {
-            "anchorMin": [0.0, 0.0],
-            "anchorMax": [0.0, 0.0],
-            "offsetMin": [24.0, 24.0],
-            "offsetMax": [344.0, 48.0]
-          },
-          "size": [640.0, 24.0],
-          "pivot": [0.5, 0.5],
-          "rotation": 0.0,
-          "scale": [1.0, 1.0],
-          "opacity": 1.0,
-          "clipChildren": false
-        },
-        "illusion.UiImage": {
-          "image": "",
-          "tint": [0.12, 0.14, 0.13, 1.0],
-          "border": {
-            "left": 0.0,
-            "top": 0.0,
-            "right": 0.0,
-            "bottom": 0.0
-          },
-          "borderScale": 1.0,
-          "preserveAspect": false
-        },
-        "illusion.UiInteractable": {
-          "enabled": true,
-          "focusable": true,
-          "hoveredTint": [1.15, 1.15, 1.15, 1.0],
-          "pressedTint": [0.8, 0.8, 0.8, 1.0],
-          "focusedTint": [1.15, 1.15, 1.15, 1.0],
-          "disabledTint": [0.5, 0.5, 0.5, 0.5],
-          "up": null,
-          "down": null,
-          "left": null,
-          "right": null
-        },
-        "illusion.UiSlider": {
-          "value": 1.0,
-          "min": 0.5,
-          "max": 1.5,
-          "step": 0.05,
-          "axis": "Horizontal",
-          "navigationStep": 0.1
-        }
-      }
-    },
-    {
-      "id": "db0dba508519a1be",
-      "components": {
-        "illusion.Hierarchy": {
-          "parent": "ed79e6851a1cb681",
-          "order": 0
-        },
-        "illusion.LocalTransform": {
-          "position": [0.0, 0.0, 0.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [1.0, 1.0, 1.0]
-        },
-        "illusion.Name": {
-          "value": "Fill"
-        },
-        "illusion.UiElement": {
-          "placement": {
-            "anchorMin": [0.0, 0.0],
-            "anchorMax": [1.0, 1.0],
-            "offsetMin": [0.0, 0.0],
-            "offsetMax": [-0.0, -0.0]
-          },
-          "size": [0.0, 0.0],
-          "pivot": [0.5, 0.5],
-          "rotation": 0.0,
-          "scale": [1.0, 1.0],
-          "opacity": 1.0,
-          "clipChildren": false
-        },
-        "illusion.UiImage": {
-          "image": "",
-          "tint": [0.45, 0.8, 0.5, 1.0],
-          "border": {
-            "left": 0.0,
-            "top": 0.0,
-            "right": 0.0,
-            "bottom": 0.0
-          },
-          "borderScale": 1.0,
-          "preserveAspect": false
-        }
-      }
-    },
-    {
-      "id": "555c8a4447099029",
-      "components": {
-        "illusion.Hierarchy": {
-          "parent": "ed79e6851a1cb681",
-          "order": 1
-        },
-        "illusion.LocalTransform": {
-          "position": [0.0, 0.0, 0.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [1.0, 1.0, 1.0]
-        },
-        "illusion.Name": {
-          "value": "Handle"
-        },
-        "illusion.UiElement": {
-          "placement": {
-            "anchorMin": [0.0, 0.0],
-            "anchorMax": [0.0, 1.0],
-            "offsetMin": [-8.0, -6.0],
-            "offsetMax": [8.0, 6.0]
-          },
-          "size": [0.0, 0.0],
-          "pivot": [0.5, 0.5],
-          "rotation": 0.0,
-          "scale": [1.0, 1.0],
-          "opacity": 1.0,
-          "clipChildren": false
-        },
-        "illusion.UiImage": {
-          "image": "",
-          "tint": [0.95, 0.97, 0.92, 1.0],
-          "border": {
-            "left": 0.0,
-            "top": 0.0,
-            "right": 0.0,
-            "bottom": 0.0
-          },
-          "borderScale": 1.0,
-          "preserveAspect": false
-        }
-      }
-    },
-    {
-      "id": "0b404d4e1c4be4f9",
-      "components": {
-        "illusion.Hierarchy": {
-          "parent": "aadba81696a1cf0f",
-          "order": 6
-        },
-        "illusion.LocalTransform": {
-          "position": [0.0, 0.0, 0.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [1.0, 1.0, 1.0]
-        },
-        "illusion.Name": {
-          "value": "Quality"
-        },
-        "illusion.UiButton": {},
-        "illusion.UiElement": {
-          "placement": {
-            "anchorMin": [0.0, 0.0],
-            "anchorMax": [0.0, 0.0],
-            "offsetMin": [24.0, 24.0],
-            "offsetMax": [264.0, 88.0]
-          },
-          "size": [640.0, 64.0],
-          "pivot": [0.5, 0.5],
-          "rotation": 0.0,
-          "scale": [1.0, 1.0],
-          "opacity": 1.0,
-          "clipChildren": false
-        },
-        "illusion.UiImage": {
-          "image": "",
-          "tint": [0.16, 0.2, 0.18, 0.95],
-          "border": {
-            "left": 0.0,
-            "top": 0.0,
-            "right": 0.0,
-            "bottom": 0.0
-          },
-          "borderScale": 1.0,
-          "preserveAspect": false
-        },
-        "illusion.UiInteractable": {
-          "enabled": true,
-          "focusable": true,
-          "hoveredTint": [1.35, 1.45, 1.3, 1.0],
-          "pressedTint": [0.75, 0.8, 0.75, 1.0],
-          "focusedTint": [1.6, 1.8, 1.45, 1.0],
-          "disabledTint": [0.5, 0.5, 0.5, 0.5],
-          "up": null,
-          "down": null,
-          "left": null,
-          "right": null
-        }
-      }
-    },
-    {
-      "id": "1af70133ac52e7b7",
-      "components": {
-        "illusion.Hierarchy": {
-          "parent": "0b404d4e1c4be4f9",
-          "order": 0
-        },
-        "illusion.LocalTransform": {
-          "position": [0.0, 0.0, 0.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [1.0, 1.0, 1.0]
-        },
-        "illusion.Name": {
-          "value": "Label"
-        },
-        "illusion.UiElement": {
-          "placement": {
-            "anchorMin": [0.0, 0.0],
-            "anchorMax": [1.0, 1.0],
-            "offsetMin": [0.0, 0.0],
-            "offsetMax": [-0.0, -0.0]
-          },
-          "size": [0.0, 0.0],
-          "pivot": [0.5, 0.5],
-          "rotation": 0.0,
-          "scale": [1.0, 1.0],
-          "opacity": 1.0,
-          "clipChildren": false
-        },
-        "illusion.UiText": {
-          "text": "Button",
-          "key": "shooter.settings.quality.high",
-          "font": "assets:/fonts/Roboto-Regular.ttf",
-          "size": 32.0,
-          "color": [0.94, 0.96, 0.9, 1.0],
-          "align": "Center",
-          "verticalAlign": "Middle",
-          "wrap": false,
-          "lineSpacing": 1.0,
-          "letterSpacing": 0.0,
-          "outlineWidth": 2.0,
-          "outlineColor": [0.01, 0.012, 0.015, 1.0],
-          "shadowOffset": [0.0, 0.0],
-          "shadowColor": [0.0, 0.0, 0.0, 0.5]
-        }
-      }
-    },
-    {
-      "id": "c8ec2f683944b280",
-      "components": {
-        "illusion.Hierarchy": {
-          "parent": "aadba81696a1cf0f",
-          "order": 7
-        },
-        "illusion.LocalTransform": {
-          "position": [0.0, 0.0, 0.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [1.0, 1.0, 1.0]
-        },
-        "illusion.Name": {
-          "value": "Depth Of Field"
-        },
-        "illusion.UiButton": {},
-        "illusion.UiElement": {
-          "placement": {
-            "anchorMin": [0.0, 0.0],
-            "anchorMax": [0.0, 0.0],
-            "offsetMin": [24.0, 24.0],
-            "offsetMax": [264.0, 88.0]
-          },
-          "size": [640.0, 64.0],
-          "pivot": [0.5, 0.5],
-          "rotation": 0.0,
-          "scale": [1.0, 1.0],
-          "opacity": 1.0,
-          "clipChildren": false
-        },
-        "illusion.UiImage": {
-          "image": "",
-          "tint": [0.16, 0.2, 0.18, 0.95],
-          "border": {
-            "left": 0.0,
-            "top": 0.0,
-            "right": 0.0,
-            "bottom": 0.0
-          },
-          "borderScale": 1.0,
-          "preserveAspect": false
-        },
-        "illusion.UiInteractable": {
-          "enabled": true,
-          "focusable": true,
-          "hoveredTint": [1.35, 1.45, 1.3, 1.0],
-          "pressedTint": [0.75, 0.8, 0.75, 1.0],
-          "focusedTint": [1.6, 1.8, 1.45, 1.0],
-          "disabledTint": [0.5, 0.5, 0.5, 0.5],
-          "up": null,
-          "down": null,
-          "left": null,
-          "right": null
-        }
-      }
-    },
-    {
-      "id": "eb446c1194bd35e0",
-      "components": {
-        "illusion.Hierarchy": {
-          "parent": "c8ec2f683944b280",
-          "order": 0
-        },
-        "illusion.LocalTransform": {
-          "position": [0.0, 0.0, 0.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [1.0, 1.0, 1.0]
-        },
-        "illusion.Name": {
-          "value": "Label"
-        },
-        "illusion.UiElement": {
-          "placement": {
-            "anchorMin": [0.0, 0.0],
-            "anchorMax": [1.0, 1.0],
-            "offsetMin": [0.0, 0.0],
-            "offsetMax": [-0.0, -0.0]
-          },
-          "size": [0.0, 0.0],
-          "pivot": [0.5, 0.5],
-          "rotation": 0.0,
-          "scale": [1.0, 1.0],
-          "opacity": 1.0,
-          "clipChildren": false
-        },
-        "illusion.UiText": {
-          "text": "Button",
-          "key": "shooter.settings.depthOfField.on",
-          "font": "assets:/fonts/Roboto-Regular.ttf",
-          "size": 32.0,
-          "color": [0.94, 0.96, 0.9, 1.0],
-          "align": "Center",
-          "verticalAlign": "Middle",
-          "wrap": false,
-          "lineSpacing": 1.0,
-          "letterSpacing": 0.0,
-          "outlineWidth": 2.0,
-          "outlineColor": [0.01, 0.012, 0.015, 1.0],
-          "shadowOffset": [0.0, 0.0],
-          "shadowColor": [0.0, 0.0, 0.0, 0.5]
-        }
-      }
-    },
-    {
-      "id": "3fcb93761a38dc1f",
-      "components": {
-        "illusion.Hierarchy": {
-          "parent": "aadba81696a1cf0f",
-          "order": 8
-        },
-        "illusion.LocalTransform": {
-          "position": [0.0, 0.0, 0.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [1.0, 1.0, 1.0]
-        },
-        "illusion.Name": {
-          "value": "Motion Blur"
-        },
-        "illusion.UiButton": {},
-        "illusion.UiElement": {
-          "placement": {
-            "anchorMin": [0.0, 0.0],
-            "anchorMax": [0.0, 0.0],
-            "offsetMin": [24.0, 24.0],
-            "offsetMax": [264.0, 88.0]
-          },
-          "size": [640.0, 64.0],
-          "pivot": [0.5, 0.5],
-          "rotation": 0.0,
-          "scale": [1.0, 1.0],
-          "opacity": 1.0,
-          "clipChildren": false
-        },
-        "illusion.UiImage": {
-          "image": "",
-          "tint": [0.16, 0.2, 0.18, 0.95],
-          "border": {
-            "left": 0.0,
-            "top": 0.0,
-            "right": 0.0,
-            "bottom": 0.0
-          },
-          "borderScale": 1.0,
-          "preserveAspect": false
-        },
-        "illusion.UiInteractable": {
-          "enabled": true,
-          "focusable": true,
-          "hoveredTint": [1.35, 1.45, 1.3, 1.0],
-          "pressedTint": [0.75, 0.8, 0.75, 1.0],
-          "focusedTint": [1.6, 1.8, 1.45, 1.0],
-          "disabledTint": [0.5, 0.5, 0.5, 0.5],
-          "up": null,
-          "down": null,
-          "left": null,
-          "right": null
-        }
-      }
-    },
-    {
-      "id": "fc65977f53e486b6",
-      "components": {
-        "illusion.Hierarchy": {
-          "parent": "3fcb93761a38dc1f",
-          "order": 0
-        },
-        "illusion.LocalTransform": {
-          "position": [0.0, 0.0, 0.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [1.0, 1.0, 1.0]
-        },
-        "illusion.Name": {
-          "value": "Label"
-        },
-        "illusion.UiElement": {
-          "placement": {
-            "anchorMin": [0.0, 0.0],
-            "anchorMax": [1.0, 1.0],
-            "offsetMin": [0.0, 0.0],
-            "offsetMax": [-0.0, -0.0]
-          },
-          "size": [0.0, 0.0],
-          "pivot": [0.5, 0.5],
-          "rotation": 0.0,
-          "scale": [1.0, 1.0],
-          "opacity": 1.0,
-          "clipChildren": false
-        },
-        "illusion.UiText": {
-          "text": "Button",
-          "key": "shooter.settings.motionBlur.on",
-          "font": "assets:/fonts/Roboto-Regular.ttf",
-          "size": 32.0,
-          "color": [0.94, 0.96, 0.9, 1.0],
-          "align": "Center",
-          "verticalAlign": "Middle",
-          "wrap": false,
-          "lineSpacing": 1.0,
-          "letterSpacing": 0.0,
-          "outlineWidth": 2.0,
-          "outlineColor": [0.01, 0.012, 0.015, 1.0],
-          "shadowOffset": [0.0, 0.0],
-          "shadowColor": [0.0, 0.0, 0.0, 0.5]
-        }
-      }
-    },
-    {
-      "id": "ab5f2b30d1d16d59",
-      "components": {
-        "illusion.Hierarchy": {
-          "parent": "b06116855a95092c",
-          "order": 1
-        },
-        "illusion.LocalTransform": {
-          "position": [0.0, 0.0, 0.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [1.0, 1.0, 1.0]
-        },
-        "illusion.Name": {
-          "value": "Audio Column"
-        },
-        "illusion.UiElement": {
-          "placement": {
-            "anchorMin": [0.0, 0.0],
-            "anchorMax": [0.0, 0.0],
-            "offsetMin": [0.0, 0.0],
-            "offsetMax": [0.0, 0.0]
-          },
-          "size": [680.0, 620.0],
-          "pivot": [0.5, 0.5],
-          "rotation": 0.0,
-          "scale": [1.0, 1.0],
-          "opacity": 1.0,
-          "clipChildren": false
-        },
-        "illusion.UiStack": {
-          "axis": "Vertical",
-          "spacing": 12.0,
-          "padding": {
-            "left": 0.0,
-            "top": 0.0,
-            "right": 0.0,
-            "bottom": 0.0
-          },
-          "crossAlign": "Center"
-        }
-      }
-    },
-    {
-      "id": "9fc46e236ff14e7b",
-      "components": {
-        "illusion.Hierarchy": {
-          "parent": "ab5f2b30d1d16d59",
-          "order": 0
-        },
-        "illusion.LocalTransform": {
-          "position": [0.0, 0.0, 0.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [1.0, 1.0, 1.0]
-        },
-        "illusion.Name": {
-          "value": "Audio Heading"
-        },
-        "illusion.UiElement": {
-          "placement": {
-            "anchorMin": [0.0, 0.0],
-            "anchorMax": [0.0, 0.0],
-            "offsetMin": [0.0, 0.0],
-            "offsetMax": [0.0, 0.0]
-          },
-          "size": [0.0, 44.0],
-          "pivot": [0.5, 0.5],
-          "rotation": 0.0,
-          "scale": [1.0, 1.0],
-          "opacity": 1.0,
-          "clipChildren": false
-        },
-        "illusion.UiText": {
-          "text": "",
-          "key": "shooter.settings.audio",
-          "font": "assets:/fonts/Roboto-Regular.ttf",
-          "size": 36.0,
-          "color": [1.0, 0.8, 0.4, 1.0],
-          "align": "Center",
-          "verticalAlign": "Middle",
-          "wrap": false,
-          "lineSpacing": 1.0,
-          "letterSpacing": 0.0,
-          "outlineWidth": 2.0,
-          "outlineColor": [0.01, 0.012, 0.015, 1.0],
-          "shadowOffset": [0.0, 0.0],
-          "shadowColor": [0.0, 0.0, 0.0, 0.5]
-        }
-      }
-    },
-    {
-      "id": "d400d25427f1df55",
-      "components": {
-        "illusion.Hierarchy": {
-          "parent": "ab5f2b30d1d16d59",
-          "order": 1
-        },
-        "illusion.LocalTransform": {
-          "position": [0.0, 0.0, 0.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [1.0, 1.0, 1.0]
-        },
-        "illusion.Name": {
-          "value": "Master Label"
-        },
-        "illusion.UiElement": {
-          "placement": {
-            "anchorMin": [0.0, 0.0],
-            "anchorMax": [0.0, 0.0],
-            "offsetMin": [0.0, 0.0],
-            "offsetMax": [0.0, 0.0]
-          },
-          "size": [640.0, 36.0],
-          "pivot": [0.5, 0.5],
-          "rotation": 0.0,
-          "scale": [1.0, 1.0],
-          "opacity": 1.0,
-          "clipChildren": false
-        },
-        "illusion.UiText": {
-          "text": "",
-          "key": "shooter.settings.master",
-          "font": "assets:/fonts/Roboto-Regular.ttf",
-          "size": 30.0,
-          "color": [0.94, 0.96, 0.9, 1.0],
-          "align": "Center",
-          "verticalAlign": "Middle",
-          "wrap": false,
-          "lineSpacing": 1.0,
-          "letterSpacing": 0.0,
-          "outlineWidth": 2.0,
-          "outlineColor": [0.01, 0.012, 0.015, 1.0],
-          "shadowOffset": [0.0, 0.0],
-          "shadowColor": [0.0, 0.0, 0.0, 0.5]
-        }
-      }
-    },
-    {
-      "id": "6e1c831038a7d6bc",
-      "components": {
-        "illusion.Hierarchy": {
-          "parent": "ab5f2b30d1d16d59",
-          "order": 2
-        },
-        "illusion.LocalTransform": {
-          "position": [0.0, 0.0, 0.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [1.0, 1.0, 1.0]
-        },
-        "illusion.Name": {
-          "value": "Master Volume"
-        },
-        "illusion.UiElement": {
-          "placement": {
-            "anchorMin": [0.0, 0.0],
-            "anchorMax": [0.0, 0.0],
-            "offsetMin": [24.0, 24.0],
-            "offsetMax": [344.0, 48.0]
-          },
-          "size": [640.0, 24.0],
-          "pivot": [0.5, 0.5],
-          "rotation": 0.0,
-          "scale": [1.0, 1.0],
-          "opacity": 1.0,
-          "clipChildren": false
-        },
-        "illusion.UiImage": {
-          "image": "",
-          "tint": [0.12, 0.14, 0.13, 1.0],
-          "border": {
-            "left": 0.0,
-            "top": 0.0,
-            "right": 0.0,
-            "bottom": 0.0
-          },
-          "borderScale": 1.0,
-          "preserveAspect": false
-        },
-        "illusion.UiInteractable": {
-          "enabled": true,
-          "focusable": true,
-          "hoveredTint": [1.15, 1.15, 1.15, 1.0],
-          "pressedTint": [0.8, 0.8, 0.8, 1.0],
-          "focusedTint": [1.15, 1.15, 1.15, 1.0],
-          "disabledTint": [0.5, 0.5, 0.5, 0.5],
-          "up": null,
-          "down": null,
-          "left": null,
-          "right": null
-        },
-        "illusion.UiSlider": {
-          "value": 1.0,
-          "min": 0.0,
-          "max": 1.0,
-          "step": 0.05,
-          "axis": "Horizontal",
-          "navigationStep": 0.1
-        }
-      }
-    },
-    {
-      "id": "63623487866b8c2b",
-      "components": {
-        "illusion.Hierarchy": {
-          "parent": "6e1c831038a7d6bc",
-          "order": 0
-        },
-        "illusion.LocalTransform": {
-          "position": [0.0, 0.0, 0.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [1.0, 1.0, 1.0]
-        },
-        "illusion.Name": {
-          "value": "Fill"
-        },
-        "illusion.UiElement": {
-          "placement": {
-            "anchorMin": [0.0, 0.0],
-            "anchorMax": [1.0, 1.0],
-            "offsetMin": [0.0, 0.0],
-            "offsetMax": [-0.0, -0.0]
-          },
-          "size": [0.0, 0.0],
-          "pivot": [0.5, 0.5],
-          "rotation": 0.0,
-          "scale": [1.0, 1.0],
-          "opacity": 1.0,
-          "clipChildren": false
-        },
-        "illusion.UiImage": {
-          "image": "",
-          "tint": [0.45, 0.8, 0.5, 1.0],
-          "border": {
-            "left": 0.0,
-            "top": 0.0,
-            "right": 0.0,
-            "bottom": 0.0
-          },
-          "borderScale": 1.0,
-          "preserveAspect": false
-        }
-      }
-    },
-    {
-      "id": "38add0a734c86b64",
-      "components": {
-        "illusion.Hierarchy": {
-          "parent": "6e1c831038a7d6bc",
-          "order": 1
-        },
-        "illusion.LocalTransform": {
-          "position": [0.0, 0.0, 0.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [1.0, 1.0, 1.0]
-        },
-        "illusion.Name": {
-          "value": "Handle"
-        },
-        "illusion.UiElement": {
-          "placement": {
-            "anchorMin": [0.0, 0.0],
-            "anchorMax": [0.0, 1.0],
-            "offsetMin": [-8.0, -6.0],
-            "offsetMax": [8.0, 6.0]
-          },
-          "size": [0.0, 0.0],
-          "pivot": [0.5, 0.5],
-          "rotation": 0.0,
-          "scale": [1.0, 1.0],
-          "opacity": 1.0,
-          "clipChildren": false
-        },
-        "illusion.UiImage": {
-          "image": "",
-          "tint": [0.95, 0.97, 0.92, 1.0],
-          "border": {
-            "left": 0.0,
-            "top": 0.0,
-            "right": 0.0,
-            "bottom": 0.0
-          },
-          "borderScale": 1.0,
-          "preserveAspect": false
-        }
-      }
-    },
-    {
-      "id": "2586935460dbeb7d",
-      "components": {
-        "illusion.Hierarchy": {
-          "parent": "ab5f2b30d1d16d59",
-          "order": 3
-        },
-        "illusion.LocalTransform": {
-          "position": [0.0, 0.0, 0.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [1.0, 1.0, 1.0]
-        },
-        "illusion.Name": {
-          "value": "Music Label"
-        },
-        "illusion.UiElement": {
-          "placement": {
-            "anchorMin": [0.0, 0.0],
-            "anchorMax": [0.0, 0.0],
-            "offsetMin": [0.0, 0.0],
-            "offsetMax": [0.0, 0.0]
-          },
-          "size": [640.0, 36.0],
-          "pivot": [0.5, 0.5],
-          "rotation": 0.0,
-          "scale": [1.0, 1.0],
-          "opacity": 1.0,
-          "clipChildren": false
-        },
-        "illusion.UiText": {
-          "text": "",
-          "key": "shooter.settings.music",
-          "font": "assets:/fonts/Roboto-Regular.ttf",
-          "size": 30.0,
-          "color": [0.94, 0.96, 0.9, 1.0],
-          "align": "Center",
-          "verticalAlign": "Middle",
-          "wrap": false,
-          "lineSpacing": 1.0,
-          "letterSpacing": 0.0,
-          "outlineWidth": 2.0,
-          "outlineColor": [0.01, 0.012, 0.015, 1.0],
-          "shadowOffset": [0.0, 0.0],
-          "shadowColor": [0.0, 0.0, 0.0, 0.5]
-        }
-      }
-    },
-    {
-      "id": "0ed07f7e392990a2",
-      "components": {
-        "illusion.Hierarchy": {
-          "parent": "ab5f2b30d1d16d59",
-          "order": 4
-        },
-        "illusion.LocalTransform": {
-          "position": [0.0, 0.0, 0.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [1.0, 1.0, 1.0]
-        },
-        "illusion.Name": {
-          "value": "Music Volume"
-        },
-        "illusion.UiElement": {
-          "placement": {
-            "anchorMin": [0.0, 0.0],
-            "anchorMax": [0.0, 0.0],
-            "offsetMin": [24.0, 24.0],
-            "offsetMax": [344.0, 48.0]
-          },
-          "size": [640.0, 24.0],
-          "pivot": [0.5, 0.5],
-          "rotation": 0.0,
-          "scale": [1.0, 1.0],
-          "opacity": 1.0,
-          "clipChildren": false
-        },
-        "illusion.UiImage": {
-          "image": "",
-          "tint": [0.12, 0.14, 0.13, 1.0],
-          "border": {
-            "left": 0.0,
-            "top": 0.0,
-            "right": 0.0,
-            "bottom": 0.0
-          },
-          "borderScale": 1.0,
-          "preserveAspect": false
-        },
-        "illusion.UiInteractable": {
-          "enabled": true,
-          "focusable": true,
-          "hoveredTint": [1.15, 1.15, 1.15, 1.0],
-          "pressedTint": [0.8, 0.8, 0.8, 1.0],
-          "focusedTint": [1.15, 1.15, 1.15, 1.0],
-          "disabledTint": [0.5, 0.5, 0.5, 0.5],
-          "up": null,
-          "down": null,
-          "left": null,
-          "right": null
-        },
-        "illusion.UiSlider": {
-          "value": 1.0,
-          "min": 0.0,
-          "max": 1.0,
-          "step": 0.05,
-          "axis": "Horizontal",
-          "navigationStep": 0.1
-        }
-      }
-    },
-    {
-      "id": "3742277390d708de",
-      "components": {
-        "illusion.Hierarchy": {
-          "parent": "0ed07f7e392990a2",
-          "order": 0
-        },
-        "illusion.LocalTransform": {
-          "position": [0.0, 0.0, 0.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [1.0, 1.0, 1.0]
-        },
-        "illusion.Name": {
-          "value": "Fill"
-        },
-        "illusion.UiElement": {
-          "placement": {
-            "anchorMin": [0.0, 0.0],
-            "anchorMax": [1.0, 1.0],
-            "offsetMin": [0.0, 0.0],
-            "offsetMax": [-0.0, -0.0]
-          },
-          "size": [0.0, 0.0],
-          "pivot": [0.5, 0.5],
-          "rotation": 0.0,
-          "scale": [1.0, 1.0],
-          "opacity": 1.0,
-          "clipChildren": false
-        },
-        "illusion.UiImage": {
-          "image": "",
-          "tint": [0.45, 0.8, 0.5, 1.0],
-          "border": {
-            "left": 0.0,
-            "top": 0.0,
-            "right": 0.0,
-            "bottom": 0.0
-          },
-          "borderScale": 1.0,
-          "preserveAspect": false
-        }
-      }
-    },
-    {
-      "id": "bfd3a59897fb832a",
-      "components": {
-        "illusion.Hierarchy": {
-          "parent": "0ed07f7e392990a2",
-          "order": 1
-        },
-        "illusion.LocalTransform": {
-          "position": [0.0, 0.0, 0.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [1.0, 1.0, 1.0]
-        },
-        "illusion.Name": {
-          "value": "Handle"
-        },
-        "illusion.UiElement": {
-          "placement": {
-            "anchorMin": [0.0, 0.0],
-            "anchorMax": [0.0, 1.0],
-            "offsetMin": [-8.0, -6.0],
-            "offsetMax": [8.0, 6.0]
-          },
-          "size": [0.0, 0.0],
-          "pivot": [0.5, 0.5],
-          "rotation": 0.0,
-          "scale": [1.0, 1.0],
-          "opacity": 1.0,
-          "clipChildren": false
-        },
-        "illusion.UiImage": {
-          "image": "",
-          "tint": [0.95, 0.97, 0.92, 1.0],
-          "border": {
-            "left": 0.0,
-            "top": 0.0,
-            "right": 0.0,
-            "bottom": 0.0
-          },
-          "borderScale": 1.0,
-          "preserveAspect": false
-        }
-      }
-    },
-    {
-      "id": "d44567ef7a1a1564",
-      "components": {
-        "illusion.Hierarchy": {
-          "parent": "ab5f2b30d1d16d59",
-          "order": 5
-        },
-        "illusion.LocalTransform": {
-          "position": [0.0, 0.0, 0.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [1.0, 1.0, 1.0]
-        },
-        "illusion.Name": {
-          "value": "Effects Label"
-        },
-        "illusion.UiElement": {
-          "placement": {
-            "anchorMin": [0.0, 0.0],
-            "anchorMax": [0.0, 0.0],
-            "offsetMin": [0.0, 0.0],
-            "offsetMax": [0.0, 0.0]
-          },
-          "size": [640.0, 36.0],
-          "pivot": [0.5, 0.5],
-          "rotation": 0.0,
-          "scale": [1.0, 1.0],
-          "opacity": 1.0,
-          "clipChildren": false
-        },
-        "illusion.UiText": {
-          "text": "",
-          "key": "shooter.settings.effects",
-          "font": "assets:/fonts/Roboto-Regular.ttf",
-          "size": 30.0,
-          "color": [0.94, 0.96, 0.9, 1.0],
-          "align": "Center",
-          "verticalAlign": "Middle",
-          "wrap": false,
-          "lineSpacing": 1.0,
-          "letterSpacing": 0.0,
-          "outlineWidth": 2.0,
-          "outlineColor": [0.01, 0.012, 0.015, 1.0],
-          "shadowOffset": [0.0, 0.0],
-          "shadowColor": [0.0, 0.0, 0.0, 0.5]
-        }
-      }
-    },
-    {
-      "id": "fb4a4dc8819d2daa",
-      "components": {
-        "illusion.Hierarchy": {
-          "parent": "ab5f2b30d1d16d59",
-          "order": 6
-        },
-        "illusion.LocalTransform": {
-          "position": [0.0, 0.0, 0.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [1.0, 1.0, 1.0]
-        },
-        "illusion.Name": {
-          "value": "Effects Volume"
-        },
-        "illusion.UiElement": {
-          "placement": {
-            "anchorMin": [0.0, 0.0],
-            "anchorMax": [0.0, 0.0],
-            "offsetMin": [24.0, 24.0],
-            "offsetMax": [344.0, 48.0]
-          },
-          "size": [640.0, 24.0],
-          "pivot": [0.5, 0.5],
-          "rotation": 0.0,
-          "scale": [1.0, 1.0],
-          "opacity": 1.0,
-          "clipChildren": false
-        },
-        "illusion.UiImage": {
-          "image": "",
-          "tint": [0.12, 0.14, 0.13, 1.0],
-          "border": {
-            "left": 0.0,
-            "top": 0.0,
-            "right": 0.0,
-            "bottom": 0.0
-          },
-          "borderScale": 1.0,
-          "preserveAspect": false
-        },
-        "illusion.UiInteractable": {
-          "enabled": true,
-          "focusable": true,
-          "hoveredTint": [1.15, 1.15, 1.15, 1.0],
-          "pressedTint": [0.8, 0.8, 0.8, 1.0],
-          "focusedTint": [1.15, 1.15, 1.15, 1.0],
-          "disabledTint": [0.5, 0.5, 0.5, 0.5],
-          "up": null,
-          "down": null,
-          "left": null,
-          "right": null
-        },
-        "illusion.UiSlider": {
-          "value": 1.0,
-          "min": 0.0,
-          "max": 1.0,
-          "step": 0.05,
-          "axis": "Horizontal",
-          "navigationStep": 0.1
-        }
-      }
-    },
-    {
-      "id": "d0f4ae660045ef1d",
-      "components": {
-        "illusion.Hierarchy": {
-          "parent": "fb4a4dc8819d2daa",
-          "order": 0
-        },
-        "illusion.LocalTransform": {
-          "position": [0.0, 0.0, 0.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [1.0, 1.0, 1.0]
-        },
-        "illusion.Name": {
-          "value": "Fill"
-        },
-        "illusion.UiElement": {
-          "placement": {
-            "anchorMin": [0.0, 0.0],
-            "anchorMax": [1.0, 1.0],
-            "offsetMin": [0.0, 0.0],
-            "offsetMax": [-0.0, -0.0]
-          },
-          "size": [0.0, 0.0],
-          "pivot": [0.5, 0.5],
-          "rotation": 0.0,
-          "scale": [1.0, 1.0],
-          "opacity": 1.0,
-          "clipChildren": false
-        },
-        "illusion.UiImage": {
-          "image": "",
-          "tint": [0.45, 0.8, 0.5, 1.0],
-          "border": {
-            "left": 0.0,
-            "top": 0.0,
-            "right": 0.0,
-            "bottom": 0.0
-          },
-          "borderScale": 1.0,
-          "preserveAspect": false
-        }
-      }
-    },
-    {
-      "id": "911144ab9e228500",
-      "components": {
-        "illusion.Hierarchy": {
-          "parent": "fb4a4dc8819d2daa",
-          "order": 1
-        },
-        "illusion.LocalTransform": {
-          "position": [0.0, 0.0, 0.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [1.0, 1.0, 1.0]
-        },
-        "illusion.Name": {
-          "value": "Handle"
-        },
-        "illusion.UiElement": {
-          "placement": {
-            "anchorMin": [0.0, 0.0],
-            "anchorMax": [0.0, 1.0],
-            "offsetMin": [-8.0, -6.0],
-            "offsetMax": [8.0, 6.0]
-          },
-          "size": [0.0, 0.0],
-          "pivot": [0.5, 0.5],
-          "rotation": 0.0,
-          "scale": [1.0, 1.0],
-          "opacity": 1.0,
-          "clipChildren": false
-        },
-        "illusion.UiImage": {
-          "image": "",
-          "tint": [0.95, 0.97, 0.92, 1.0],
-          "border": {
-            "left": 0.0,
-            "top": 0.0,
-            "right": 0.0,
-            "bottom": 0.0
-          },
-          "borderScale": 1.0,
-          "preserveAspect": false
-        }
-      }
-    },
-    {
-      "id": "084f76ab9981c3b0",
-      "components": {
-        "illusion.Hierarchy": {
-          "parent": "ab5f2b30d1d16d59",
-          "order": 7
-        },
-        "illusion.LocalTransform": {
-          "position": [0.0, 0.0, 0.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [1.0, 1.0, 1.0]
-        },
-        "illusion.Name": {
-          "value": "Language"
         },
         "illusion.UiButton": {},
         "illusion.UiElement": {
@@ -4399,7 +3114,7 @@
         },
         "illusion.UiText": {
           "text": "Button",
-          "key": "shooter.settings.language",
+          "key": "shooter.settings.vsync.on",
           "font": "assets:/fonts/Roboto-Regular.ttf",
           "size": 32.0,
           "color": [0.94, 0.96, 0.9, 1.0],
@@ -4419,7 +3134,1292 @@
       "id": "be8afec8bc4c6e07",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "ab5f2b30d1d16d59",
+          "parent": "3742277390d708de",
+          "order": 4
+        },
+        "illusion.LocalTransform": {
+          "position": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Render Scale Label"
+        },
+        "illusion.UiElement": {
+          "placement": {
+            "anchorMin": [0.0, 0.0],
+            "anchorMax": [0.0, 0.0],
+            "offsetMin": [0.0, 0.0],
+            "offsetMax": [0.0, 0.0]
+          },
+          "size": [640.0, 36.0],
+          "pivot": [0.5, 0.5],
+          "rotation": 0.0,
+          "scale": [1.0, 1.0],
+          "opacity": 1.0,
+          "clipChildren": false
+        },
+        "illusion.UiText": {
+          "text": "",
+          "key": "shooter.settings.renderScale",
+          "font": "assets:/fonts/Roboto-Regular.ttf",
+          "size": 30.0,
+          "color": [0.94, 0.96, 0.9, 1.0],
+          "align": "Center",
+          "verticalAlign": "Middle",
+          "wrap": false,
+          "lineSpacing": 1.0,
+          "letterSpacing": 0.0,
+          "outlineWidth": 2.0,
+          "outlineColor": [0.01, 0.012, 0.015, 1.0],
+          "shadowOffset": [0.0, 0.0],
+          "shadowColor": [0.0, 0.0, 0.0, 0.5]
+        }
+      }
+    },
+    {
+      "id": "d102d3b3bc05cd65",
+      "components": {
+        "illusion.Hierarchy": {
+          "parent": "3742277390d708de",
+          "order": 5
+        },
+        "illusion.LocalTransform": {
+          "position": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Render Scale"
+        },
+        "illusion.UiElement": {
+          "placement": {
+            "anchorMin": [0.0, 0.0],
+            "anchorMax": [0.0, 0.0],
+            "offsetMin": [24.0, 24.0],
+            "offsetMax": [344.0, 48.0]
+          },
+          "size": [640.0, 24.0],
+          "pivot": [0.5, 0.5],
+          "rotation": 0.0,
+          "scale": [1.0, 1.0],
+          "opacity": 1.0,
+          "clipChildren": false
+        },
+        "illusion.UiImage": {
+          "image": "",
+          "tint": [0.12, 0.14, 0.13, 1.0],
+          "border": {
+            "left": 0.0,
+            "top": 0.0,
+            "right": 0.0,
+            "bottom": 0.0
+          },
+          "borderScale": 1.0,
+          "preserveAspect": false
+        },
+        "illusion.UiInteractable": {
+          "enabled": true,
+          "focusable": true,
+          "hoveredTint": [1.15, 1.15, 1.15, 1.0],
+          "pressedTint": [0.8, 0.8, 0.8, 1.0],
+          "focusedTint": [1.15, 1.15, 1.15, 1.0],
+          "disabledTint": [0.5, 0.5, 0.5, 0.5],
+          "up": null,
+          "down": null,
+          "left": null,
+          "right": null
+        },
+        "illusion.UiSlider": {
+          "value": 1.0,
+          "min": 0.5,
+          "max": 1.5,
+          "step": 0.05,
+          "axis": "Horizontal",
+          "navigationStep": 0.1
+        }
+      }
+    },
+    {
+      "id": "861f8236f8d6287c",
+      "components": {
+        "illusion.Hierarchy": {
+          "parent": "d102d3b3bc05cd65",
+          "order": 0
+        },
+        "illusion.LocalTransform": {
+          "position": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Fill"
+        },
+        "illusion.UiElement": {
+          "placement": {
+            "anchorMin": [0.0, 0.0],
+            "anchorMax": [1.0, 1.0],
+            "offsetMin": [0.0, 0.0],
+            "offsetMax": [-0.0, -0.0]
+          },
+          "size": [0.0, 0.0],
+          "pivot": [0.5, 0.5],
+          "rotation": 0.0,
+          "scale": [1.0, 1.0],
+          "opacity": 1.0,
+          "clipChildren": false
+        },
+        "illusion.UiImage": {
+          "image": "",
+          "tint": [0.45, 0.8, 0.5, 1.0],
+          "border": {
+            "left": 0.0,
+            "top": 0.0,
+            "right": 0.0,
+            "bottom": 0.0
+          },
+          "borderScale": 1.0,
+          "preserveAspect": false
+        }
+      }
+    },
+    {
+      "id": "75a04630e403a0bb",
+      "components": {
+        "illusion.Hierarchy": {
+          "parent": "d102d3b3bc05cd65",
+          "order": 1
+        },
+        "illusion.LocalTransform": {
+          "position": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Handle"
+        },
+        "illusion.UiElement": {
+          "placement": {
+            "anchorMin": [0.0, 0.0],
+            "anchorMax": [0.0, 1.0],
+            "offsetMin": [-8.0, -6.0],
+            "offsetMax": [8.0, 6.0]
+          },
+          "size": [0.0, 0.0],
+          "pivot": [0.5, 0.5],
+          "rotation": 0.0,
+          "scale": [1.0, 1.0],
+          "opacity": 1.0,
+          "clipChildren": false
+        },
+        "illusion.UiImage": {
+          "image": "",
+          "tint": [0.95, 0.97, 0.92, 1.0],
+          "border": {
+            "left": 0.0,
+            "top": 0.0,
+            "right": 0.0,
+            "bottom": 0.0
+          },
+          "borderScale": 1.0,
+          "preserveAspect": false
+        }
+      }
+    },
+    {
+      "id": "981e36e168b90192",
+      "components": {
+        "illusion.Hierarchy": {
+          "parent": "3742277390d708de",
+          "order": 6
+        },
+        "illusion.LocalTransform": {
+          "position": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Quality"
+        },
+        "illusion.UiButton": {},
+        "illusion.UiElement": {
+          "placement": {
+            "anchorMin": [0.0, 0.0],
+            "anchorMax": [0.0, 0.0],
+            "offsetMin": [24.0, 24.0],
+            "offsetMax": [264.0, 88.0]
+          },
+          "size": [640.0, 64.0],
+          "pivot": [0.5, 0.5],
+          "rotation": 0.0,
+          "scale": [1.0, 1.0],
+          "opacity": 1.0,
+          "clipChildren": false
+        },
+        "illusion.UiImage": {
+          "image": "",
+          "tint": [0.16, 0.2, 0.18, 0.95],
+          "border": {
+            "left": 0.0,
+            "top": 0.0,
+            "right": 0.0,
+            "bottom": 0.0
+          },
+          "borderScale": 1.0,
+          "preserveAspect": false
+        },
+        "illusion.UiInteractable": {
+          "enabled": true,
+          "focusable": true,
+          "hoveredTint": [1.35, 1.45, 1.3, 1.0],
+          "pressedTint": [0.75, 0.8, 0.75, 1.0],
+          "focusedTint": [1.6, 1.8, 1.45, 1.0],
+          "disabledTint": [0.5, 0.5, 0.5, 0.5],
+          "up": null,
+          "down": null,
+          "left": null,
+          "right": null
+        }
+      }
+    },
+    {
+      "id": "a18b54e2f4c48d1f",
+      "components": {
+        "illusion.Hierarchy": {
+          "parent": "981e36e168b90192",
+          "order": 0
+        },
+        "illusion.LocalTransform": {
+          "position": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Label"
+        },
+        "illusion.UiElement": {
+          "placement": {
+            "anchorMin": [0.0, 0.0],
+            "anchorMax": [1.0, 1.0],
+            "offsetMin": [0.0, 0.0],
+            "offsetMax": [-0.0, -0.0]
+          },
+          "size": [0.0, 0.0],
+          "pivot": [0.5, 0.5],
+          "rotation": 0.0,
+          "scale": [1.0, 1.0],
+          "opacity": 1.0,
+          "clipChildren": false
+        },
+        "illusion.UiText": {
+          "text": "Button",
+          "key": "shooter.settings.quality.high",
+          "font": "assets:/fonts/Roboto-Regular.ttf",
+          "size": 32.0,
+          "color": [0.94, 0.96, 0.9, 1.0],
+          "align": "Center",
+          "verticalAlign": "Middle",
+          "wrap": false,
+          "lineSpacing": 1.0,
+          "letterSpacing": 0.0,
+          "outlineWidth": 2.0,
+          "outlineColor": [0.01, 0.012, 0.015, 1.0],
+          "shadowOffset": [0.0, 0.0],
+          "shadowColor": [0.0, 0.0, 0.0, 0.5]
+        }
+      }
+    },
+    {
+      "id": "eceae9ca9c9f3a10",
+      "components": {
+        "illusion.Hierarchy": {
+          "parent": "3742277390d708de",
+          "order": 7
+        },
+        "illusion.LocalTransform": {
+          "position": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Depth Of Field"
+        },
+        "illusion.UiButton": {},
+        "illusion.UiElement": {
+          "placement": {
+            "anchorMin": [0.0, 0.0],
+            "anchorMax": [0.0, 0.0],
+            "offsetMin": [24.0, 24.0],
+            "offsetMax": [264.0, 88.0]
+          },
+          "size": [640.0, 64.0],
+          "pivot": [0.5, 0.5],
+          "rotation": 0.0,
+          "scale": [1.0, 1.0],
+          "opacity": 1.0,
+          "clipChildren": false
+        },
+        "illusion.UiImage": {
+          "image": "",
+          "tint": [0.16, 0.2, 0.18, 0.95],
+          "border": {
+            "left": 0.0,
+            "top": 0.0,
+            "right": 0.0,
+            "bottom": 0.0
+          },
+          "borderScale": 1.0,
+          "preserveAspect": false
+        },
+        "illusion.UiInteractable": {
+          "enabled": true,
+          "focusable": true,
+          "hoveredTint": [1.35, 1.45, 1.3, 1.0],
+          "pressedTint": [0.75, 0.8, 0.75, 1.0],
+          "focusedTint": [1.6, 1.8, 1.45, 1.0],
+          "disabledTint": [0.5, 0.5, 0.5, 0.5],
+          "up": null,
+          "down": null,
+          "left": null,
+          "right": null
+        }
+      }
+    },
+    {
+      "id": "79d5059e2ecc1fbb",
+      "components": {
+        "illusion.Hierarchy": {
+          "parent": "eceae9ca9c9f3a10",
+          "order": 0
+        },
+        "illusion.LocalTransform": {
+          "position": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Label"
+        },
+        "illusion.UiElement": {
+          "placement": {
+            "anchorMin": [0.0, 0.0],
+            "anchorMax": [1.0, 1.0],
+            "offsetMin": [0.0, 0.0],
+            "offsetMax": [-0.0, -0.0]
+          },
+          "size": [0.0, 0.0],
+          "pivot": [0.5, 0.5],
+          "rotation": 0.0,
+          "scale": [1.0, 1.0],
+          "opacity": 1.0,
+          "clipChildren": false
+        },
+        "illusion.UiText": {
+          "text": "Button",
+          "key": "shooter.settings.depthOfField.on",
+          "font": "assets:/fonts/Roboto-Regular.ttf",
+          "size": 32.0,
+          "color": [0.94, 0.96, 0.9, 1.0],
+          "align": "Center",
+          "verticalAlign": "Middle",
+          "wrap": false,
+          "lineSpacing": 1.0,
+          "letterSpacing": 0.0,
+          "outlineWidth": 2.0,
+          "outlineColor": [0.01, 0.012, 0.015, 1.0],
+          "shadowOffset": [0.0, 0.0],
+          "shadowColor": [0.0, 0.0, 0.0, 0.5]
+        }
+      }
+    },
+    {
+      "id": "4292124899c13221",
+      "components": {
+        "illusion.Hierarchy": {
+          "parent": "3742277390d708de",
+          "order": 8
+        },
+        "illusion.LocalTransform": {
+          "position": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Motion Blur"
+        },
+        "illusion.UiButton": {},
+        "illusion.UiElement": {
+          "placement": {
+            "anchorMin": [0.0, 0.0],
+            "anchorMax": [0.0, 0.0],
+            "offsetMin": [24.0, 24.0],
+            "offsetMax": [264.0, 88.0]
+          },
+          "size": [640.0, 64.0],
+          "pivot": [0.5, 0.5],
+          "rotation": 0.0,
+          "scale": [1.0, 1.0],
+          "opacity": 1.0,
+          "clipChildren": false
+        },
+        "illusion.UiImage": {
+          "image": "",
+          "tint": [0.16, 0.2, 0.18, 0.95],
+          "border": {
+            "left": 0.0,
+            "top": 0.0,
+            "right": 0.0,
+            "bottom": 0.0
+          },
+          "borderScale": 1.0,
+          "preserveAspect": false
+        },
+        "illusion.UiInteractable": {
+          "enabled": true,
+          "focusable": true,
+          "hoveredTint": [1.35, 1.45, 1.3, 1.0],
+          "pressedTint": [0.75, 0.8, 0.75, 1.0],
+          "focusedTint": [1.6, 1.8, 1.45, 1.0],
+          "disabledTint": [0.5, 0.5, 0.5, 0.5],
+          "up": null,
+          "down": null,
+          "left": null,
+          "right": null
+        }
+      }
+    },
+    {
+      "id": "f2ea1d6d16e8cafc",
+      "components": {
+        "illusion.Hierarchy": {
+          "parent": "4292124899c13221",
+          "order": 0
+        },
+        "illusion.LocalTransform": {
+          "position": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Label"
+        },
+        "illusion.UiElement": {
+          "placement": {
+            "anchorMin": [0.0, 0.0],
+            "anchorMax": [1.0, 1.0],
+            "offsetMin": [0.0, 0.0],
+            "offsetMax": [-0.0, -0.0]
+          },
+          "size": [0.0, 0.0],
+          "pivot": [0.5, 0.5],
+          "rotation": 0.0,
+          "scale": [1.0, 1.0],
+          "opacity": 1.0,
+          "clipChildren": false
+        },
+        "illusion.UiText": {
+          "text": "Button",
+          "key": "shooter.settings.motionBlur.on",
+          "font": "assets:/fonts/Roboto-Regular.ttf",
+          "size": 32.0,
+          "color": [0.94, 0.96, 0.9, 1.0],
+          "align": "Center",
+          "verticalAlign": "Middle",
+          "wrap": false,
+          "lineSpacing": 1.0,
+          "letterSpacing": 0.0,
+          "outlineWidth": 2.0,
+          "outlineColor": [0.01, 0.012, 0.015, 1.0],
+          "shadowOffset": [0.0, 0.0],
+          "shadowColor": [0.0, 0.0, 0.0, 0.5]
+        }
+      }
+    },
+    {
+      "id": "fa5ee3415d8d937d",
+      "components": {
+        "illusion.Hierarchy": {
+          "parent": "0ed07f7e392990a2",
+          "order": 1
+        },
+        "illusion.LocalTransform": {
+          "position": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Audio Column"
+        },
+        "illusion.UiElement": {
+          "placement": {
+            "anchorMin": [0.0, 0.0],
+            "anchorMax": [0.0, 0.0],
+            "offsetMin": [0.0, 0.0],
+            "offsetMax": [0.0, 0.0]
+          },
+          "size": [680.0, 620.0],
+          "pivot": [0.5, 0.5],
+          "rotation": 0.0,
+          "scale": [1.0, 1.0],
+          "opacity": 1.0,
+          "clipChildren": false
+        },
+        "illusion.UiStack": {
+          "axis": "Vertical",
+          "spacing": 12.0,
+          "padding": {
+            "left": 0.0,
+            "top": 0.0,
+            "right": 0.0,
+            "bottom": 0.0
+          },
+          "crossAlign": "Center"
+        }
+      }
+    },
+    {
+      "id": "7de4d613111e75d8",
+      "components": {
+        "illusion.Hierarchy": {
+          "parent": "fa5ee3415d8d937d",
+          "order": 0
+        },
+        "illusion.LocalTransform": {
+          "position": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Audio Heading"
+        },
+        "illusion.UiElement": {
+          "placement": {
+            "anchorMin": [0.0, 0.0],
+            "anchorMax": [0.0, 0.0],
+            "offsetMin": [0.0, 0.0],
+            "offsetMax": [0.0, 0.0]
+          },
+          "size": [0.0, 44.0],
+          "pivot": [0.5, 0.5],
+          "rotation": 0.0,
+          "scale": [1.0, 1.0],
+          "opacity": 1.0,
+          "clipChildren": false
+        },
+        "illusion.UiText": {
+          "text": "",
+          "key": "shooter.settings.audio",
+          "font": "assets:/fonts/Roboto-Regular.ttf",
+          "size": 36.0,
+          "color": [1.0, 0.8, 0.4, 1.0],
+          "align": "Center",
+          "verticalAlign": "Middle",
+          "wrap": false,
+          "lineSpacing": 1.0,
+          "letterSpacing": 0.0,
+          "outlineWidth": 2.0,
+          "outlineColor": [0.01, 0.012, 0.015, 1.0],
+          "shadowOffset": [0.0, 0.0],
+          "shadowColor": [0.0, 0.0, 0.0, 0.5]
+        }
+      }
+    },
+    {
+      "id": "3e19e29a5a5f3a3f",
+      "components": {
+        "illusion.Hierarchy": {
+          "parent": "fa5ee3415d8d937d",
+          "order": 1
+        },
+        "illusion.LocalTransform": {
+          "position": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Master Label"
+        },
+        "illusion.UiElement": {
+          "placement": {
+            "anchorMin": [0.0, 0.0],
+            "anchorMax": [0.0, 0.0],
+            "offsetMin": [0.0, 0.0],
+            "offsetMax": [0.0, 0.0]
+          },
+          "size": [640.0, 36.0],
+          "pivot": [0.5, 0.5],
+          "rotation": 0.0,
+          "scale": [1.0, 1.0],
+          "opacity": 1.0,
+          "clipChildren": false
+        },
+        "illusion.UiText": {
+          "text": "",
+          "key": "shooter.settings.master",
+          "font": "assets:/fonts/Roboto-Regular.ttf",
+          "size": 30.0,
+          "color": [0.94, 0.96, 0.9, 1.0],
+          "align": "Center",
+          "verticalAlign": "Middle",
+          "wrap": false,
+          "lineSpacing": 1.0,
+          "letterSpacing": 0.0,
+          "outlineWidth": 2.0,
+          "outlineColor": [0.01, 0.012, 0.015, 1.0],
+          "shadowOffset": [0.0, 0.0],
+          "shadowColor": [0.0, 0.0, 0.0, 0.5]
+        }
+      }
+    },
+    {
+      "id": "5b33929c718eabde",
+      "components": {
+        "illusion.Hierarchy": {
+          "parent": "fa5ee3415d8d937d",
+          "order": 2
+        },
+        "illusion.LocalTransform": {
+          "position": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Master Volume"
+        },
+        "illusion.UiElement": {
+          "placement": {
+            "anchorMin": [0.0, 0.0],
+            "anchorMax": [0.0, 0.0],
+            "offsetMin": [24.0, 24.0],
+            "offsetMax": [344.0, 48.0]
+          },
+          "size": [640.0, 24.0],
+          "pivot": [0.5, 0.5],
+          "rotation": 0.0,
+          "scale": [1.0, 1.0],
+          "opacity": 1.0,
+          "clipChildren": false
+        },
+        "illusion.UiImage": {
+          "image": "",
+          "tint": [0.12, 0.14, 0.13, 1.0],
+          "border": {
+            "left": 0.0,
+            "top": 0.0,
+            "right": 0.0,
+            "bottom": 0.0
+          },
+          "borderScale": 1.0,
+          "preserveAspect": false
+        },
+        "illusion.UiInteractable": {
+          "enabled": true,
+          "focusable": true,
+          "hoveredTint": [1.15, 1.15, 1.15, 1.0],
+          "pressedTint": [0.8, 0.8, 0.8, 1.0],
+          "focusedTint": [1.15, 1.15, 1.15, 1.0],
+          "disabledTint": [0.5, 0.5, 0.5, 0.5],
+          "up": null,
+          "down": null,
+          "left": null,
+          "right": null
+        },
+        "illusion.UiSlider": {
+          "value": 1.0,
+          "min": 0.0,
+          "max": 1.0,
+          "step": 0.05,
+          "axis": "Horizontal",
+          "navigationStep": 0.1
+        }
+      }
+    },
+    {
+      "id": "34bdd40a4b2e2a1c",
+      "components": {
+        "illusion.Hierarchy": {
+          "parent": "5b33929c718eabde",
+          "order": 0
+        },
+        "illusion.LocalTransform": {
+          "position": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Fill"
+        },
+        "illusion.UiElement": {
+          "placement": {
+            "anchorMin": [0.0, 0.0],
+            "anchorMax": [1.0, 1.0],
+            "offsetMin": [0.0, 0.0],
+            "offsetMax": [-0.0, -0.0]
+          },
+          "size": [0.0, 0.0],
+          "pivot": [0.5, 0.5],
+          "rotation": 0.0,
+          "scale": [1.0, 1.0],
+          "opacity": 1.0,
+          "clipChildren": false
+        },
+        "illusion.UiImage": {
+          "image": "",
+          "tint": [0.45, 0.8, 0.5, 1.0],
+          "border": {
+            "left": 0.0,
+            "top": 0.0,
+            "right": 0.0,
+            "bottom": 0.0
+          },
+          "borderScale": 1.0,
+          "preserveAspect": false
+        }
+      }
+    },
+    {
+      "id": "500639c7f7b280c9",
+      "components": {
+        "illusion.Hierarchy": {
+          "parent": "5b33929c718eabde",
+          "order": 1
+        },
+        "illusion.LocalTransform": {
+          "position": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Handle"
+        },
+        "illusion.UiElement": {
+          "placement": {
+            "anchorMin": [0.0, 0.0],
+            "anchorMax": [0.0, 1.0],
+            "offsetMin": [-8.0, -6.0],
+            "offsetMax": [8.0, 6.0]
+          },
+          "size": [0.0, 0.0],
+          "pivot": [0.5, 0.5],
+          "rotation": 0.0,
+          "scale": [1.0, 1.0],
+          "opacity": 1.0,
+          "clipChildren": false
+        },
+        "illusion.UiImage": {
+          "image": "",
+          "tint": [0.95, 0.97, 0.92, 1.0],
+          "border": {
+            "left": 0.0,
+            "top": 0.0,
+            "right": 0.0,
+            "bottom": 0.0
+          },
+          "borderScale": 1.0,
+          "preserveAspect": false
+        }
+      }
+    },
+    {
+      "id": "e279e673de7f1276",
+      "components": {
+        "illusion.Hierarchy": {
+          "parent": "fa5ee3415d8d937d",
+          "order": 3
+        },
+        "illusion.LocalTransform": {
+          "position": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Music Label"
+        },
+        "illusion.UiElement": {
+          "placement": {
+            "anchorMin": [0.0, 0.0],
+            "anchorMax": [0.0, 0.0],
+            "offsetMin": [0.0, 0.0],
+            "offsetMax": [0.0, 0.0]
+          },
+          "size": [640.0, 36.0],
+          "pivot": [0.5, 0.5],
+          "rotation": 0.0,
+          "scale": [1.0, 1.0],
+          "opacity": 1.0,
+          "clipChildren": false
+        },
+        "illusion.UiText": {
+          "text": "",
+          "key": "shooter.settings.music",
+          "font": "assets:/fonts/Roboto-Regular.ttf",
+          "size": 30.0,
+          "color": [0.94, 0.96, 0.9, 1.0],
+          "align": "Center",
+          "verticalAlign": "Middle",
+          "wrap": false,
+          "lineSpacing": 1.0,
+          "letterSpacing": 0.0,
+          "outlineWidth": 2.0,
+          "outlineColor": [0.01, 0.012, 0.015, 1.0],
+          "shadowOffset": [0.0, 0.0],
+          "shadowColor": [0.0, 0.0, 0.0, 0.5]
+        }
+      }
+    },
+    {
+      "id": "81352769b4591ed7",
+      "components": {
+        "illusion.Hierarchy": {
+          "parent": "fa5ee3415d8d937d",
+          "order": 4
+        },
+        "illusion.LocalTransform": {
+          "position": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Music Volume"
+        },
+        "illusion.UiElement": {
+          "placement": {
+            "anchorMin": [0.0, 0.0],
+            "anchorMax": [0.0, 0.0],
+            "offsetMin": [24.0, 24.0],
+            "offsetMax": [344.0, 48.0]
+          },
+          "size": [640.0, 24.0],
+          "pivot": [0.5, 0.5],
+          "rotation": 0.0,
+          "scale": [1.0, 1.0],
+          "opacity": 1.0,
+          "clipChildren": false
+        },
+        "illusion.UiImage": {
+          "image": "",
+          "tint": [0.12, 0.14, 0.13, 1.0],
+          "border": {
+            "left": 0.0,
+            "top": 0.0,
+            "right": 0.0,
+            "bottom": 0.0
+          },
+          "borderScale": 1.0,
+          "preserveAspect": false
+        },
+        "illusion.UiInteractable": {
+          "enabled": true,
+          "focusable": true,
+          "hoveredTint": [1.15, 1.15, 1.15, 1.0],
+          "pressedTint": [0.8, 0.8, 0.8, 1.0],
+          "focusedTint": [1.15, 1.15, 1.15, 1.0],
+          "disabledTint": [0.5, 0.5, 0.5, 0.5],
+          "up": null,
+          "down": null,
+          "left": null,
+          "right": null
+        },
+        "illusion.UiSlider": {
+          "value": 1.0,
+          "min": 0.0,
+          "max": 1.0,
+          "step": 0.05,
+          "axis": "Horizontal",
+          "navigationStep": 0.1
+        }
+      }
+    },
+    {
+      "id": "0ac5f92207d10636",
+      "components": {
+        "illusion.Hierarchy": {
+          "parent": "81352769b4591ed7",
+          "order": 0
+        },
+        "illusion.LocalTransform": {
+          "position": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Fill"
+        },
+        "illusion.UiElement": {
+          "placement": {
+            "anchorMin": [0.0, 0.0],
+            "anchorMax": [1.0, 1.0],
+            "offsetMin": [0.0, 0.0],
+            "offsetMax": [-0.0, -0.0]
+          },
+          "size": [0.0, 0.0],
+          "pivot": [0.5, 0.5],
+          "rotation": 0.0,
+          "scale": [1.0, 1.0],
+          "opacity": 1.0,
+          "clipChildren": false
+        },
+        "illusion.UiImage": {
+          "image": "",
+          "tint": [0.45, 0.8, 0.5, 1.0],
+          "border": {
+            "left": 0.0,
+            "top": 0.0,
+            "right": 0.0,
+            "bottom": 0.0
+          },
+          "borderScale": 1.0,
+          "preserveAspect": false
+        }
+      }
+    },
+    {
+      "id": "1cf27a5791a3b9c5",
+      "components": {
+        "illusion.Hierarchy": {
+          "parent": "81352769b4591ed7",
+          "order": 1
+        },
+        "illusion.LocalTransform": {
+          "position": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Handle"
+        },
+        "illusion.UiElement": {
+          "placement": {
+            "anchorMin": [0.0, 0.0],
+            "anchorMax": [0.0, 1.0],
+            "offsetMin": [-8.0, -6.0],
+            "offsetMax": [8.0, 6.0]
+          },
+          "size": [0.0, 0.0],
+          "pivot": [0.5, 0.5],
+          "rotation": 0.0,
+          "scale": [1.0, 1.0],
+          "opacity": 1.0,
+          "clipChildren": false
+        },
+        "illusion.UiImage": {
+          "image": "",
+          "tint": [0.95, 0.97, 0.92, 1.0],
+          "border": {
+            "left": 0.0,
+            "top": 0.0,
+            "right": 0.0,
+            "bottom": 0.0
+          },
+          "borderScale": 1.0,
+          "preserveAspect": false
+        }
+      }
+    },
+    {
+      "id": "e2759731f9e28bc3",
+      "components": {
+        "illusion.Hierarchy": {
+          "parent": "fa5ee3415d8d937d",
+          "order": 5
+        },
+        "illusion.LocalTransform": {
+          "position": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Effects Label"
+        },
+        "illusion.UiElement": {
+          "placement": {
+            "anchorMin": [0.0, 0.0],
+            "anchorMax": [0.0, 0.0],
+            "offsetMin": [0.0, 0.0],
+            "offsetMax": [0.0, 0.0]
+          },
+          "size": [640.0, 36.0],
+          "pivot": [0.5, 0.5],
+          "rotation": 0.0,
+          "scale": [1.0, 1.0],
+          "opacity": 1.0,
+          "clipChildren": false
+        },
+        "illusion.UiText": {
+          "text": "",
+          "key": "shooter.settings.effects",
+          "font": "assets:/fonts/Roboto-Regular.ttf",
+          "size": 30.0,
+          "color": [0.94, 0.96, 0.9, 1.0],
+          "align": "Center",
+          "verticalAlign": "Middle",
+          "wrap": false,
+          "lineSpacing": 1.0,
+          "letterSpacing": 0.0,
+          "outlineWidth": 2.0,
+          "outlineColor": [0.01, 0.012, 0.015, 1.0],
+          "shadowOffset": [0.0, 0.0],
+          "shadowColor": [0.0, 0.0, 0.0, 0.5]
+        }
+      }
+    },
+    {
+      "id": "539896685341cac7",
+      "components": {
+        "illusion.Hierarchy": {
+          "parent": "fa5ee3415d8d937d",
+          "order": 6
+        },
+        "illusion.LocalTransform": {
+          "position": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Effects Volume"
+        },
+        "illusion.UiElement": {
+          "placement": {
+            "anchorMin": [0.0, 0.0],
+            "anchorMax": [0.0, 0.0],
+            "offsetMin": [24.0, 24.0],
+            "offsetMax": [344.0, 48.0]
+          },
+          "size": [640.0, 24.0],
+          "pivot": [0.5, 0.5],
+          "rotation": 0.0,
+          "scale": [1.0, 1.0],
+          "opacity": 1.0,
+          "clipChildren": false
+        },
+        "illusion.UiImage": {
+          "image": "",
+          "tint": [0.12, 0.14, 0.13, 1.0],
+          "border": {
+            "left": 0.0,
+            "top": 0.0,
+            "right": 0.0,
+            "bottom": 0.0
+          },
+          "borderScale": 1.0,
+          "preserveAspect": false
+        },
+        "illusion.UiInteractable": {
+          "enabled": true,
+          "focusable": true,
+          "hoveredTint": [1.15, 1.15, 1.15, 1.0],
+          "pressedTint": [0.8, 0.8, 0.8, 1.0],
+          "focusedTint": [1.15, 1.15, 1.15, 1.0],
+          "disabledTint": [0.5, 0.5, 0.5, 0.5],
+          "up": null,
+          "down": null,
+          "left": null,
+          "right": null
+        },
+        "illusion.UiSlider": {
+          "value": 1.0,
+          "min": 0.0,
+          "max": 1.0,
+          "step": 0.05,
+          "axis": "Horizontal",
+          "navigationStep": 0.1
+        }
+      }
+    },
+    {
+      "id": "9bbdb63ded02052d",
+      "components": {
+        "illusion.Hierarchy": {
+          "parent": "539896685341cac7",
+          "order": 0
+        },
+        "illusion.LocalTransform": {
+          "position": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Fill"
+        },
+        "illusion.UiElement": {
+          "placement": {
+            "anchorMin": [0.0, 0.0],
+            "anchorMax": [1.0, 1.0],
+            "offsetMin": [0.0, 0.0],
+            "offsetMax": [-0.0, -0.0]
+          },
+          "size": [0.0, 0.0],
+          "pivot": [0.5, 0.5],
+          "rotation": 0.0,
+          "scale": [1.0, 1.0],
+          "opacity": 1.0,
+          "clipChildren": false
+        },
+        "illusion.UiImage": {
+          "image": "",
+          "tint": [0.45, 0.8, 0.5, 1.0],
+          "border": {
+            "left": 0.0,
+            "top": 0.0,
+            "right": 0.0,
+            "bottom": 0.0
+          },
+          "borderScale": 1.0,
+          "preserveAspect": false
+        }
+      }
+    },
+    {
+      "id": "9318b449f2908cbf",
+      "components": {
+        "illusion.Hierarchy": {
+          "parent": "539896685341cac7",
+          "order": 1
+        },
+        "illusion.LocalTransform": {
+          "position": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Handle"
+        },
+        "illusion.UiElement": {
+          "placement": {
+            "anchorMin": [0.0, 0.0],
+            "anchorMax": [0.0, 1.0],
+            "offsetMin": [-8.0, -6.0],
+            "offsetMax": [8.0, 6.0]
+          },
+          "size": [0.0, 0.0],
+          "pivot": [0.5, 0.5],
+          "rotation": 0.0,
+          "scale": [1.0, 1.0],
+          "opacity": 1.0,
+          "clipChildren": false
+        },
+        "illusion.UiImage": {
+          "image": "",
+          "tint": [0.95, 0.97, 0.92, 1.0],
+          "border": {
+            "left": 0.0,
+            "top": 0.0,
+            "right": 0.0,
+            "bottom": 0.0
+          },
+          "borderScale": 1.0,
+          "preserveAspect": false
+        }
+      }
+    },
+    {
+      "id": "b3b6d5ee03f3d1f5",
+      "components": {
+        "illusion.Hierarchy": {
+          "parent": "fa5ee3415d8d937d",
+          "order": 7
+        },
+        "illusion.LocalTransform": {
+          "position": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Language"
+        },
+        "illusion.UiButton": {},
+        "illusion.UiElement": {
+          "placement": {
+            "anchorMin": [0.0, 0.0],
+            "anchorMax": [0.0, 0.0],
+            "offsetMin": [24.0, 24.0],
+            "offsetMax": [264.0, 88.0]
+          },
+          "size": [640.0, 64.0],
+          "pivot": [0.5, 0.5],
+          "rotation": 0.0,
+          "scale": [1.0, 1.0],
+          "opacity": 1.0,
+          "clipChildren": false
+        },
+        "illusion.UiImage": {
+          "image": "",
+          "tint": [0.16, 0.2, 0.18, 0.95],
+          "border": {
+            "left": 0.0,
+            "top": 0.0,
+            "right": 0.0,
+            "bottom": 0.0
+          },
+          "borderScale": 1.0,
+          "preserveAspect": false
+        },
+        "illusion.UiInteractable": {
+          "enabled": true,
+          "focusable": true,
+          "hoveredTint": [1.35, 1.45, 1.3, 1.0],
+          "pressedTint": [0.75, 0.8, 0.75, 1.0],
+          "focusedTint": [1.6, 1.8, 1.45, 1.0],
+          "disabledTint": [0.5, 0.5, 0.5, 0.5],
+          "up": null,
+          "down": null,
+          "left": null,
+          "right": null
+        }
+      }
+    },
+    {
+      "id": "a652a714bd35fd8b",
+      "components": {
+        "illusion.Hierarchy": {
+          "parent": "b3b6d5ee03f3d1f5",
+          "order": 0
+        },
+        "illusion.LocalTransform": {
+          "position": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Label"
+        },
+        "illusion.UiElement": {
+          "placement": {
+            "anchorMin": [0.0, 0.0],
+            "anchorMax": [1.0, 1.0],
+            "offsetMin": [0.0, 0.0],
+            "offsetMax": [-0.0, -0.0]
+          },
+          "size": [0.0, 0.0],
+          "pivot": [0.5, 0.5],
+          "rotation": 0.0,
+          "scale": [1.0, 1.0],
+          "opacity": 1.0,
+          "clipChildren": false
+        },
+        "illusion.UiText": {
+          "text": "Button",
+          "key": "shooter.settings.language",
+          "font": "assets:/fonts/Roboto-Regular.ttf",
+          "size": 32.0,
+          "color": [0.94, 0.96, 0.9, 1.0],
+          "align": "Center",
+          "verticalAlign": "Middle",
+          "wrap": false,
+          "lineSpacing": 1.0,
+          "letterSpacing": 0.0,
+          "outlineWidth": 2.0,
+          "outlineColor": [0.01, 0.012, 0.015, 1.0],
+          "shadowOffset": [0.0, 0.0],
+          "shadowColor": [0.0, 0.0, 0.0, 0.5]
+        }
+      }
+    },
+    {
+      "id": "e1f798e11197e138",
+      "components": {
+        "illusion.Hierarchy": {
+          "parent": "fa5ee3415d8d937d",
           "order": 8
         },
         "illusion.LocalTransform": {
@@ -4472,10 +4472,10 @@
       }
     },
     {
-      "id": "d102d3b3bc05cd65",
+      "id": "a3d252123404d122",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "be8afec8bc4c6e07",
+          "parent": "e1f798e11197e138",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -4519,10 +4519,10 @@
       }
     },
     {
-      "id": "861f8236f8d6287c",
+      "id": "de3c163899bc609b",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "db0236863fa6d128",
+          "parent": "38add0a734c86b64",
           "order": 2
         },
         "illusion.LocalTransform": {
@@ -4575,10 +4575,10 @@
       }
     },
     {
-      "id": "75a04630e403a0bb",
+      "id": "16c5517ace4a63da",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "861f8236f8d6287c",
+          "parent": "de3c163899bc609b",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -4622,7 +4622,7 @@
       }
     },
     {
-      "id": "981e36e168b90192",
+      "id": "b46e3a1b95f6b664",
       "components": {
         "illusion.Disabled": {},
         "illusion.Hierarchy": {
@@ -4645,10 +4645,10 @@
       }
     },
     {
-      "id": "a18b54e2f4c48d1f",
+      "id": "ed661bb1f8a379fd",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "981e36e168b90192",
+          "parent": "b46e3a1b95f6b664",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -4688,10 +4688,10 @@
       }
     },
     {
-      "id": "eceae9ca9c9f3a10",
+      "id": "16aea03b214e9369",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "981e36e168b90192",
+          "parent": "b46e3a1b95f6b664",
           "order": 1
         },
         "illusion.LocalTransform": {
@@ -4752,10 +4752,10 @@
       }
     },
     {
-      "id": "79d5059e2ecc1fbb",
+      "id": "338c31ba8edf68bf",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "eceae9ca9c9f3a10",
+          "parent": "16aea03b214e9369",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -4799,10 +4799,10 @@
       }
     },
     {
-      "id": "4292124899c13221",
+      "id": "1aa12788f76c247c",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "eceae9ca9c9f3a10",
+          "parent": "16aea03b214e9369",
           "order": 1
         },
         "illusion.LocalTransform": {
@@ -4846,10 +4846,10 @@
       }
     },
     {
-      "id": "f2ea1d6d16e8cafc",
+      "id": "9a946eeae02b57a8",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "eceae9ca9c9f3a10",
+          "parent": "16aea03b214e9369",
           "order": 2
         },
         "illusion.LocalTransform": {
@@ -4888,10 +4888,10 @@
       }
     },
     {
-      "id": "fa5ee3415d8d937d",
+      "id": "5d0b06a130a24098",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "f2ea1d6d16e8cafc",
+          "parent": "9a946eeae02b57a8",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -4935,10 +4935,10 @@
       }
     },
     {
-      "id": "7de4d613111e75d8",
+      "id": "747b9040c84dfe89",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "f2ea1d6d16e8cafc",
+          "parent": "9a946eeae02b57a8",
           "order": 1
         },
         "illusion.LocalTransform": {
@@ -4985,10 +4985,10 @@
       }
     },
     {
-      "id": "3e19e29a5a5f3a3f",
+      "id": "ec773dc32621f415",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "f2ea1d6d16e8cafc",
+          "parent": "9a946eeae02b57a8",
           "order": 2
         },
         "illusion.LocalTransform": {
@@ -5041,10 +5041,10 @@
       }
     },
     {
-      "id": "5b33929c718eabde",
+      "id": "0b078e86cb775ad1",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3e19e29a5a5f3a3f",
+          "parent": "ec773dc32621f415",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -5088,10 +5088,10 @@
       }
     },
     {
-      "id": "34bdd40a4b2e2a1c",
+      "id": "b50dee3c239482d7",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "eceae9ca9c9f3a10",
+          "parent": "16aea03b214e9369",
           "order": 3
         },
         "illusion.LocalTransform": {
@@ -5130,10 +5130,10 @@
       }
     },
     {
-      "id": "500639c7f7b280c9",
+      "id": "c2a130145984dee8",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "34bdd40a4b2e2a1c",
+          "parent": "b50dee3c239482d7",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -5177,10 +5177,10 @@
       }
     },
     {
-      "id": "e279e673de7f1276",
+      "id": "035e66f4e69eafcd",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "34bdd40a4b2e2a1c",
+          "parent": "b50dee3c239482d7",
           "order": 1
         },
         "illusion.LocalTransform": {
@@ -5227,10 +5227,10 @@
       }
     },
     {
-      "id": "81352769b4591ed7",
+      "id": "ecba29db3fc1e7db",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "34bdd40a4b2e2a1c",
+          "parent": "b50dee3c239482d7",
           "order": 2
         },
         "illusion.LocalTransform": {
@@ -5283,10 +5283,10 @@
       }
     },
     {
-      "id": "0ac5f92207d10636",
+      "id": "2ae9e2b8e73f4607",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "81352769b4591ed7",
+          "parent": "ecba29db3fc1e7db",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -5330,10 +5330,10 @@
       }
     },
     {
-      "id": "1cf27a5791a3b9c5",
+      "id": "334ebfa48c82e8aa",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "eceae9ca9c9f3a10",
+          "parent": "16aea03b214e9369",
           "order": 4
         },
         "illusion.LocalTransform": {
@@ -5372,10 +5372,10 @@
       }
     },
     {
-      "id": "e2759731f9e28bc3",
+      "id": "423e2ed2e68efeda",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "1cf27a5791a3b9c5",
+          "parent": "334ebfa48c82e8aa",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -5419,10 +5419,10 @@
       }
     },
     {
-      "id": "539896685341cac7",
+      "id": "d95ca9137497425c",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "1cf27a5791a3b9c5",
+          "parent": "334ebfa48c82e8aa",
           "order": 1
         },
         "illusion.LocalTransform": {
@@ -5469,10 +5469,10 @@
       }
     },
     {
-      "id": "9bbdb63ded02052d",
+      "id": "f6539721e376b858",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "1cf27a5791a3b9c5",
+          "parent": "334ebfa48c82e8aa",
           "order": 2
         },
         "illusion.LocalTransform": {
@@ -5525,10 +5525,10 @@
       }
     },
     {
-      "id": "9318b449f2908cbf",
+      "id": "58e7436db1032ae6",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "9bbdb63ded02052d",
+          "parent": "f6539721e376b858",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -5572,10 +5572,10 @@
       }
     },
     {
-      "id": "b3b6d5ee03f3d1f5",
+      "id": "931c8e398bea58d6",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "eceae9ca9c9f3a10",
+          "parent": "16aea03b214e9369",
           "order": 5
         },
         "illusion.LocalTransform": {
@@ -5614,10 +5614,10 @@
       }
     },
     {
-      "id": "a652a714bd35fd8b",
+      "id": "91199b3185650b8b",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "b3b6d5ee03f3d1f5",
+          "parent": "931c8e398bea58d6",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -5661,10 +5661,10 @@
       }
     },
     {
-      "id": "e1f798e11197e138",
+      "id": "c16bcad84fb2abb4",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "b3b6d5ee03f3d1f5",
+          "parent": "931c8e398bea58d6",
           "order": 1
         },
         "illusion.LocalTransform": {
@@ -5711,10 +5711,10 @@
       }
     },
     {
-      "id": "a3d252123404d122",
+      "id": "93788c2f804c39e9",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "b3b6d5ee03f3d1f5",
+          "parent": "931c8e398bea58d6",
           "order": 2
         },
         "illusion.LocalTransform": {
@@ -5767,10 +5767,10 @@
       }
     },
     {
-      "id": "de3c163899bc609b",
+      "id": "1e1f26af43a590c2",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "a3d252123404d122",
+          "parent": "93788c2f804c39e9",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -5814,10 +5814,10 @@
       }
     },
     {
-      "id": "16c5517ace4a63da",
+      "id": "8aa88ca822ec1cd5",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "eceae9ca9c9f3a10",
+          "parent": "16aea03b214e9369",
           "order": 6
         },
         "illusion.LocalTransform": {
@@ -5856,10 +5856,10 @@
       }
     },
     {
-      "id": "b46e3a1b95f6b664",
+      "id": "58dfc2ecdf89b7ab",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "16c5517ace4a63da",
+          "parent": "8aa88ca822ec1cd5",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -5903,10 +5903,10 @@
       }
     },
     {
-      "id": "ed661bb1f8a379fd",
+      "id": "35dd4452afcae1ee",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "16c5517ace4a63da",
+          "parent": "8aa88ca822ec1cd5",
           "order": 1
         },
         "illusion.LocalTransform": {
@@ -5953,10 +5953,10 @@
       }
     },
     {
-      "id": "16aea03b214e9369",
+      "id": "fba5f763a5acf984",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "16c5517ace4a63da",
+          "parent": "8aa88ca822ec1cd5",
           "order": 2
         },
         "illusion.LocalTransform": {
@@ -6009,10 +6009,10 @@
       }
     },
     {
-      "id": "338c31ba8edf68bf",
+      "id": "fa46daa53309320e",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "16aea03b214e9369",
+          "parent": "fba5f763a5acf984",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -6056,10 +6056,10 @@
       }
     },
     {
-      "id": "1aa12788f76c247c",
+      "id": "7421868e4d51cb5d",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "eceae9ca9c9f3a10",
+          "parent": "16aea03b214e9369",
           "order": 7
         },
         "illusion.LocalTransform": {
@@ -6098,10 +6098,10 @@
       }
     },
     {
-      "id": "9a946eeae02b57a8",
+      "id": "08e9f60124f48ee3",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "1aa12788f76c247c",
+          "parent": "7421868e4d51cb5d",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -6145,10 +6145,10 @@
       }
     },
     {
-      "id": "5d0b06a130a24098",
+      "id": "0553d96c42b27eb2",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "1aa12788f76c247c",
+          "parent": "7421868e4d51cb5d",
           "order": 1
         },
         "illusion.LocalTransform": {
@@ -6195,10 +6195,10 @@
       }
     },
     {
-      "id": "747b9040c84dfe89",
+      "id": "5eaae7c731e9d651",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "1aa12788f76c247c",
+          "parent": "7421868e4d51cb5d",
           "order": 2
         },
         "illusion.LocalTransform": {
@@ -6251,10 +6251,10 @@
       }
     },
     {
-      "id": "ec773dc32621f415",
+      "id": "dd05388dd2d377a5",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "747b9040c84dfe89",
+          "parent": "5eaae7c731e9d651",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -6298,10 +6298,10 @@
       }
     },
     {
-      "id": "0b078e86cb775ad1",
+      "id": "c7881e6493dc9c68",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "eceae9ca9c9f3a10",
+          "parent": "16aea03b214e9369",
           "order": 8
         },
         "illusion.LocalTransform": {
@@ -6340,10 +6340,10 @@
       }
     },
     {
-      "id": "b50dee3c239482d7",
+      "id": "0930d6067f76a769",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "0b078e86cb775ad1",
+          "parent": "c7881e6493dc9c68",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -6387,10 +6387,10 @@
       }
     },
     {
-      "id": "c2a130145984dee8",
+      "id": "9fb9c459412d9e04",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "0b078e86cb775ad1",
+          "parent": "c7881e6493dc9c68",
           "order": 1
         },
         "illusion.LocalTransform": {
@@ -6437,10 +6437,10 @@
       }
     },
     {
-      "id": "035e66f4e69eafcd",
+      "id": "9d6614b15e71620a",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "0b078e86cb775ad1",
+          "parent": "c7881e6493dc9c68",
           "order": 2
         },
         "illusion.LocalTransform": {
@@ -6493,10 +6493,10 @@
       }
     },
     {
-      "id": "ecba29db3fc1e7db",
+      "id": "178d66f87d9dd697",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "035e66f4e69eafcd",
+          "parent": "9d6614b15e71620a",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -6540,10 +6540,10 @@
       }
     },
     {
-      "id": "2ae9e2b8e73f4607",
+      "id": "99301b88199da5bb",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "eceae9ca9c9f3a10",
+          "parent": "16aea03b214e9369",
           "order": 9
         },
         "illusion.LocalTransform": {
@@ -6582,10 +6582,10 @@
       }
     },
     {
-      "id": "334ebfa48c82e8aa",
+      "id": "855749be8aaa2dc6",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "2ae9e2b8e73f4607",
+          "parent": "99301b88199da5bb",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -6629,10 +6629,10 @@
       }
     },
     {
-      "id": "423e2ed2e68efeda",
+      "id": "a5ce538419094f34",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "2ae9e2b8e73f4607",
+          "parent": "99301b88199da5bb",
           "order": 1
         },
         "illusion.LocalTransform": {
@@ -6679,10 +6679,10 @@
       }
     },
     {
-      "id": "d95ca9137497425c",
+      "id": "f9b9453642faff5e",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "2ae9e2b8e73f4607",
+          "parent": "99301b88199da5bb",
           "order": 2
         },
         "illusion.LocalTransform": {
@@ -6735,10 +6735,10 @@
       }
     },
     {
-      "id": "f6539721e376b858",
+      "id": "d1dd1b165bd19b6f",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "d95ca9137497425c",
+          "parent": "f9b9453642faff5e",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -6782,10 +6782,10 @@
       }
     },
     {
-      "id": "58e7436db1032ae6",
+      "id": "5affe5e090c987fc",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "eceae9ca9c9f3a10",
+          "parent": "16aea03b214e9369",
           "order": 10
         },
         "illusion.LocalTransform": {
@@ -6824,10 +6824,10 @@
       }
     },
     {
-      "id": "931c8e398bea58d6",
+      "id": "10b35f67a0ea145c",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "58e7436db1032ae6",
+          "parent": "5affe5e090c987fc",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -6871,10 +6871,10 @@
       }
     },
     {
-      "id": "91199b3185650b8b",
+      "id": "dc0e5983567b3d91",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "58e7436db1032ae6",
+          "parent": "5affe5e090c987fc",
           "order": 1
         },
         "illusion.LocalTransform": {
@@ -6921,10 +6921,10 @@
       }
     },
     {
-      "id": "c16bcad84fb2abb4",
+      "id": "9e45b412683bbfbe",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "58e7436db1032ae6",
+          "parent": "5affe5e090c987fc",
           "order": 2
         },
         "illusion.LocalTransform": {
@@ -6944,1239 +6944,6 @@
             "offsetMax": [264.0, 88.0]
           },
           "size": [240.0, 44.0],
-          "pivot": [0.5, 0.5],
-          "rotation": 0.0,
-          "scale": [1.0, 1.0],
-          "opacity": 1.0,
-          "clipChildren": false
-        },
-        "illusion.UiImage": {
-          "image": "",
-          "tint": [0.16, 0.2, 0.18, 0.95],
-          "border": {
-            "left": 0.0,
-            "top": 0.0,
-            "right": 0.0,
-            "bottom": 0.0
-          },
-          "borderScale": 1.0,
-          "preserveAspect": false
-        },
-        "illusion.UiInteractable": {
-          "enabled": true,
-          "focusable": true,
-          "hoveredTint": [1.35, 1.45, 1.3, 1.0],
-          "pressedTint": [0.75, 0.8, 0.75, 1.0],
-          "focusedTint": [1.6, 1.8, 1.45, 1.0],
-          "disabledTint": [0.5, 0.5, 0.5, 0.5],
-          "up": null,
-          "down": null,
-          "left": null,
-          "right": null
-        }
-      }
-    },
-    {
-      "id": "93788c2f804c39e9",
-      "components": {
-        "illusion.Hierarchy": {
-          "parent": "c16bcad84fb2abb4",
-          "order": 0
-        },
-        "illusion.LocalTransform": {
-          "position": [0.0, 0.0, 0.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [1.0, 1.0, 1.0]
-        },
-        "illusion.Name": {
-          "value": "Label"
-        },
-        "illusion.UiElement": {
-          "placement": {
-            "anchorMin": [0.0, 0.0],
-            "anchorMax": [1.0, 1.0],
-            "offsetMin": [0.0, 0.0],
-            "offsetMax": [-0.0, -0.0]
-          },
-          "size": [0.0, 0.0],
-          "pivot": [0.5, 0.5],
-          "rotation": 0.0,
-          "scale": [1.0, 1.0],
-          "opacity": 1.0,
-          "clipChildren": false
-        },
-        "illusion.UiText": {
-          "text": "Button",
-          "key": "shooter.controls.rebind",
-          "font": "assets:/fonts/Roboto-Regular.ttf",
-          "size": 32.0,
-          "color": [0.94, 0.96, 0.9, 1.0],
-          "align": "Center",
-          "verticalAlign": "Middle",
-          "wrap": false,
-          "lineSpacing": 1.0,
-          "letterSpacing": 0.0,
-          "outlineWidth": 2.0,
-          "outlineColor": [0.01, 0.012, 0.015, 1.0],
-          "shadowOffset": [0.0, 0.0],
-          "shadowColor": [0.0, 0.0, 0.0, 0.5]
-        }
-      }
-    },
-    {
-      "id": "1e1f26af43a590c2",
-      "components": {
-        "illusion.Hierarchy": {
-          "parent": "eceae9ca9c9f3a10",
-          "order": 11
-        },
-        "illusion.LocalTransform": {
-          "position": [0.0, 0.0, 0.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [1.0, 1.0, 1.0]
-        },
-        "illusion.Name": {
-          "value": "Row Weapon 2"
-        },
-        "illusion.UiElement": {
-          "placement": {
-            "anchorMin": [0.0, 0.0],
-            "anchorMax": [0.0, 0.0],
-            "offsetMin": [0.0, 0.0],
-            "offsetMax": [0.0, 0.0]
-          },
-          "size": [960.0, 48.0],
-          "pivot": [0.5, 0.5],
-          "rotation": 0.0,
-          "scale": [1.0, 1.0],
-          "opacity": 1.0,
-          "clipChildren": false
-        },
-        "illusion.UiStack": {
-          "axis": "Horizontal",
-          "spacing": 16.0,
-          "padding": {
-            "left": 0.0,
-            "top": 0.0,
-            "right": 0.0,
-            "bottom": 0.0
-          },
-          "crossAlign": "Center"
-        }
-      }
-    },
-    {
-      "id": "8aa88ca822ec1cd5",
-      "components": {
-        "illusion.Hierarchy": {
-          "parent": "1e1f26af43a590c2",
-          "order": 0
-        },
-        "illusion.LocalTransform": {
-          "position": [0.0, 0.0, 0.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [1.0, 1.0, 1.0]
-        },
-        "illusion.Name": {
-          "value": "Name Weapon 2"
-        },
-        "illusion.UiElement": {
-          "placement": {
-            "anchorMin": [0.0, 0.0],
-            "anchorMax": [0.0, 0.0],
-            "offsetMin": [0.0, 0.0],
-            "offsetMax": [0.0, 0.0]
-          },
-          "size": [380.0, 44.0],
-          "pivot": [0.5, 0.5],
-          "rotation": 0.0,
-          "scale": [1.0, 1.0],
-          "opacity": 1.0,
-          "clipChildren": false
-        },
-        "illusion.UiText": {
-          "text": "",
-          "key": "shooter.action.weapon2",
-          "font": "assets:/fonts/Roboto-Regular.ttf",
-          "size": 30.0,
-          "color": [0.94, 0.96, 0.9, 1.0],
-          "align": "Start",
-          "verticalAlign": "Middle",
-          "wrap": false,
-          "lineSpacing": 1.0,
-          "letterSpacing": 0.0,
-          "outlineWidth": 2.0,
-          "outlineColor": [0.01, 0.012, 0.015, 1.0],
-          "shadowOffset": [0.0, 0.0],
-          "shadowColor": [0.0, 0.0, 0.0, 0.5]
-        }
-      }
-    },
-    {
-      "id": "58dfc2ecdf89b7ab",
-      "components": {
-        "illusion.Hierarchy": {
-          "parent": "1e1f26af43a590c2",
-          "order": 1
-        },
-        "illusion.LocalTransform": {
-          "position": [0.0, 0.0, 0.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [1.0, 1.0, 1.0]
-        },
-        "illusion.Name": {
-          "value": "Glyph Weapon 2"
-        },
-        "illusion.UiElement": {
-          "placement": {
-            "anchorMin": [0.0, 0.0],
-            "anchorMax": [0.0, 0.0],
-            "offsetMin": [0.0, 0.0],
-            "offsetMax": [0.0, 0.0]
-          },
-          "size": [240.0, 44.0],
-          "pivot": [0.5, 0.5],
-          "rotation": 0.0,
-          "scale": [1.0, 1.0],
-          "opacity": 1.0,
-          "clipChildren": false
-        },
-        "illusion.UiGlyph": {
-          "action": "Weapon 2"
-        },
-        "illusion.UiText": {
-          "text": "-",
-          "key": "",
-          "font": "assets:/fonts/Roboto-Regular.ttf",
-          "size": 30.0,
-          "color": [1.0, 0.8, 0.3, 1.0],
-          "align": "Center",
-          "verticalAlign": "Middle",
-          "wrap": false,
-          "lineSpacing": 1.0,
-          "letterSpacing": 0.0,
-          "outlineWidth": 2.0,
-          "outlineColor": [0.01, 0.012, 0.015, 1.0],
-          "shadowOffset": [0.0, 0.0],
-          "shadowColor": [0.0, 0.0, 0.0, 0.5]
-        }
-      }
-    },
-    {
-      "id": "35dd4452afcae1ee",
-      "components": {
-        "illusion.Hierarchy": {
-          "parent": "1e1f26af43a590c2",
-          "order": 2
-        },
-        "illusion.LocalTransform": {
-          "position": [0.0, 0.0, 0.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [1.0, 1.0, 1.0]
-        },
-        "illusion.Name": {
-          "value": "Rebind Weapon 2"
-        },
-        "illusion.UiButton": {},
-        "illusion.UiElement": {
-          "placement": {
-            "anchorMin": [0.0, 0.0],
-            "anchorMax": [0.0, 0.0],
-            "offsetMin": [24.0, 24.0],
-            "offsetMax": [264.0, 88.0]
-          },
-          "size": [240.0, 44.0],
-          "pivot": [0.5, 0.5],
-          "rotation": 0.0,
-          "scale": [1.0, 1.0],
-          "opacity": 1.0,
-          "clipChildren": false
-        },
-        "illusion.UiImage": {
-          "image": "",
-          "tint": [0.16, 0.2, 0.18, 0.95],
-          "border": {
-            "left": 0.0,
-            "top": 0.0,
-            "right": 0.0,
-            "bottom": 0.0
-          },
-          "borderScale": 1.0,
-          "preserveAspect": false
-        },
-        "illusion.UiInteractable": {
-          "enabled": true,
-          "focusable": true,
-          "hoveredTint": [1.35, 1.45, 1.3, 1.0],
-          "pressedTint": [0.75, 0.8, 0.75, 1.0],
-          "focusedTint": [1.6, 1.8, 1.45, 1.0],
-          "disabledTint": [0.5, 0.5, 0.5, 0.5],
-          "up": null,
-          "down": null,
-          "left": null,
-          "right": null
-        }
-      }
-    },
-    {
-      "id": "fba5f763a5acf984",
-      "components": {
-        "illusion.Hierarchy": {
-          "parent": "35dd4452afcae1ee",
-          "order": 0
-        },
-        "illusion.LocalTransform": {
-          "position": [0.0, 0.0, 0.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [1.0, 1.0, 1.0]
-        },
-        "illusion.Name": {
-          "value": "Label"
-        },
-        "illusion.UiElement": {
-          "placement": {
-            "anchorMin": [0.0, 0.0],
-            "anchorMax": [1.0, 1.0],
-            "offsetMin": [0.0, 0.0],
-            "offsetMax": [-0.0, -0.0]
-          },
-          "size": [0.0, 0.0],
-          "pivot": [0.5, 0.5],
-          "rotation": 0.0,
-          "scale": [1.0, 1.0],
-          "opacity": 1.0,
-          "clipChildren": false
-        },
-        "illusion.UiText": {
-          "text": "Button",
-          "key": "shooter.controls.rebind",
-          "font": "assets:/fonts/Roboto-Regular.ttf",
-          "size": 32.0,
-          "color": [0.94, 0.96, 0.9, 1.0],
-          "align": "Center",
-          "verticalAlign": "Middle",
-          "wrap": false,
-          "lineSpacing": 1.0,
-          "letterSpacing": 0.0,
-          "outlineWidth": 2.0,
-          "outlineColor": [0.01, 0.012, 0.015, 1.0],
-          "shadowOffset": [0.0, 0.0],
-          "shadowColor": [0.0, 0.0, 0.0, 0.5]
-        }
-      }
-    },
-    {
-      "id": "fa46daa53309320e",
-      "components": {
-        "illusion.Hierarchy": {
-          "parent": "eceae9ca9c9f3a10",
-          "order": 12
-        },
-        "illusion.LocalTransform": {
-          "position": [0.0, 0.0, 0.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [1.0, 1.0, 1.0]
-        },
-        "illusion.Name": {
-          "value": "Row Next Weapon"
-        },
-        "illusion.UiElement": {
-          "placement": {
-            "anchorMin": [0.0, 0.0],
-            "anchorMax": [0.0, 0.0],
-            "offsetMin": [0.0, 0.0],
-            "offsetMax": [0.0, 0.0]
-          },
-          "size": [960.0, 48.0],
-          "pivot": [0.5, 0.5],
-          "rotation": 0.0,
-          "scale": [1.0, 1.0],
-          "opacity": 1.0,
-          "clipChildren": false
-        },
-        "illusion.UiStack": {
-          "axis": "Horizontal",
-          "spacing": 16.0,
-          "padding": {
-            "left": 0.0,
-            "top": 0.0,
-            "right": 0.0,
-            "bottom": 0.0
-          },
-          "crossAlign": "Center"
-        }
-      }
-    },
-    {
-      "id": "7421868e4d51cb5d",
-      "components": {
-        "illusion.Hierarchy": {
-          "parent": "fa46daa53309320e",
-          "order": 0
-        },
-        "illusion.LocalTransform": {
-          "position": [0.0, 0.0, 0.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [1.0, 1.0, 1.0]
-        },
-        "illusion.Name": {
-          "value": "Name Next Weapon"
-        },
-        "illusion.UiElement": {
-          "placement": {
-            "anchorMin": [0.0, 0.0],
-            "anchorMax": [0.0, 0.0],
-            "offsetMin": [0.0, 0.0],
-            "offsetMax": [0.0, 0.0]
-          },
-          "size": [380.0, 44.0],
-          "pivot": [0.5, 0.5],
-          "rotation": 0.0,
-          "scale": [1.0, 1.0],
-          "opacity": 1.0,
-          "clipChildren": false
-        },
-        "illusion.UiText": {
-          "text": "",
-          "key": "shooter.action.nextWeapon",
-          "font": "assets:/fonts/Roboto-Regular.ttf",
-          "size": 30.0,
-          "color": [0.94, 0.96, 0.9, 1.0],
-          "align": "Start",
-          "verticalAlign": "Middle",
-          "wrap": false,
-          "lineSpacing": 1.0,
-          "letterSpacing": 0.0,
-          "outlineWidth": 2.0,
-          "outlineColor": [0.01, 0.012, 0.015, 1.0],
-          "shadowOffset": [0.0, 0.0],
-          "shadowColor": [0.0, 0.0, 0.0, 0.5]
-        }
-      }
-    },
-    {
-      "id": "08e9f60124f48ee3",
-      "components": {
-        "illusion.Hierarchy": {
-          "parent": "fa46daa53309320e",
-          "order": 1
-        },
-        "illusion.LocalTransform": {
-          "position": [0.0, 0.0, 0.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [1.0, 1.0, 1.0]
-        },
-        "illusion.Name": {
-          "value": "Glyph Next Weapon"
-        },
-        "illusion.UiElement": {
-          "placement": {
-            "anchorMin": [0.0, 0.0],
-            "anchorMax": [0.0, 0.0],
-            "offsetMin": [0.0, 0.0],
-            "offsetMax": [0.0, 0.0]
-          },
-          "size": [240.0, 44.0],
-          "pivot": [0.5, 0.5],
-          "rotation": 0.0,
-          "scale": [1.0, 1.0],
-          "opacity": 1.0,
-          "clipChildren": false
-        },
-        "illusion.UiGlyph": {
-          "action": "Next Weapon"
-        },
-        "illusion.UiText": {
-          "text": "-",
-          "key": "",
-          "font": "assets:/fonts/Roboto-Regular.ttf",
-          "size": 30.0,
-          "color": [1.0, 0.8, 0.3, 1.0],
-          "align": "Center",
-          "verticalAlign": "Middle",
-          "wrap": false,
-          "lineSpacing": 1.0,
-          "letterSpacing": 0.0,
-          "outlineWidth": 2.0,
-          "outlineColor": [0.01, 0.012, 0.015, 1.0],
-          "shadowOffset": [0.0, 0.0],
-          "shadowColor": [0.0, 0.0, 0.0, 0.5]
-        }
-      }
-    },
-    {
-      "id": "0553d96c42b27eb2",
-      "components": {
-        "illusion.Hierarchy": {
-          "parent": "fa46daa53309320e",
-          "order": 2
-        },
-        "illusion.LocalTransform": {
-          "position": [0.0, 0.0, 0.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [1.0, 1.0, 1.0]
-        },
-        "illusion.Name": {
-          "value": "Rebind Next Weapon"
-        },
-        "illusion.UiButton": {},
-        "illusion.UiElement": {
-          "placement": {
-            "anchorMin": [0.0, 0.0],
-            "anchorMax": [0.0, 0.0],
-            "offsetMin": [24.0, 24.0],
-            "offsetMax": [264.0, 88.0]
-          },
-          "size": [240.0, 44.0],
-          "pivot": [0.5, 0.5],
-          "rotation": 0.0,
-          "scale": [1.0, 1.0],
-          "opacity": 1.0,
-          "clipChildren": false
-        },
-        "illusion.UiImage": {
-          "image": "",
-          "tint": [0.16, 0.2, 0.18, 0.95],
-          "border": {
-            "left": 0.0,
-            "top": 0.0,
-            "right": 0.0,
-            "bottom": 0.0
-          },
-          "borderScale": 1.0,
-          "preserveAspect": false
-        },
-        "illusion.UiInteractable": {
-          "enabled": true,
-          "focusable": true,
-          "hoveredTint": [1.35, 1.45, 1.3, 1.0],
-          "pressedTint": [0.75, 0.8, 0.75, 1.0],
-          "focusedTint": [1.6, 1.8, 1.45, 1.0],
-          "disabledTint": [0.5, 0.5, 0.5, 0.5],
-          "up": null,
-          "down": null,
-          "left": null,
-          "right": null
-        }
-      }
-    },
-    {
-      "id": "5eaae7c731e9d651",
-      "components": {
-        "illusion.Hierarchy": {
-          "parent": "0553d96c42b27eb2",
-          "order": 0
-        },
-        "illusion.LocalTransform": {
-          "position": [0.0, 0.0, 0.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [1.0, 1.0, 1.0]
-        },
-        "illusion.Name": {
-          "value": "Label"
-        },
-        "illusion.UiElement": {
-          "placement": {
-            "anchorMin": [0.0, 0.0],
-            "anchorMax": [1.0, 1.0],
-            "offsetMin": [0.0, 0.0],
-            "offsetMax": [-0.0, -0.0]
-          },
-          "size": [0.0, 0.0],
-          "pivot": [0.5, 0.5],
-          "rotation": 0.0,
-          "scale": [1.0, 1.0],
-          "opacity": 1.0,
-          "clipChildren": false
-        },
-        "illusion.UiText": {
-          "text": "Button",
-          "key": "shooter.controls.rebind",
-          "font": "assets:/fonts/Roboto-Regular.ttf",
-          "size": 32.0,
-          "color": [0.94, 0.96, 0.9, 1.0],
-          "align": "Center",
-          "verticalAlign": "Middle",
-          "wrap": false,
-          "lineSpacing": 1.0,
-          "letterSpacing": 0.0,
-          "outlineWidth": 2.0,
-          "outlineColor": [0.01, 0.012, 0.015, 1.0],
-          "shadowOffset": [0.0, 0.0],
-          "shadowColor": [0.0, 0.0, 0.0, 0.5]
-        }
-      }
-    },
-    {
-      "id": "dd05388dd2d377a5",
-      "components": {
-        "illusion.Hierarchy": {
-          "parent": "eceae9ca9c9f3a10",
-          "order": 13
-        },
-        "illusion.LocalTransform": {
-          "position": [0.0, 0.0, 0.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [1.0, 1.0, 1.0]
-        },
-        "illusion.Name": {
-          "value": "Controls Footer"
-        },
-        "illusion.UiElement": {
-          "placement": {
-            "anchorMin": [0.0, 0.0],
-            "anchorMax": [0.0, 0.0],
-            "offsetMin": [0.0, 0.0],
-            "offsetMax": [0.0, 0.0]
-          },
-          "size": [960.0, 64.0],
-          "pivot": [0.5, 0.5],
-          "rotation": 0.0,
-          "scale": [1.0, 1.0],
-          "opacity": 1.0,
-          "clipChildren": false
-        },
-        "illusion.UiStack": {
-          "axis": "Horizontal",
-          "spacing": 24.0,
-          "padding": {
-            "left": 0.0,
-            "top": 0.0,
-            "right": 0.0,
-            "bottom": 0.0
-          },
-          "crossAlign": "Center"
-        }
-      }
-    },
-    {
-      "id": "c7881e6493dc9c68",
-      "components": {
-        "illusion.Hierarchy": {
-          "parent": "dd05388dd2d377a5",
-          "order": 0
-        },
-        "illusion.LocalTransform": {
-          "position": [0.0, 0.0, 0.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [1.0, 1.0, 1.0]
-        },
-        "illusion.Name": {
-          "value": "Controls Reset"
-        },
-        "illusion.UiButton": {},
-        "illusion.UiElement": {
-          "placement": {
-            "anchorMin": [0.0, 0.0],
-            "anchorMax": [0.0, 0.0],
-            "offsetMin": [24.0, 24.0],
-            "offsetMax": [264.0, 88.0]
-          },
-          "size": [440.0, 64.0],
-          "pivot": [0.5, 0.5],
-          "rotation": 0.0,
-          "scale": [1.0, 1.0],
-          "opacity": 1.0,
-          "clipChildren": false
-        },
-        "illusion.UiImage": {
-          "image": "",
-          "tint": [0.16, 0.2, 0.18, 0.95],
-          "border": {
-            "left": 0.0,
-            "top": 0.0,
-            "right": 0.0,
-            "bottom": 0.0
-          },
-          "borderScale": 1.0,
-          "preserveAspect": false
-        },
-        "illusion.UiInteractable": {
-          "enabled": true,
-          "focusable": true,
-          "hoveredTint": [1.35, 1.45, 1.3, 1.0],
-          "pressedTint": [0.75, 0.8, 0.75, 1.0],
-          "focusedTint": [1.6, 1.8, 1.45, 1.0],
-          "disabledTint": [0.5, 0.5, 0.5, 0.5],
-          "up": null,
-          "down": null,
-          "left": null,
-          "right": null
-        }
-      }
-    },
-    {
-      "id": "0930d6067f76a769",
-      "components": {
-        "illusion.Hierarchy": {
-          "parent": "c7881e6493dc9c68",
-          "order": 0
-        },
-        "illusion.LocalTransform": {
-          "position": [0.0, 0.0, 0.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [1.0, 1.0, 1.0]
-        },
-        "illusion.Name": {
-          "value": "Label"
-        },
-        "illusion.UiElement": {
-          "placement": {
-            "anchorMin": [0.0, 0.0],
-            "anchorMax": [1.0, 1.0],
-            "offsetMin": [0.0, 0.0],
-            "offsetMax": [-0.0, -0.0]
-          },
-          "size": [0.0, 0.0],
-          "pivot": [0.5, 0.5],
-          "rotation": 0.0,
-          "scale": [1.0, 1.0],
-          "opacity": 1.0,
-          "clipChildren": false
-        },
-        "illusion.UiText": {
-          "text": "Button",
-          "key": "shooter.controls.reset",
-          "font": "assets:/fonts/Roboto-Regular.ttf",
-          "size": 32.0,
-          "color": [0.94, 0.96, 0.9, 1.0],
-          "align": "Center",
-          "verticalAlign": "Middle",
-          "wrap": false,
-          "lineSpacing": 1.0,
-          "letterSpacing": 0.0,
-          "outlineWidth": 2.0,
-          "outlineColor": [0.01, 0.012, 0.015, 1.0],
-          "shadowOffset": [0.0, 0.0],
-          "shadowColor": [0.0, 0.0, 0.0, 0.5]
-        }
-      }
-    },
-    {
-      "id": "9fb9c459412d9e04",
-      "components": {
-        "illusion.Hierarchy": {
-          "parent": "dd05388dd2d377a5",
-          "order": 1
-        },
-        "illusion.LocalTransform": {
-          "position": [0.0, 0.0, 0.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [1.0, 1.0, 1.0]
-        },
-        "illusion.Name": {
-          "value": "Controls Back"
-        },
-        "illusion.UiButton": {},
-        "illusion.UiElement": {
-          "placement": {
-            "anchorMin": [0.0, 0.0],
-            "anchorMax": [0.0, 0.0],
-            "offsetMin": [24.0, 24.0],
-            "offsetMax": [264.0, 88.0]
-          },
-          "size": [440.0, 64.0],
-          "pivot": [0.5, 0.5],
-          "rotation": 0.0,
-          "scale": [1.0, 1.0],
-          "opacity": 1.0,
-          "clipChildren": false
-        },
-        "illusion.UiImage": {
-          "image": "",
-          "tint": [0.16, 0.2, 0.18, 0.95],
-          "border": {
-            "left": 0.0,
-            "top": 0.0,
-            "right": 0.0,
-            "bottom": 0.0
-          },
-          "borderScale": 1.0,
-          "preserveAspect": false
-        },
-        "illusion.UiInteractable": {
-          "enabled": true,
-          "focusable": true,
-          "hoveredTint": [1.35, 1.45, 1.3, 1.0],
-          "pressedTint": [0.75, 0.8, 0.75, 1.0],
-          "focusedTint": [1.6, 1.8, 1.45, 1.0],
-          "disabledTint": [0.5, 0.5, 0.5, 0.5],
-          "up": null,
-          "down": null,
-          "left": null,
-          "right": null
-        }
-      }
-    },
-    {
-      "id": "9d6614b15e71620a",
-      "components": {
-        "illusion.Hierarchy": {
-          "parent": "9fb9c459412d9e04",
-          "order": 0
-        },
-        "illusion.LocalTransform": {
-          "position": [0.0, 0.0, 0.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [1.0, 1.0, 1.0]
-        },
-        "illusion.Name": {
-          "value": "Label"
-        },
-        "illusion.UiElement": {
-          "placement": {
-            "anchorMin": [0.0, 0.0],
-            "anchorMax": [1.0, 1.0],
-            "offsetMin": [0.0, 0.0],
-            "offsetMax": [-0.0, -0.0]
-          },
-          "size": [0.0, 0.0],
-          "pivot": [0.5, 0.5],
-          "rotation": 0.0,
-          "scale": [1.0, 1.0],
-          "opacity": 1.0,
-          "clipChildren": false
-        },
-        "illusion.UiText": {
-          "text": "Button",
-          "key": "shooter.back",
-          "font": "assets:/fonts/Roboto-Regular.ttf",
-          "size": 32.0,
-          "color": [0.94, 0.96, 0.9, 1.0],
-          "align": "Center",
-          "verticalAlign": "Middle",
-          "wrap": false,
-          "lineSpacing": 1.0,
-          "letterSpacing": 0.0,
-          "outlineWidth": 2.0,
-          "outlineColor": [0.01, 0.012, 0.015, 1.0],
-          "shadowOffset": [0.0, 0.0],
-          "shadowColor": [0.0, 0.0, 0.0, 0.5]
-        }
-      }
-    },
-    {
-      "id": "178d66f87d9dd697",
-      "components": {
-        "illusion.Disabled": {},
-        "illusion.Hierarchy": {
-          "parent": null,
-          "order": 6
-        },
-        "illusion.Name": {
-          "value": "Save Slots"
-        },
-        "illusion.UiCanvas": {
-          "scale": {
-            "mode": "Fit",
-            "referenceSize": [1920.0, 1080.0],
-            "userScale": 1.0
-          },
-          "order": 25,
-          "useSafeArea": true,
-          "modal": true
-        }
-      }
-    },
-    {
-      "id": "99301b88199da5bb",
-      "components": {
-        "illusion.Hierarchy": {
-          "parent": "178d66f87d9dd697",
-          "order": 0
-        },
-        "illusion.LocalTransform": {
-          "position": [0.0, 0.0, 0.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [1.0, 1.0, 1.0]
-        },
-        "illusion.Name": {
-          "value": "Dim"
-        },
-        "illusion.UiElement": {
-          "placement": {
-            "anchorMin": [0.0, 0.0],
-            "anchorMax": [1.0, 1.0],
-            "offsetMin": [0.0, 0.0],
-            "offsetMax": [0.0, 0.0]
-          },
-          "size": [0.0, 0.0],
-          "pivot": [0.5, 0.5],
-          "rotation": 0.0,
-          "scale": [1.0, 1.0],
-          "opacity": 1.0,
-          "clipChildren": false
-        },
-        "illusion.UiImage": {
-          "image": "",
-          "tint": [0.0, 0.01, 0.02, 0.6],
-          "border": {
-            "left": 0.0,
-            "top": 0.0,
-            "right": 0.0,
-            "bottom": 0.0
-          },
-          "borderScale": 1.0,
-          "preserveAspect": false
-        }
-      }
-    },
-    {
-      "id": "855749be8aaa2dc6",
-      "components": {
-        "illusion.Hierarchy": {
-          "parent": "178d66f87d9dd697",
-          "order": 1
-        },
-        "illusion.LocalTransform": {
-          "position": [0.0, 0.0, 0.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [1.0, 1.0, 1.0]
-        },
-        "illusion.Name": {
-          "value": "Panel"
-        },
-        "illusion.UiElement": {
-          "placement": {
-            "anchorMin": [0.5, 0.5],
-            "anchorMax": [0.5, 0.5],
-            "offsetMin": [-550.0, -380.0],
-            "offsetMax": [550.0, 380.0]
-          },
-          "size": [0.0, 0.0],
-          "pivot": [0.5, 0.5],
-          "rotation": 0.0,
-          "scale": [1.0, 1.0],
-          "opacity": 1.0,
-          "clipChildren": false
-        },
-        "illusion.UiImage": {
-          "image": "",
-          "tint": [0.03, 0.045, 0.04, 0.92],
-          "border": {
-            "left": 0.0,
-            "top": 0.0,
-            "right": 0.0,
-            "bottom": 0.0
-          },
-          "borderScale": 1.0,
-          "preserveAspect": false
-        },
-        "illusion.UiStack": {
-          "axis": "Vertical",
-          "spacing": 16.0,
-          "padding": {
-            "left": 40.0,
-            "top": 32.0,
-            "right": 40.0,
-            "bottom": 32.0
-          },
-          "crossAlign": "Center"
-        },
-        "illusion.UiTransition": {
-          "trigger": "Shown",
-          "duration": 0.25,
-          "delay": 0.0,
-          "ease": "EaseOut",
-          "offset": [0.0, 48.0],
-          "scale": [0.96, 0.96],
-          "opacity": 0.0,
-          "tint": [1.0, 1.0, 1.0, 1.0]
-        }
-      }
-    },
-    {
-      "id": "a5ce538419094f34",
-      "components": {
-        "illusion.Hierarchy": {
-          "parent": "855749be8aaa2dc6",
-          "order": 0
-        },
-        "illusion.LocalTransform": {
-          "position": [0.0, 0.0, 0.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [1.0, 1.0, 1.0]
-        },
-        "illusion.Name": {
-          "value": "Slots Title"
-        },
-        "illusion.UiElement": {
-          "placement": {
-            "anchorMin": [0.0, 0.0],
-            "anchorMax": [0.0, 0.0],
-            "offsetMin": [0.0, 0.0],
-            "offsetMax": [0.0, 0.0]
-          },
-          "size": [0.0, 72.0],
-          "pivot": [0.5, 0.5],
-          "rotation": 0.0,
-          "scale": [1.0, 1.0],
-          "opacity": 1.0,
-          "clipChildren": false
-        },
-        "illusion.UiText": {
-          "text": "",
-          "key": "shooter.slots.loadTitle",
-          "font": "assets:/fonts/Roboto-Regular.ttf",
-          "size": 56.0,
-          "color": [1.0, 0.8, 0.4, 1.0],
-          "align": "Center",
-          "verticalAlign": "Middle",
-          "wrap": false,
-          "lineSpacing": 1.0,
-          "letterSpacing": 0.0,
-          "outlineWidth": 2.0,
-          "outlineColor": [0.01, 0.012, 0.015, 1.0],
-          "shadowOffset": [0.0, 0.0],
-          "shadowColor": [0.0, 0.0, 0.0, 0.5]
-        }
-      }
-    },
-    {
-      "id": "f9b9453642faff5e",
-      "components": {
-        "illusion.Hierarchy": {
-          "parent": "855749be8aaa2dc6",
-          "order": 1
-        },
-        "illusion.LocalTransform": {
-          "position": [0.0, 0.0, 0.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [1.0, 1.0, 1.0]
-        },
-        "illusion.Name": {
-          "value": "Slot 1 Row"
-        },
-        "illusion.UiElement": {
-          "placement": {
-            "anchorMin": [0.0, 0.0],
-            "anchorMax": [0.0, 0.0],
-            "offsetMin": [0.0, 0.0],
-            "offsetMax": [0.0, 0.0]
-          },
-          "size": [1000.0, 128.0],
-          "pivot": [0.5, 0.5],
-          "rotation": 0.0,
-          "scale": [1.0, 1.0],
-          "opacity": 1.0,
-          "clipChildren": false
-        },
-        "illusion.UiStack": {
-          "axis": "Horizontal",
-          "spacing": 20.0,
-          "padding": {
-            "left": 0.0,
-            "top": 0.0,
-            "right": 0.0,
-            "bottom": 0.0
-          },
-          "crossAlign": "Center"
-        }
-      }
-    },
-    {
-      "id": "d1dd1b165bd19b6f",
-      "components": {
-        "illusion.Hierarchy": {
-          "parent": "f9b9453642faff5e",
-          "order": 0
-        },
-        "illusion.LocalTransform": {
-          "position": [0.0, 0.0, 0.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [1.0, 1.0, 1.0]
-        },
-        "illusion.Name": {
-          "value": "Slot 1 Image"
-        },
-        "illusion.UiElement": {
-          "placement": {
-            "anchorMin": [0.0, 0.0],
-            "anchorMax": [0.0, 0.0],
-            "offsetMin": [0.0, 0.0],
-            "offsetMax": [0.0, 0.0]
-          },
-          "size": [192.0, 108.0],
-          "pivot": [0.5, 0.5],
-          "rotation": 0.0,
-          "scale": [1.0, 1.0],
-          "opacity": 1.0,
-          "clipChildren": false
-        },
-        "illusion.UiImage": {
-          "image": "",
-          "tint": [0.08, 0.1, 0.09, 1.0],
-          "border": {
-            "left": 0.0,
-            "top": 0.0,
-            "right": 0.0,
-            "bottom": 0.0
-          },
-          "borderScale": 1.0,
-          "preserveAspect": true
-        }
-      }
-    },
-    {
-      "id": "5affe5e090c987fc",
-      "components": {
-        "illusion.Hierarchy": {
-          "parent": "f9b9453642faff5e",
-          "order": 1
-        },
-        "illusion.LocalTransform": {
-          "position": [0.0, 0.0, 0.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [1.0, 1.0, 1.0]
-        },
-        "illusion.Name": {
-          "value": "Slot 1 Info"
-        },
-        "illusion.UiElement": {
-          "placement": {
-            "anchorMin": [0.0, 0.0],
-            "anchorMax": [0.0, 0.0],
-            "offsetMin": [0.0, 0.0],
-            "offsetMax": [0.0, 0.0]
-          },
-          "size": [480.0, 108.0],
-          "pivot": [0.5, 0.5],
-          "rotation": 0.0,
-          "scale": [1.0, 1.0],
-          "opacity": 1.0,
-          "clipChildren": false
-        },
-        "illusion.UiStack": {
-          "axis": "Vertical",
-          "spacing": 4.0,
-          "padding": {
-            "left": 0.0,
-            "top": 0.0,
-            "right": 0.0,
-            "bottom": 0.0
-          },
-          "crossAlign": "Start"
-        }
-      }
-    },
-    {
-      "id": "10b35f67a0ea145c",
-      "components": {
-        "illusion.Hierarchy": {
-          "parent": "5affe5e090c987fc",
-          "order": 0
-        },
-        "illusion.LocalTransform": {
-          "position": [0.0, 0.0, 0.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [1.0, 1.0, 1.0]
-        },
-        "illusion.Name": {
-          "value": "Slot 1 Mission"
-        },
-        "illusion.UiElement": {
-          "placement": {
-            "anchorMin": [0.0, 0.0],
-            "anchorMax": [0.0, 0.0],
-            "offsetMin": [0.0, 0.0],
-            "offsetMax": [0.0, 0.0]
-          },
-          "size": [480.0, 40.0],
-          "pivot": [0.5, 0.5],
-          "rotation": 0.0,
-          "scale": [1.0, 1.0],
-          "opacity": 1.0,
-          "clipChildren": false
-        },
-        "illusion.UiText": {
-          "text": "",
-          "key": "shooter.slots.empty",
-          "font": "assets:/fonts/Roboto-Regular.ttf",
-          "size": 30.0,
-          "color": [0.94, 0.96, 0.9, 1.0],
-          "align": "Start",
-          "verticalAlign": "Middle",
-          "wrap": false,
-          "lineSpacing": 1.0,
-          "letterSpacing": 0.0,
-          "outlineWidth": 2.0,
-          "outlineColor": [0.01, 0.012, 0.015, 1.0],
-          "shadowOffset": [0.0, 0.0],
-          "shadowColor": [0.0, 0.0, 0.0, 0.5]
-        }
-      }
-    },
-    {
-      "id": "dc0e5983567b3d91",
-      "components": {
-        "illusion.Hierarchy": {
-          "parent": "5affe5e090c987fc",
-          "order": 1
-        },
-        "illusion.LocalTransform": {
-          "position": [0.0, 0.0, 0.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [1.0, 1.0, 1.0]
-        },
-        "illusion.Name": {
-          "value": "Slot 1 Time"
-        },
-        "illusion.UiElement": {
-          "placement": {
-            "anchorMin": [0.0, 0.0],
-            "anchorMax": [0.0, 0.0],
-            "offsetMin": [0.0, 0.0],
-            "offsetMax": [0.0, 0.0]
-          },
-          "size": [480.0, 34.0],
-          "pivot": [0.5, 0.5],
-          "rotation": 0.0,
-          "scale": [1.0, 1.0],
-          "opacity": 1.0,
-          "clipChildren": false
-        },
-        "illusion.UiText": {
-          "text": "",
-          "key": "",
-          "font": "assets:/fonts/Roboto-Regular.ttf",
-          "size": 26.0,
-          "color": [0.75, 0.8, 0.75, 1.0],
-          "align": "Start",
-          "verticalAlign": "Middle",
-          "wrap": false,
-          "lineSpacing": 1.0,
-          "letterSpacing": 0.0,
-          "outlineWidth": 2.0,
-          "outlineColor": [0.01, 0.012, 0.015, 1.0],
-          "shadowOffset": [0.0, 0.0],
-          "shadowColor": [0.0, 0.0, 0.0, 0.5]
-        }
-      }
-    },
-    {
-      "id": "9e45b412683bbfbe",
-      "components": {
-        "illusion.Hierarchy": {
-          "parent": "f9b9453642faff5e",
-          "order": 2
-        },
-        "illusion.LocalTransform": {
-          "position": [0.0, 0.0, 0.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [1.0, 1.0, 1.0]
-        },
-        "illusion.Name": {
-          "value": "Slot 1 Button"
-        },
-        "illusion.UiButton": {},
-        "illusion.UiElement": {
-          "placement": {
-            "anchorMin": [0.0, 0.0],
-            "anchorMax": [0.0, 0.0],
-            "offsetMin": [24.0, 24.0],
-            "offsetMax": [264.0, 88.0]
-          },
-          "size": [240.0, 64.0],
           "pivot": [0.5, 0.5],
           "rotation": 0.0,
           "scale": [1.0, 1.0],
@@ -8240,7 +7007,7 @@
         },
         "illusion.UiText": {
           "text": "Button",
-          "key": "shooter.slots.slot1",
+          "key": "shooter.controls.rebind",
           "font": "assets:/fonts/Roboto-Regular.ttf",
           "size": 32.0,
           "color": [0.94, 0.96, 0.9, 1.0],
@@ -8260,7 +7027,1240 @@
       "id": "3a4605a9058d3bee",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "855749be8aaa2dc6",
+          "parent": "16aea03b214e9369",
+          "order": 11
+        },
+        "illusion.LocalTransform": {
+          "position": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Row Weapon 2"
+        },
+        "illusion.UiElement": {
+          "placement": {
+            "anchorMin": [0.0, 0.0],
+            "anchorMax": [0.0, 0.0],
+            "offsetMin": [0.0, 0.0],
+            "offsetMax": [0.0, 0.0]
+          },
+          "size": [960.0, 48.0],
+          "pivot": [0.5, 0.5],
+          "rotation": 0.0,
+          "scale": [1.0, 1.0],
+          "opacity": 1.0,
+          "clipChildren": false
+        },
+        "illusion.UiStack": {
+          "axis": "Horizontal",
+          "spacing": 16.0,
+          "padding": {
+            "left": 0.0,
+            "top": 0.0,
+            "right": 0.0,
+            "bottom": 0.0
+          },
+          "crossAlign": "Center"
+        }
+      }
+    },
+    {
+      "id": "d4c7bad6a3a9df90",
+      "components": {
+        "illusion.Hierarchy": {
+          "parent": "3a4605a9058d3bee",
+          "order": 0
+        },
+        "illusion.LocalTransform": {
+          "position": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Name Weapon 2"
+        },
+        "illusion.UiElement": {
+          "placement": {
+            "anchorMin": [0.0, 0.0],
+            "anchorMax": [0.0, 0.0],
+            "offsetMin": [0.0, 0.0],
+            "offsetMax": [0.0, 0.0]
+          },
+          "size": [380.0, 44.0],
+          "pivot": [0.5, 0.5],
+          "rotation": 0.0,
+          "scale": [1.0, 1.0],
+          "opacity": 1.0,
+          "clipChildren": false
+        },
+        "illusion.UiText": {
+          "text": "",
+          "key": "shooter.action.weapon2",
+          "font": "assets:/fonts/Roboto-Regular.ttf",
+          "size": 30.0,
+          "color": [0.94, 0.96, 0.9, 1.0],
+          "align": "Start",
+          "verticalAlign": "Middle",
+          "wrap": false,
+          "lineSpacing": 1.0,
+          "letterSpacing": 0.0,
+          "outlineWidth": 2.0,
+          "outlineColor": [0.01, 0.012, 0.015, 1.0],
+          "shadowOffset": [0.0, 0.0],
+          "shadowColor": [0.0, 0.0, 0.0, 0.5]
+        }
+      }
+    },
+    {
+      "id": "e546e2a4a1bd9e08",
+      "components": {
+        "illusion.Hierarchy": {
+          "parent": "3a4605a9058d3bee",
+          "order": 1
+        },
+        "illusion.LocalTransform": {
+          "position": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Glyph Weapon 2"
+        },
+        "illusion.UiElement": {
+          "placement": {
+            "anchorMin": [0.0, 0.0],
+            "anchorMax": [0.0, 0.0],
+            "offsetMin": [0.0, 0.0],
+            "offsetMax": [0.0, 0.0]
+          },
+          "size": [240.0, 44.0],
+          "pivot": [0.5, 0.5],
+          "rotation": 0.0,
+          "scale": [1.0, 1.0],
+          "opacity": 1.0,
+          "clipChildren": false
+        },
+        "illusion.UiGlyph": {
+          "action": "Weapon 2"
+        },
+        "illusion.UiText": {
+          "text": "-",
+          "key": "",
+          "font": "assets:/fonts/Roboto-Regular.ttf",
+          "size": 30.0,
+          "color": [1.0, 0.8, 0.3, 1.0],
+          "align": "Center",
+          "verticalAlign": "Middle",
+          "wrap": false,
+          "lineSpacing": 1.0,
+          "letterSpacing": 0.0,
+          "outlineWidth": 2.0,
+          "outlineColor": [0.01, 0.012, 0.015, 1.0],
+          "shadowOffset": [0.0, 0.0],
+          "shadowColor": [0.0, 0.0, 0.0, 0.5]
+        }
+      }
+    },
+    {
+      "id": "0305eed369a1050f",
+      "components": {
+        "illusion.Hierarchy": {
+          "parent": "3a4605a9058d3bee",
+          "order": 2
+        },
+        "illusion.LocalTransform": {
+          "position": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Rebind Weapon 2"
+        },
+        "illusion.UiButton": {},
+        "illusion.UiElement": {
+          "placement": {
+            "anchorMin": [0.0, 0.0],
+            "anchorMax": [0.0, 0.0],
+            "offsetMin": [24.0, 24.0],
+            "offsetMax": [264.0, 88.0]
+          },
+          "size": [240.0, 44.0],
+          "pivot": [0.5, 0.5],
+          "rotation": 0.0,
+          "scale": [1.0, 1.0],
+          "opacity": 1.0,
+          "clipChildren": false
+        },
+        "illusion.UiImage": {
+          "image": "",
+          "tint": [0.16, 0.2, 0.18, 0.95],
+          "border": {
+            "left": 0.0,
+            "top": 0.0,
+            "right": 0.0,
+            "bottom": 0.0
+          },
+          "borderScale": 1.0,
+          "preserveAspect": false
+        },
+        "illusion.UiInteractable": {
+          "enabled": true,
+          "focusable": true,
+          "hoveredTint": [1.35, 1.45, 1.3, 1.0],
+          "pressedTint": [0.75, 0.8, 0.75, 1.0],
+          "focusedTint": [1.6, 1.8, 1.45, 1.0],
+          "disabledTint": [0.5, 0.5, 0.5, 0.5],
+          "up": null,
+          "down": null,
+          "left": null,
+          "right": null
+        }
+      }
+    },
+    {
+      "id": "72d6667c50e1066b",
+      "components": {
+        "illusion.Hierarchy": {
+          "parent": "0305eed369a1050f",
+          "order": 0
+        },
+        "illusion.LocalTransform": {
+          "position": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Label"
+        },
+        "illusion.UiElement": {
+          "placement": {
+            "anchorMin": [0.0, 0.0],
+            "anchorMax": [1.0, 1.0],
+            "offsetMin": [0.0, 0.0],
+            "offsetMax": [-0.0, -0.0]
+          },
+          "size": [0.0, 0.0],
+          "pivot": [0.5, 0.5],
+          "rotation": 0.0,
+          "scale": [1.0, 1.0],
+          "opacity": 1.0,
+          "clipChildren": false
+        },
+        "illusion.UiText": {
+          "text": "Button",
+          "key": "shooter.controls.rebind",
+          "font": "assets:/fonts/Roboto-Regular.ttf",
+          "size": 32.0,
+          "color": [0.94, 0.96, 0.9, 1.0],
+          "align": "Center",
+          "verticalAlign": "Middle",
+          "wrap": false,
+          "lineSpacing": 1.0,
+          "letterSpacing": 0.0,
+          "outlineWidth": 2.0,
+          "outlineColor": [0.01, 0.012, 0.015, 1.0],
+          "shadowOffset": [0.0, 0.0],
+          "shadowColor": [0.0, 0.0, 0.0, 0.5]
+        }
+      }
+    },
+    {
+      "id": "e9e98cb0f4d5bb11",
+      "components": {
+        "illusion.Hierarchy": {
+          "parent": "16aea03b214e9369",
+          "order": 12
+        },
+        "illusion.LocalTransform": {
+          "position": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Row Next Weapon"
+        },
+        "illusion.UiElement": {
+          "placement": {
+            "anchorMin": [0.0, 0.0],
+            "anchorMax": [0.0, 0.0],
+            "offsetMin": [0.0, 0.0],
+            "offsetMax": [0.0, 0.0]
+          },
+          "size": [960.0, 48.0],
+          "pivot": [0.5, 0.5],
+          "rotation": 0.0,
+          "scale": [1.0, 1.0],
+          "opacity": 1.0,
+          "clipChildren": false
+        },
+        "illusion.UiStack": {
+          "axis": "Horizontal",
+          "spacing": 16.0,
+          "padding": {
+            "left": 0.0,
+            "top": 0.0,
+            "right": 0.0,
+            "bottom": 0.0
+          },
+          "crossAlign": "Center"
+        }
+      }
+    },
+    {
+      "id": "b36a0bc7122b1a4f",
+      "components": {
+        "illusion.Hierarchy": {
+          "parent": "e9e98cb0f4d5bb11",
+          "order": 0
+        },
+        "illusion.LocalTransform": {
+          "position": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Name Next Weapon"
+        },
+        "illusion.UiElement": {
+          "placement": {
+            "anchorMin": [0.0, 0.0],
+            "anchorMax": [0.0, 0.0],
+            "offsetMin": [0.0, 0.0],
+            "offsetMax": [0.0, 0.0]
+          },
+          "size": [380.0, 44.0],
+          "pivot": [0.5, 0.5],
+          "rotation": 0.0,
+          "scale": [1.0, 1.0],
+          "opacity": 1.0,
+          "clipChildren": false
+        },
+        "illusion.UiText": {
+          "text": "",
+          "key": "shooter.action.nextWeapon",
+          "font": "assets:/fonts/Roboto-Regular.ttf",
+          "size": 30.0,
+          "color": [0.94, 0.96, 0.9, 1.0],
+          "align": "Start",
+          "verticalAlign": "Middle",
+          "wrap": false,
+          "lineSpacing": 1.0,
+          "letterSpacing": 0.0,
+          "outlineWidth": 2.0,
+          "outlineColor": [0.01, 0.012, 0.015, 1.0],
+          "shadowOffset": [0.0, 0.0],
+          "shadowColor": [0.0, 0.0, 0.0, 0.5]
+        }
+      }
+    },
+    {
+      "id": "3eeb696032882671",
+      "components": {
+        "illusion.Hierarchy": {
+          "parent": "e9e98cb0f4d5bb11",
+          "order": 1
+        },
+        "illusion.LocalTransform": {
+          "position": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Glyph Next Weapon"
+        },
+        "illusion.UiElement": {
+          "placement": {
+            "anchorMin": [0.0, 0.0],
+            "anchorMax": [0.0, 0.0],
+            "offsetMin": [0.0, 0.0],
+            "offsetMax": [0.0, 0.0]
+          },
+          "size": [240.0, 44.0],
+          "pivot": [0.5, 0.5],
+          "rotation": 0.0,
+          "scale": [1.0, 1.0],
+          "opacity": 1.0,
+          "clipChildren": false
+        },
+        "illusion.UiGlyph": {
+          "action": "Next Weapon"
+        },
+        "illusion.UiText": {
+          "text": "-",
+          "key": "",
+          "font": "assets:/fonts/Roboto-Regular.ttf",
+          "size": 30.0,
+          "color": [1.0, 0.8, 0.3, 1.0],
+          "align": "Center",
+          "verticalAlign": "Middle",
+          "wrap": false,
+          "lineSpacing": 1.0,
+          "letterSpacing": 0.0,
+          "outlineWidth": 2.0,
+          "outlineColor": [0.01, 0.012, 0.015, 1.0],
+          "shadowOffset": [0.0, 0.0],
+          "shadowColor": [0.0, 0.0, 0.0, 0.5]
+        }
+      }
+    },
+    {
+      "id": "07fd895cf4824623",
+      "components": {
+        "illusion.Hierarchy": {
+          "parent": "e9e98cb0f4d5bb11",
+          "order": 2
+        },
+        "illusion.LocalTransform": {
+          "position": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Rebind Next Weapon"
+        },
+        "illusion.UiButton": {},
+        "illusion.UiElement": {
+          "placement": {
+            "anchorMin": [0.0, 0.0],
+            "anchorMax": [0.0, 0.0],
+            "offsetMin": [24.0, 24.0],
+            "offsetMax": [264.0, 88.0]
+          },
+          "size": [240.0, 44.0],
+          "pivot": [0.5, 0.5],
+          "rotation": 0.0,
+          "scale": [1.0, 1.0],
+          "opacity": 1.0,
+          "clipChildren": false
+        },
+        "illusion.UiImage": {
+          "image": "",
+          "tint": [0.16, 0.2, 0.18, 0.95],
+          "border": {
+            "left": 0.0,
+            "top": 0.0,
+            "right": 0.0,
+            "bottom": 0.0
+          },
+          "borderScale": 1.0,
+          "preserveAspect": false
+        },
+        "illusion.UiInteractable": {
+          "enabled": true,
+          "focusable": true,
+          "hoveredTint": [1.35, 1.45, 1.3, 1.0],
+          "pressedTint": [0.75, 0.8, 0.75, 1.0],
+          "focusedTint": [1.6, 1.8, 1.45, 1.0],
+          "disabledTint": [0.5, 0.5, 0.5, 0.5],
+          "up": null,
+          "down": null,
+          "left": null,
+          "right": null
+        }
+      }
+    },
+    {
+      "id": "ff87010e058f90a3",
+      "components": {
+        "illusion.Hierarchy": {
+          "parent": "07fd895cf4824623",
+          "order": 0
+        },
+        "illusion.LocalTransform": {
+          "position": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Label"
+        },
+        "illusion.UiElement": {
+          "placement": {
+            "anchorMin": [0.0, 0.0],
+            "anchorMax": [1.0, 1.0],
+            "offsetMin": [0.0, 0.0],
+            "offsetMax": [-0.0, -0.0]
+          },
+          "size": [0.0, 0.0],
+          "pivot": [0.5, 0.5],
+          "rotation": 0.0,
+          "scale": [1.0, 1.0],
+          "opacity": 1.0,
+          "clipChildren": false
+        },
+        "illusion.UiText": {
+          "text": "Button",
+          "key": "shooter.controls.rebind",
+          "font": "assets:/fonts/Roboto-Regular.ttf",
+          "size": 32.0,
+          "color": [0.94, 0.96, 0.9, 1.0],
+          "align": "Center",
+          "verticalAlign": "Middle",
+          "wrap": false,
+          "lineSpacing": 1.0,
+          "letterSpacing": 0.0,
+          "outlineWidth": 2.0,
+          "outlineColor": [0.01, 0.012, 0.015, 1.0],
+          "shadowOffset": [0.0, 0.0],
+          "shadowColor": [0.0, 0.0, 0.0, 0.5]
+        }
+      }
+    },
+    {
+      "id": "4ccf29f49d4dee05",
+      "components": {
+        "illusion.Hierarchy": {
+          "parent": "16aea03b214e9369",
+          "order": 13
+        },
+        "illusion.LocalTransform": {
+          "position": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Controls Footer"
+        },
+        "illusion.UiElement": {
+          "placement": {
+            "anchorMin": [0.0, 0.0],
+            "anchorMax": [0.0, 0.0],
+            "offsetMin": [0.0, 0.0],
+            "offsetMax": [0.0, 0.0]
+          },
+          "size": [960.0, 64.0],
+          "pivot": [0.5, 0.5],
+          "rotation": 0.0,
+          "scale": [1.0, 1.0],
+          "opacity": 1.0,
+          "clipChildren": false
+        },
+        "illusion.UiStack": {
+          "axis": "Horizontal",
+          "spacing": 24.0,
+          "padding": {
+            "left": 0.0,
+            "top": 0.0,
+            "right": 0.0,
+            "bottom": 0.0
+          },
+          "crossAlign": "Center"
+        }
+      }
+    },
+    {
+      "id": "d96e7c3a6d5ca52d",
+      "components": {
+        "illusion.Hierarchy": {
+          "parent": "4ccf29f49d4dee05",
+          "order": 0
+        },
+        "illusion.LocalTransform": {
+          "position": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Controls Reset"
+        },
+        "illusion.UiButton": {},
+        "illusion.UiElement": {
+          "placement": {
+            "anchorMin": [0.0, 0.0],
+            "anchorMax": [0.0, 0.0],
+            "offsetMin": [24.0, 24.0],
+            "offsetMax": [264.0, 88.0]
+          },
+          "size": [440.0, 64.0],
+          "pivot": [0.5, 0.5],
+          "rotation": 0.0,
+          "scale": [1.0, 1.0],
+          "opacity": 1.0,
+          "clipChildren": false
+        },
+        "illusion.UiImage": {
+          "image": "",
+          "tint": [0.16, 0.2, 0.18, 0.95],
+          "border": {
+            "left": 0.0,
+            "top": 0.0,
+            "right": 0.0,
+            "bottom": 0.0
+          },
+          "borderScale": 1.0,
+          "preserveAspect": false
+        },
+        "illusion.UiInteractable": {
+          "enabled": true,
+          "focusable": true,
+          "hoveredTint": [1.35, 1.45, 1.3, 1.0],
+          "pressedTint": [0.75, 0.8, 0.75, 1.0],
+          "focusedTint": [1.6, 1.8, 1.45, 1.0],
+          "disabledTint": [0.5, 0.5, 0.5, 0.5],
+          "up": null,
+          "down": null,
+          "left": null,
+          "right": null
+        }
+      }
+    },
+    {
+      "id": "a13d3a126d3a79e9",
+      "components": {
+        "illusion.Hierarchy": {
+          "parent": "d96e7c3a6d5ca52d",
+          "order": 0
+        },
+        "illusion.LocalTransform": {
+          "position": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Label"
+        },
+        "illusion.UiElement": {
+          "placement": {
+            "anchorMin": [0.0, 0.0],
+            "anchorMax": [1.0, 1.0],
+            "offsetMin": [0.0, 0.0],
+            "offsetMax": [-0.0, -0.0]
+          },
+          "size": [0.0, 0.0],
+          "pivot": [0.5, 0.5],
+          "rotation": 0.0,
+          "scale": [1.0, 1.0],
+          "opacity": 1.0,
+          "clipChildren": false
+        },
+        "illusion.UiText": {
+          "text": "Button",
+          "key": "shooter.controls.reset",
+          "font": "assets:/fonts/Roboto-Regular.ttf",
+          "size": 32.0,
+          "color": [0.94, 0.96, 0.9, 1.0],
+          "align": "Center",
+          "verticalAlign": "Middle",
+          "wrap": false,
+          "lineSpacing": 1.0,
+          "letterSpacing": 0.0,
+          "outlineWidth": 2.0,
+          "outlineColor": [0.01, 0.012, 0.015, 1.0],
+          "shadowOffset": [0.0, 0.0],
+          "shadowColor": [0.0, 0.0, 0.0, 0.5]
+        }
+      }
+    },
+    {
+      "id": "e31f8732f2c68b80",
+      "components": {
+        "illusion.Hierarchy": {
+          "parent": "4ccf29f49d4dee05",
+          "order": 1
+        },
+        "illusion.LocalTransform": {
+          "position": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Controls Back"
+        },
+        "illusion.UiButton": {},
+        "illusion.UiElement": {
+          "placement": {
+            "anchorMin": [0.0, 0.0],
+            "anchorMax": [0.0, 0.0],
+            "offsetMin": [24.0, 24.0],
+            "offsetMax": [264.0, 88.0]
+          },
+          "size": [440.0, 64.0],
+          "pivot": [0.5, 0.5],
+          "rotation": 0.0,
+          "scale": [1.0, 1.0],
+          "opacity": 1.0,
+          "clipChildren": false
+        },
+        "illusion.UiImage": {
+          "image": "",
+          "tint": [0.16, 0.2, 0.18, 0.95],
+          "border": {
+            "left": 0.0,
+            "top": 0.0,
+            "right": 0.0,
+            "bottom": 0.0
+          },
+          "borderScale": 1.0,
+          "preserveAspect": false
+        },
+        "illusion.UiInteractable": {
+          "enabled": true,
+          "focusable": true,
+          "hoveredTint": [1.35, 1.45, 1.3, 1.0],
+          "pressedTint": [0.75, 0.8, 0.75, 1.0],
+          "focusedTint": [1.6, 1.8, 1.45, 1.0],
+          "disabledTint": [0.5, 0.5, 0.5, 0.5],
+          "up": null,
+          "down": null,
+          "left": null,
+          "right": null
+        }
+      }
+    },
+    {
+      "id": "6d012e50cb5f42d9",
+      "components": {
+        "illusion.Hierarchy": {
+          "parent": "e31f8732f2c68b80",
+          "order": 0
+        },
+        "illusion.LocalTransform": {
+          "position": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Label"
+        },
+        "illusion.UiElement": {
+          "placement": {
+            "anchorMin": [0.0, 0.0],
+            "anchorMax": [1.0, 1.0],
+            "offsetMin": [0.0, 0.0],
+            "offsetMax": [-0.0, -0.0]
+          },
+          "size": [0.0, 0.0],
+          "pivot": [0.5, 0.5],
+          "rotation": 0.0,
+          "scale": [1.0, 1.0],
+          "opacity": 1.0,
+          "clipChildren": false
+        },
+        "illusion.UiText": {
+          "text": "Button",
+          "key": "shooter.back",
+          "font": "assets:/fonts/Roboto-Regular.ttf",
+          "size": 32.0,
+          "color": [0.94, 0.96, 0.9, 1.0],
+          "align": "Center",
+          "verticalAlign": "Middle",
+          "wrap": false,
+          "lineSpacing": 1.0,
+          "letterSpacing": 0.0,
+          "outlineWidth": 2.0,
+          "outlineColor": [0.01, 0.012, 0.015, 1.0],
+          "shadowOffset": [0.0, 0.0],
+          "shadowColor": [0.0, 0.0, 0.0, 0.5]
+        }
+      }
+    },
+    {
+      "id": "9387d416d30d304e",
+      "components": {
+        "illusion.Disabled": {},
+        "illusion.Hierarchy": {
+          "parent": null,
+          "order": 6
+        },
+        "illusion.Name": {
+          "value": "Save Slots"
+        },
+        "illusion.UiCanvas": {
+          "scale": {
+            "mode": "Fit",
+            "referenceSize": [1920.0, 1080.0],
+            "userScale": 1.0
+          },
+          "order": 25,
+          "useSafeArea": true,
+          "modal": true
+        }
+      }
+    },
+    {
+      "id": "9f89a3073c25e3cf",
+      "components": {
+        "illusion.Hierarchy": {
+          "parent": "9387d416d30d304e",
+          "order": 0
+        },
+        "illusion.LocalTransform": {
+          "position": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Dim"
+        },
+        "illusion.UiElement": {
+          "placement": {
+            "anchorMin": [0.0, 0.0],
+            "anchorMax": [1.0, 1.0],
+            "offsetMin": [0.0, 0.0],
+            "offsetMax": [0.0, 0.0]
+          },
+          "size": [0.0, 0.0],
+          "pivot": [0.5, 0.5],
+          "rotation": 0.0,
+          "scale": [1.0, 1.0],
+          "opacity": 1.0,
+          "clipChildren": false
+        },
+        "illusion.UiImage": {
+          "image": "",
+          "tint": [0.0, 0.01, 0.02, 0.6],
+          "border": {
+            "left": 0.0,
+            "top": 0.0,
+            "right": 0.0,
+            "bottom": 0.0
+          },
+          "borderScale": 1.0,
+          "preserveAspect": false
+        }
+      }
+    },
+    {
+      "id": "9686ce8de213e8ce",
+      "components": {
+        "illusion.Hierarchy": {
+          "parent": "9387d416d30d304e",
+          "order": 1
+        },
+        "illusion.LocalTransform": {
+          "position": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Panel"
+        },
+        "illusion.UiElement": {
+          "placement": {
+            "anchorMin": [0.5, 0.5],
+            "anchorMax": [0.5, 0.5],
+            "offsetMin": [-550.0, -380.0],
+            "offsetMax": [550.0, 380.0]
+          },
+          "size": [0.0, 0.0],
+          "pivot": [0.5, 0.5],
+          "rotation": 0.0,
+          "scale": [1.0, 1.0],
+          "opacity": 1.0,
+          "clipChildren": false
+        },
+        "illusion.UiImage": {
+          "image": "",
+          "tint": [0.03, 0.045, 0.04, 0.92],
+          "border": {
+            "left": 0.0,
+            "top": 0.0,
+            "right": 0.0,
+            "bottom": 0.0
+          },
+          "borderScale": 1.0,
+          "preserveAspect": false
+        },
+        "illusion.UiStack": {
+          "axis": "Vertical",
+          "spacing": 16.0,
+          "padding": {
+            "left": 40.0,
+            "top": 32.0,
+            "right": 40.0,
+            "bottom": 32.0
+          },
+          "crossAlign": "Center"
+        },
+        "illusion.UiTransition": {
+          "trigger": "Shown",
+          "duration": 0.25,
+          "delay": 0.0,
+          "ease": "EaseOut",
+          "offset": [0.0, 48.0],
+          "scale": [0.96, 0.96],
+          "opacity": 0.0,
+          "tint": [1.0, 1.0, 1.0, 1.0]
+        }
+      }
+    },
+    {
+      "id": "b9642f82aed460fb",
+      "components": {
+        "illusion.Hierarchy": {
+          "parent": "9686ce8de213e8ce",
+          "order": 0
+        },
+        "illusion.LocalTransform": {
+          "position": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Slots Title"
+        },
+        "illusion.UiElement": {
+          "placement": {
+            "anchorMin": [0.0, 0.0],
+            "anchorMax": [0.0, 0.0],
+            "offsetMin": [0.0, 0.0],
+            "offsetMax": [0.0, 0.0]
+          },
+          "size": [0.0, 72.0],
+          "pivot": [0.5, 0.5],
+          "rotation": 0.0,
+          "scale": [1.0, 1.0],
+          "opacity": 1.0,
+          "clipChildren": false
+        },
+        "illusion.UiText": {
+          "text": "",
+          "key": "shooter.slots.loadTitle",
+          "font": "assets:/fonts/Roboto-Regular.ttf",
+          "size": 56.0,
+          "color": [1.0, 0.8, 0.4, 1.0],
+          "align": "Center",
+          "verticalAlign": "Middle",
+          "wrap": false,
+          "lineSpacing": 1.0,
+          "letterSpacing": 0.0,
+          "outlineWidth": 2.0,
+          "outlineColor": [0.01, 0.012, 0.015, 1.0],
+          "shadowOffset": [0.0, 0.0],
+          "shadowColor": [0.0, 0.0, 0.0, 0.5]
+        }
+      }
+    },
+    {
+      "id": "8fe23ba573c77476",
+      "components": {
+        "illusion.Hierarchy": {
+          "parent": "9686ce8de213e8ce",
+          "order": 1
+        },
+        "illusion.LocalTransform": {
+          "position": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Slot 1 Row"
+        },
+        "illusion.UiElement": {
+          "placement": {
+            "anchorMin": [0.0, 0.0],
+            "anchorMax": [0.0, 0.0],
+            "offsetMin": [0.0, 0.0],
+            "offsetMax": [0.0, 0.0]
+          },
+          "size": [1000.0, 128.0],
+          "pivot": [0.5, 0.5],
+          "rotation": 0.0,
+          "scale": [1.0, 1.0],
+          "opacity": 1.0,
+          "clipChildren": false
+        },
+        "illusion.UiStack": {
+          "axis": "Horizontal",
+          "spacing": 20.0,
+          "padding": {
+            "left": 0.0,
+            "top": 0.0,
+            "right": 0.0,
+            "bottom": 0.0
+          },
+          "crossAlign": "Center"
+        }
+      }
+    },
+    {
+      "id": "0ca02c78e48052d5",
+      "components": {
+        "illusion.Hierarchy": {
+          "parent": "8fe23ba573c77476",
+          "order": 0
+        },
+        "illusion.LocalTransform": {
+          "position": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Slot 1 Image"
+        },
+        "illusion.UiElement": {
+          "placement": {
+            "anchorMin": [0.0, 0.0],
+            "anchorMax": [0.0, 0.0],
+            "offsetMin": [0.0, 0.0],
+            "offsetMax": [0.0, 0.0]
+          },
+          "size": [192.0, 108.0],
+          "pivot": [0.5, 0.5],
+          "rotation": 0.0,
+          "scale": [1.0, 1.0],
+          "opacity": 1.0,
+          "clipChildren": false
+        },
+        "illusion.UiImage": {
+          "image": "",
+          "tint": [0.08, 0.1, 0.09, 1.0],
+          "border": {
+            "left": 0.0,
+            "top": 0.0,
+            "right": 0.0,
+            "bottom": 0.0
+          },
+          "borderScale": 1.0,
+          "preserveAspect": true
+        }
+      }
+    },
+    {
+      "id": "89c5c98530b24e6d",
+      "components": {
+        "illusion.Hierarchy": {
+          "parent": "8fe23ba573c77476",
+          "order": 1
+        },
+        "illusion.LocalTransform": {
+          "position": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Slot 1 Info"
+        },
+        "illusion.UiElement": {
+          "placement": {
+            "anchorMin": [0.0, 0.0],
+            "anchorMax": [0.0, 0.0],
+            "offsetMin": [0.0, 0.0],
+            "offsetMax": [0.0, 0.0]
+          },
+          "size": [480.0, 108.0],
+          "pivot": [0.5, 0.5],
+          "rotation": 0.0,
+          "scale": [1.0, 1.0],
+          "opacity": 1.0,
+          "clipChildren": false
+        },
+        "illusion.UiStack": {
+          "axis": "Vertical",
+          "spacing": 4.0,
+          "padding": {
+            "left": 0.0,
+            "top": 0.0,
+            "right": 0.0,
+            "bottom": 0.0
+          },
+          "crossAlign": "Start"
+        }
+      }
+    },
+    {
+      "id": "8176758832f6646c",
+      "components": {
+        "illusion.Hierarchy": {
+          "parent": "89c5c98530b24e6d",
+          "order": 0
+        },
+        "illusion.LocalTransform": {
+          "position": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Slot 1 Mission"
+        },
+        "illusion.UiElement": {
+          "placement": {
+            "anchorMin": [0.0, 0.0],
+            "anchorMax": [0.0, 0.0],
+            "offsetMin": [0.0, 0.0],
+            "offsetMax": [0.0, 0.0]
+          },
+          "size": [480.0, 40.0],
+          "pivot": [0.5, 0.5],
+          "rotation": 0.0,
+          "scale": [1.0, 1.0],
+          "opacity": 1.0,
+          "clipChildren": false
+        },
+        "illusion.UiText": {
+          "text": "",
+          "key": "shooter.slots.empty",
+          "font": "assets:/fonts/Roboto-Regular.ttf",
+          "size": 30.0,
+          "color": [0.94, 0.96, 0.9, 1.0],
+          "align": "Start",
+          "verticalAlign": "Middle",
+          "wrap": false,
+          "lineSpacing": 1.0,
+          "letterSpacing": 0.0,
+          "outlineWidth": 2.0,
+          "outlineColor": [0.01, 0.012, 0.015, 1.0],
+          "shadowOffset": [0.0, 0.0],
+          "shadowColor": [0.0, 0.0, 0.0, 0.5]
+        }
+      }
+    },
+    {
+      "id": "117809597f9c9c4d",
+      "components": {
+        "illusion.Hierarchy": {
+          "parent": "89c5c98530b24e6d",
+          "order": 1
+        },
+        "illusion.LocalTransform": {
+          "position": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Slot 1 Time"
+        },
+        "illusion.UiElement": {
+          "placement": {
+            "anchorMin": [0.0, 0.0],
+            "anchorMax": [0.0, 0.0],
+            "offsetMin": [0.0, 0.0],
+            "offsetMax": [0.0, 0.0]
+          },
+          "size": [480.0, 34.0],
+          "pivot": [0.5, 0.5],
+          "rotation": 0.0,
+          "scale": [1.0, 1.0],
+          "opacity": 1.0,
+          "clipChildren": false
+        },
+        "illusion.UiText": {
+          "text": "",
+          "key": "",
+          "font": "assets:/fonts/Roboto-Regular.ttf",
+          "size": 26.0,
+          "color": [0.75, 0.8, 0.75, 1.0],
+          "align": "Start",
+          "verticalAlign": "Middle",
+          "wrap": false,
+          "lineSpacing": 1.0,
+          "letterSpacing": 0.0,
+          "outlineWidth": 2.0,
+          "outlineColor": [0.01, 0.012, 0.015, 1.0],
+          "shadowOffset": [0.0, 0.0],
+          "shadowColor": [0.0, 0.0, 0.0, 0.5]
+        }
+      }
+    },
+    {
+      "id": "4a5acbddc5b3e7b1",
+      "components": {
+        "illusion.Hierarchy": {
+          "parent": "8fe23ba573c77476",
+          "order": 2
+        },
+        "illusion.LocalTransform": {
+          "position": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Slot 1 Button"
+        },
+        "illusion.UiButton": {},
+        "illusion.UiElement": {
+          "placement": {
+            "anchorMin": [0.0, 0.0],
+            "anchorMax": [0.0, 0.0],
+            "offsetMin": [24.0, 24.0],
+            "offsetMax": [264.0, 88.0]
+          },
+          "size": [240.0, 64.0],
+          "pivot": [0.5, 0.5],
+          "rotation": 0.0,
+          "scale": [1.0, 1.0],
+          "opacity": 1.0,
+          "clipChildren": false
+        },
+        "illusion.UiImage": {
+          "image": "",
+          "tint": [0.16, 0.2, 0.18, 0.95],
+          "border": {
+            "left": 0.0,
+            "top": 0.0,
+            "right": 0.0,
+            "bottom": 0.0
+          },
+          "borderScale": 1.0,
+          "preserveAspect": false
+        },
+        "illusion.UiInteractable": {
+          "enabled": true,
+          "focusable": true,
+          "hoveredTint": [1.35, 1.45, 1.3, 1.0],
+          "pressedTint": [0.75, 0.8, 0.75, 1.0],
+          "focusedTint": [1.6, 1.8, 1.45, 1.0],
+          "disabledTint": [0.5, 0.5, 0.5, 0.5],
+          "up": null,
+          "down": null,
+          "left": null,
+          "right": null
+        }
+      }
+    },
+    {
+      "id": "1a81546a7583570a",
+      "components": {
+        "illusion.Hierarchy": {
+          "parent": "4a5acbddc5b3e7b1",
+          "order": 0
+        },
+        "illusion.LocalTransform": {
+          "position": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Label"
+        },
+        "illusion.UiElement": {
+          "placement": {
+            "anchorMin": [0.0, 0.0],
+            "anchorMax": [1.0, 1.0],
+            "offsetMin": [0.0, 0.0],
+            "offsetMax": [-0.0, -0.0]
+          },
+          "size": [0.0, 0.0],
+          "pivot": [0.5, 0.5],
+          "rotation": 0.0,
+          "scale": [1.0, 1.0],
+          "opacity": 1.0,
+          "clipChildren": false
+        },
+        "illusion.UiText": {
+          "text": "Button",
+          "key": "shooter.slots.slot1",
+          "font": "assets:/fonts/Roboto-Regular.ttf",
+          "size": 32.0,
+          "color": [0.94, 0.96, 0.9, 1.0],
+          "align": "Center",
+          "verticalAlign": "Middle",
+          "wrap": false,
+          "lineSpacing": 1.0,
+          "letterSpacing": 0.0,
+          "outlineWidth": 2.0,
+          "outlineColor": [0.01, 0.012, 0.015, 1.0],
+          "shadowOffset": [0.0, 0.0],
+          "shadowColor": [0.0, 0.0, 0.0, 0.5]
+        }
+      }
+    },
+    {
+      "id": "23398d6b73433e84",
+      "components": {
+        "illusion.Hierarchy": {
+          "parent": "9686ce8de213e8ce",
           "order": 2
         },
         "illusion.LocalTransform": {
@@ -8299,10 +8299,10 @@
       }
     },
     {
-      "id": "d4c7bad6a3a9df90",
+      "id": "91c50f0c8ea1b6a2",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3a4605a9058d3bee",
+          "parent": "23398d6b73433e84",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -8342,10 +8342,10 @@
       }
     },
     {
-      "id": "e546e2a4a1bd9e08",
+      "id": "40fc69809429e031",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3a4605a9058d3bee",
+          "parent": "23398d6b73433e84",
           "order": 1
         },
         "illusion.LocalTransform": {
@@ -8384,10 +8384,10 @@
       }
     },
     {
-      "id": "0305eed369a1050f",
+      "id": "16a9d5f5a782deea",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "e546e2a4a1bd9e08",
+          "parent": "40fc69809429e031",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -8431,10 +8431,10 @@
       }
     },
     {
-      "id": "72d6667c50e1066b",
+      "id": "0216cb76b5a1bbc8",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "e546e2a4a1bd9e08",
+          "parent": "40fc69809429e031",
           "order": 1
         },
         "illusion.LocalTransform": {
@@ -8478,10 +8478,10 @@
       }
     },
     {
-      "id": "e9e98cb0f4d5bb11",
+      "id": "ddbd083629ca524c",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3a4605a9058d3bee",
+          "parent": "23398d6b73433e84",
           "order": 2
         },
         "illusion.LocalTransform": {
@@ -8534,10 +8534,10 @@
       }
     },
     {
-      "id": "b36a0bc7122b1a4f",
+      "id": "62a4285365936bc2",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "e9e98cb0f4d5bb11",
+          "parent": "ddbd083629ca524c",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -8581,10 +8581,10 @@
       }
     },
     {
-      "id": "3eeb696032882671",
+      "id": "ff984f674d6d2ed3",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "855749be8aaa2dc6",
+          "parent": "9686ce8de213e8ce",
           "order": 3
         },
         "illusion.LocalTransform": {
@@ -8623,10 +8623,10 @@
       }
     },
     {
-      "id": "07fd895cf4824623",
+      "id": "26062b50543063be",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3eeb696032882671",
+          "parent": "ff984f674d6d2ed3",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -8666,10 +8666,10 @@
       }
     },
     {
-      "id": "ff87010e058f90a3",
+      "id": "24ba09e84b12c4b7",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3eeb696032882671",
+          "parent": "ff984f674d6d2ed3",
           "order": 1
         },
         "illusion.LocalTransform": {
@@ -8708,10 +8708,10 @@
       }
     },
     {
-      "id": "4ccf29f49d4dee05",
+      "id": "37e919028998c40e",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "ff87010e058f90a3",
+          "parent": "24ba09e84b12c4b7",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -8755,10 +8755,10 @@
       }
     },
     {
-      "id": "d96e7c3a6d5ca52d",
+      "id": "f417df049a57b31b",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "ff87010e058f90a3",
+          "parent": "24ba09e84b12c4b7",
           "order": 1
         },
         "illusion.LocalTransform": {
@@ -8802,10 +8802,10 @@
       }
     },
     {
-      "id": "a13d3a126d3a79e9",
+      "id": "1c116a578c799a34",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "3eeb696032882671",
+          "parent": "ff984f674d6d2ed3",
           "order": 2
         },
         "illusion.LocalTransform": {
@@ -8858,10 +8858,10 @@
       }
     },
     {
-      "id": "e31f8732f2c68b80",
+      "id": "94ff5a0f6add70ee",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "a13d3a126d3a79e9",
+          "parent": "1c116a578c799a34",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -8905,10 +8905,10 @@
       }
     },
     {
-      "id": "6d012e50cb5f42d9",
+      "id": "7c426ba93f4de0a5",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "855749be8aaa2dc6",
+          "parent": "9686ce8de213e8ce",
           "order": 4
         },
         "illusion.LocalTransform": {
@@ -8952,10 +8952,10 @@
       }
     },
     {
-      "id": "9387d416d30d304e",
+      "id": "cc17a599c68ff2af",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "855749be8aaa2dc6",
+          "parent": "9686ce8de213e8ce",
           "order": 5
         },
         "illusion.LocalTransform": {
@@ -9008,10 +9008,10 @@
       }
     },
     {
-      "id": "9f89a3073c25e3cf",
+      "id": "fd7bd76738627a4f",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "9387d416d30d304e",
+          "parent": "cc17a599c68ff2af",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -9055,7 +9055,7 @@
       }
     },
     {
-      "id": "9686ce8de213e8ce",
+      "id": "d5b14bcddecd59a6",
       "components": {
         "illusion.Disabled": {},
         "illusion.Hierarchy": {
@@ -9078,10 +9078,10 @@
       }
     },
     {
-      "id": "b9642f82aed460fb",
+      "id": "9d30f056e919d576",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "9686ce8de213e8ce",
+          "parent": "d5b14bcddecd59a6",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -9121,10 +9121,10 @@
       }
     },
     {
-      "id": "8fe23ba573c77476",
+      "id": "b5fb75fd04446faf",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "9686ce8de213e8ce",
+          "parent": "d5b14bcddecd59a6",
           "order": 1
         },
         "illusion.LocalTransform": {
@@ -9175,10 +9175,10 @@
       }
     },
     {
-      "id": "0ca02c78e48052d5",
+      "id": "dcccc5bb552b9c46",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "8fe23ba573c77476",
+          "parent": "b5fb75fd04446faf",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -9222,10 +9222,10 @@
       }
     },
     {
-      "id": "89c5c98530b24e6d",
+      "id": "82bccb25d2e4a255",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "8fe23ba573c77476",
+          "parent": "b5fb75fd04446faf",
           "order": 1
         },
         "illusion.LocalTransform": {
@@ -9269,10 +9269,10 @@
       }
     },
     {
-      "id": "8176758832f6646c",
+      "id": "c88cb76b158b7c6c",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "8fe23ba573c77476",
+          "parent": "b5fb75fd04446faf",
           "order": 2
         },
         "illusion.LocalTransform": {
@@ -9316,10 +9316,10 @@
       }
     },
     {
-      "id": "117809597f9c9c4d",
+      "id": "883c76020df0a341",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "8fe23ba573c77476",
+          "parent": "b5fb75fd04446faf",
           "order": 3
         },
         "illusion.LocalTransform": {
@@ -9363,10 +9363,10 @@
       }
     },
     {
-      "id": "4a5acbddc5b3e7b1",
+      "id": "16be4908d15c5090",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "8fe23ba573c77476",
+          "parent": "b5fb75fd04446faf",
           "order": 4
         },
         "illusion.LocalTransform": {
@@ -9410,10 +9410,10 @@
       }
     },
     {
-      "id": "1a81546a7583570a",
+      "id": "1a5bb4d8b80bb7cf",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "8fe23ba573c77476",
+          "parent": "b5fb75fd04446faf",
           "order": 5
         },
         "illusion.LocalTransform": {
@@ -9457,10 +9457,10 @@
       }
     },
     {
-      "id": "23398d6b73433e84",
+      "id": "78a5116a29259e56",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "8fe23ba573c77476",
+          "parent": "b5fb75fd04446faf",
           "order": 6
         },
         "illusion.LocalTransform": {
@@ -9499,10 +9499,10 @@
       }
     },
     {
-      "id": "91c50f0c8ea1b6a2",
+      "id": "d9b754fc3e497d95",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "23398d6b73433e84",
+          "parent": "78a5116a29259e56",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -9555,10 +9555,10 @@
       }
     },
     {
-      "id": "40fc69809429e031",
+      "id": "208f14767a114718",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "91c50f0c8ea1b6a2",
+          "parent": "d9b754fc3e497d95",
           "order": 0
         },
         "illusion.LocalTransform": {
@@ -9602,10 +9602,10 @@
       }
     },
     {
-      "id": "16a9d5f5a782deea",
+      "id": "47608ac493a710a2",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "23398d6b73433e84",
+          "parent": "78a5116a29259e56",
           "order": 1
         },
         "illusion.LocalTransform": {
@@ -9658,10 +9658,10 @@
       }
     },
     {
-      "id": "0216cb76b5a1bbc8",
+      "id": "eba33d43926f78e4",
       "components": {
         "illusion.Hierarchy": {
-          "parent": "16a9d5f5a782deea",
+          "parent": "47608ac493a710a2",
           "order": 0
         },
         "illusion.LocalTransform": {

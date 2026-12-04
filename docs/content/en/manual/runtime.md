@@ -321,6 +321,18 @@ The pointer is the cursor of `keyboardMouse()` times the `pointerScale` of `setU
 in the pixels of the frame. The player passes the frame's size over the window's size; the editor's Game view
 writes the cursor in the pixels of its image and passes 1. Without the input focus the UI sees no pointer.
 
+### Cursor capture
+
+A game asks for the mouse with `InputService::setCursorCaptured(true)` in gameplay, so that the cursor is hidden
+and locked to the window and the mouse turns the view by its relative motion, and gives it back with `false` in
+its menus, pause, loading screens and summaries. The request holds until the game changes it. The host keeps
+the state in the session's `CursorCapture` (`GameSession::cursor()`): the cursor is captured while the game
+asks, the window has the focus and the player has not let go. Losing the focus (Alt+Tab) lets go; a click into
+the window or a new request takes it back. The [player](#the-player) applies it to its window with
+`Window::setCursorMode()`; the editor's Game view captures only after a click into it and lets go with
+**Shift+F1**, Pause and Stop, as before ([Play mode](editor/play-mode.md)). `isCursorCaptured()` tells the game
+whether the cursor is captured now.
+
 ## Project settings
 
 The settings are [reflected](reflection.md) structs, each in its own settings file under `settings:/`. A file that does

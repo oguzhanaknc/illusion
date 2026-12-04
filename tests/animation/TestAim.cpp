@@ -810,6 +810,54 @@ TEST_CASE("an off hand on a joint of the aimed pose stays on its grip with the a
     CHECK(glm::length(Vec3(f.joint(character, "leftHand")[3]) - Vec3(grip * Vec4(ik.point, 1.0f))) > 0.05f);
 }
 
+TEST_CASE("an off hand on the grip Entity of a weapon attached to the other hand takes the grip's place and "
+          "rotation in the same pose")
+{
+    Fixture f;
+    const Vec3 target(-1.0f, 2.0f, 3.0f);
+    const Entity character = f.world.create(Transform{}, animator(kSkeletonA, kWalk, 0.3f), headAim(target));
+    BoneAttachment socket;
+    socket.joint = "rightHand";
+    socket.translation = Vec3(45.0f, -10.0f, 25.0f); // centimetres in the hand's space (humanoid_a)
+    socket.rotation = glm::angleAxis(0.5f, Vec3(1.0f, 0.0f, 0.0f));
+    socket.scale = Vec3(2.0f, 1.0f, 1.0f);
+    const Entity weapon = f.world.create(Transform{}, LocalTransform{}, socket);
+    REQUIRE(setParent(f.world, weapon, character, ParentMode::KeepLocal).hasValue());
+    const LocalTransform gripLocal{Vec3(2.5f, 0.0f, 0.0f), glm::angleAxis(0.3f, Vec3(1.0f, 0.0f, 0.0f)),
+                                   Vec3(1.0f)};
+    const Entity grip = f.world.create(Transform{}, gripLocal);
+    REQUIRE(setParent(f.world, grip, weapon, ParentMode::KeepLocal).hasValue());
+    TwoBoneIk ik;
+    ik.joint = "leftHand";
+    ik.target = grip;
+    ik.targetOffset = Vec3(1.0f, 0.0f, 0.0f);
+    ik.polePoint = Vec3(0.5f, 1.0f, -1.0f);
+    ik.alignToTarget = true;
+    const Entity limb = f.world.create(Transform{}, ik);
+    REQUIRE(setParent(f.world, limb, character, ParentMode::KeepLocal).hasValue());
+    f.animation.waitIdle();
+    f.step(2);
+
+    // The grip in the right hand's space: the socket's offset (with its scale), then the grip's own.
+    const Mat4 socketMatrix = Transform{socket.translation, socket.rotation, socket.scale}.matrix();
+    const Mat4 gripMatrix = Transform{gripLocal.position, gripLocal.rotation, gripLocal.scale}.matrix();
+    const Mat4 right = f.joint(character, "rightHand");
+    const Mat4 hand = f.joint(character, "leftHand");
+    const Vec3 expected(right * socketMatrix * gripMatrix * Vec4(ik.targetOffset, 1.0f));
+    CHECK(glm::length(Vec3(hand[3]) - expected) < 1e-3f);
+    const Quat turn = glm::normalize(socket.rotation * gripLocal.rotation);
+    CHECK(quatAngle(glm::inverse(rotationOf(right)) * rotationOf(hand), turn) < 1e-3f);
+
+    // The grip of a weapon on another Animator is an ordinary world-space target, read from its Transform.
+    const Entity other = f.world.create(Transform{}, animator(kSkeletonA, kWalk, 0.3f));
+    REQUIRE(setParent(f.world, weapon, other, ParentMode::KeepLocal).hasValue());
+    const Vec3 elsewhere = expected + Vec3(0.0f, -0.15f, 0.05f); // metres in model space
+    f.world.get<Transform>(grip).position = elsewhere;
+    f.world.get<TwoBoneIk>(limb).targetOffset = Vec3(0.0f);
+    f.step(1);
+    CHECK(glm::length(Vec3(f.joint(character, "leftHand")[3]) - elsewhere) < 1e-3f);
+}
+
 TEST_CASE("setAimTarget, setAimWeight and aimAngles return every error and never assert")
 {
     Fixture f;

@@ -9,12 +9,28 @@
 #include <illusion/input/InputActions.hpp>
 
 #include <array>
+#include <string_view>
+
+namespace illusion
+{
+class World;
+}
 
 namespace shooter
 {
 
 using illusion::ActionId;
 using illusion::Entity;
+
+/// The child of a weapon that the off hand holds (tools/make_scene.py); mapping.json moves it onto a real
+/// weapon's handguard.
+inline constexpr std::string_view kGripName = "Grip";
+/// The child of a character with the TwoBoneIk that puts its off hand on the grip of the weapon in hand.
+inline constexpr std::string_view kLeftHandName = "Left Hand";
+
+/// The first child of @p parent named @p name or ending in a space and @p name (a soldier's "Soldier A
+/// Grip"), or the null Entity.
+[[nodiscard]] Entity childNamed(illusion::World& world, Entity parent, std::string_view name);
 
 /// The player's input actions.
 struct PlayerActions
@@ -44,6 +60,8 @@ struct Player
     Entity aimCamera{}; ///< "Aim Camera", raised while aiming.
     Entity view{};      ///< "Camera": the real Camera the CameraBrain moves; shots leave along its axis.
     std::array<Entity, kMaxWeapons> weaponModels{}; ///< Named as the weapons; shown while held.
+    Entity leftHand{}; ///< "Left Hand", the TwoBoneIk child of the Body that puts the off hand on the grip.
+    f32 gripWeight = 1.0f; ///< The off hand's IK weight: down through a roll, up again after it.
     PlayerActions actions{};
     f32 pitch = -0.1f;                   ///< Radians up (+) or down (-) of both cameras.
     f32 recoil = 0.0f;                   ///< Kick up in radians still to settle back.

@@ -1,6 +1,7 @@
 #include "Mapping.hpp"
 
 #include "DataFields.hpp"
+#include "Shooter.hpp"
 
 #include <illusion/animation/AnimationComponents.hpp>
 #include <illusion/core/Json.hpp>
@@ -26,6 +27,34 @@ namespace shooter
 {
 
 using namespace illusion;
+
+namespace
+{
+
+bool endsWithWord(std::string_view label, std::string_view name) noexcept
+{
+    return label == name || (label.size() > name.size() && label.ends_with(name) &&
+                             label[label.size() - name.size() - 1] == ' ');
+}
+
+} // namespace
+
+Entity childNamed(World& world, Entity parent, std::string_view name)
+{
+    Entity found{};
+    if (parent.isNull() || !world.isAlive(parent))
+    {
+        return found;
+    }
+    world.query<const Hierarchy, const Name>().each(
+        [&](Entity entity, const Hierarchy& hierarchy, const Name& label) {
+            if (found.isNull() && hierarchy.parent == parent && endsWithWord(label.value, name))
+            {
+                found = entity;
+            }
+        });
+    return found;
+}
 
 std::string_view MappedModel::rename(std::string_view joint) const noexcept
 {
@@ -306,6 +335,22 @@ Expected<MappedSocket, std::string> parseSocket(const JsonValue& entry, const st
     {
         return unexpected(std::move(read).error());
     }
+    if (const JsonValue grip = entry.find("grip"); !grip.isAbsent())
+    {
+        const std::string at = where + "/grip";
+        if (!grip.isObject())
+        {
+            return unexpected(at + ": expected an object with translation and rotation");
+        }
+        read = data::firstError(
+            {vector(grip, at, "translation", -kMaxDistance, kMaxDistance, socket.gripTranslation),
+             rotation(grip, at, socket.gripRotation)});
+        if (!read)
+        {
+            return unexpected(std::move(read).error());
+        }
+        socket.hasGrip = true;
+    }
     return socket;
 }
 
@@ -484,6 +529,13 @@ void mapModel(World& world, const SceneService& scenes, Entity entity, MeshRende
 u32 mapSockets(World& world, const AssetMapping& mapping, std::span<const u8> present,
                std::span<const u8> sockets)
 {
+    struct Grip
+    {
+        Entity weapon;
+        Vec3 translation;
+        Quat rotation;
+    };
+    std::vector<Grip> grips;
     u32 count = 0;
     world.query<BoneAttachment, const Hierarchy, const Name>().each(
         [&](Entity entity, BoneAttachment& attachment, const Hierarchy& hierarchy, const Name& label) {
@@ -517,10 +569,24 @@ u32 mapSockets(World& world, const AssetMapping& mapping, std::span<const u8> pr
                 attachment.translation = socket.translation;
                 attachment.rotation = socket.rotation;
                 attachment.scale = socket.scale;
+                if (socket.hasGrip)
+                {
+                    grips.push_back({entity, socket.gripTranslation, socket.gripRotation});
+                }
                 ++count;
                 break;
             }
         });
+    for (const Grip& grip : grips)
+    {
+        const Entity held = childNamed(world, grip.weapon, kGripName);
+        if (LocalTransform* local = world.isAlive(held) ? world.tryGet<LocalTransform>(held) : nullptr)
+        {
+            local->position = grip.translation;
+            local->rotation = grip.rotation;
+            local->scale = Vec3(1.0f);
+        }
+    }
     return count;
 }
 
@@ -709,6 +775,19 @@ MappingCounts applyMapping(ModuleContext& context, const AssetMapping& mapping)
             lookAt.targetJoint = model->rename(lookAt.targetJoint);
         }
     });
+    // The limbs of mapped models: a TwoBoneIk on the model's Entity or on a child of it.
+    world.query<TwoBoneIk>().each([&](Entity entity, TwoBoneIk& ik) {
+        const MappedModel* model = mappedModelOf(world, entity, mapping, models);
+        if (model == nullptr)
+        {
+            model = mappedModelOf(world, parentOf(world, entity), mapping, models);
+        }
+        if (model != nullptr)
+        {
+            ik.joint = model->rename(ik.joint);
+            ik.targetJoint = model->rename(ik.targetJoint);
+        }
+    });
     world.query<Animator>().each([&](Entity, Animator& animator) {
         for (usize i = 0; i < mapping.graphs.size(); ++i)
         {
@@ -724,6 +803,7 @@ MappingCounts applyMapping(ModuleContext& context, const AssetMapping& mapping)
     world.markChanged<Animator>();
     world.markChanged<BoneAttachment>();
     world.markChanged<LookAt>();
+    world.markChanged<TwoBoneIk>();
     world.markChanged<Aim>();
     world.markChanged<Ragdoll>();
     world.markChanged<HitVolumes>();

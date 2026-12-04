@@ -76,7 +76,10 @@ struct LookAt
 
 /// Moves an end joint (a foot, a hand) of an Animator to a target with its two parents (ADR 0061). It acts on
 /// the Animator of its own Entity, else on its parent's; an Entity holds one, so further limbs go on children
-/// of the Animator's Entity. Saved.
+/// of the Animator's Entity. A target Entity that rides a joint of the same Animator (a BoneAttachment child
+/// of the Animator's Entity, or a descendant of one up to four levels down, such as the grip of a held
+/// weapon) is read in the same pose after the aim stage, through its attachment and LocalTransforms, so that
+/// the limb does not lag the socket by an update. Saved.
 struct TwoBoneIk
 {
     std::string joint; ///< The end joint; its parent and grandparent form the chain.

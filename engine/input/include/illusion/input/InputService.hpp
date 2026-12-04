@@ -113,6 +113,14 @@ public:
     /// was read; the file is not changed (saveBindings() writes it).
     virtual void resetBindings() = 0;
 
+    /// Asks the host to hide the mouse cursor and lock it to the game's window, so that the mouse turns the
+    /// view by its relative motion (gameplay), or with false to give it back (menus, pause, loading). The
+    /// request holds until it changes. The host frees the cursor while the window has no focus or the player
+    /// let go of it, and captures it again on the next click into the window or the next request.
+    virtual void setCursorCaptured(bool captured) = 0;
+    /// True while the host has the cursor captured: requested with setCursorCaptured() and not freed.
+    [[nodiscard]] virtual bool isCursorCaptured() const = 0;
+
 protected:
     InputService() = default;
     virtual ~InputService() = default;

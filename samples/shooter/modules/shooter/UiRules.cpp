@@ -58,4 +58,10 @@ f32 damageOpacity(f32 seconds) noexcept
     return std::clamp(1.0f - seconds / kDamageFadeSeconds, 0.0f, 1.0f);
 }
 
+bool wantsCursorCapture(const Ui& ui, bool inGame) noexcept
+{
+    return inGame && ui.screen == Screen::None && !ui.loadingShown && !ui.completeShown && !ui.changing &&
+           !ui.leavingToMenu;
+}
+
 } // namespace shooter

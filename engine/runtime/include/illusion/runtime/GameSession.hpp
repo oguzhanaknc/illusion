@@ -46,6 +46,7 @@ class AiWorld;
 class AnimationWorld;
 class AssetStreamer;
 class CameraWorld;
+class CursorCapture;
 class DecalPool;
 class GamepadSystem;
 class InputActions;
@@ -323,6 +324,10 @@ public:
 
     /// The game's input actions.
     [[nodiscard]] InputActions& actions() noexcept;
+
+    /// The mouse cursor capture that modules request (InputService::setCursorCaptured()); the host feeds it
+    /// the focus and clicks of its window (or view) and hides and locks the cursor while it is captured().
+    [[nodiscard]] CursorCapture& cursor() noexcept;
 
     /// The physics simulation of the World.
     [[nodiscard]] PhysicsWorld& physics() noexcept;

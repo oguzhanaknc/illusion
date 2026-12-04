@@ -10,6 +10,11 @@ version changes are in the contributor guide ("Versions and releases"). The vers
 
 ### Added
 
+- Cursor capture in the scripting API (SHOOTER-10): `InputService::setCursorCaptured()` and `isCursorCaptured()`
+  (module API version 25; modules must be rebuilt). The player hides and locks the cursor while the game asks,
+  frees it on focus loss and takes it back on a click; the shooter and the tech demo ask in gameplay only.
+- A `TwoBoneIk` target under a `BoneAttachment` of the same Animator follows the socket's joint without lag
+  (SHOOTER-10): the shooter's player and soldiers hold their weapons with both hands.
 - The shooter's documentation (SHOOTER-8, ADR 0069): the walkthrough "How the shooter is built" (English and
   Turkish, `tutorials/shooter.md`) from the scenes that `build.jsonl` replays to the export, with code taken from
   the repository, and the project's README as the quick start (build, fetch the CC0 packs, run, place your own

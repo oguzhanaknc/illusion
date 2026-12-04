@@ -367,6 +367,8 @@ class MakeSceneTest(unittest.TestCase):
         dialogue = json.loads((PROJECT / "assets" / "data" / "dialogue.json").read_text(encoding="utf-8"))
         player = {"Player", "Body", "Shoulder Camera", "Aim Camera", "Camera"}
         player |= {weapon["name"] for weapon in weapons["weapons"]}
+        # The off hand and the grip of each weapon it holds (Player.cpp finds them under their parents).
+        player |= {"Left Hand", "Left Elbow"} | {f'{weapon["name"]} Grip' for weapon in weapons["weapons"]}
         talk = {"Talk Prompt", "Subtitles", "Subtitle Speaker", "Subtitle Line"}
         talk |= {conversation["npc"] for conversation in dialogue["conversations"]}
         # The missions have no player of their own: their "Player Start" makes it from the player prefab, or

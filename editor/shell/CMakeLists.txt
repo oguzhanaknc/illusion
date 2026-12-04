@@ -32,5 +32,5 @@ target_include_directories(illusion_editor_shell PUBLIC
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>)
 target_link_libraries(illusion_editor_shell PUBLIC
     illusion::editor_core illusion::editor_ui illusion::editor_rpc illusion::editor_strings
-    PRIVATE illusion::assets illusion::physics)
+    PRIVATE illusion::assets illusion::physics illusion::runtime)
 illusion_configure_target(illusion_editor_shell)
