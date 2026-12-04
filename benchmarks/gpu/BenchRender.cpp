@@ -14,6 +14,7 @@
 #include <illusion/render/CinematicEffects.hpp>
 #include <illusion/render/Components.hpp>
 #include <illusion/render/DecalComponents.hpp>
+#include <illusion/render/ProbeComponents.hpp>
 #include <illusion/render/RenderDevice.hpp>
 #include <illusion/render/RenderResources.hpp>
 #include <illusion/render/SceneRenderer.hpp>
@@ -175,6 +176,45 @@ ILL_BENCHMARK("render/clustered-lights-512", 8'000'000.0)
         }
     }
     bench.batch(1).unit("frame").run("2k cubes lit by 384 point and 128 spot lights, 1280x720",
+                                     [&] { scene.frame(); });
+}
+
+ILL_BENCHMARK("render/reflection-probes-32", 8'000'000.0)
+{
+    Scene scene(UVec2(1920, 1080));
+    scene.addCubes(2'000, 10);
+    // 32 probes in two overlapping rows, so that most pixels blend two or three of them.
+    for (u32 i = 0; i < 32; ++i)
+    {
+        Transform at;
+        at.position =
+            Vec3(static_cast<f32>(i % 16) * 6.0f - 45.0f, 2.0f, -5.0f - static_cast<f32>(i / 16) * 8.0f);
+        ReflectionProbe probe;
+        probe.size = Vec3(9.0f, 6.0f, 12.0f);
+        probe.blendDistance = 1.5f;
+        probe.priority = static_cast<i32>(i % 3);
+        scene.world.create(at, probe);
+    }
+    while (scene.renderer->stats().reflectionProbes < 32 ||
+           scene.renderer->stats().reflectionProbesPending > 0)
+    {
+        scene.frame();
+    }
+    bench.batch(1).unit("frame").run("2k cubes reflecting 32 overlapping probes, 1920x1080",
+                                     [&] { scene.frame(); });
+}
+
+ILL_BENCHMARK("render/reflection-probe-capture", 15'000'000.0)
+{
+    Scene scene;
+    scene.addCubes(2'000, 10);
+    Transform at;
+    at.position = Vec3(0.0f, 2.0f, -10.0f);
+    ReflectionProbe probe;
+    probe.mode = ReflectionProbeMode::Realtime;
+    scene.world.create(at, probe);
+    scene.frame();
+    bench.batch(1).unit("frame").run("2k cubes, one 128-texel probe captured every frame, 1280x720",
                                      [&] { scene.frame(); });
 }
 

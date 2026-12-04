@@ -78,6 +78,7 @@ records rather than user documentation.
 | [0069](https://github.com/oguzhanaknc/illusion/blob/main/docs/adr/0069-shooter-demo.md) | The shooter demo: gameplay in its module with data in JSON, placeholder assets generated in the repository, real CC0 packs fetched on the owner's machine, verified by scripted autoplay with fixed steps |
 | [0070](https://github.com/oguzhanaknc/illusion/blob/main/docs/adr/0070-fbx-import.md) | FBX import through ufbx into the same model data as glTF; joint names normalised for rig maps |
 | [0072](https://github.com/oguzhanaknc/illusion/blob/main/docs/adr/0072-clustered-lights-reflections-and-sky-lighting.md) | Clustered forward lighting for up to 1024 point and spot lights, screen-space reflections in the forward pass, image-based light from the atmosphere or the SkyLight per scene |
+| [0073](https://github.com/oguzhanaknc/illusion/blob/main/docs/adr/0073-reflection-and-irradiance-probes.md) | Reflection probes as box-projected slots of a cube map array captured by the scene renderer, L2 SH irradiance volumes with visibility, contact shadows, baked `.probes` files |
 
 To propose a new decision, copy `docs/adr/0000-template.md` and follow the
 [contributing guide](../contributing.md#architecture-decision-records).

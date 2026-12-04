@@ -52,6 +52,7 @@ The scene also shows [decals](../decals.md). `Scorch` is a `Decal` on the ground
 `Hidden Decal` is the same material with `visible` off. The `Ground` mesh receives decals on layers 0 and 2
 (`decalLayers` 5), and the `Glass Block` stands in the scorch's box with `assets/materials/glass.material`,
 which sets `receiveDecals` to `false`, so the decal does not land on it.
+The disabled `Hall Probe` is a `ReflectionProbe` with every field set ([Reflection probes](../reflection-probes.md)).
 
 ## The showcase module
 

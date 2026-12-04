@@ -7,6 +7,7 @@
 #pragma once
 
 #include "ForwardBindings.slang"
+#include "ReflectionProbes.slang"
 
 #if !defined(ILLUSION_SHADING_MODEL)
 #error "ForwardLighting.slang needs ILLUSION_SHADING_MODEL"
@@ -49,6 +50,7 @@ struct Surface
     float alpha; // roughness squared
     float3 normal;
     float3 view;
+    float3 position; // world space, for the reflection probes
     // TwoSidedFoliage: rgb the transmitted tint, w the fraction of diffuse light transmitted.
     float4 transmission;
     // Subsurface: rgb the scatter colour, w the wrap (0: Lambert, 1: light reaches the whole sphere).
@@ -112,23 +114,32 @@ float3 receiverNormal(float3 geometricNormal, float3 toLight, bool translucent)
     return translucent && dot(geometricNormal, toLight) < 0.0 ? -geometricNormal : geometricNormal;
 }
 
+// Reflected radiance along @p reflected for a lobe of @p roughness at @p surface: the reflection probes the point
+// is inside of, then the sky's specular cube map for the weight they leave.
+float3 environmentRadiance(Surface surface, float3 reflected, float roughness)
+{
+    const float3x3 toEnvironment = (float3x3)g_view.skyRotation;
+    const float3 sky =
+        g_specularCube.SampleLevel(g_clampSampler, mul(toEnvironment, reflected), roughness * g_view.sky.y).rgb *
+        g_view.sky.x;
+    const float4 probes = reflectionProbeRadiance(surface.position, reflected, roughness);
+    return probes.rgb + sky * (1.0 - probes.a);
+}
+
 // Specular light of the environment for the reflectance @p f0 along @p normal (the split sum, single scattering
 // only), before occlusion.
 float3 environmentSpecular(Surface surface, float3 normal, float roughness, float3 f0)
 {
     const float nDotV = max(dot(normal, surface.view), 1e-4);
     const float2 brdf = g_brdfLut.SampleLevel(g_clampSampler, float2(nDotV, roughness), 0.0).xy;
-    const float3 reflected = reflect(-surface.view, normal);
-    const float3x3 toEnvironment = (float3x3)g_view.skyRotation;
-    const float3 radiance =
-        g_specularCube.SampleLevel(g_clampSampler, mul(toEnvironment, reflected), roughness * g_view.sky.y).rgb *
-        g_view.sky.x;
+    const float3 radiance = environmentRadiance(surface, reflect(-surface.view, normal), roughness);
     return (f0 * brdf.x + brdf.y) * radiance;
 }
 
 // Image-based lighting (Fdez-Aguera 2019 multiple-scattering split sum). `occlusion` darkens diffuse
 // light directly and specular light through the specular-occlusion fit of Lagarde and de Rousiers 2014.
-// `reflection` replaces the environment's reflected radiance by its rgb with weight a (screen-space reflections).
+// `reflection` replaces the environment's reflected radiance (reflection probes, then the sky) by its rgb with
+// weight a (screen-space reflections).
 float3 environmentLighting(Surface surface, float roughness, float occlusion, float4 reflection)
 {
     const float nDotV = max(dot(surface.normal, surface.view), 1e-4);
@@ -147,10 +158,7 @@ float3 environmentLighting(Surface surface, float roughness, float occlusion, fl
         const float3 behind = shIrradiance(g_view.sh, mul(toEnvironment, -surface.normal)) / kPi;
         irradiance = irradiance * (1.0 - surface.transmission.w) + behind * surface.transmission.rgb;
     }
-    const float3 reflected = reflect(-surface.view, surface.normal);
-    const float3 environment =
-        g_specularCube.SampleLevel(g_clampSampler, mul(toEnvironment, reflected), roughness * g_view.sky.y).rgb *
-        g_view.sky.x;
+    const float3 environment = environmentRadiance(surface, reflect(-surface.view, surface.normal), roughness);
     const float3 radiance = lerp(environment, reflection.rgb, reflection.a);
     const float specularOcclusion =
         saturate(pow(nDotV + occlusion, exp2(-16.0 * roughness - 1.0)) - 1.0 + occlusion);

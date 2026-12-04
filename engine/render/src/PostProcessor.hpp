@@ -42,7 +42,8 @@ public:
         bool circleOfConfusionView = false; // the depth of field shows its circle of confusion
     };
 
-    bool initialize(nvrhi::IDevice* device, nvrhi::Format outputFormat);
+    // @p constantVersions: writes of its volatile constant buffer that may be in flight at once.
+    bool initialize(nvrhi::IDevice* device, nvrhi::Format outputFormat, u32 constantVersions = 16);
 
     // Recreates the size-dependent textures and binding sets for `hdr` and `depth` (both of the render
     // size). Call when they change.

@@ -45,7 +45,9 @@ public:
         Vec4 fogScreen{0.0f};                 // ViewConstants::fogScreen
     };
 
-    bool initialize(nvrhi::IDevice* device, RenderResources& resources, nvrhi::Format colorFormat);
+    // @p constantVersions: writes of its volatile constant buffers that may be in flight at once.
+    bool initialize(nvrhi::IDevice* device, RenderResources& resources, nvrhi::Format colorFormat,
+                    u32 constantVersions = 16);
 
     // Gathers the live particles of the visible emitters: each emitter becomes one batch; alpha batches are
     // sorted back to front and so are the particles inside them. Allocates only when there are more

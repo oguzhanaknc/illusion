@@ -71,6 +71,7 @@ plugins:
             File System: Dosya Sistemi
             Rendering: Rendering
             Decals: Decal'ler
+            Reflection probes: Yansıma probe'ları
             Animation: Animasyon
             Material shaders: Material Shader'ları
             Navigation: Navigasyon
@@ -160,6 +161,7 @@ nav:
       - File System: manual/filesystem.md
       - Rendering: manual/rendering.md
       - Decals: manual/decals.md
+      - Reflection probes: manual/reflection-probes.md
       - Animation: manual/animation.md
       - Material shaders: manual/material-shaders.md
       - Cameras: manual/cameras.md

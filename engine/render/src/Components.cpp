@@ -172,6 +172,35 @@ void reflectRenderComponents(ComponentRegistry& registry)
         .field("variant", &Decal::variant,
                {.description = "Atlas frame or other variation the decal shader reads."})
         .field("visible", &Decal::visible);
+    reflect<ReflectionProbe>("illusion.ReflectionProbe", 1, registry)
+        .meta({.displayName = "Reflection probe",
+               .category = "Rendering/Lights",
+               .icon = "panorama_photosphere",
+               .description = "Reflections of the surroundings for the surfaces inside a box.",
+               .docsAnchor = "manual/reflection-probes.md",
+               .requiredComponents = kRequiresTransform})
+        .field("size", &ReflectionProbe::size,
+               {.description = "Box size along local x, y and z, times the Transform's scale.",
+                .unit = Unit::Meters,
+                .min = 0.01})
+        .field("blendDistance", &ReflectionProbe::blendDistance,
+               {.description = "Distance inside the box over which its weight fades to zero at the faces.",
+                .unit = Unit::Meters,
+                .min = 0.0})
+        .field("boxProjection", &ReflectionProbe::boxProjection,
+               {.description = "Correct the reflection's parallax against the box."})
+        .field("intensity", &ReflectionProbe::intensity, {.min = 0.0, .softMax = 4.0})
+        .field("priority", &ReflectionProbe::priority,
+               {.description = "Probes with a higher priority are blended over lower ones."})
+        .field("mode", &ReflectionProbe::mode,
+               {.description = "Baked: captured once and on request. Realtime: captured again continuously."})
+        .field("nearPlane", &ReflectionProbe::nearPlane,
+               {.category = "Capture", .unit = Unit::Meters, .min = 0.001, .advanced = true})
+        .field("captureLayers", &ReflectionProbe::captureLayers,
+               {.description = "Mesh layers its capture draws.",
+                .category = "Capture",
+                .hint = FieldHint::LayerMask,
+                .advanced = true});
     reflect<Camera>("illusion.Camera", 4, registry)
         .meta({.displayName = "Camera",
                .category = "Rendering",

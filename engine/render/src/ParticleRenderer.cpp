@@ -112,7 +112,7 @@ nvrhi::ShaderHandle createShader(nvrhi::IDevice* device, nvrhi::ShaderType type,
 } // namespace
 
 bool ParticleRenderer::initialize(nvrhi::IDevice* device, RenderResources& resources,
-                                  nvrhi::Format colorFormat)
+                                  nvrhi::Format colorFormat, u32 constantVersions)
 {
     m_device = device;
     m_resources = &resources;
@@ -139,7 +139,7 @@ bool ParticleRenderer::initialize(nvrhi::IDevice* device, RenderResources& resou
     };
     m_layout = device->createBindingLayout(layout);
     m_constants = device->createBuffer(nvrhi::utils::CreateVolatileConstantBufferDesc(
-        sizeof(GpuParticleConstants), "Particle constants", 16));
+        sizeof(GpuParticleConstants), "Particle constants", constantVersions));
     m_sampler = device->createSampler(
         nvrhi::SamplerDesc().setAllFilters(true).setAllAddressModes(nvrhi::SamplerAddressMode::Clamp));
     m_white = resources.texture(
@@ -165,7 +165,7 @@ bool ParticleRenderer::initialize(nvrhi::IDevice* device, RenderResources& resou
     };
     m_simulateLayout = device->createBindingLayout(simulate);
     m_simulateConstants = device->createBuffer(nvrhi::utils::CreateVolatileConstantBufferDesc(
-        sizeof(GpuSimulateConstants), "Particle simulation constants", 64));
+        sizeof(GpuSimulateConstants), "Particle simulation constants", constantVersions * 4));
     if (!m_gpuVertexShader || !m_gpuFragmentShader || !m_simulateLayout || !m_simulateConstants)
     {
         return false;

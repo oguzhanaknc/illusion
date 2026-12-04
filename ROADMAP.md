@@ -1698,12 +1698,52 @@ game code.
 
 Correct indirect light indoors and in shadow until ray tracing (M10) is available.
 
-- Reflection probes (box-projected, blended between volumes), baked in the editor and refreshed at run time
-  on demand; irradiance probes (spherical harmonics) on a grid or placed volumes with visibility, baked
-  from the scene with the existing renderer, interpolated per pixel; specular occlusion
-- Probe Components, `probe.*` commands, a bake panel; tests and benchmarks
-- Screen-space reflections that fall back to the reflection probes off screen, and contact shadows
-  (formerly part of GFX-3)
+- PROBE is designed in ADR 0073 (reflection probes as box-projected, blended slots of one cube map array,
+  captured by a second `SceneRenderer` and prefiltered with the `EnvironmentBaker` passes; L2 SH irradiance
+  volumes with DDGI-style visibility; GTAO bent-normal specular occlusion; contact shadows in the forward pass;
+  `.probes` files baked in the editor; budget 0.3 ms of probe sampling at 1080p on an RTX 4070 SUPER, the
+  shooter at 120 fps or more). Five work packages, one PR each:
+- PROBE-1 (`implementer`): Reflection probes at run time. `ReflectionProbe` (`ProbeComponents.hpp`, reflected
+  as "illusion.ReflectionProbe", `ReflectionProbeMode`), `ReflectionProbeSettings` in `SceneRendererDesc`,
+  the cube map array created on the first probe, slots per Entity with reuse of the longest unseen, the change
+  hash, `refreshReflectionProbes()` / `refreshReflectionProbe()`, the capture renderer (six views, stopped after
+  shading, mirrored copy, downsample and prefilter), at most `capturesPerFrame` captures per frame, the view's
+  sorted probe records (`kMaxVisibleReflectionProbes`), box-projected and blended sampling in
+  `ForwardLighting.slang` for every forward variant and the clear coat, the screen-space reflections falling
+  back to it, `RenderStats::reflectionProbes`, `reflectionProbeCaptures`, `reflectionProbesPending`,
+  `reflectionProbesDropped`. Done: GPU tests on lavapipe: a glossy floor in a closed red room reflects red
+  inside the probe's box and the sky outside it, two overlapping probes blend over the blend distance and the
+  higher priority wins, box projection moves the reflection of a wall with the shaded point, a `Baked` probe
+  is captured once and again after a refresh or a move, a `Realtime` probe each turn, slots are reused, probes
+  turned off shade as before, bound and bindless give the same image; the scheduler's slots, change hash,
+  capture order and record order tested on the CPU (`tests/render/TestReflectionProbes.cpp`); golden
+  `reflection-probes` (generated from CI's `render-captures`); validation errors zero; benchmarks
+  `render/reflection-probes-32` and `render/reflection-probe-capture`; the showcase's `build.jsonl` sets every
+  `ReflectionProbe` field; manual page `manual/reflection-probes.md` (EN/TR).
+- PROBE-2 (`implementer`): Baked reflection probes. The `.probes` format (`ProbeData.hpp`:
+  `encodeProbeData()`, `decodeProbeData()`, `ProbeDataError`), `AssetKind::Probes` and its streamer decoder,
+  BC6H in the cooker and `illusion_pack`, `ReflectionProbe::data` (uploaded into the slot, never captured
+  unless `Realtime` or refreshed), `SceneRenderer::readReflectionProbe()`, the two-bounce bake as a function
+  the editor calls. Done: format round trip and every error on malformed bytes (fuzzed); a baked probe gives
+  the same image as its capture within the BC6H tolerance; a scene with baked probes captures nothing;
+  benchmark of the decode; `CHANGELOG.md`.
+- PROBE-3 (`implementer`): Irradiance volumes and specular occlusion. `IrradianceVolume`, its bake (capture,
+  SH projection, octahedral distance maps, dead probes), the atlases, per-pixel interpolation with back-face
+  and Chebyshev weights and the biases, blending between volumes and with the sky, normalised reflection
+  probes, GTAO bent normals and cone specular occlusion. Done: a wall between a lit and a dark room leaks less
+  than 2 % of the lit side's irradiance; a moving object's light changes smoothly across probes; dead probes
+  ignored; golden `irradiance-volume`; benchmark `render/irradiance-volume-1080p` (with reflection probes within
+  the 0.3 ms target on the reference GPU); `build.jsonl` sets every field.
+- PROBE-4 (`implementer`): Contact shadows. `contactShadows` on the three lights, `ContactShadowSettings` in
+  `PostProcessSettings` and `RenderSettings`, the depth copy without screen-space reflections, the march in the
+  forward pass. Done: a small caster's contact shadow under a point light that casts no shadow map; no
+  self-shadowing acne on flat and curved surfaces; golden `contact-shadows`; benchmark
+  `render/contact-shadows-1080p`.
+- PROBE-5 (`mechanic`): Editor, scripting and adoption. `probe.list`, `probe.bake`, `probe.clear`,
+  `probe.refresh` with fuzz cases, reference and `catalog.json`; the Lighting panel and box gizmos (goldens);
+  debug views `ReflectionProbes` and `IrradianceProbes`; `ProbeService` with its adapter, the showcase module
+  calls, module API version raised; acceptance transcript `tests/acceptance/probes/bake.jsonl`; the shooter's
+  facility baked with probes at 120 fps or more; manual pages completed (EN/TR), ADR 0073 Accepted.
 
 ## DECAL — Decals ✅
 

@@ -54,6 +54,7 @@ Sahne ayrıca [decal'leri](../decals.md) gösterir. `Scorch`, zeminde her alanı
 `Hidden Decal` aynı Material'dir ve `visible` kapalıdır. `Ground` Mesh'i decal'leri 0 ve 2 katmanlarında alır
 (`decalLayers` 5); `Glass Block`, scorch'un kutusunun içinde durur ve `receiveDecals` değeri `false` olan
 `assets/materials/glass.material` ile çizilir, bu yüzden decal ona inmez.
+Devre dışı `Hall Probe`, her alanı ayarlanmış bir `ReflectionProbe`'tur ([Yansıma probe'ları](../reflection-probes.md)).
 
 ## Showcase modülü
 

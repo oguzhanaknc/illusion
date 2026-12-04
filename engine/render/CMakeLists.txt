@@ -17,6 +17,7 @@ add_library(illusion_render STATIC
     src/ParticleRenderer.cpp
     src/PostProcessor.cpp
     src/ReadbackRing.cpp
+    src/ReflectionProbes.cpp
     src/RenderAssets.cpp
     src/RenderDevice.cpp
     src/RenderResources.cpp
@@ -99,6 +100,7 @@ illusion_add_shaders(illusion_render
         iblDownsample shaders/IblDownsample.slang downsampleCube compute
         iblPrefilter shaders/IblPrefilter.slang prefilterSpecular compute
         iblBrdfLut shaders/IblBrdfLut.slang integrateBrdf compute
+        iblCaptureFace shaders/IblCaptureFace.slang captureFace compute
         atmosphereCube shaders/AtmosphereCube.slang atmosphereCube compute
         uiVertex shaders/Ui.slang vertexMain vertex
         uiFragment shaders/Ui.slang fragmentMain fragment)

@@ -13,7 +13,7 @@ Headers: `#include <illusion/render/RenderDevice.hpp>`, `<illusion/render/Swapch
 
 ## Requirements
 
-- A GPU driver with Vulkan 1.3 (dynamic rendering, synchronization2, timeline semaphores). All
+- A GPU driver with Vulkan 1.3 (dynamic rendering, synchronization2, timeline semaphores, cube map arrays). All
   current NVIDIA, AMD and Intel drivers qualify, as does Mesa (including the lavapipe software
   renderer used in CI).
 - The Vulkan SDK is **not** required to build or run. Install it to get the validation layers, which
@@ -693,7 +693,8 @@ to red (32 or more). Spot lights cast no shadows; up to 4 point lights do (see a
 
 Glossy opaque surfaces reflect what the camera saw: a ray from the surface marches through the depth buffer
 and, where it hits, takes the colour of the previous frame there. Where the ray leaves the screen or finds
-nothing, the reflection fades to the environment's (`SkyLight` or atmosphere), so wet ground shows the lamps,
+nothing, the reflection fades to the [reflection probes](reflection-probes.md) around the surface and
+beyond them to the environment's (`SkyLight` or atmosphere), so wet ground shows the lamps,
 walls and characters around it. `PostProcessSettings::reflections` (`ScreenSpaceReflectionSettings`) sets
 them for the renderer:
 

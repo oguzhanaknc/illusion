@@ -22,6 +22,7 @@
 #include <illusion/core/Math.hpp>
 #include <illusion/ecs/Reflection.hpp>
 #include <illusion/render/DecalComponents.hpp>
+#include <illusion/render/ProbeComponents.hpp>
 
 #include <cmath>
 #include <numbers>

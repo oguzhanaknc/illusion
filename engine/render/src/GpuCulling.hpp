@@ -43,7 +43,8 @@ public:
         bool firstInstanceOffsets = false;
     };
 
-    bool initialize(nvrhi::IDevice* device);
+    // @p constantVersions: writes of its volatile constant buffer that may be in flight at once.
+    bool initialize(nvrhi::IDevice* device, u32 constantVersions = 16);
 
     // Recreates the Hi-Z pyramid for a depth buffer of this size (invalidates the history).
     void resize(nvrhi::ITexture* depth);
