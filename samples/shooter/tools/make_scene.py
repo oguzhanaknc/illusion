@@ -120,7 +120,7 @@ SUNSET = {"timeOfDay": 17.4, "sunAzimuth": 0.9, "sunTilt": 0.5, "turbidity": 4.0
 OUTPOST_POST = {"autoExposure": True, "exposureCompensation": -0.2, "minExposure": -2.0, "maxExposure": 2.0,
                 "tonemapper": "AgX", "contrast": 1.2, "saturation": 1.1, "temperature": 0.12, "vignette": 0.22,
                 "grain": 0.03, "flareIntensity": 0.12}
-FACILITY_POST = {"autoExposure": True, "exposureCompensation": -0.4, "minExposure": -1.0, "maxExposure": 1.5,
+FACILITY_POST = {"autoExposure": True, "exposureCompensation": -0.2, "minExposure": -1.0, "maxExposure": 1.2,
                  "tonemapper": "AgX", "contrast": 1.15, "saturation": 0.95, "temperature": -0.12,
                  "vignette": 0.3, "grain": 0.05, "flareIntensity": 0.1}
 SUNSET_CYCLE = {"dayLength": 7200.0, "speed": 1.0}
@@ -167,6 +167,7 @@ FLOODLIGHTS = [("Floodlight Gate West", (-5.0, 18.0)), ("Floodlight Gate East", 
                ("Floodlight Pad", (6.0, -50.0))]
 FAILING_LIGHT = "Floodlight Laboratory"
 EFFECTS_PREFAB = "assets:/prefabs/effects.scene"
+MARKS_MATERIAL = "assets:/materials/ground_marks.material"
 # The music of both missions: one clip, "explore" (the module plays it when a level starts) and "combat"
 # (while shots are fired), each looping on its own (tools/make_effects.py).
 MUSIC_SECTION_SECONDS = 8.0
@@ -210,6 +211,11 @@ def call(method, params, capture=None):
     if capture:
         command["capture"] = capture
     commands.append(command)
+
+
+def quantize(value):
+    """@p value to four decimals with -0.0 made 0.0, so that every platform writes the same transcript."""
+    return round(value, 4) + 0.0
 
 
 def yaw_quaternion(angle):
@@ -632,6 +638,11 @@ def outpost_materials():
         "glass": pbr("Lantern", [0.9, 0.7, 0.4], 0.3, emissiveFactor=[6.0, 3.2, 1.2]),
         "soil": pbr("Soil", [0.3, 0.23, 0.16], 0.95), "grass": pbr("Forest Floor", [0.2, 0.22, 0.1], 0.95),
         "rock": pbr("Rock", [0.33, 0.32, 0.3], 0.85), "foliage": pbr("Pine Needles", [0.08, 0.14, 0.07], 0.9),
+        "fence": pbr("Fence", [0.27, 0.23, 0.18], 0.9),
+        "blades": pbr("Grass", [0.15, 0.21, 0.06], 0.8, doubleSided=True, windSway=0.02, windFlutter=0.06,
+                     diffuseTransmission=0.35),
+        "dry": pbr("Dry Grass", [0.4, 0.33, 0.16], 0.85, doubleSided=True, windSway=0.02, windFlutter=0.06,
+                   diffuseTransmission=0.25),
     }
 
 
@@ -663,12 +674,38 @@ def dress_outpost(k):
                                  "illusion.PointLight": {"color": [1.0, 0.72, 0.42], "intensity": 9.0, "range": 10.0},
                                  "illusion.LightAnimator": {"pattern": "Steady", "intensity": 9.0,
                                                             "followDayNight": True, "nightIntensity": 12.0}})
+    outpost_ground_cover(k)
     entity("Forest Near", {"illusion.Transform": {}})
     entity("Forest Far", {"illusion.Transform": {}})
     for index, (x, z, yaw, size, variant) in enumerate(forest_positions()):
         near = math.hypot(x, z - (OUTPOST_FRONT + OUTPOST_BACK) / 2.0) < FOREST_NEAR
         kit(f"Pine {index}", f"pine_{variant}", (x, z), yaw, k, parent="/Forest Near" if near else "/Forest Far",
             scale=size, height=terrain_height("outpost", x, z))
+
+
+def outpost_ground_cover(k):
+    """Grass clumps and patches of dirt and leaves over the outpost's open ground, placed with a fixed seed
+    outside the buildings and the road's ruts: the near ground is not a tiled plane."""
+    import make_kit
+    rng = make_kit.Rng(59)
+    (gx, gz), (hx, hz) = OUTPOST_GROUND
+    blocked = [(c, h) for _, c, h in OUTPOST_BUILDINGS]
+    entity("Ground Cover", {"illusion.Transform": {}})
+    patches = 0
+    while patches < 90:
+        x, z = rng.range(gx - hx + 2.0, gx + hx - 2.0), rng.range(gz - hz + 2.0, gz + hz - 2.0)
+        if any(abs(x - cx) < h[0] + 1.5 and abs(z - cz) < h[2] + 1.5 for (cx, cz), h in blocked) or abs(x) < 2.0:
+            continue
+        kit(f"Grass {patches}", f"grass_{patches % 3}", (quantize(x), quantize(z)), quantize(rng.range(0.0, 6.28)),
+            k, parent="/Ground Cover")
+        patches += 1
+    for index in range(40):
+        x, z = rng.range(gx - hx + 3.0, gx + hx - 3.0), rng.range(gz - hz + 3.0, gz + hz - 3.0)
+        size = rng.range(2.5, 6.0)
+        leaves = index % 3 == 2
+        mark(f"Ground Patch {index}", (x, 0.0, z), (size, size * rng.range(0.6, 1.0), 0.8), 5 if leaves else 4,
+             yaw=rng.range(0.0, math.pi), colour=[0.3, 0.32, 0.12] if leaves else [0.2, 0.15, 0.1],
+             parent="/Ground Cover")
 
 
 def forest_positions(count=150, seed=31):
@@ -719,7 +756,7 @@ def kit(name, piece, centre, yaw, materials, parent=None, shadows=True, scale=1.
         if scale != 1.0:
             transform["scale"] = [scale, scale, scale]
         renderer = {"mesh": f"assets:/models/kit.gltf#node/{piece}.{slot}", "material": materials[slot]}
-        if not shadows or slot == "glass":
+        if not shadows or slot in ("glass", "lit", "blades", "dry"):
             renderer["castShadows"] = False
         entity(name if index == 0 else f"{name} {slot.title()}", {"illusion.Transform": transform,
                                                                   "illusion.MeshRenderer": renderer}, parent)
@@ -759,6 +796,7 @@ def facility_materials():
         "concrete": pbr("Concrete", [0.42, 0.42, 0.4], 0.85), "cladding": pbr("Cladding", [0.2, 0.25, 0.3], 0.45, 0.6),
         "metal": pbr("Steel", [0.14, 0.15, 0.16], 0.45, 0.85), "paint": pbr("Container", [0.48, 0.16, 0.08], 0.55, 0.4),
         "glass": pbr("Window", [0.6, 0.75, 0.9], 0.2, emissiveFactor=[1.6, 2.2, 2.8]),
+        "lit": pbr("Lamp Warm", [0.9, 0.7, 0.45], 0.3, emissiveFactor=[4.0, 2.4, 1.0]),
         "asphalt": pbr("Asphalt", [0.07, 0.07, 0.075], 0.32), "gravel": pbr("Gravel", [0.22, 0.2, 0.18], 0.95),
         "wood": pbr("Crate Wood", [0.36, 0.3, 0.22], 0.85),
     }
@@ -777,11 +815,20 @@ def build_facility(m):
     entity("Sky", {"illusion.SkyAtmosphere": NIGHT, "illusion.DayNightCycle": NIGHT_CYCLE})
     entity("Camera Look", {"illusion.PostEffects": FACILITY_POST})
     # Night mist that the floodlights cut cones into.
-    entity("Night Mist", {"illusion.VolumetricFog": {"density": 0.006, "heightFalloff": 0.25, "baseHeight": 0.0,
-                                                     "albedo": [0.8, 0.85, 0.95], "anisotropy": 0.5,
-                                                     "lightIntensity": 2.0, "ambientIntensity": 0.06,
-                                                     "maxDistance": 110.0, "noiseAmount": 0.6, "noiseSize": 8.0,
+    # A thin ground mist, thinning fast with height: the lamps draw light shafts in it and the far buildings stay.
+    entity("Night Mist", {"illusion.VolumetricFog": {"density": 0.0008, "heightFalloff": 0.3, "baseHeight": 0.0,
+                                                     "albedo": [0.8, 0.85, 0.95], "anisotropy": 0.3,
+                                                     "lightIntensity": 2.5, "ambientIntensity": 0.0,
+                                                     "maxDistance": 120.0, "noiseAmount": 0.5, "noiseSize": 8.0,
                                                      "windFactor": 0.3}})
+    # Moonlight bounced from the sky fills what faces the camera's side; a cold rim from the far side outlines
+    # characters against the lamps (neither casts shadows).
+    entity("Moon Fill", {"illusion.Transform": {"rotation": [-0.2588190, 0.0, 0.0, 0.9659258]},
+                         "illusion.DirectionalLight": {"color": [0.55, 0.65, 0.9], "intensity": 0.5,
+                                                       "castShadows": False}})
+    entity("Rim Light", {"illusion.Transform": {"rotation": [0.0, 0.9848078, 0.1736482, 0.0]},
+                         "illusion.DirectionalLight": {"color": [0.6, 0.75, 1.0], "intensity": 0.5,
+                                                       "castShadows": False}})
     soundscape("assets:/audio/ambience_facility.wav")
     (gx, gz), (hx, hz) = FACILITY_GROUND
     entity("Ground", {"illusion.Transform": {"position": [gx, -0.5, gz], "scale": [2.0 * hx, 1.0, 2.0 * hz]},
@@ -828,11 +875,11 @@ def build_facility(m):
     # Floodlights that brighten as night falls, one failing, and the red beacon over the hangar.
     for index, (name, (x, z)) in enumerate(FLOODLIGHTS):
         failing = name == FAILING_LIGHT
-        lamp(name, x, z, {"color": [1.0, 0.86, 0.68], "intensity": 40.0, "range": 18.0, "castShadows": not failing,
+        lamp(name, x, z, {"color": [1.0, 0.78, 0.52], "intensity": 70.0, "range": 22.0, "castShadows": not failing,
                           "sourceRadius": 0.2},
-             {"pattern": "Noise" if failing else "Steady", "intensity": 4.0, "level": 0.8 if failing else 1.0,
+             {"pattern": "Noise" if failing else "Steady", "intensity": 6.0, "level": 0.8 if failing else 1.0,
               "depth": 0.6 if failing else 0.0, "frequency": 2.5, "phase": 0.7 * index, "seed": 11,
-              "followDayNight": True, "nightIntensity": 40.0}, k)
+              "followDayNight": True, "nightIntensity": 70.0}, k)
     entity("Hangar Beacon", {"illusion.Transform": {"position": [-15.0, 8.6, -30.0]},
                              "illusion.PointLight": {"color": [1.0, 0.12, 0.08], "intensity": 12.0, "range": 10.0},
                              "illusion.LightAnimator": {"pattern": "Pulse", "intensity": 12.0, "level": 0.5,
@@ -889,10 +936,11 @@ def dress_facility(k):
                                                 "mesh": "assets:/models/kit.gltf#node/wall_lamp.glass",
                                                 "material": k["glass"], "castShadows": False}})
         ox, oz = 0.35 * math.sin(yaw), 0.35 * math.cos(yaw)
+        colour = [0.7, 0.85, 1.0] if index % 2 == 0 else [1.0, 0.62, 0.32]  # cold LED and warm sodium
         entity(f"Wall Lamp {index} Light", {"illusion.Transform": {"position": [round(x + ox, 4), y - 0.1,
                                                                                 round(z + oz, 4)]},
-                                            "illusion.PointLight": {"color": [0.75, 0.88, 1.0], "intensity": 5.0,
-                                                                    "range": 7.0}})
+                                            "illusion.PointLight": {"color": colour, "intensity": 16.0,
+                                                                    "range": 11.0}})
     sign("Sign Sector", (6.5, 2.2, FACILITY_FRONT + 0.3), 0.0, (3.2, 1.6, 0.8), 0)
     sign("Sign High Voltage", (9.95, 2.4, 2.4), -math.pi / 2, (1.8, 0.9, 0.6), 2)
     sign("Sign Danger", (9.95, 2.4, -2.4), -math.pi / 2, (1.6, 0.8, 0.6), 1)
@@ -914,6 +962,8 @@ def dress_facility(k):
         kit(f"Drum {index}", "barrel_facility", (x, z), 0.7 * index, k)
     for index, (x, z, scale) in enumerate(((-42.0, -100.0, 1.0), (-28.0, -108.0, 0.8), (55.0, -96.0, 1.1))):
         kit(f"Chimney {index}", "chimney", (x, z), 0.0, k, scale=scale, height=terrain_height("facility", x, z))
+        if index:
+            continue  # the renderer takes 16 point lights per view (SceneRenderer::kMaxPointLights): one chimney
         entity(f"Chimney {index} Light", {"illusion.Transform": {"position": [x, round(38.5 * scale, 2), z]},
                                           "illusion.PointLight": {"color": [1.0, 0.08, 0.05], "intensity": 30.0,
                                                                   "range": 6.0},
@@ -923,6 +973,56 @@ def dress_facility(k):
     for index, (x, z, yaw) in enumerate(((60.0, -60.0, 0.2), (-70.0, -40.0, 1.4), (-55.0, 60.0, 0.5),
                                          (75.0, 30.0, 1.2))):
         kit(f"Warehouse {index}", "warehouse", (x, z), yaw, k, height=terrain_height("facility", x, z))
+    facility_marks()
+
+
+def mark(name, position, size, variant, yaw=0.0, colour=None, normal="up", parent=None):
+    """A decal of assets:/materials/ground_marks.material (assets/shaders/ground.shader) on the ground or on a
+    wall facing +z ("front")."""
+    if normal == "up":
+        cy, sy = math.cos(yaw / 2.0), math.sin(yaw / 2.0)
+        cp, sp = math.cos(-math.pi / 4.0), math.sin(-math.pi / 4.0)
+        rotation = [quantize(cy * sp), quantize(sy * cp), quantize(-sy * sp), quantize(cy * cp)]
+    else:
+        rotation = [0.0, 0.0, 0.0, 1.0]
+    decal = {"material": MARKS_MATERIAL, "size": [quantize(v) for v in size], "variant": variant,
+             "drawDistance": 70.0}
+    if colour:
+        decal["color"] = colour + [1.0]
+    entity(name, {"illusion.Transform": {"position": [quantize(v) for v in position], "rotation": rotation},
+                  "illusion.Decal": decal}, parent)
+
+
+def facility_marks():
+    """The facility's wet ground: puddles and oil stains placed with a fixed seed, worn lane and bay lines, and
+    grime run down the fronts of the buildings."""
+    import make_kit
+    rng = make_kit.Rng(73)
+    entity("Ground Marks", {"illusion.Transform": {}})
+    buildings = [(c, h) for _, c, h in FACILITY_BUILDINGS]
+    placed = 0
+    while placed < 46:
+        x, z = rng.range(-FACILITY_HALF_WIDTH + 1.5, FACILITY_HALF_WIDTH - 1.5), rng.range(FACILITY_BACK + 2.0, 30.0)
+        if any(abs(x - cx) < h[0] + 1.0 and abs(z - cz) < h[2] + 1.0 for (cx, cz), h in buildings):
+            continue
+        variant = 1 if placed % 6 == 5 else 0
+        size = rng.range(1.2, 2.2) if variant else rng.range(1.8, 4.5)
+        mark(f"Puddle {placed}" if variant == 0 else f"Oil Stain {placed}", (x, 0.0, z),
+             (size, size * rng.range(0.6, 1.0), 0.6), variant, yaw=rng.range(0.0, math.pi), parent="/Ground Marks")
+        placed += 1
+    yellow, white = [0.75, 0.55, 0.08], [0.75, 0.75, 0.72]
+    for index, x in enumerate((-4.6, 4.6)):
+        mark(f"Lane Line {index}", (x, 0.0, -1.0), (30.0, 0.16, 0.6), 2, yaw=math.pi / 2, colour=yellow,
+             parent="/Ground Marks")
+    mark("Centre Line", (0.0, 0.0, 26.0), (16.0, 0.14, 0.6), 3, yaw=math.pi / 2, colour=white,
+         parent="/Ground Marks")
+    for index in range(5):
+        mark(f"Bay Line {index}", (12.0 + 2.8 * index, 0.0, 9.0), (5.0, 0.12, 0.6), 2, yaw=math.pi / 2,
+             colour=white, parent="/Ground Marks")
+    for name, (cx, cz), (hx, hy, hz) in FACILITY_BUILDINGS:
+        for index, x in enumerate((cx - hx * 0.5, cx + hx * 0.4)):
+            mark(f"{name} Grime {index}", (x, 2.0 * hy - 1.4, cz + hz + 0.12), (rng.range(1.5, 3.0), 2.8, 0.5), 6,
+                 normal="front", parent="/Ground Marks")
 
 
 def soundscape(ambience):

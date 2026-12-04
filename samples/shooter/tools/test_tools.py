@@ -38,9 +38,10 @@ def asset_path(virtual):
 
 
 
-def glb_model(nodes, meshes=1, primitives=1, skin=None):
-    """A .glb of @p nodes whose meshes each hold @p primitives copies of one triangle; @p skin is (joint nodes,
-    the 16 numbers of every inverse bind matrix one after another)."""
+def glb_model(nodes, meshes=1, primitives=1, skin=None, materials=None):
+    """A .glb of @p nodes whose meshes each hold @p primitives copies of one triangle (primitive i in glTF
+    material @p materials[i] when given); @p skin is (joint nodes, the 16 numbers of every inverse bind matrix one
+    after another)."""
     blob = bytearray()
     for v in ((0.0, 0.0, 0.0), (1.0, 0.0, 0.0), (0.0, 0.0, 1.0)):
         blob += struct.pack("<3f", *v)
@@ -54,7 +55,8 @@ def glb_model(nodes, meshes=1, primitives=1, skin=None):
                  {"bufferView": 2, "componentType": 5123, "count": 3, "type": "SCALAR"}]
     primitive = {"attributes": {"POSITION": 0, "NORMAL": 1}, "indices": 2}
     document = {"asset": {"version": "2.0"}, "scene": 0, "scenes": [{"nodes": [0]}], "nodes": nodes,
-                "meshes": [{"primitives": [primitive] * primitives} for _ in range(meshes)],
+                "meshes": [{"primitives": [dict(primitive, **({"material": materials[i]} if materials else {}))
+                                           for i in range(primitives)]} for _ in range(meshes)],
                 "bufferViews": views, "accessors": accessors}
     if skin:
         joints, matrices = skin
@@ -475,6 +477,13 @@ class MakeSceneTest(unittest.TestCase):
         self.assertIn("Forest Far", outpost)
         for name, _ in make_scene.FLOODLIGHTS:
             self.assertTrue(facility[name]["illusion.LightAnimator"]["followDayNight"], name)
+        # The renderer lights a view with 16 point lights; each level leaves one for the muzzle flash.
+        for scene in (outpost, facility):
+            self.assertLessEqual(len([n for n, c in scene.items() if "illusion.PointLight" in c]), 15)
+        self.assertEqual(len([n for n, c in facility.items() if "illusion.DirectionalLight" in c]), 2)
+        marks = [c["illusion.Decal"] for c in facility.values() if "illusion.Decal" in c]
+        self.assertTrue(any(d["material"] == make_scene.MARKS_MATERIAL and d["variant"] == 0 for d in marks))
+        self.assertTrue(any(n.startswith("Grass ") for n in outpost))
         settings = json.loads((PROJECT / "settings" / "physics.json").read_text(encoding="utf-8"))
         self.assertEqual(settings["value"]["layerNames"][make_scene.TRIGGER_LAYER], "Triggers")
 
@@ -704,11 +713,11 @@ class MapAssetsTest(unittest.TestCase):
             # Two primitives on a node scaled to centimetres under a turned root, as exporters write them.
             (assets / "external" / "props" / "stump.glb").write_bytes(glb_model(
                 [{"name": "Root", "rotation": [-math.sqrt(0.5), 0.0, 0.0, math.sqrt(0.5)], "children": [1]},
-                 {"name": "Stump", "mesh": 0, "scale": [0.01, 0.01, 0.01]}], primitives=2))
+                 {"name": "Stump", "mesh": 0, "scale": [0.01, 0.01, 0.01]}], primitives=2, materials=[0, 1]))
             mapping = {"format": "shooter.mapping", "version": 1, "props": [{
                 "scene": "scenes/outpost.scene", "asset": "mapped/outpost_props.scene",
                 "items": [{"name": "Stump", "model": "props/stump.glb", "position": [3, 0, -2],
-                           "rotation": [0, 90, 0], "scale": 2},
+                           "rotation": [0, 90, 0], "scale": 2, "lodBias": {"1": 0.0}},
                           {"name": "Tree", "model": "props/tree.glb"}]}]}
             map_assets.prepare(assets, mapping, log=lambda _: None)
             scene = json.loads((assets / "external" / "mapped" / "outpost_props.scene").read_text(encoding="utf-8"))
@@ -719,6 +728,9 @@ class MapAssetsTest(unittest.TestCase):
             self.assertEqual(stump["illusion.Hierarchy"]["parent"], scene["entities"][0]["id"])
             self.assertEqual(stump["illusion.MeshRenderer"]["mesh"], "assets:/external/props/stump.glb#mesh/0")
             self.assertEqual(scene["entities"][2]["components"]["illusion.MeshRenderer"]["submesh"], 1)
+            # The item's lodBias keeps full detail on the primitive of glTF material 1 (leaf cards) only.
+            self.assertEqual(stump["illusion.MeshRenderer"]["lodBias"], 1.0)
+            self.assertEqual(scene["entities"][2]["components"]["illusion.MeshRenderer"]["lodBias"], 0.0)
             for got, wanted in zip(stump["illusion.LocalTransform"]["scale"], [0.02, 0.02, 0.02]):
                 self.assertAlmostEqual(got, wanted, places=6)
             # The item's quarter turn about +y after the root's quarter turn about -x.
