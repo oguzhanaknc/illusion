@@ -124,6 +124,7 @@ plugins:
             A dissolving surface: Çözünen Bir Yüzey
             A creature that wanders and chases: Dolaşan ve Kovalayan Bir Yaratık
             A settings menu and a loading screen: Ayar Menüsü ve Yükleme Ekranı
+            How the shooter is built: Shooter Nasıl Yapıldı
             Contributing: Katkıda Bulunma
 
 markdown_extensions:
@@ -205,6 +206,7 @@ nav:
       - A creature that wanders and chases: tutorials/creature-ai.md
       - A third-person camera: tutorials/third-person-camera.md
       - A settings menu and a loading screen: tutorials/settings-menu-and-loading-screen.md
+      - How the shooter is built: tutorials/shooter.md
   - Architecture:
       - Overview: architecture/overview.md
       - Editor: architecture/editor.md
