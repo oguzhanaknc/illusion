@@ -171,10 +171,10 @@ Chebyshev's inequality) removes for a few more texture reads.
 
 ### Budgets
 
-- On an RTX 4070 SUPER at 1080p: probe sampling (reflection probes and irradiance volumes together, against the
-  same frame without probes) at most 0.3 ms of GPU time; one reflection probe capture (six 128-texel views and
-  its prefilter) at most 1.5 ms; contact shadows at most 0.2 ms. The shooter demo keeps at least 120 fps with
-  its probes, measured as in SHOOTER-7.
+- On an RTX 4070 SUPER at 1080p: probe sampling (reflection probes and irradiance volumes together, against
+  the same frame without probes) at most 0.3 ms of GPU time; one reflection probe capture (six 128-texel views
+  and its prefilter, CPU recording included) at most 2 ms of frame time; contact shadows at most 0.2 ms. The
+  shooter demo keeps at least 120 fps with its probes, measured as in SHOOTER-7.
 - Benchmarks: `render/reflection-probes-32` (32 overlapping probes over a lit scene, 1080p, per frame),
   `render/reflection-probe-capture`, later `render/irradiance-volume-1080p` and `render/contact-shadows-1080p`,
   budgets 5 to 10 times the measurement.
