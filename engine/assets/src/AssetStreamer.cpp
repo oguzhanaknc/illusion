@@ -157,12 +157,15 @@ void AssetStreamer::Impl::finish(std::unique_ptr<Request> request, bool ok)
 void AssetStreamer::Impl::submit(std::unique_ptr<Request> request)
 {
     Request* raw = request.release(); // owned by the job until it finishes
-    jobs->submit([this, raw] { process(raw); }, &inFlight);
+    // Decoding and importing must not hold up the frame: background jobs (ADR 0071).
+    jobs->submitBackground([this, raw] { process(raw); }, &inFlight);
 }
 
 void AssetStreamer::Impl::ioLoop()
 {
     setCurrentThreadName("Asset I/O");
+    // Model imports compress their textures on the Job System from this thread.
+    const JobSystem::BackgroundScope background;
     while (true)
     {
         std::unique_ptr<Request> load;

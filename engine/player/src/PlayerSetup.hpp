@@ -37,6 +37,9 @@ struct PlayerOptions
     u64 frames = 0;                                     // --frames; 0 runs until the game ends
     std::filesystem::path screenshot;                   // --screenshot; empty for none
     bool noDialogs = false;                             // --no-dialogs
+    std::string scene;                                  // --scene; empty for PlayerDesc::startupScene
+    bool frameStats = false;                            // --frame-stats
+    std::filesystem::path frameLog;                     // --frame-log; empty for none
 };
 
 // What the failure dialog tells the player; each has a text in the player's string table.

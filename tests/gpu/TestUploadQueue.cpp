@@ -9,7 +9,7 @@
 
 using namespace illusion;
 
-TEST_CASE("the upload queue uploads streamed models within a byte budget")
+TEST_CASE("the upload queue uploads streamed models part by part within a byte budget")
 {
     RenderDeviceDesc desc;
     desc.headless = true;
@@ -33,10 +33,14 @@ TEST_CASE("the upload queue uploads streamed models within a byte budget")
         CHECK(queue.pending() == 3);
 
         streamer.waitIdle();
-        // A tiny budget still uploads one model per call, in request order (failures finish immediately).
+        // A tiny budget still uploads one image or mesh per call, in request order (failures finish
+        // immediately): each model has an image and a mesh.
+        CHECK(queue.process(1) == 0);
+        CHECK_FALSE(first->uploaded);
         CHECK(queue.process(1) == 1);
         CHECK(first->uploaded);
         CHECK_FALSE(second->uploaded);
+        CHECK(queue.process(1) == 0);
         CHECK(queue.process(1) == 2);
         CHECK(second->uploaded);
         CHECK(broken->failed);

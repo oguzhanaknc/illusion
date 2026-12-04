@@ -14,6 +14,7 @@ namespace
 {
 
 thread_local i32 t_workerIndex = -1;
+thread_local bool t_background = false;
 std::atomic<i32 (*)() noexcept> g_workerIndexSource{nullptr};
 
 // Number of failed polls before an idle worker goes to sleep.
@@ -121,36 +122,79 @@ private:
 
 struct JobSystem::Impl
 {
-    explicit Impl(usize queueCapacity)
+    Impl(usize queueCapacity, u32 backgroundWorkers)
         : queue(queueCapacity)
+        , background(queueCapacity)
+        , backgroundLimit(backgroundWorkers)
     {
     }
 
-    JobQueue queue;
+    JobQueue queue;      // frame jobs
+    JobQueue background; // background jobs
     std::vector<std::thread> workers;
 
-    // Approximate number of queued jobs; used only to decide whether sleeping workers must wake up.
+    // Approximate numbers of queued jobs; used only to decide whether sleeping workers must wake up.
     alignas(kCacheLineSize) std::atomic<i64> queued{0};
+    alignas(kCacheLineSize) std::atomic<i64> backgroundQueued{0};
+    // Background jobs that workers took from their idle loop (not those run by waits).
+    alignas(kCacheLineSize) std::atomic<u32> backgroundRunning{0};
     alignas(kCacheLineSize) std::atomic<u32> sleeping{0};
+    u32 backgroundLimit = 1;
     std::atomic<bool> stopping{false};
     std::mutex sleepMutex;
     std::condition_variable wakeUp;
 
     static void finish(JobCounter* counter) noexcept;
 
-    // Queues @p job and wakes a worker; false if the queue is full (@p job is left untouched).
-    bool tryQueue(Job& job, JobCounter* counter)
+    // True when an idle worker has something to run.
+    [[nodiscard]] bool hasWork() const noexcept
     {
-        if (!queue.tryPush(job, counter))
+        return queued.load(std::memory_order_seq_cst) > 0 ||
+               (backgroundQueued.load(std::memory_order_seq_cst) > 0 &&
+                backgroundRunning.load(std::memory_order_seq_cst) < backgroundLimit);
+    }
+
+    // Queues @p job and wakes a worker; false if the queue is full (@p job is left untouched).
+    bool tryQueue(Job& job, JobCounter* counter, bool toBackground)
+    {
+        if (toBackground)
         {
-            return false;
+            if (counter != nullptr)
+            {
+                counter->m_background.store(true, std::memory_order_relaxed);
+            }
+            if (!background.tryPush(job, counter))
+            {
+                return false;
+            }
+            backgroundQueued.fetch_add(1, std::memory_order_seq_cst);
         }
-        queued.fetch_add(1, std::memory_order_seq_cst);
+        else
+        {
+            if (!queue.tryPush(job, counter))
+            {
+                return false;
+            }
+            queued.fetch_add(1, std::memory_order_seq_cst);
+        }
         wakeOne();
         return true;
     }
 
-    bool runOne() noexcept
+    static void run(Job& job, JobCounter* counter, bool isBackground) noexcept
+    {
+        const bool outer = t_background;
+        t_background = isBackground || outer;
+        {
+            ILL_PROFILE_SCOPE_N("Job");
+            job();
+        }
+        t_background = outer;
+        job.reset();
+        finish(counter);
+    }
+
+    bool runFrameJob() noexcept
     {
         Job job;
         JobCounter* counter = nullptr;
@@ -159,13 +203,47 @@ struct JobSystem::Impl
             return false;
         }
         queued.fetch_sub(1, std::memory_order_relaxed);
-        {
-            ILL_PROFILE_SCOPE_N("Job");
-            job();
-        }
-        job.reset();
-        finish(counter);
+        run(job, counter, false);
         return true;
+    }
+
+    // @p limited: an idle worker, which takes one only while fewer than backgroundLimit run.
+    bool runBackgroundJob(bool limited) noexcept
+    {
+        if (backgroundQueued.load(std::memory_order_relaxed) <= 0)
+        {
+            return false;
+        }
+        if (limited)
+        {
+            u32 running = backgroundRunning.load(std::memory_order_relaxed);
+            do
+            {
+                if (running >= backgroundLimit)
+                {
+                    return false;
+                }
+            } while (
+                !backgroundRunning.compare_exchange_weak(running, running + 1, std::memory_order_seq_cst));
+        }
+        Job job;
+        JobCounter* counter = nullptr;
+        const bool popped = background.tryPop(job, counter);
+        if (popped)
+        {
+            backgroundQueued.fetch_sub(1, std::memory_order_relaxed);
+            run(job, counter, true);
+        }
+        if (limited)
+        {
+            backgroundRunning.fetch_sub(1, std::memory_order_seq_cst);
+            // A worker may sleep because the limit was reached.
+            if (backgroundQueued.load(std::memory_order_seq_cst) > 0)
+            {
+                wakeOne();
+            }
+        }
+        return popped;
     }
 
     void workerMain(i32 index)
@@ -179,12 +257,13 @@ struct JobSystem::Impl
         u32 spins = 0;
         for (;;)
         {
-            if (runOne())
+            if (runFrameJob() || runBackgroundJob(true))
             {
                 spins = 0;
                 continue;
             }
-            if (stopping.load(std::memory_order_acquire) && queued.load(std::memory_order_acquire) <= 0)
+            if (stopping.load(std::memory_order_acquire) && queued.load(std::memory_order_acquire) <= 0 &&
+                backgroundQueued.load(std::memory_order_acquire) <= 0)
             {
                 return;
             }
@@ -196,9 +275,7 @@ struct JobSystem::Impl
             spins = 0;
             std::unique_lock lock(sleepMutex);
             sleeping.fetch_add(1, std::memory_order_seq_cst);
-            wakeUp.wait(lock, [this] {
-                return queued.load(std::memory_order_seq_cst) > 0 || stopping.load(std::memory_order_seq_cst);
-            });
+            wakeUp.wait(lock, [this] { return hasWork() || stopping.load(std::memory_order_seq_cst); });
             sleeping.fetch_sub(1, std::memory_order_relaxed);
         }
     }
@@ -226,7 +303,6 @@ void JobSystem::Impl::finish(JobCounter* counter) noexcept
 }
 
 JobSystem::JobSystem(const JobSystemDesc& desc)
-    : m_impl(std::make_unique<Impl>(desc.queueCapacity))
 {
     u32 count = desc.workerCount;
     if (count == 0)
@@ -234,6 +310,9 @@ JobSystem::JobSystem(const JobSystemDesc& desc)
         const u32 hardware = hardwareThreadCount();
         count = hardware > 1 ? hardware - 1 : 1;
     }
+    const u32 backgroundWorkers =
+        desc.backgroundWorkers != 0 ? std::min(desc.backgroundWorkers, count) : std::max(count, 2u) - 1;
+    m_impl = std::make_unique<Impl>(desc.queueCapacity, backgroundWorkers);
     m_impl->workers.reserve(count);
     for (u32 i = 0; i < count; ++i)
     {
@@ -254,7 +333,7 @@ JobSystem::~JobSystem()
     }
     // Workers drain the queue before exiting, but a job submitted by a job that ran last could in
     // theory still be queued if every worker had already observed an empty queue. Run leftovers here.
-    while (m_impl->runOne())
+    while (m_impl->runFrameJob() || m_impl->runBackgroundJob(false))
     {
     }
 }
@@ -266,11 +345,24 @@ void JobSystem::submit(Job job, JobCounter* counter)
     {
         counter->m_pending.fetch_add(1, std::memory_order_acq_rel);
     }
-    if (!m_impl->tryQueue(job, counter))
+    const bool background = t_background;
+    if (!m_impl->tryQueue(job, counter, background))
     {
         // Queue full: run inline. This keeps submit() non-blocking and allocation-free.
-        job();
-        Impl::finish(counter);
+        Impl::run(job, counter, background);
+    }
+}
+
+void JobSystem::submitBackground(Job job, JobCounter* counter)
+{
+    ILL_ASSERT(static_cast<bool>(job), "submitting an empty job");
+    if (counter != nullptr)
+    {
+        counter->m_pending.fetch_add(1, std::memory_order_acq_rel);
+    }
+    if (!m_impl->tryQueue(job, counter, true))
+    {
+        Impl::run(job, counter, true);
     }
 }
 
@@ -281,7 +373,7 @@ bool JobSystem::trySubmit(Job job, JobCounter* counter)
     {
         counter->m_pending.fetch_add(1, std::memory_order_acq_rel);
     }
-    if (!m_impl->tryQueue(job, counter))
+    if (!m_impl->tryQueue(job, counter, t_background))
     {
         Impl::finish(counter);
         return false;
@@ -292,10 +384,11 @@ bool JobSystem::trySubmit(Job job, JobCounter* counter)
 void JobSystem::wait(JobCounter& counter)
 {
     ILL_PROFILE_SCOPE();
+    const bool background = t_background || counter.m_background.load(std::memory_order_relaxed);
     u32 spins = 0;
     while (!counter.isDone())
     {
-        if (m_impl->runOne())
+        if (m_impl->runFrameJob() || (background && m_impl->runBackgroundJob(false)))
         {
             spins = 0;
             continue;
@@ -323,6 +416,22 @@ i32 JobSystem::currentWorkerIndex() noexcept
         return source();
     }
     return t_workerIndex;
+}
+
+bool JobSystem::inBackgroundJob() noexcept
+{
+    return t_background;
+}
+
+JobSystem::BackgroundScope::BackgroundScope() noexcept
+    : m_outer(t_background)
+{
+    t_background = true;
+}
+
+JobSystem::BackgroundScope::~BackgroundScope()
+{
+    t_background = m_outer;
 }
 
 void detail::setWorkerIndexSource(i32 (*source)() noexcept) noexcept

@@ -27,6 +27,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
+#include <format>
 #include <numbers>
 #include <span>
 #include <string>
@@ -1012,6 +1013,55 @@ TEST_CASE("without an import cache environments are baked every time")
             CHECK(cache.statistics().bakeCacheHits == 0);
             CHECK(streamer.statistics().cacheWrites == 0);
         }
+    }
+    device->waitIdle();
+    CHECK(device->validationErrorCount() == 0);
+}
+
+TEST_CASE("textures that arrive together are created over several updates within the upload budget")
+{
+    reflectAll();
+    auto device = RenderDevice::create(headless());
+    REQUIRE(device != nullptr);
+    {
+        test::AssetProject project;
+        std::vector<std::byte> checker;
+        REQUIRE(project.files.readFile("game:/textures/checker.png", checker) == FileError::None);
+        World world;
+        for (const std::string_view name : {"a", "b", "c"})
+        {
+            const std::string texture = std::format("game:/textures/budget_{}.png", name);
+            const std::string material = std::format("game:/budget_{}.material", name);
+            REQUIRE(project.files.writeFile(texture, checker) == FileError::None);
+            REQUIRE(
+                project.files.writeText(
+                    material, std::format(R"({{"format": "illusion.material", "version": 1, "material": {{}},
+"textures": {{"baseColor": "{}"}}}})",
+                                          texture)) == FileError::None);
+            world.create(Transform{}, MeshRenderer{.mesh = AssetRef(kQuad), .material = AssetRef(material)});
+        }
+        JobSystem jobs(JobSystemDesc{2, 256});
+        AssetStreamer streamer(project.files, jobs);
+        RenderResources resources(*device);
+        RenderAssetCacheDesc desc = smallBakes();
+        desc.uploadBytesPerUpdate = 1;
+        RenderAssetCache cache(resources, streamer, desc);
+        RenderAssetResolver resolver(cache);
+        u32 updates = 0;
+        while (cache.statistics().textures < 3 && updates < 100)
+        {
+            resolver.update(world);
+            // Every requested image is decoded before the cache sees it, so all three can arrive in one
+            // update.
+            streamer.waitIdle();
+            const u32 before = cache.statistics().textures;
+            cache.update();
+            CHECK(cache.statistics().textures - before <= 1);
+            ++updates;
+        }
+        CHECK(cache.statistics().textures == 3);
+        resolver.waitIdle(world);
+        CHECK(resolver.statistics().pending == 0);
     }
     device->waitIdle();
     CHECK(device->validationErrorCount() == 0);

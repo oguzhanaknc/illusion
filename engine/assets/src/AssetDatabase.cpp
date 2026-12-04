@@ -111,7 +111,7 @@ std::optional<Image> AssetDatabase::loadImage(std::string_view virtualPath,
         return std::nullopt;
     }
     AssetFile cooked;
-    std::optional<Image> image = detail::importImage(bytes, sidecar, *path, settings, cooked, error);
+    std::optional<Image> image = detail::importImage(bytes, sidecar, *path, settings, cooked, error, m_jobs);
     if (image)
     {
         writeCache(cached, cooked);
@@ -134,7 +134,7 @@ std::optional<ModelData> AssetDatabase::loadModel(std::string_view virtualPath, 
 
     ++m_statistics.imports;
     AssetFile cooked;
-    std::optional<ModelData> model = detail::importModel(*m_files, virtualPath, cooked, error);
+    std::optional<ModelData> model = detail::importModel(*m_files, virtualPath, cooked, error, m_jobs);
     if (model)
     {
         writeCache(cached, cooked);

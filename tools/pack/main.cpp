@@ -22,6 +22,7 @@
 #include <illusion/assets/AssetCooker.hpp>
 #include <illusion/assets/AssetReflection.hpp>
 #include <illusion/assets/ShaderCompiler.hpp>
+#include <illusion/core/JobSystem.hpp>
 #include <illusion/core/Log.hpp>
 #include <illusion/platform/Archive.hpp>
 #include <illusion/platform/FileSystem.hpp>
@@ -200,8 +201,10 @@ int cook(const ShaderTools& tools, std::string_view mount, std::filesystem::path
         }
         compiler = std::move(*created);
     }
+    // Image compression, most of a cook's time, uses every hardware thread.
+    JobSystem jobs;
     const CookResult result =
-        cookAssets(files, std::string(mount) + ":/", "cookcache", compiler ? &*compiler : nullptr);
+        cookAssets(files, std::string(mount) + ":/", "cookcache", compiler ? &*compiler : nullptr, &jobs);
     for (const ShaderDiagnostic& diagnostic : result.shaderDiagnostics)
     {
         std::fprintf(stderr, "%s\n", formatShaderDiagnostic(diagnostic).c_str());
@@ -210,8 +213,8 @@ int cook(const ShaderTools& tools, std::string_view mount, std::filesystem::path
     {
         std::fprintf(stderr, "illusion_pack: %s\n", error.c_str());
     }
-    std::printf("cooked %u model(s), %u image(s), %u material(s), %u font(s) and %u shader(s)\n", result.models,
-                result.images, result.materials, result.fonts, result.shaders);
+    std::printf("cooked %u model(s), %u image(s), %u material(s), %u font(s) and %u shader(s)\n",
+                result.models, result.images, result.materials, result.fonts, result.shaders);
     return result.errors.empty() ? pack(cache, archive) : 1;
 }
 

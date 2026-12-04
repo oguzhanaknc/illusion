@@ -699,8 +699,12 @@ while (running)
   ortadan kalktığında veri serbest bırakılır.
 - Ayrılmış bir I/O thread'i dosyaları okur; Job System önbelleği denetler, çözer ve deserialize eder. Bir
   glTF dosyasının ilk kez içe aktarılması I/O thread'inde gerçekleşir.
-- `UploadQueue`, GPU yüklemelerini karelere yayar: `process()`, yüklenmiş modelleri istek sırasıyla byte
-  bütçesi bitene kadar yükler, ancak her çağrıda en az bir tane yükler.
+- `UploadQueue`, GPU yüklemelerini karelere yayar: `process()`, yüklenmiş modellerin görüntülerini ve
+  Mesh'lerini istek sırasıyla, birer birer, byte bütçesi bitene kadar yükler, ancak her çağrıda en az bir tane
+  yükler; bir model tüm parçaları yüklendiğinde yüklenmiş sayılır, böylece birkaç büyük Texture'lı bir model
+  karelere yayılır.
+- Çözme, cook etme ve içe aktarma arka plan Job'ları olarak çalışır ([Job System](jobs.md#arka-plan-joblar)):
+  bir kare onların arkasında beklemez ve ana thread onları bir karenin ortasında asla çalıştırmaz.
 - `waitIdle()`, istenen her şey yayımlanana kadar bekler: yükleme ekranları ve araçlar için kullanışlıdır.
 - Streamer'ı yok etmek, başlamamış yüklemeleri atlar, çalışanları bitirir ve onların önbellek
   kayıtlarını yazar.
@@ -809,7 +813,9 @@ illusion_pack --cook game data/ build/cooked.illpak
 ```
 
 `--cook`, `game` olarak mount edilen `data/` altındaki her görüntüyü, glTF modelini ve font'u içe aktarır
-(oyununuzun kullandığı mount adını verin) ve oluşan önbelleği paketler. Oyunda arşivi önbellek olarak
+(oyununuzun kullandığı mount adını verin) ve oluşan önbelleği paketler. Görüntüler her donanım iş
+parçacığında sıkıştırılır (`JobSystem` ile `cookAssets()`, `AssetDatabase::setJobSystem()`); pişirilen
+byte'lar aynıdır. Oyunda arşivi önbellek olarak
 mount edin ve kaynak doğrulamayı kapatın:
 
 ```cpp

@@ -332,6 +332,7 @@ struct RenderAssetCache::Impl
     std::unordered_map<u64, std::string> errors; // by asset id
     std::vector<u64> loadingModels;
     std::vector<u64> loadingTextures;
+    u64 textureUploaded = 0; // bytes of texture levels uploaded by this update()
     std::vector<u64> loadingMeshes;
     std::vector<u64> loadingShaders;
     std::vector<u64> loadingMaterials;
@@ -646,6 +647,15 @@ struct RenderAssetCache::Impl
         {
             const Image& image = entry.image.value();
             const u32 firstMip = streamedFirstMip(key, entry, image);
+            // Large textures arriving together are created over several updates, so no frame uploads them
+            // all.
+            const u64 bytes =
+                image.data.size() - image.mips[std::min<usize>(firstMip, image.mips.size() - 1)].offset;
+            if (textureUploaded > 0 && textureUploaded + bytes > desc.uploadBytesPerUpdate)
+            {
+                return false;
+            }
+            textureUploaded += bytes;
             const TextureHandle texture = resources->createTexture(
                 image, firstMip, std::string(AssetPathTable::instance().path(entry.asset)).c_str());
             const TextureHandle previous = std::exchange(entry.handle, texture);
@@ -1214,7 +1224,7 @@ struct RenderAssetCache::Impl
                 store.compression = std::make_unique<EnvironmentCompression>();
                 EnvironmentCompression* work = store.compression.get();
                 work->baked = std::move(baked);
-                jobs.submit(
+                jobs.submitBackground(
                     [work, pool = &jobs] {
                         if (std::optional<BakedEnvironment> compressed =
                                 compressEnvironment(work->baked, TextureQuality::Normal, pool))
@@ -1705,16 +1715,16 @@ struct RenderAssetCache::Impl
         const detail::TextureStreamingSettings settings{
             desc.textureBudgetBytes, desc.textureStreamingCooldown, desc.textureStreamingMinSize};
         streamingBias = detail::updateTextureStreaming(streamed, settings);
-        u64 uploaded = 0;
         for (u32 slot = 0; slot < streamed.size(); ++slot)
         {
-            streamTexture(slot, uploaded);
+            streamTexture(slot, textureUploaded);
         }
     }
 
     void update()
     {
         ILL_PROFILE_SCOPE_N("RenderAssetCache::update");
+        textureUploaded = 0;
         resources->collect();
         if (!stores.empty())
         {

@@ -5,7 +5,7 @@
 //     illusion_editor [--headless] [--project <dir>] [--workspace <dir>] [--rpc-stdio] [--rpc-listen
 //     [<socket>]]
 //                     [--no-gpu] [--deterministic] [--seed <n>] [--permissions read-only|ask|auto]
-//                     [--frames <n>] [--ui-size <w>x<h>] [--user-dir <dir>]
+//                     [--frames <n>] [--ui-size <w>x<h>] [--user-dir <dir>] [--render-viewports]
 
 #include <illusion/ai/AiComponents.hpp>
 #include <illusion/animation/AnimationComponents.hpp>
@@ -77,7 +77,7 @@ constexpr std::string_view kUsage =
     "usage: illusion_editor [--headless] [--project <dir>] [--workspace <dir>] [--rpc-stdio]\n"
     "                       [--rpc-listen [<socket>]] [--no-gpu] [--deterministic] [--seed <n>]\n"
     "                       [--permissions read-only|ask|auto] [--frames <n>] [--ui-size <w>x<h>]\n"
-    "                       [--user-dir <dir>]\n";
+    "                       [--user-dir <dir>] [--render-viewports]\n";
 
 constexpr f64 kFixedStep = 1.0 / 60.0;
 
@@ -88,6 +88,8 @@ struct Arguments
     bool rpcStdio = false;
     bool rpcListen = false;
     bool deterministic = false;
+    bool renderViewports =
+        false; // headless: render the shown viewports every frame, not only for screenshots
     std::filesystem::path project;
     std::filesystem::path workspace;
     std::filesystem::path socket;
@@ -153,6 +155,10 @@ std::optional<Arguments> parse(const std::vector<std::string>& args, std::string
         else if (arg == "--deterministic")
         {
             out.deterministic = true;
+        }
+        else if (arg == "--render-viewports")
+        {
+            out.renderViewports = true;
         }
         else if (arg == "--project" || arg == "--workspace" || arg == "--user-dir")
         {
@@ -340,6 +346,7 @@ int runHeadless(const Arguments& arguments, EditorContext& editor, PlaySession& 
     {
         thumbnails.emplace(play, *device, *viewports);
     }
+
     if (arguments.permissions)
     {
         server.setPermissions(*arguments.permissions);
@@ -386,12 +393,13 @@ int runHeadless(const Arguments& arguments, EditorContext& editor, PlaySession& 
             ImGui::NewFrame();
             ui->shell->draw(time, elapsed);
             ImGui::Render();
-            // The viewports render for screenshots and for picks; the UI is not drawn otherwise.
+            // The viewports render for screenshots and for picks, and with --render-viewports every frame (to
+            // measure Play mode); the UI is not drawn otherwise.
             if (viewports)
             {
-                viewports->render(request.has_value());
+                viewports->render(request.has_value() || arguments.renderViewports);
             }
-            if (request)
+            if (request && !(viewports && viewports->buildingPipelines()))
             {
                 std::optional<Image> image;
                 if (offscreen->resize(size))
@@ -513,7 +521,8 @@ int runWindowed(const Arguments& arguments, EditorContext& editor, PlaySession& 
             {
                 offscreen->renderTo(ImGui::GetDrawData(), ui.shell->clearColor(),
                                     swapchain->currentFramebuffer());
-                if (const std::optional<shell::ScreenshotRequest> request = ui.shell->pendingScreenshot())
+                if (const std::optional<shell::ScreenshotRequest> request = ui.shell->pendingScreenshot();
+                    request && !(viewports && viewports->buildingPipelines()))
                 {
                     // A window captures itself at its own size.
                     std::optional<Image> image = offscreen->capture();

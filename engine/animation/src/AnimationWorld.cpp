@@ -26,7 +26,9 @@
 #include <cmath>
 #include <format>
 #include <functional>
+#include <memory>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -172,12 +174,31 @@ struct BindingEntry
 };
 
 // A model file being loaded for the entries made from it.
+// The clips of a loaded file, copied on a background job so that a frame never copies keyframes.
+struct ClipCopies : NonCopyable
+{
+    JobSystem* jobs = nullptr; // null: copied on the calling thread
+    JobCounter done;
+    const ModelData* model = nullptr;
+    std::vector<AnimationClip> clips; // ModelData::animations, in order
+
+    ClipCopies() = default;
+    ~ClipCopies()
+    {
+        if (jobs != nullptr)
+        {
+            jobs->wait(done);
+        }
+    }
+};
+
 struct FileLoad
 {
     AssetId file;
     AssetHandle<ModelData> model;
     bool reload = false; // the file changed: every entry of it is filled again
     bool again = false;  // it changed again during the load
+    std::unique_ptr<ClipCopies> copies;
 };
 
 struct Slot
@@ -434,7 +455,7 @@ struct AnimationWorld::Impl
         filePaths.try_emplace(file.value, path);
         if (std::ranges::find(loading, file, &FileLoad::file) == loading.end())
         {
-            loading.push_back(FileLoad{file, streamer->loadModel(path), false, false});
+            loading.push_back(FileLoad{file, streamer->loadModel(path), false, false, nullptr});
         }
     }
 
@@ -554,7 +575,9 @@ struct AnimationWorld::Impl
 
     // Fills the entries of @p file from @p model (null when it failed to load); a reload keeps what it
     // cannot replace.
-    void fill(AssetId file, const ModelData* model, std::string_view error, bool reload)
+    // @p copies holds the model's animations to move from (empty: they are copied).
+    void fill(AssetId file, const ModelData* model, std::string_view error, bool reload,
+              std::span<AnimationClip> copies)
     {
         const auto filePath = filePaths.find(file.value);
         if (model != nullptr && filePath != filePaths.end())
@@ -617,7 +640,9 @@ struct AnimationWorld::Impl
                                    : std::vector<AnimationClip>::const_iterator{};
             if (model != nullptr && found != model->animations.end())
             {
-                entry.clip = *found;
+                entry.clip = copies.empty()
+                                 ? *found
+                                 : std::move(copies[static_cast<usize>(found - model->animations.begin())]);
                 entry.status = Status::Ready;
                 entry.source = found->skeleton >= 0
                                    ? AssetPathTable::instance().intern(
@@ -843,17 +868,50 @@ struct AnimationWorld::Impl
         }
     }
 
-    void advanceLoads()
+    // Returns false while the clips of @p load are copied on @p jobs.
+    static bool copyClips(FileLoad& load, JobSystem* jobs)
     {
+        const ModelData* model = load.model.get();
+        if (model == nullptr || model->animations.empty())
+        {
+            return true;
+        }
+        if (!load.copies)
+        {
+            load.copies = std::make_unique<ClipCopies>();
+            load.copies->model = model;
+            if (jobs == nullptr)
+            {
+                load.copies->clips = model->animations;
+                return true;
+            }
+            load.copies->jobs = jobs;
+            jobs->submitBackground(
+                [copies = load.copies.get()] { copies->clips = copies->model->animations; },
+                &load.copies->done);
+            return false;
+        }
+        if (!load.copies->done.isDone() && jobs == nullptr)
+        {
+            load.copies->jobs->wait(load.copies->done);
+        }
+        return load.copies->done.isDone();
+    }
+
+    void advanceLoads(JobSystem* jobs)
+    {
+        ILL_PROFILE_SCOPE();
         for (usize i = 0; i < loading.size();)
         {
             FileLoad& load = loading[i];
-            if (load.model.state() == AssetState::Loading)
+            if (load.model.state() == AssetState::Loading || !copyClips(load, jobs))
             {
                 ++i;
                 continue;
             }
-            fill(load.file, load.model.get(), load.model.error(), load.reload);
+            fill(load.file, load.model.get(), load.model.error(), load.reload,
+                 load.copies ? std::span<AnimationClip>(load.copies->clips) : std::span<AnimationClip>{});
+            load.copies.reset();
             if (load.again)
             {
                 load.model = streamer->loadModel(filePaths.at(load.file.value));
@@ -892,7 +950,7 @@ struct AnimationWorld::Impl
             }
             else if (const auto path = filePaths.find(file.value); path != filePaths.end())
             {
-                loading.push_back(FileLoad{file, streamer->loadModel(path->second), true, false});
+                loading.push_back(FileLoad{file, streamer->loadModel(path->second), true, false, nullptr});
             }
         }
     }
@@ -2073,7 +2131,7 @@ struct AnimationWorld::Impl
         }
         if (!loading.empty())
         {
-            advanceLoads();
+            advanceLoads(jobs);
         }
         if (!graphLoads.empty())
         {

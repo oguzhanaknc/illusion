@@ -1323,7 +1323,7 @@ struct NavWorld::Impl
                 tile.inFlight = true;
                 if (jobs != nullptr)
                 {
-                    jobs->submit([job = &task] { runTask(*job); }, &task.counter);
+                    jobs->submitBackground([job = &task] { runTask(*job); }, &task.counter);
                 }
                 else
                 {

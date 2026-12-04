@@ -45,6 +45,33 @@ jobs.parallelFor(static_cast<illusion::u32>(values.size()), 4096,
 
 Her Job'a en az birkaç mikrosaniyelik iş düşecek bir batch boyutu seçin.
 
+## Arka plan Job'ları
+
+Yükleme işi (görüntü çözme, Texture sıkıştırma, model içe aktarma, bake) `submitBackground()` ile ikinci
+bir kuyruğa gider; böylece hiçbir kareyi bekletmez:
+
+```cpp
+illusion::JobCounter loads;
+for (const Request& request : requests)
+{
+    jobs.submitBackground([&request] { decodeAndCompress(request); }, &loads);
+}
+// ... frames go on; their Jobs never wait behind the loads ...
+jobs.wait(loads); // a wait for background Jobs helps with them
+```
+
+- Worker'lar önce kare Job'larını alır; bir arka plan Job'ını yalnızca kuyrukta kare Job'ı yokken alır. Aynı
+  anda en fazla `JobSystemDesc::backgroundWorkers` worker (varsayılan: worker sayısı - 1, en az 1) arka plan
+  Job'ı çalıştırır; böylece bir worker her zaman kare için boş kalır.
+- Kare Job'larının sayacı için `wait()` yalnızca kare Job'larını çalıştırır: ana thread bir karenin ortasında
+  asla yükleme işi almaz. Arka plan Job'larının sayacı için `wait()` iki türü de çalıştırır.
+- Bir arka plan Job'ının gönderdiği Job'lar (`parallelFor()`'u, iç içe Job'lar) da arka plan Job'ıdır;
+  bir `JobSystem::BackgroundScope` içindeki thread'in (bir yükleyicinin kendi thread'i) gönderdikleri de öyle.
+  `JobSystem::inBackgroundJob()` çağıran thread'in bir arka plan Job'ı çalıştırıp çalıştırmadığını söyler.
+
+`AssetStreamer`, renderer'ın ortam bake'leri ve navmesh tile yeniden oluşturmaları işlerini bu yolla gönderir
+([ADR 0071](https://github.com/oguzhanaknc/illusion/blob/main/docs/adr/0071-background-jobs.md)).
+
 ## Kurallar
 
 - **Job'lar bellek ayırmaz.** Bir Job, lock-free bir kuyruğun 64 byte'lık yuvasında doğrudan saklanır.

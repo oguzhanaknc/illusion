@@ -46,6 +46,33 @@ jobs.parallelFor(static_cast<illusion::u32>(values.size()), 4096,
 
 Choose a batch size that gives each Job at least a few microseconds of work.
 
+## Background jobs
+
+Loading work (decoding images, compressing textures, importing models, baking) goes to a second queue with
+`submitBackground()`, so that it never holds up a frame:
+
+```cpp
+illusion::JobCounter loads;
+for (const Request& request : requests)
+{
+    jobs.submitBackground([&request] { decodeAndCompress(request); }, &loads);
+}
+// ... frames go on; their Jobs never wait behind the loads ...
+jobs.wait(loads); // a wait for background Jobs helps with them
+```
+
+- Workers take a frame Job first and a background Job only when no frame Job is queued. At most
+  `JobSystemDesc::backgroundWorkers` workers (default: workers - 1, at least 1) run background Jobs at once,
+  so one worker always stays free for the frame.
+- `wait()` for a counter of frame Jobs runs only frame Jobs: the main thread never picks up loading work in
+  the middle of a frame. `wait()` for a counter of background Jobs runs both kinds.
+- Jobs that a background Job submits (its `parallelFor()`, nested Jobs) are background Jobs too, and so are
+  Jobs submitted by a thread inside a `JobSystem::BackgroundScope` (a loader's own thread).
+  `JobSystem::inBackgroundJob()` tells whether the calling thread runs one.
+
+The `AssetStreamer`, the renderer's environment bakes and navmesh tile rebuilds submit their work this way
+([ADR 0071](https://github.com/oguzhanaknc/illusion/blob/main/docs/adr/0071-background-jobs.md)).
+
 ## Rules
 
 - **Jobs never allocate.** A Job is stored inline in a 64-byte slot of a lock-free queue. Captures are

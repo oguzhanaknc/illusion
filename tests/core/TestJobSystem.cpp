@@ -2,6 +2,7 @@
 
 #include <doctest/doctest.h>
 
+#include <array>
 #include <atomic>
 #include <mutex>
 #include <numeric>
@@ -184,4 +185,169 @@ TEST_CASE("JobSystem stress: many producers")
     }
     jobs.wait(producers);
     CHECK(total.load() == 16ull * (999ull * 1000ull / 2ull));
+}
+
+namespace
+{
+
+// Occupies the only worker of a JobSystem until released.
+struct WorkerGate
+{
+    std::atomic<bool> started{false};
+    std::atomic<bool> release{false};
+    JobCounter counter;
+
+    void close(JobSystem& jobs)
+    {
+        jobs.submit(
+            [this] {
+                started.store(true, std::memory_order_release);
+                while (!release.load(std::memory_order_acquire))
+                {
+                    std::this_thread::yield();
+                }
+            },
+            &counter);
+        while (!started.load(std::memory_order_acquire))
+        {
+            std::this_thread::yield();
+        }
+    }
+
+    void open(JobSystem& jobs)
+    {
+        release.store(true, std::memory_order_release);
+        jobs.wait(counter);
+    }
+};
+
+} // namespace
+
+TEST_CASE("a wait for frame jobs runs them and leaves background jobs to the workers")
+{
+    JobSystem jobs(JobSystemDesc{1, 64, 1});
+    WorkerGate gate;
+    gate.close(jobs);
+
+    const std::thread::id self = std::this_thread::get_id();
+    std::atomic<bool> backgroundOnCaller{false};
+    std::atomic<bool> backgroundRan{false};
+    JobCounter background;
+    jobs.submitBackground(
+        [&] {
+            backgroundOnCaller.store(std::this_thread::get_id() == self, std::memory_order_relaxed);
+            backgroundRan.store(true, std::memory_order_release);
+        },
+        &background);
+    bool frameInBackground = true;
+    JobCounter frame;
+    jobs.submit([&frameInBackground] { frameInBackground = JobSystem::inBackgroundJob(); }, &frame);
+    jobs.wait(frame);
+    CHECK_FALSE(frameInBackground);
+    CHECK_FALSE(backgroundRan.load(std::memory_order_acquire));
+
+    gate.open(jobs);
+    while (!background.isDone())
+    {
+        std::this_thread::yield();
+    }
+    CHECK(backgroundRan.load(std::memory_order_acquire));
+    CHECK_FALSE(backgroundOnCaller.load(std::memory_order_relaxed));
+}
+
+TEST_CASE("workers take frame jobs before background jobs queued earlier")
+{
+    JobSystem jobs(JobSystemDesc{1, 64, 1});
+    WorkerGate gate;
+    gate.close(jobs);
+
+    std::array<int, 4> order{};
+    std::atomic<int> next{0};
+    JobCounter counter;
+    for (int i = 1; i <= 3; ++i)
+    {
+        jobs.submitBackground([&order, &next, i] { order.at(static_cast<usize>(next.fetch_add(1))) = i; },
+                              &counter);
+    }
+    jobs.submit([&order, &next] { order.at(static_cast<usize>(next.fetch_add(1))) = 0; }, &counter);
+    // The gate's own job is the worker's, so the counter is left to the worker alone.
+    gate.release.store(true, std::memory_order_release);
+    while (!counter.isDone())
+    {
+        std::this_thread::yield();
+    }
+    jobs.wait(gate.counter);
+    CHECK(order == std::array<int, 4>{0, 1, 2, 3});
+}
+
+TEST_CASE("a wait for background jobs helps with them, and their nested jobs are background jobs")
+{
+    JobSystem jobs(JobSystemDesc{1, 256, 1});
+    WorkerGate gate;
+    gate.close(jobs);
+
+    const std::thread::id self = std::this_thread::get_id();
+    bool onCaller = false;
+    std::atomic<int> nestedInBackground{0};
+    JobCounter background;
+    jobs.submitBackground(
+        [&] {
+            onCaller = std::this_thread::get_id() == self;
+            jobs.parallelFor(64, 4, [&nestedInBackground](u32 begin, u32 end) {
+                if (JobSystem::inBackgroundJob())
+                {
+                    nestedInBackground.fetch_add(static_cast<int>(end - begin), std::memory_order_relaxed);
+                }
+            });
+        },
+        &background);
+    jobs.wait(background);
+    CHECK(onCaller);
+    CHECK(nestedInBackground.load() == 64);
+    CHECK_FALSE(JobSystem::inBackgroundJob());
+    gate.open(jobs);
+}
+
+TEST_CASE("background jobs run on at most backgroundWorkers workers at a time")
+{
+    JobSystem jobs(JobSystemDesc{4, 256, 2});
+    std::atomic<int> running{0};
+    std::atomic<int> most{0};
+    JobCounter counter;
+    for (int i = 0; i < 64; ++i)
+    {
+        jobs.submitBackground(
+            [&running, &most] {
+                const int now = running.fetch_add(1) + 1;
+                int seen = most.load();
+                while (now > seen && !most.compare_exchange_weak(seen, now))
+                {
+                }
+                for (int spin = 0; spin < 2000; ++spin)
+                {
+                    std::this_thread::yield();
+                }
+                running.fetch_sub(1);
+            },
+            &counter);
+    }
+    while (!counter.isDone())
+    {
+        std::this_thread::yield();
+    }
+    CHECK(most.load() <= 2);
+    CHECK(most.load() >= 1);
+}
+
+TEST_CASE("background jobs without a counter still run before the JobSystem is destroyed")
+{
+    std::atomic<int> count{0};
+    {
+        JobSystem jobs(JobSystemDesc{2, 64});
+        for (int i = 0; i < 500; ++i)
+        {
+            jobs.submitBackground([&count] { count.fetch_add(1, std::memory_order_relaxed); });
+        }
+    }
+    CHECK(count.load() == 500);
 }

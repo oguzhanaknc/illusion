@@ -74,13 +74,17 @@ TEST_CASE("an empty player command line runs the game with its settings")
     CHECK(options->frames == 0);
     CHECK(options->screenshot.empty());
     CHECK_FALSE(options->noDialogs);
+    CHECK(options->scene.empty());
+    CHECK_FALSE(options->frameStats);
+    CHECK(options->frameLog.empty());
 }
 
 TEST_CASE("the player command line reads every option")
 {
-    const Expected<PlayerOptions, PlayerFailure> options = parse(
-        {"--fullscreen", "--size", "1920x1080", "--data", "packed", "--user-data", "saves", "--fixed-step",
-         "--frames", "300", "--screenshot", "out/shot.png", "--no-dialogs", "-psn_0_12345"});
+    const Expected<PlayerOptions, PlayerFailure> options =
+        parse({"--fullscreen", "--size", "1920x1080", "--data", "packed", "--user-data", "saves",
+               "--fixed-step", "--frames", "300", "--screenshot", "out/shot.png", "--no-dialogs", "--scene",
+               "assets:/scenes/b.scene", "--frame-stats", "--frame-log", "out/frames.csv", "-psn_0_12345"});
     REQUIRE(options.hasValue());
     CHECK(options->mode == WindowMode::Fullscreen);
     CHECK(options->size == UVec2(1920, 1080));
@@ -90,6 +94,9 @@ TEST_CASE("the player command line reads every option")
     CHECK(options->frames == 300);
     CHECK(options->screenshot == std::filesystem::path("out/shot.png"));
     CHECK(options->noDialogs);
+    CHECK(options->scene == "assets:/scenes/b.scene");
+    CHECK(options->frameStats);
+    CHECK(options->frameLog == std::filesystem::path("out/frames.csv"));
 
     // The last window mode wins.
     CHECK(parse({"--borderless", "--windowed"})->mode == WindowMode::Windowed);
@@ -119,6 +126,9 @@ TEST_CASE("the player command line rejects unknown arguments and bad values")
     rejects({"--screenshot"}, "--screenshot needs a path");
     rejects({"--data", ""}, "--data needs a path");
     rejects({"--user-data"}, "--user-data needs a path");
+    rejects({"--frame-log"}, "--frame-log needs a path");
+    rejects({"--scene"}, "--scene needs a virtual path");
+    rejects({"--scene", "scenes/main.scene"}, "--scene needs a virtual path");
 
     const std::array<std::string_view, 2> withDialogsOff{"--bogus", "--no-dialogs"};
     CHECK(wantsNoDialogs(withDialogsOff));

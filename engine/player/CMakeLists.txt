@@ -3,6 +3,7 @@
 # illusion_add_game() (cmake/IllusionGame.cmake).
 
 add_library(illusion_player STATIC
+    src/FrameLog.cpp
     src/Player.cpp
     src/PlayerSetup.cpp
     src/PresentPass.cpp)
