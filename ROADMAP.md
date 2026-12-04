@@ -2570,7 +2570,7 @@ an engine gap found on the way becomes an engine package first:
   packs (profile build, RTX 4070 SUPER): outpost 3.43 -> 3.53 ms, facility 2.08 -> 2.53 ms.
   Open: no Poly Haven HDRI is pinned in the manifest yet (the download needs the owner), no half-resolution
   reflection pass, no spot light shadows, the light lists are built on the main thread.
-- SHOOTER-8 (`mechanic`): Documentation (a "How the shooter is built" walkthrough, EN/TR), the README,
+- ✅ SHOOTER-8 (`mechanic`): Documentation (a "How the shooter is built" walkthrough, EN/TR), the README,
   `CHANGELOG.md`; the CC0 packs with stable URLs pinned in the manifest.
 - SHOOTER-9 (architect + owner): A tutorial video of at most three minutes, in Turkish and English: the
   storyboard and both narration scripts (same shots and timings), the owner's two narration recordings, footage

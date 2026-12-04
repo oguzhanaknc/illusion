@@ -10,6 +10,11 @@ version changes are in the contributor guide ("Versions and releases"). The vers
 
 ### Added
 
+- The shooter's documentation (SHOOTER-8, ADR 0069): the walkthrough "How the shooter is built" (English and
+  Turkish, `tutorials/shooter.md`) from the scenes that `build.jsonl` replays to the export, with code taken from
+  the repository, and the project's README as the quick start (build, fetch the CC0 packs, run, place your own
+  packs). Every file of `assets/manifest.json` has a stable Poly Haven URL, a size and a SHA-256, which
+  `tools/fetch_assets.py` verifies.
 - The shooter's facility at night and the outpost's near ground (SHOOTER-7d, ADR 0069): a decal shader of ground
   and wall marks (`assets/shaders/ground.shader`: puddles, oil, worn lines, dirt, leaves, grime from noise), wet
   ground and painted lines, buildings with doors, stairs, louvres and downpipes, warm and cold lights within the
