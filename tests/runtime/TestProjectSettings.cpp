@@ -85,6 +85,8 @@ TEST_CASE("project settings round-trip through their settings files")
     input.gamepadsInBackground = true;
     RenderSettings render;
     render.renderScale = 0.5f;
+    render.temporalAntiAliasing = true;
+    render.reflections = false;
     WindowSettings window;
     window.width = 800;
     window.height = 600;
@@ -113,6 +115,8 @@ TEST_CASE("project settings round-trip through their settings files")
     CHECK(settings.input.actions.path() == "assets:/game.input");
     CHECK(settings.input.gamepadsInBackground);
     CHECK(settings.render.renderScale == doctest::Approx(0.5f));
+    CHECK(settings.render.temporalAntiAliasing);
+    CHECK_FALSE(settings.render.reflections);
     CHECK(settings.window.width == 800);
     CHECK(settings.window.height == 600);
     CHECK(settings.window.mode == WindowMode::Borderless);

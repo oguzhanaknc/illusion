@@ -458,6 +458,9 @@ void PostProcessor::beginFrame(nvrhi::ICommandList* commands, const Frame& frame
                             effects != nullptr && effects->tonemapper == Tonemapper::AgX ? 1.0f : 0.0f);
     m_autoExposure = effects != nullptr && effects->autoExposure;
     constants.grading = Vec4(1.0f, 1.0f, 0.0f, 0.0f);
+    constants.lift = Vec4(0.0f);
+    constants.gamma = Vec4(1.0f);
+    constants.gain = Vec4(1.0f);
     constants.balance = Vec4(1.0f, 1.0f, 1.0f, 0.0f);
     constants.exposure = Vec4(0.0f, 1.0f, 1.0f, 1.0f);
     if (effects != nullptr)
@@ -482,6 +485,13 @@ void PostProcessor::beginFrame(nvrhi::ICommandList* commands, const Frame& frame
         balance /= glm::dot(balance, Vec3(0.2126f, 0.7152f, 0.0722f));
         constants.balance =
             Vec4(balance, std::clamp(finite(effects->chromaticAberration, 0.0f), 0.0f, 32.0f));
+        for (int c = 0; c < 3; ++c)
+        {
+            constants.lift[c] = std::clamp(finite(effects->lift[c], 0.0f), -1.0f, 1.0f);
+            constants.gamma[c] = 1.0f / std::clamp(finite(effects->gamma[c], 1.0f), 0.1f, 10.0f);
+            constants.gain[c] = std::clamp(finite(effects->gain[c], 1.0f), 0.0f, 16.0f);
+        }
+        constants.ao.y *= std::clamp(finite(effects->ambientOcclusionIntensity, 1.0f), 0.0f, 16.0f);
     }
     const f32 speed = effects != nullptr ? std::max(effects->adaptationSpeed, 0.0f) : 0.0f;
     const f32 seconds = std::isfinite(frame.deltaSeconds) ? std::max(frame.deltaSeconds, 0.0f) : 0.0f;

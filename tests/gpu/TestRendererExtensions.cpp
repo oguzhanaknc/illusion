@@ -342,9 +342,9 @@ TEST_CASE("view filters shadows diagnostics and GPU timings share the renderer e
         CHECK(renderer->viewTargets().renderSize == UVec2(kSize));
         CHECK(renderer->viewTargets().outputSize == UVec2(kSize));
         CHECK(renderer->viewTargets().unjitteredViewProjection == view.projection * view.view);
-        for (u32 i = 0; i < SceneRenderer::kMaxPointLights + 2; ++i)
+        for (u32 i = 0; i < SceneRenderer::kMaxLocalLights + 2; ++i)
         {
-            world.create(Transform{}, PointLight{});
+            world.create(Transform{}, PointLight{Vec3(1.0f), 10.0f, 0.01f});
         }
         for (u32 i = 0; i < SceneRenderer::kMaxDirectionalLights; ++i)
         {

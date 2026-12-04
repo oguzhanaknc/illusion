@@ -92,6 +92,10 @@ struct RenderSettings
     RenderQuality quality = RenderQuality::High;
     bool depthOfField = true; ///< Draw the scene's DepthOfField; an option players can turn off.
     bool motionBlur = true;   ///< Draw the scene's MotionBlur; an option players can turn off.
+    /// Temporal anti-aliasing (TemporalAntiAliasingSettings): smooth edges of thin geometry, fences and
+    /// leaves, and the noise of reflections and ambient occlusion.
+    bool temporalAntiAliasing = false;
+    bool reflections = true; ///< Screen-space reflections on glossy surfaces (ScreenSpaceReflectionSettings).
 };
 
 /// The game's window (`settings:/window.json`, type "illusion.WindowSettings"), applied by the player; the

@@ -2542,8 +2542,8 @@ an engine gap found on the way becomes an engine package first:
   `make_kit.py`); the facility's 46 puddles and stains, lane, centre and bay lines and grime on every building;
   the kit's buildings gain personnel doors with frames, canopies and lamps, steel stairs to the roof, louvres,
   downpipes, roof ducts and vents, and the distant warehouses rows of lit windows; the facility keeps 15 point
-  lights (the renderer takes 16 per view, `SceneRenderer::kMaxPointLights`, the first found; one is left for the
-  muzzle flash): seven brighter warm floodlights, six wall lamps alternating cold LED and warm sodium, the hangar
+  lights (the renderer then took 16 per view, `SceneRenderer::kMaxPointLights`, lifted by SHOOTER-7e; one was left
+  for the muzzle flash): seven brighter warm floodlights, six wall lamps alternating cold LED and warm sodium, the hangar
   beacon and one chimney light; a cold `Moon Fill` and a `Rim Light` (directional, unshadowed); a ground mist
   of a third the density, no ambient term and a lower `maxExposure`. Outpost: 90 grass patches (blade clumps,
   green and dry, swaying) and 40 dirt and leaf patches, log fences with weathered rails (`outpost_fence`), and
@@ -2551,6 +2551,25 @@ an engine gap found on the way becomes an engine package first:
   detail stripped the cards, which left the trees bare) at 28 instead of 40. Tests in `test_tools.py` (the
   light budget of both levels, the marks and the grass, `lodBias` in a props scene).
   Open: from the player's camera the wet ground still reads as an even blue-grey sheen at a grazing angle (puddles and lines are there, as a top-down probe shows) and the operator stays nearly black at night; puddles reflect only the lamps' highlights (no screen-space or planar reflections in the renderer); no lights were dropped in either level, but the facility had no room left for more lamps within the 16 point lights; single forced frames at 1920 x 1080 with the packs (MSVC Release, validation on, RTX 4070 SUPER) take about 40 ms of GPU at the outpost (2.1 million triangles) and 26 ms at the facility, for SHOOTER-7b; NVRHI logs "Volatile constant buffer ... maxVersions = 16" errors while the editor renders the facility's Game view.
+- SHOOTER-7e (`implementer`): Rendering features and image quality (ADR 0072). Built: clustered forward
+  lighting (`LightClusters`: a 32 x 18 x 32 grid built on the CPU every frame without allocation, one structured
+  buffer of offsets and light indices) for up to `SceneRenderer::kMaxLocalLights` (1024) point lights and the
+  new saved `SpotLight` per view, in the forward passes, Material Shaders and the volumetric fog, with
+  `stats().localLights`, `stats().clusterLightsDropped` and the `LightComplexity` debug view; the 4 shadowed
+  point lights stay. Screen-space reflections inside the opaque forward pass (GGX-jittered rays through a
+  copy of the depth prepass, the previous frame's HDR at the reprojected hit, fades by edge, distance and a
+  roughness cutoff, `ScreenSpaceReflectionSettings`). `SkyAtmosphere::lighting` (`Sky` or `SkyLight`: an
+  HDRI `SkyLight` lights the scene and replaces the sky in the background). `PostEffects` lift, gamma and
+  gain, `ambientOcclusionIntensity` and `reflectionIntensity` (in the Inspector through reflection);
+  `RenderSettings::temporalAntiAliasing` and `reflections` for the player. Spot lights show as viewport icons.
+  The shooter turns TAA on (`settings/render.json`), gets all three chimney lights back, a stronger moon fill
+  on the operator, no flare halo ring at night and a light grade in both levels. Tests: `TestLightClusters`
+  (10 cases), GPU tests for hundreds of clustered lights, a spot cone, reflections of an on-screen object,
+  the SkyLight-lit atmosphere, lift/gamma/gain and the occlusion strength; benchmarks
+  `render/light-clusters-1024` and `render/clustered-lights-512`. Frame medians at 1920 x 1080 with the
+  packs (profile build, RTX 4070 SUPER): outpost 3.43 -> 3.53 ms, facility 2.08 -> 2.53 ms.
+  Open: no Poly Haven HDRI is pinned in the manifest yet (the download needs the owner), no half-resolution
+  reflection pass, no spot light shadows, the light lists are built on the main thread.
 - ✅ SHOOTER-8 (`mechanic`): Documentation (a "How the shooter is built" walkthrough, EN/TR), the README,
   `CHANGELOG.md`; the CC0 packs with stable URLs pinned in the manifest.
 - SHOOTER-9 (architect + owner): A tutorial video of at most three minutes, in Turkish and English: the

@@ -1205,7 +1205,8 @@
           "starIntensity": 1.0,
           "groundAlbedo": [0.2, 0.18, 0.15],
           "castShadows": true,
-          "lightingResolution": 64
+          "lightingResolution": 64,
+          "lighting": "Sky"
         }
       }
     },

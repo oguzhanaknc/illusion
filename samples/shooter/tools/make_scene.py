@@ -119,10 +119,12 @@ SUNSET = {"timeOfDay": 17.4, "sunAzimuth": 0.9, "sunTilt": 0.5, "turbidity": 4.0
 # How the camera exposes and grades each level: warm and soft at sunset, cool and contrasted at night.
 OUTPOST_POST = {"autoExposure": True, "exposureCompensation": -0.2, "minExposure": -2.0, "maxExposure": 2.0,
                 "tonemapper": "AgX", "contrast": 1.2, "saturation": 1.1, "temperature": 0.12, "vignette": 0.22,
-                "grain": 0.03, "flareIntensity": 0.12}
+                "grain": 0.03, "flareIntensity": 0.12, "lift": [0.0, 0.004, 0.012], "gain": [1.04, 1.0, 0.96],
+                "ambientOcclusionIntensity": 1.25}
 FACILITY_POST = {"autoExposure": True, "exposureCompensation": -0.2, "minExposure": -1.0, "maxExposure": 1.2,
                  "tonemapper": "AgX", "contrast": 1.15, "saturation": 0.95, "temperature": -0.12,
-                 "vignette": 0.3, "grain": 0.05, "flareIntensity": 0.1}
+                 "vignette": 0.3, "grain": 0.05, "flareIntensity": 0.1, "flareHalo": 0.1,
+                 "lift": [0.004, 0.008, 0.018], "gamma": [1.08, 1.08, 1.08], "ambientOcclusionIntensity": 1.2}
 SUNSET_CYCLE = {"dayLength": 7200.0, "speed": 1.0}
 # The pines of the outpost's woods nearer than this (metres from the compound's centre) give way to the owner's
 # trees when they are mapped; the farther ones stay as the hills' silhouette.
@@ -264,6 +266,7 @@ def build():
                                   "value": {"layerNames": ["Default", "Characters", "Ragdolls", "Hitboxes",
                                                            "Player hitboxes", "Triggers"] + [""] * (LAYERS - 6),
                                             "collisionMatrix": collision_matrix()}})
+    call("project.settings_set", {"type": "illusion.RenderSettings", "value": {"temporalAntiAliasing": True}})
     m = {
         "floor": material("Range Floor", {"baseColorFactor": [0.42, 0.43, 0.45, 1.0], "metallicFactor": 0.0,
                                           "roughnessFactor": 0.9}),
@@ -824,7 +827,7 @@ def build_facility(m):
     # Moonlight bounced from the sky fills what faces the camera's side; a cold rim from the far side outlines
     # characters against the lamps (neither casts shadows).
     entity("Moon Fill", {"illusion.Transform": {"rotation": [-0.2588190, 0.0, 0.0, 0.9659258]},
-                         "illusion.DirectionalLight": {"color": [0.55, 0.65, 0.9], "intensity": 0.5,
+                         "illusion.DirectionalLight": {"color": [0.6, 0.68, 0.9], "intensity": 1.2,
                                                        "castShadows": False}})
     entity("Rim Light", {"illusion.Transform": {"rotation": [0.0, 0.9848078, 0.1736482, 0.0]},
                          "illusion.DirectionalLight": {"color": [0.6, 0.75, 1.0], "intensity": 0.5,
@@ -962,8 +965,6 @@ def dress_facility(k):
         kit(f"Drum {index}", "barrel_facility", (x, z), 0.7 * index, k)
     for index, (x, z, scale) in enumerate(((-42.0, -100.0, 1.0), (-28.0, -108.0, 0.8), (55.0, -96.0, 1.1))):
         kit(f"Chimney {index}", "chimney", (x, z), 0.0, k, scale=scale, height=terrain_height("facility", x, z))
-        if index:
-            continue  # the renderer takes 16 point lights per view (SceneRenderer::kMaxPointLights): one chimney
         entity(f"Chimney {index} Light", {"illusion.Transform": {"position": [x, round(38.5 * scale, 2), z]},
                                           "illusion.PointLight": {"color": [1.0, 0.08, 0.05], "intensity": 30.0,
                                                                   "range": 6.0},

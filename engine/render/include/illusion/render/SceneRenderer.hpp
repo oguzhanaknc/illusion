@@ -92,6 +92,9 @@ enum class RenderDebugView : u32
     /// Circle of confusion of the scene's DepthOfField: blue in front of the focus, orange behind it, black
     /// where sharp (black everywhere without a DepthOfField).
     CircleOfConfusion,
+    /// Point and spot lights in each surface's light cluster: black none, then blue, green, yellow and red at
+    /// 32 or more.
+    LightComplexity,
 };
 
 /// Borrowed targets of the last render(), valid until resize or renderer destruction. Record overlays
@@ -121,10 +124,15 @@ struct RenderStats
     u32 shadowedPointLights = 0;  ///< Point lights that got a cube shadow map this frame (ADR 0051).
     u32 pointShadowCasters = 0;   ///< Shadow-caster instances, summed over the cube faces of point lights.
     u32 pointShadowDrawCalls = 0; ///< Instanced draw calls issued for point light shadows.
-    u32 lightsDropped = 0;        ///< Active lights beyond the directional and point light limits.
-    u32 particles = 0;            ///< Live particles drawn (ParticleEmitter, ADR 0047).
-    u32 atmosphereUpdates = 0;    ///< 1 when a SkyAtmosphere redrew its lighting cube map (it changed).
-    u32 fogFroxels = 0;           ///< Froxels of the VolumetricFog lit this frame (0 without fog, ADR 0050).
+    /// Active lights beyond kMaxDirectionalLights, and visible point and spot lights beyond kMaxLocalLights.
+    u32 lightsDropped = 0;
+    /// Point and spot lights whose range reaches into the view (at most kMaxLocalLights).
+    u32 localLights = 0;
+    /// Light references left out of full light clusters (0 unless thousands of lights overlap one region).
+    u32 clusterLightsDropped = 0;
+    u32 particles = 0;         ///< Live particles drawn (ParticleEmitter, ADR 0047).
+    u32 atmosphereUpdates = 0; ///< 1 when a SkyAtmosphere redrew its lighting cube map (it changed).
+    u32 fogFroxels = 0;        ///< Froxels of the VolumetricFog lit this frame (0 without fog, ADR 0050).
     /// Camera-visible instances per level of detail (index 0: full detail; see RenderView::lodPixelError).
     /// An instance cross-fading between two levels counts at both.
     std::array<u32, kMaxSubmeshLods + 1> lodInstances{};
@@ -197,17 +205,19 @@ struct SceneRendererDesc
     bool backgroundPipelines = false;
 };
 
-/// Renders World entities that have Transform + RenderMesh, lit by DirectionalLight, PointLight and
-/// SkyLight (+ RenderSky) entities, with the SkyLight's environment as background, and projects the Decals
-/// with a RenderDecal onto them. A RenderAssetResolver turns the saved MeshRenderer, SkyLight and Decal
-/// Components into RenderMesh, RenderSky and RenderDecal. Use on the render thread.
+/// Renders World entities that have Transform + RenderMesh, lit by DirectionalLight, PointLight, SpotLight
+/// and SkyLight (+ RenderSky) entities, with the SkyLight's environment as background, and projects the
+/// Decals with a RenderDecal onto them. A RenderAssetResolver turns the saved MeshRenderer, SkyLight and
+/// Decal Components into RenderMesh, RenderSky and RenderDecal. Use on the render thread.
 class SceneRenderer : NonCopyable
 {
 public:
-    /// Maximum lights used per frame (the first ones found).
+    /// Directional lights used per frame (the first ones found).
     static constexpr u32 kMaxDirectionalLights = 4;
-    /// @copydoc kMaxDirectionalLights
-    static constexpr u32 kMaxPointLights = 16;
+    /// Point and spot lights used per view: those whose range reaches into the view, the first ones found.
+    /// Each surface pays only for the lights of its cluster (docs/adr/0072-clustered-lights-reflections-and-
+    /// sky-lighting.md).
+    static constexpr u32 kMaxLocalLights = 1024;
     /// Decals drawn per view; beyond it the nearest are kept (RenderStats::decalsDropped).
     static constexpr u32 kMaxVisibleDecals = 4096;
 

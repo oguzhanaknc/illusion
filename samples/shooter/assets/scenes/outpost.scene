@@ -16066,7 +16066,8 @@
           "starIntensity": 1.0,
           "groundAlbedo": [0.2, 0.18, 0.15],
           "castShadows": true,
-          "lightingResolution": 64
+          "lightingResolution": 64,
+          "lighting": "Sky"
         }
       }
     },
@@ -16734,7 +16735,12 @@
           "flareGhosts": 4,
           "flareGhostSpacing": 0.3,
           "flareHalo": 0.6,
-          "flareChromaticShift": 0.01
+          "flareChromaticShift": 0.01,
+          "lift": [0.0, 0.004, 0.012],
+          "gamma": [1.0, 1.0, 1.0],
+          "gain": [1.04, 1.0, 0.96],
+          "ambientOcclusionIntensity": 1.25,
+          "reflectionIntensity": 1.0
         }
       }
     },

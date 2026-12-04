@@ -5,7 +5,6 @@
 #include "Atmosphere.slang"
 
 static const uint kMaxDirectionalLights = 4;
-static const uint kMaxPointLights = 16;
 static const float kPi = 3.14159265358979;
 
 struct DirectionalLightData
@@ -14,11 +13,33 @@ struct DirectionalLightData
     float4 color;     // rgb: colour * intensity
 };
 
-struct PointLightData
+// A point or spot light of the frame, in the clustered light list (illusion/LightClusters.slang).
+struct LocalLightData
 {
     float4 positionRange; // xyz: position, w: range
     float4 color;         // rgb: colour * intensity, w: 1 + its slot in ViewConstants::pointShadows (0: none)
+    float4 spot;          // xyz: direction the spot light points, w: cosine of its outer angle (-2: a point light)
+    float4 params;        // x: 1 / (cosine of the inner angle - cosine of the outer angle)
 };
+
+// The light reaching @p position from @p light, without shadows, as a fraction of its colour: inverse-square
+// falloff windowed to reach zero at the range (Karis 2013), times the spot cone. @p toLight is the vector from
+// @p position to the light.
+float localLightAttenuation(LocalLightData light, float3 position, float minDistanceSquared, out float3 toLight)
+{
+    toLight = light.positionRange.xyz - position;
+    const float distanceSquared = max(dot(toLight, toLight), minDistanceSquared);
+    const float ratio = distanceSquared / (light.positionRange.w * light.positionRange.w);
+    const float window = saturate(1.0 - ratio * ratio);
+    float attenuation = window * window / distanceSquared;
+    if (light.spot.w > -1.5)
+    {
+        const float cosine = dot(-toLight * rsqrt(distanceSquared), light.spot.xyz);
+        const float cone = saturate((cosine - light.spot.w) * light.params.x);
+        attenuation *= cone * cone;
+    }
+    return attenuation;
+}
 
 static const uint kMaxShadowCascades = 4;
 static const uint kMaxShadowedPointLights = 4;
@@ -104,11 +125,10 @@ struct ViewConstants
     float4 cameraPosition; // xyz
     float4 effects;        // x: 1 if screen-space ambient occlusion is applied
     uint directionalCount;
-    uint pointCount;
+    uint localLightCount; // point and spot lights in the light list, at most kMaxLocalLights
     uint decals; // 1 in frames with a decal pass: the forward passes blend the decal buffer
     uint padding;
     DirectionalLightData directional[kMaxDirectionalLights];
-    PointLightData points[kMaxPointLights];
     float4x4 inverseViewProjection;
     float4x4 skyRotation; // world direction -> environment direction
     float4 sky;           // x: specular intensity, y: last specular mip, z: background intensity
@@ -127,6 +147,8 @@ struct ViewConstants
     float4 fog;       // VolumetricFog (FogSample.slang): x: 1 with fog, y: near, z: slices / log(far / near), w: slices
     float4 fogScreen; // xy: 1 / render size, zw: render size in pixels
     PointShadowData pointShadows[kMaxShadowedPointLights]; // the shadowed point lights of the frame
+    float4 reflections;      // screen-space reflections: x: 1 when on, y: max roughness, z: max distance (m), w: steps
+    float4 reflectionParams; // x: thickness (m), y: intensity, z: frame index (ray noise)
 };
 
 // Gust factor of the wind at a world position: 1 on average, fronts travel downwind. Matches windGust() in

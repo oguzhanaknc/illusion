@@ -105,6 +105,9 @@ private:
         Vec4 flare;       // x: threshold, y: ghosts, z: ghost spacing, w: halo radius (fraction of the half
                           // diagonal)
         Vec4 flareShift;  // x: red and blue offset (fraction of the width)
+        Vec4 lift;        // rgb: lift of the colour grading
+        Vec4 gamma;       // rgb: 1 / gamma of the colour grading
+        Vec4 gain;        // rgb: gain of the colour grading
     };
     struct Push
     {

@@ -77,6 +77,7 @@ Record (ADR) olarak kaydedilir. Her kayıt bağlamı, kararı ve sonuçlarını 
 | [0068](https://github.com/oguzhanaknc/illusion/blob/main/docs/adr/0068-gameplay-foundations.md) | Oynanış temelleri: oyun saati (duraklatma, zaman ölçeği), hazır olma kapısı ve kalıcı Entity'lerle sahne değişimleri GameSession'ın; çalışma zamanı ayarları ve oynanış yardımcıları kaydedilen Component'ler |
 | [0069](https://github.com/oguzhanaknc/illusion/blob/main/docs/adr/0069-shooter-demo.md) | Nişancı demosu: oynanış modülünde ve verisi JSON'da; yer tutucu Asset'ler repoda üretilir, gerçek CC0 paketleri sahibinin makinesinde indirilir; sabit adımlı senaryolu oynatmayla doğrulanır |
 | [0070](https://github.com/oguzhanaknc/illusion/blob/main/docs/adr/0070-fbx-import.md) | ufbx ile FBX içe aktarma, glTF ile aynı model verisine; rig map için eklem adları normalleştirilir |
+| [0072](https://github.com/oguzhanaknc/illusion/blob/main/docs/adr/0072-clustered-lights-reflections-and-sky-lighting.md) | 1024 point ve spot light için clustered forward aydınlatma, forward pass içinde screen-space yansımalar, sahne başına atmosferden ya da SkyLight'tan image-based ışık |
 
 Yeni bir karar önermek için `docs/adr/0000-template.md` dosyasını kopyalayın ve
 [katkıda bulunma rehberini](../contributing.md#architecture-decision-recordlar) izleyin.

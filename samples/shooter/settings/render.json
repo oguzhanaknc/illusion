@@ -1,0 +1,16 @@
+{
+  "format": "illusion.settings",
+  "type": "illusion.RenderSettings",
+  "version": 1,
+  "value": {
+    "vsync": true,
+    "maxFramesPerSecond": 0,
+    "renderScale": 1.0,
+    "quality": "High",
+    "depthOfField": true,
+    "motionBlur": true,
+    "temporalAntiAliasing": true,
+    "reflections": true
+  }
+}
+

@@ -36,6 +36,7 @@ StructuredBuffer<InstanceData> g_instances : register(t0, space0);
 #else
 
 #include "../ForwardLighting.slang"
+#include "../ScreenSpaceReflections.slang"
 
 #endif
 
@@ -304,7 +305,13 @@ float3 shadeSurface(VertexOutput input, SurfaceInput surfaceIn, SurfaceOutput ou
     }
     else
     {
-        color = environmentLighting(surface, roughness, ambientOcclusion);
+        float4 reflection = float4(0.0, 0.0, 0.0, 0.0);
+        if ((g_push.flags & 1u) != 0u)
+        {
+            reflection =
+                screenSpaceReflection(input.worldPosition, surface.normal, surface.view, roughness, input.position.xy);
+        }
+        color = environmentLighting(surface, roughness, ambientOcclusion, reflection);
         const uint shadowedLight = uint(g_view.shadow.y);
         for (uint i = 0; i < g_view.directionalCount; ++i)
         {
@@ -318,15 +325,14 @@ float3 shadeSurface(VertexOutput input, SurfaceInput surfaceIn, SurfaceOutput ou
             }
             color += shade(surface, -light.direction.xyz, light.color.rgb * visibility);
         }
-        for (uint i = 0; i < g_view.pointCount; ++i)
+        const float viewDepth = dot(input.worldPosition - g_view.cameraPosition.xyz, g_view.cameraForward.xyz);
+        const uint2 list =
+            clusterLights(g_lightGrid, clusterIndex(input.position.xy * g_view.fogScreen.xy, viewDepth));
+        for (uint k = 0; k < list.y; ++k)
         {
-            const PointLightData light = g_view.points[i];
-            const float3 toLight = light.positionRange.xyz - input.worldPosition;
-            const float distanceSquared = max(dot(toLight, toLight), 1e-4);
-            // Inverse-square falloff windowed to reach zero at the range (Karis 2013).
-            const float ratio = distanceSquared / (light.positionRange.w * light.positionRange.w);
-            const float window = saturate(1.0 - ratio * ratio);
-            float attenuation = window * window / distanceSquared;
+            const LocalLightData light = g_localLights[g_lightGrid[list.x + k]];
+            float3 toLight;
+            float attenuation = localLightAttenuation(light, input.worldPosition, 1e-4, toLight);
             const uint shadowSlot = uint(light.color.w);
             if (shadowSlot > 0u && attenuation > 0.0)
             {
@@ -334,7 +340,10 @@ float3 shadeSurface(VertexOutput input, SurfaceInput surfaceIn, SurfaceOutput ou
                                                      receiverNormal(surfaceIn.normal, toLight, translucent),
                                                      input.position.xy);
             }
-            color += shade(surface, toLight * rsqrt(distanceSquared), light.color.rgb * attenuation);
+            if (attenuation > 0.0)
+            {
+                color += shade(surface, toLight * rsqrt(max(dot(toLight, toLight), 1e-8)), light.color.rgb * attenuation);
+            }
         }
     }
     color += emission;
@@ -368,6 +377,18 @@ float3 shadeSurface(VertexOutput input, SurfaceInput surfaceIn, SurfaceOutput ou
         const float3 levels[4] = {float3(0.2, 0.9, 0.2), float3(0.95, 0.9, 0.2), float3(1.0, 0.55, 0.1),
                                   float3(0.95, 0.15, 0.15)};
         color = levels[min((input.lod >> kLodFadeLevelShift) & 0xFu, 3u)] * (0.35 + 0.65 * baseColor);
+        break;
+    }
+    case 11:
+    {
+        // Lights in the cluster: black none, then blue, green, yellow, red at 32 or more.
+        const float viewDepth = dot(input.worldPosition - g_view.cameraPosition.xyz, g_view.cameraForward.xyz);
+        const float count = float(
+            clusterLights(g_lightGrid, clusterIndex(input.position.xy * g_view.fogScreen.xy, viewDepth)).y);
+        const float t = saturate(count / 32.0);
+        color = count < 0.5 ? float3(0.0, 0.0, 0.0)
+                            : saturate(float3(t * 2.0 - 0.5, 1.5 - abs(t * 2.0 - 1.0) * 2.0, 1.0 - t * 2.0)) *
+                                  (0.25 + 0.75 * saturate(dot(surface.normal, float3(0.3, 0.8, 0.5)) * 0.5 + 0.5));
         break;
     }
     }
