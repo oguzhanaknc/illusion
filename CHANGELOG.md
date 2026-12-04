@@ -10,6 +10,8 @@ version changes are in the contributor guide ("Versions and releases"). The vers
 
 ### Added
 
+- glTF `KHR_texture_transform`: the import bakes the transform into the UVs; a material whose textures
+  disagree takes the base colour texture's transform, with a warning.
 - Cursor capture in the scripting API (SHOOTER-10): `InputService::setCursorCaptured()` and `isCursorCaptured()`
   (module API version 25; modules must be rebuilt). The player hides and locks the cursor while the game asks,
   frees it on focus loss and takes it back on a click; the shooter and the tech demo ask in gameplay only.
