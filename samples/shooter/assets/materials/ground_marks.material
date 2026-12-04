@@ -1,0 +1,11 @@
+{
+  "format": "illusion.material",
+  "version": 2,
+  "shader": "assets:/shaders/ground.shader",
+  "material": {
+    "name": "Ground Marks"
+  },
+  "parameters": {
+    "strength": 1.0
+  }
+}

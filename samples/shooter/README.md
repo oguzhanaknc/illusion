@@ -28,8 +28,8 @@ it) replaces which placeholder: `models` (with `joints`, the placeholder joint n
 written from the model's own glTF material with a brighter base colour, and `parts`, further meshes of the model
 baked on a joint), `materials` (also written from fetched `textures`), `graphs` (with their `clips` per
 `"layer/state"`), `sockets` (the weapon a model holds, its joint and placement) and `props` (scene dressing:
-`items`, deterministic `scatter` on the terrain, `modelMaterials`, and `hide`, the placeholder Entities it
-replaces).
+`items`, deterministic `scatter` on the terrain, `modelMaterials`, `lodBias` per glTF material, and `hide`,
+the placeholder Entities it replaces).
 `modules/shooter/Mapping.cpp` uses every entry whose file is there after each start, scene change and load, and
 keeps the placeholder of every other, so without the folder nothing changes.
 

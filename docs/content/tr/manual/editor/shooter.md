@@ -173,16 +173,22 @@ aynıdır.
 
 - **Karakol**, oyun alanının üstünde düz olan ve çevresinde tepelere yükselen bir arazide durur; eğime ve
   yüksekliğe göre toprak, çimen ve kaya. Kapı kemerli bir şarampole, teneke çatılı kütük kulübeler, bir gözetleme
-  kulesi, işaret ışıklı bir telsiz direği, kum torbaları, variller, çitler, kütük yığınları, ışığıyla bir ateş
-  çukuru ve ışıklarıyla sokak lambaları; avlunun yakınındaki çamlar ve tepelerdeki bir çam halkası ufku oluşturur.
+  kulesi, işaret ışıklı bir telsiz direği, kum torbaları, variller, kütük çitler, kütük yığınları, ışığıyla bir
+  ateş çukuru ve ışıklarıyla sokak lambaları; çimen öbekleri ile toprak ve yaprak lekeleri yakın zemini bölür,
+  avlunun yakınındaki çamlar ve tepelerdeki bir çam halkası ufku oluşturur.
   Gün batımı gökyüzü, tozlu bir sis ve sıcak bir renk ayarı (otomatik pozlama ve AgX ton eşlemesiyle
   `PostEffects`) onu aydınlatır.
 - **Tesis**, asfalt ve çakıl üzerinde beton duvarlar ve jersey bariyerlerden oluşan bir yerleşkedir: ışıklı
   pencereli kaplamalı endüstriyel binalar (bir laboratuvar, bir jeneratör binası, tonozlu çatılı bir hangar, bir
   kontrol odası), depolar, boru hatlarıyla bir boru köprüsü ve bir yürüme yolu, konteynerler, kamyonlar, variller
-  ve yanıp sönen kırmızı ışıklı bacalar. Direklerdeki ve duvarlardaki lambalar `PointLight` taşır; tabelalar,
-  tehlike şeritleri ve zemin okları `textures/signs.png` atlasının `Decal`'larıdır. Yıldızlı, ay ışıklı bir gece
-  gökyüzü, bir gece sisi ve soğuk bir renk ayarı onu aydınlatır.
+  ve biri yanıp sönen kırmızı ışıklı bacalar. Binaların saçaklı ve lambalı personel kapıları, çatıya çıkan çelik
+  merdivenleri, panjurları, yağmur inişleri ve çatı üniteleri vardır. Projektörler ile sıcak ve soğuk duvar
+  lambaları, Renderer'ın bir görünüm için aldığı 16 noktasal ışık içinde `PointLight` taşır (biri namlu alevine
+  bırakılır); soğuk bir ay ışığı dolgusu ve bir kenar ışığı karakterlerin hatlarını çıkarır. Tabelalar, tehlike
+  şeritleri ve zemin okları `textures/signs.png` atlasının `Decal`'larıdır; su birikintileri, yağ lekeleri,
+  aşınmış şerit ve park çizgileri ve binalardaki kir, her izi gürültüden çizen, böylece hiçbir ikisi aynı
+  görünmeyen bir decal Shader'ı olan `assets/shaders/ground.shader`'ın `Decal`'larıdır. Yıldızlı, ay ışıklı bir
+  gece gökyüzü, lambaların aydınlattığı ince bir zemin sisi ve soğuk bir renk ayarı onu aydınlatır.
 
 Sahibinin paketleri ve indirilen CC0 Asset'leriyle (aşağıya bakın) aynı parçalar fotoğraftan Material'ler alır,
 ormanın yerini ağaçlar ve dağıtılmış dekorlar alır, tesise arabalar, çöp kutuları ve yol bariyerleri gelir.
@@ -201,7 +207,7 @@ kayıt yer tutucusunu korur, böylece oyun klasör olmadan da eksiksizdir ve CI 
 | `materials` | `placeholder`, `asset` (bir `.material` ya da `model.glb#material/N`), `textures` ve `values` (`map_assets.py`, `asset`'i paket klasörünün Texture'larından yazar) | yer tutucu Material'i kullanan her `MeshRenderer` |
 | `graphs` | `placeholder`, `asset`, `clips` (durum başına, `"layer/state"`, bir klip ya da blend noktalarının sırasıyla bir klip listesi), `blends` (katman başına, `Override` ya da `Additive`) | yer tutucu grafı oynatan her `Animator` |
 | `sockets` | `model` (ebeveynin yer tutucu modeli), `attachment` (eklentinin Entity adı ya da son kelimesi), `asset`, `mesh`, `material`, `joint`, `translation`, `rotation`, `scale` | eşlenmiş modellerin `BoneAttachment` çocukları (eldeki bir silah); Asset olmadan yalnızca eklem, modelin `joints` tablosuyla yeniden adlandırılır |
-| `props` | `scene`, `asset`, `items` (`name`, `model`, `position`, `rotation`, `scale`, `materials`), `scatter` (`name`, `model`, `count`, `seed`, `area`, `avoid`, `spacing`, `scale`, `terrain`, `sink`, `materials`), `modelMaterials`, `hide` (Entity adları) | sahne dekorlarla donatılır: içine bir kez örneklenen bir sahne dosyası; `hide`'daki Entity'ler ve çocukları çizilmez (ağaçların yerine geçtiği yer tutucu orman) |
+| `props` | `scene`, `asset`, `items` (`name`, `model`, `position`, `rotation`, `scale`, `materials`), `scatter` (`name`, `model`, `count`, `seed`, `area`, `avoid`, `spacing`, `scale`, `terrain`, `sink`, `materials`), `modelMaterials`, `lodBias` (bir öğenin ya da `scatter`'ın glTF Material indeksi başına `MeshRenderer`'ınki; 0 yaprak kartlarını bütün tutar), `hide` (Entity adları) | sahne dekorlarla donatılır: içine bir kez örneklenen bir sahne dosyası; `hide`'daki Entity'ler ve çocukları çizilmez (ağaçların yerine geçtiği yer tutucu orman) |
 
 Bir graf kliplerini, bir dekor sahnesi de Entity'lerini adıyla andığı için bu dosyaları eşlemenin `clips`,
 `items` ve `scatter` alanlarından `tools/map_assets.py` yazar (klip dosyası eksik bir durum yer tutucu kliplerini

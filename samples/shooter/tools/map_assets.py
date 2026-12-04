@@ -508,7 +508,7 @@ def scatter_items(scatter):
             continue
         placed.append((x, z))
         y = (terrain.height(x, z) if terrain else 0.0) - float(scatter.get("sink", 0.0))
-        items.append(dict({k: v for k, v in scatter.items() if k in ("model", "materials", "shadows")},
+        items.append(dict({k: v for k, v in scatter.items() if k in ("model", "materials", "lodBias", "shadows")},
                           name=f"{scatter['name']} {len(items)}", position=[round(x, 3), round(y, 3), round(z, 3)],
                           rotation=[0.0, round(yaw, 2), 0.0], scale=round(size, 3)))
     return items
@@ -517,11 +517,13 @@ def scatter_items(scatter):
 def prop_entities(item, model: Model, root: str, first: int):
     """The Entities of one prop: a child of @p root per primitive of every mesh node of @p model, placed by the
     item and the node's world matrix; a material of the item's `materials` (by glTF material index) replaces
-    the model's own."""
+    the model's own, and its `lodBias` (by glTF material index) sets the renderer's, such as 0 for leaf cards that
+    simplified levels of detail would strip."""
     scale = float(item.get("scale", 1.0))
     placement = compose(item.get("position", [0, 0, 0]), quaternion(item.get("rotation", [0, 0, 0])),
                         [scale, scale, scale])
     overrides = item.get("materials", {})
+    biases = item.get("lodBias", {})
     entities = []
     nodes = model.mesh_nodes()
     for world, mesh in nodes:
@@ -530,6 +532,7 @@ def prop_entities(item, model: Model, root: str, first: int):
                      "scale": [round(v, 6) for v in size]}
         for submesh, primitive in enumerate(model.document["meshes"][mesh]["primitives"]):
             material = overrides.get(str(primitive.get("material", -1)), "")
+            bias = float(biases.get(str(primitive.get("material", -1)), 1.0))
             label = item["name"] if not entities else f"{item['name']} {len(entities)}"
             entities.append({"id": entity_id(first + len(entities)), "components": {
                 "illusion.Name": {"value": label},
@@ -539,7 +542,7 @@ def prop_entities(item, model: Model, root: str, first: int):
                 "illusion.MeshRenderer": {"mesh": f"{EXTERNAL}{item['model']}#mesh/{mesh}", "submesh": submesh,
                                           "material": f"{EXTERNAL}{material}" if material else "", "layers": 1,
                                           "castShadows": bool(item.get("shadows", True)), "visible": True,
-                                          "lodBias": 1.0, "decalLayers": 1}}})
+                                          "lodBias": bias, "decalLayers": 1}}})
     return entities
 
 
