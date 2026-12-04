@@ -10,6 +10,8 @@ version changes are in the contributor guide ("Versions and releases"). The vers
 
 ### Added
 
+- `Animator::applyRootMotion` (saved, default true): off, a graph's root motion is removed from the pose but
+  not applied, for characters that game code moves with clips that are not "in place".
 - Cursor capture in the scripting API (SHOOTER-10): `InputService::setCursorCaptured()` and `isCursorCaptured()`
   (module API version 25; modules must be rebuilt). The player hides and locks the cursor while the game asks,
   frees it on focus loss and takes it back on a click; the shooter and the tech demo ask in gameplay only.

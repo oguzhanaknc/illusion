@@ -137,7 +137,8 @@
           "speed": 1.0,
           "time": 0.0,
           "loop": true,
-          "playing": true
+          "playing": true,
+          "applyRootMotion": false
         },
         "illusion.Hierarchy": {
           "parent": "9afcd44d14cf8bfe",
@@ -355,7 +356,8 @@
           "speed": 1.0,
           "time": 0.0,
           "loop": true,
-          "playing": true
+          "playing": true,
+          "applyRootMotion": false
         },
         "illusion.BehaviorAgent": {
           "tree": "assets:/ai/soldier.behavior",
@@ -1064,7 +1066,8 @@
           "speed": 1.0,
           "time": 0.0,
           "loop": true,
-          "playing": true
+          "playing": true,
+          "applyRootMotion": true
         },
         "illusion.BehaviorAgent": {
           "tree": "assets:/ai/mech.behavior",
@@ -1167,7 +1170,8 @@
           "speed": 1.0,
           "time": 0.0,
           "loop": true,
-          "playing": true
+          "playing": true,
+          "applyRootMotion": false
         },
         "illusion.CharacterController": {
           "radius": 0.35,
@@ -1517,7 +1521,8 @@
           "speed": 1.0,
           "time": 0.0,
           "loop": true,
-          "playing": true
+          "playing": true,
+          "applyRootMotion": true
         },
         "illusion.BehaviorAgent": {
           "tree": "assets:/ai/creature.behavior",

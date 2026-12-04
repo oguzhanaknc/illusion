@@ -706,6 +706,8 @@ def write_player_graph(path):
         "parameters": [{"name": "speed", "type": "Float"}, {"name": "crouch", "type": "Bool"},
                        {"name": "roll", "type": "Trigger"}, {"name": "aim", "type": "Bool"},
                        {"name": "hit", "type": "Trigger"}],
+        # The clips walk forward; the graph keeps the hips in place and the game moves the character.
+        "rootMotion": "hips",
         "layers": [{
             "name": "base", "entry": "locomotion",
             "states": [
@@ -731,6 +733,8 @@ def write_soldier_graph(path):
         "version": 1,
         "parameters": [{"name": "speed", "type": "Float"}, {"name": "cover", "type": "Bool"},
                        {"name": "aim", "type": "Bool"}, {"name": "hit", "type": "Trigger"}],
+        # The clips walk forward; the graph keeps the hips in place and the game moves the character.
+        "rootMotion": "hips",
         "layers": [{
             "name": "base", "entry": "locomotion",
             "states": [locomotion_state(), {"name": "cover", "clip": f"{CLIP}crouch_idle"}],
@@ -804,6 +808,8 @@ def write_npc_graph(path):
         "format": "illusion.animgraph",
         "version": 1,
         "parameters": [{"name": "talk", "type": "Bool"}],
+        # The clips walk forward; the graph keeps the hips in place and the game moves the character.
+        "rootMotion": "hips",
         "layers": [{
             "name": "base", "entry": "rest",
             "states": [{"name": "rest", "clip": f"{CLIP}rest"}, {"name": "talk", "clip": f"{CLIP}talk"}],

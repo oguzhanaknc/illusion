@@ -2884,7 +2884,8 @@
           "speed": 0.8,
           "time": 0.4,
           "loop": false,
-          "playing": false
+          "playing": false,
+          "applyRootMotion": false
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -2982,7 +2983,8 @@
           "speed": 1.0,
           "time": 0.0,
           "loop": true,
-          "playing": true
+          "playing": true,
+          "applyRootMotion": true
         },
         "illusion.FootPlacement": {
           "pelvis": "hips",
@@ -3109,7 +3111,8 @@
           "speed": 1.0,
           "time": 0.0,
           "loop": true,
-          "playing": true
+          "playing": true,
+          "applyRootMotion": true
         },
         "illusion.Hierarchy": {
           "parent": null,
@@ -3289,7 +3292,8 @@
           "speed": 1.0,
           "time": 0.0,
           "loop": true,
-          "playing": true
+          "playing": true,
+          "applyRootMotion": true
         },
         "illusion.HitVolumes": {
           "profile": "assets:/animations/strider.ragdoll",

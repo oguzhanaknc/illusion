@@ -346,7 +346,11 @@ while the game runs (not in the editor's scrubbing):
   not from the clip.
 - Any other Entity is moved by the translation (its `LocalTransform` under a parent).
 - Both turn by the yaw.
-- A game that steers the character itself leaves `rootMotion` out of its graph.
+- A game that steers the character itself while its clips move forward (clips not exported "in place")
+  keeps `rootMotion` in the graph and sets `Animator::applyRootMotion` to false: the motion is still taken
+  out of the pose, so the mesh stays on its Entity, but `rootTranslation` and `rootYaw` stay zero and the
+  session moves nothing. A graph without `rootMotion` leaves such clips walking away from the Entity and
+  jumping back when they loop.
 
 ### A complete example
 

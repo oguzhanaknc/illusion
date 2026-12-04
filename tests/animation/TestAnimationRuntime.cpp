@@ -341,6 +341,21 @@ TEST_CASE("root motion is taken out of the pose and turned into world space by t
     CHECK(f.world.get<AnimationPose>(walker).rootTranslation == Vec3(0.0f));
 }
 
+TEST_CASE("an Animator that does not apply root motion keeps the joint in place and reports none")
+{
+    Fixture f;
+    Animator animator = graphAnimator(kRootGraph);
+    animator.applyRootMotion = false;
+    const Entity walker = f.world.create(Transform{}, animator);
+    f.animation.waitIdle();
+    f.step(0.1f);
+    f.step(0.1f);
+    const AnimationPose& pose = f.world.get<AnimationPose>(walker);
+    CHECK(pose.rootTranslation == Vec3(0.0f));
+    CHECK(pose.rootYaw == 0.0f);
+    CHECK(f.hips(walker).z == doctest::Approx(0.0f)); // removed from the pose all the same
+}
+
 TEST_CASE("the session adds root motion to Transforms, also of children of rotated parents")
 {
     Session s;
