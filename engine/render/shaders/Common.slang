@@ -149,7 +149,8 @@ struct ViewConstants
     PointShadowData pointShadows[kMaxShadowedPointLights]; // the shadowed point lights of the frame
     float4 reflections;      // screen-space reflections: x: 1 when on, y: max roughness, z: max distance (m), w: steps
     float4 reflectionParams; // x: thickness (m), y: intensity, z: frame index (ray noise)
-    float4 probes;           // reflection probes (ReflectionProbes.slang): x: records in the list, y: last mip
+    float4 probes;  // reflection probes (ReflectionProbes.slang): x: records in the list, y: last mip
+    float4 volumes; // irradiance volumes (IrradianceVolumes.slang): x: records, yz: 1 / distance atlas size
 };
 
 // A reflection probe of the view (docs/adr/0073-reflection-and-irradiance-probes.md), in the order it is blended.
@@ -157,7 +158,18 @@ struct ReflectionProbeData
 {
     float4x4 worldToBox; // rigid: world -> box space in metres, the capture point at the origin
     float4 halfSize;     // xyz: half the box size (m), w: blend distance (m)
-    float4 params;       // x: slot in the probe cube map array, y: intensity, z: 1 with box projection
+    float4 params; // x: slot in the probe cube map array, y: intensity, z: 1 with box projection, w: the
+                   // average irradiance of the volumes at its centre (0: not normalised)
+};
+
+// An irradiance volume of the view (docs/adr/0073-reflection-and-irradiance-probes.md), in the order it is
+// blended. Its probes sit at the corners of the grid cells of the box.
+struct IrradianceVolumeData
+{
+    float4x4 worldToBox; // rigid: world -> box space in metres, the box centre at the origin
+    float4 halfSize;     // xyz: half the box size (m), w: blend distance (m)
+    float4 counts;       // xyz: probes along x, y and z, w: index of its first probe in the atlases
+    float4 params;       // x: intensity, y: normal bias (m), z: view bias (m)
 };
 
 // Gust factor of the wind at a world position: 1 on average, fronts travel downwind. Matches windGust() in

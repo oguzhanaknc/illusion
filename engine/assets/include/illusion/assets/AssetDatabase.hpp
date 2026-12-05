@@ -78,8 +78,9 @@ public:
                                                         std::vector<ShaderDiagnostic>* diagnostics = nullptr,
                                                         std::string* error = nullptr);
 
-    /// Loads the baked probe data at @p virtualPath (`.probes`) with its cube map compressed to BC6H: from
-    /// the cache (kProbeDataCookKey) while the file is unchanged, otherwise decoded, compressed and cached.
+    /// Loads the baked probe data at @p virtualPath (`.probes`) in its cooked form (isCookedProbeData(): a
+    /// reflection probe's cube map compressed to BC6H, an irradiance volume as baked): from the cache
+    /// (kProbeDataCookKey) while the file is unchanged, otherwise decoded, compressed and cached.
     [[nodiscard]] std::optional<ProbeData> loadProbes(std::string_view virtualPath,
                                                       std::string* error = nullptr);
 

@@ -6,10 +6,12 @@
 
 #include "ForwardBindings.slang"
 
-// The probes' reflected radiance at @p position along @p direction for a lobe of @p roughness (perceptual): rgb
-// the sum of their samples, each weighted by how deep the point is inside its box and by the weight the probes
-// before it left, a the total weight (0: no probe, the sky's reflection takes the rest).
-float4 reflectionProbeRadiance(float3 position, float3 direction, float roughness)
+// The probes' reflected radiance at @p position along @p direction for a lobe of @p roughness (perceptual):
+// rgb the sum of their samples, each weighted by how deep the point is inside its box and by the weight the
+// probes before it left, a the total weight (0: no probe, the sky's reflection takes the rest). A probe whose
+// record holds the irradiance volumes' average irradiance at its centre is scaled by @p average over it (0.25
+// to 4), so that its reflection darkens where the volumes see less light than its centre did.
+float4 reflectionProbeRadiance(float3 position, float3 direction, float roughness, float average)
 {
     float3 sum = float3(0.0, 0.0, 0.0);
     float coverage = 0.0;
@@ -41,7 +43,9 @@ float4 reflectionProbeRadiance(float3 position, float3 direction, float roughnes
         const float3 radiance =
             g_probeCubes.SampleLevel(g_clampSampler, float4(world, probe.params.x), roughness * g_view.probes.y).rgb;
         const float share = weight * (1.0 - coverage);
-        sum += radiance * (probe.params.y * share);
+        const float normalisation =
+            probe.params.w > 0.0 && average > 0.0 ? clamp(average / probe.params.w, 0.25, 4.0) : 1.0;
+        sum += radiance * (probe.params.y * normalisation * share);
         coverage += share;
     }
     return float4(sum, coverage);

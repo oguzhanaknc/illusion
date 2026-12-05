@@ -74,7 +74,7 @@ compressEnvironment(const BakedEnvironment& baked, TextureQuality quality = Text
 
 /// Compresses the RGBA16F cube map of a reflection probe's @p data to BC6H (ProbeFormat::BC6H); negative and
 /// NaN texels become zero. The same bytes with any worker count of @p jobs. Returns std::nullopt if @p data
-/// is invalid or compressed already.
+/// is invalid, compressed already or not a reflection probe.
 [[nodiscard]] std::optional<ProbeData> compressProbeData(const ProbeData& data,
                                                          TextureQuality quality = TextureQuality::Normal,
                                                          JobSystem* jobs = nullptr);

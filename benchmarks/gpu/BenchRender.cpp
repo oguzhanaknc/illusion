@@ -5,6 +5,7 @@
 
 #include <illusion/assets/Image.hpp>
 #include <illusion/assets/Mesh.hpp>
+#include <illusion/assets/ProbeData.hpp>
 #include <illusion/assets/ShaderAsset.hpp>
 #include <illusion/core/Assert.hpp>
 #include <illusion/core/JobSystem.hpp>
@@ -19,7 +20,11 @@
 #include <illusion/render/RenderResources.hpp>
 #include <illusion/render/SceneRenderer.hpp>
 
+#include <glm/gtc/packing.hpp>
+
+#include <array>
 #include <cstdio>
+#include <cstring>
 #include <memory>
 #include <optional>
 #include <span>
@@ -202,6 +207,110 @@ ILL_BENCHMARK("render/reflection-probes-32", 8'000'000.0)
     }
     bench.batch(1).unit("frame").run("2k cubes reflecting 32 overlapping probes, 1920x1080",
                                      [&] { scene.frame(); });
+}
+
+namespace
+{
+
+// Baked data for a volume of @p counts probes: grey light from above, every probe live and 2 m from its
+// walls.
+std::shared_ptr<const ProbeData> benchmarkVolumeData(std::array<u32, 3> counts)
+{
+    ProbeData data;
+    data.kind = ProbeKind::Irradiance;
+    data.faceSize = kIrradianceDistanceTexels;
+    data.mipCount = 1;
+    data.probeCounts = counts;
+    const u32 probes = irradianceProbeCount(counts);
+    data.payload.resize(irradiancePayloadBytes(probes));
+    const usize distanceTexels = static_cast<usize>(kIrradianceDistanceTexels) * kIrradianceDistanceTexels;
+    for (u32 p = 0; p < probes; ++p)
+    {
+        const std::array<u64, kIrradianceShTexels> texels{glm::packHalf4x16(Vec4(2.0f, 2.0f, 2.0f, 0.5f)),
+                                                          glm::packHalf4x16(Vec4(0.5f, 0.5f, 0.0f, 0.0f)),
+                                                          0,
+                                                          0,
+                                                          0,
+                                                          0,
+                                                          glm::packHalf4x16(Vec4(0.0f, 0.0f, 0.0f, 1.0f))};
+        std::memcpy(data.payload.data() + static_cast<usize>(p) * sizeof(texels), texels.data(),
+                    sizeof(texels));
+    }
+    const u32 moments = glm::packHalf2x16(Vec2(2.0f, 4.5f));
+    for (usize t = 0; t < probes * distanceTexels; ++t)
+    {
+        std::memcpy(data.payload.data() + probes * kIrradianceShTexels * sizeof(u64) + t * sizeof(u32),
+                    &moments, sizeof(moments));
+    }
+    return std::make_shared<const ProbeData>(std::move(data));
+}
+
+} // namespace
+
+ILL_BENCHMARK("render/irradiance-volume-1080p", 8'000'000.0)
+{
+    Scene scene(UVec2(1920, 1080), true);
+    scene.addCubes(2'000, 10);
+    std::vector<Entity> probes;
+    // The 32 reflection probes of render/reflection-probes-32 and four overlapping volumes of 1,024 probes
+    // each over the whole view: every pixel samples probes and one volume, two where the boxes overlap.
+    for (u32 i = 0; i < 32; ++i)
+    {
+        Transform at;
+        at.position =
+            Vec3(static_cast<f32>(i % 16) * 6.0f - 45.0f, 2.0f, -5.0f - static_cast<f32>(i / 16) * 8.0f);
+        ReflectionProbe probe;
+        probe.size = Vec3(9.0f, 6.0f, 12.0f);
+        probe.blendDistance = 1.5f;
+        probe.priority = static_cast<i32>(i % 3);
+        probes.push_back(scene.world.create(at, probe));
+    }
+    const std::array<u32, 3> counts{16, 4, 16};
+    const auto data = benchmarkVolumeData(counts);
+    for (u32 i = 0; i < 4; ++i)
+    {
+        Transform at;
+        at.position = Vec3(static_cast<f32>(i % 2) * 50.0f - 25.0f, 3.0f, -static_cast<f32>(i / 2) * 15.0f);
+        IrradianceVolume volume;
+        volume.size = Vec3(60.0f, 8.0f, 40.0f);
+        volume.probeCounts = counts;
+        volume.blendDistance = 1.0f;
+        volume.priority = static_cast<i32>(i);
+        probes.push_back(scene.world.create(at, volume, RenderIrradianceVolume{data, 0}));
+    }
+    while (scene.renderer->stats().reflectionProbes < 32 ||
+           scene.renderer->stats().reflectionProbesPending > 0)
+    {
+        scene.frame();
+    }
+    ILL_CHECK(scene.renderer->stats().irradianceVolumes == 4,
+              "every volume of the benchmark must be sampled");
+    bench.batch(1).unit("frame").run("2k cubes in 32 reflection probes and 4 irradiance volumes, 1920x1080",
+                                     [&] { scene.frame(); });
+    // The shading pass with and without the probes: the difference is the cost of sampling them.
+    const auto shading = [&] {
+        f32 sum = 0.0f;
+        for (u32 frame = 0; frame < 60; ++frame)
+        {
+            scene.frame();
+            sum += scene.renderer->gpuTimings().shading;
+        }
+        return sum / 60.0f;
+    };
+    const f32 withProbes = shading();
+    for (const Entity entity : probes)
+    {
+        scene.world.destroy(entity);
+    }
+    const f32 withoutProbes = shading();
+    if (scene.renderer->gpuTimings().valid)
+    {
+        std::printf(
+            "render/irradiance-volume-1080p: shading %.3f ms with probes, %.3f ms without: probe sampling "
+            "%.3f ms on the GPU\n",
+            static_cast<double>(withProbes), static_cast<double>(withoutProbes),
+            static_cast<double>(withProbes - withoutProbes));
+    }
 }
 
 ILL_BENCHMARK("render/reflection-probe-capture", 15'000'000.0)

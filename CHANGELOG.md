@@ -10,6 +10,15 @@ version changes are in the contributor guide ("Versions and releases"). The vers
 
 ### Added
 
+- Irradiance volumes and specular occlusion (PROBE-3, ADR 0073): the saved Component `IrradianceVolume`
+  (`illusion.IrradianceVolume`: a box of probes with L2 SH irradiance and octahedral distance maps, blended by
+  priority and blend distance and with the sky, with back-face and Chebyshev visibility weights and normal and
+  view biases), its runtime `RenderIrradianceVolume`, `IrradianceVolumeSettings` in `SceneRendererDesc`,
+  `RenderStats::irradianceVolumes`, `irradianceVolumeUploads` and `irradianceVolumesDropped`, the bake
+  `bakeIrradianceVolumes()` (`ProbeBake.hpp`; probes inside geometry are marked dead through
+  `SceneRendererDesc::backFaceMask`), reflection probes normalised by the irradiance around the shaded point,
+  and cone specular occlusion from GTAO's bent normals. The `.probes` format is version 2 (`ProbeKind::Irradiance`,
+  `ProbeData::probeCounts`): version 1 files must be baked again.
 - Baked reflection probes (PROBE-2, ADR 0073): the `.probes` file (`ProbeData.hpp`: `encodeProbeData()`,
   `decodeProbeData()` with `ProbeDataError`), `AssetKind::Probes`, BC6H cooking of probe files in the asset cooker
   and `illusion_pack` (`compressProbeData()`, `decompressProbeData()`), the saved field `ReflectionProbe::data`

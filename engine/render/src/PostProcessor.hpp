@@ -50,7 +50,8 @@ public:
     void resize(nvrhi::ITexture* hdr, nvrhi::ITexture* depth, nvrhi::ITexture* motion,
                 const PostProcessSettings& settings);
 
-    // Screen-space ambient occlusion texture (R32F, 1 = unoccluded) read by the forward pass.
+    // Screen-space ambient occlusion texture read by the forward pass (RGBA16F): xyz the bent normal (world
+    // space, the mean unoccluded direction), w the visibility (1 = unoccluded).
     [[nodiscard]] nvrhi::ITexture* ambientOcclusion() const noexcept { return m_ambientOcclusion; }
 
     // Writes the per-frame constants. Call before the passes below.
@@ -109,6 +110,7 @@ private:
         Vec4 lift;        // rgb: lift of the colour grading
         Vec4 gamma;       // rgb: 1 / gamma of the colour grading
         Vec4 gain;        // rgb: gain of the colour grading
+        Mat4 inverseView; // view -> world (jittered), for the bent normals of GTAO
     };
     struct Push
     {

@@ -582,14 +582,40 @@ def write_probe(path, size=16, mips=5):
                         t = (y + 0.5) / width  # rows run from the top of the face
                         color = (1.2 - t, 1.0 - 0.8 * t, 0.9 - 0.8 * t)
                     payload += struct.pack("<4e", *color, 1.0)
+    write_probe_file(path, 0, (0.0, 2.0, 0.0), (16.0, 5.0, 12.0), 0.1, 3, size, mips, (0, 0, 0), payload)
+
+
+def write_probe_file(path, kind, position, size, near, layers, face_size, mips, counts, payload):
+    """A .probes file (version 2) around a little-endian payload."""
     data = bytearray(b"ILPROBES")
-    data += struct.pack("<IBBH", 1, 0, 0, 0)
-    data += struct.pack("<3f4f3ff", 0.0, 2.0, 0.0, 0.0, 0.0, 0.0, 1.0, 16.0, 5.0, 12.0, 0.1)
-    data += struct.pack("<IIIQ", 3, size, mips, len(payload))
+    data += struct.pack("<IBBH", 2, kind, 0, 0)
+    data += struct.pack("<3f4f3ff", *position, 0.0, 0.0, 0.0, 1.0, *size, near)
+    data += struct.pack("<III3IQ", layers, face_size, mips, *counts, len(payload))
     data += payload
     data += struct.pack("<Q", xxhash64(bytes(data)))
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(bytes(data))
+
+
+def write_volume(path, counts=(2, 2, 2)):
+    """Baked data of the showcase's Hall Light Volume (.probes of kind Irradiance, docs/adr/0073): warm light
+    from above, brighter towards +x; every probe live, seeing walls 3 m away."""
+    probes = counts[0] * counts[1] * counts[2]
+    payload = bytearray()
+    for index in range(probes):
+        x = index % counts[0]
+        brightness = 0.6 + 0.4 * x
+        floats = [0.0] * 28
+        # L2 SH convolved with the cosine lobe: a uniform term (pi / Y00 per unit of radiance) and light from +y.
+        for channel, tint in enumerate((1.0, 0.85, 0.7)):
+            floats[channel] = brightness * tint * math.pi / 0.282095
+            floats[3 + channel] = 0.5 * brightness * tint * 2.0 * math.pi / 3.0 / 0.488603
+        floats[27] = 1.0
+        payload += struct.pack("<28e", *floats)
+    for index in range(probes):
+        for texel in range(16 * 16):
+            payload += struct.pack("<2e", 3.0, 9.5)
+    write_probe_file(path, 1, (0.0, 2.0, 0.0), (16.0, 5.0, 12.0), 0.05, 0xFFFFFFFF, 16, 1, counts, payload)
 
 
 if __name__ == "__main__":
@@ -608,3 +634,4 @@ if __name__ == "__main__":
     write_panel(ROOT / "textures" / "panel.png")
     write_lens_dirt(ROOT / "textures" / "lens_dirt.png")
     write_probe(ROOT / "probes" / "hall.probes")
+    write_volume(ROOT / "probes" / "hall_volume.probes")

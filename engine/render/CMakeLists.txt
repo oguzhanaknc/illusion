@@ -12,6 +12,8 @@ add_library(illusion_render STATIC
     src/FrameCapture.cpp
     src/FramePacer.cpp
     src/GpuCulling.cpp
+    src/IrradianceBaker.cpp
+    src/IrradianceVolumes.cpp
     src/LightAnimation.cpp
     src/LightClusters.cpp
     src/ParticleRenderer.cpp
@@ -103,6 +105,9 @@ illusion_add_shaders(illusion_render
         iblBrdfLut shaders/IblBrdfLut.slang integrateBrdf compute
         iblCaptureFace shaders/IblCaptureFace.slang captureFace compute
         iblCopyProbe shaders/IblCopyProbe.slang copyProbe compute
+        irradianceCaptureFace shaders/IrradianceCaptureFace.slang captureFaceMain compute
+        irradianceProjectSh shaders/IrradianceProjectSh.slang projectShMain compute
+        irradianceDistanceMap shaders/IrradianceDistanceMap.slang distanceMapMain compute
         atmosphereCube shaders/AtmosphereCube.slang atmosphereCube compute
         uiVertex shaders/Ui.slang vertexMain vertex
         uiFragment shaders/Ui.slang fragmentMain fragment)

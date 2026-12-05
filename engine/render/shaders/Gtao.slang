@@ -1,11 +1,13 @@
 // Ground-truth ambient occlusion (Jimenez et al. 2016): for a few screen-space slices around each pixel,
-// find the horizon on both sides from the depth buffer and integrate the visible cosine-weighted arc.
-// Normals are reconstructed from depth. Output: unclamped visibility (GtaoBlur.slang clamps it).
+// find the horizon on both sides from the depth buffer and integrate the visible cosine-weighted arc, and the
+// bent normal (the cosine-weighted mean of the visible directions). Normals are reconstructed from depth.
+// Output: xyz the bent normal in world space (unnormalised; zero where nothing is occluded), w the unclamped
+// visibility (GtaoBlur.slang normalises and clamps them).
 
 #include "PostCommon.slang"
 
 Texture2D<float> g_depth : register(t0);
-[[vk::image_format("r32f")]] RWTexture2D<float> g_output : register(u0);
+[[vk::image_format("rgba16f")]] RWTexture2D<float4> g_output : register(u0);
 
 static const uint kSlices = 2;
 static const uint kSteps = 4;
@@ -52,6 +54,18 @@ float integrateArc(float h, float n)
     return 0.25 * (-cos(2.0 * h - n) + cos(n) + 2.0 * h * sin(n));
 }
 
+// The visible arc's directions from 0 to the horizon angle @p h (from the view vector, positive towards the
+// slice direction) weighted like integrateArc(): x along the slice direction, y along the view vector.
+float2 integrateBentArc(float h, float n)
+{
+    const float sinH = sin(h);
+    const float cosH = cos(h);
+    const float sin3 = sinH * sinH * sinH;
+    const float cos3 = cosH * cosH * cosH;
+    return float2(cos(n) * sin3 / 3.0 + sin(n) * (2.0 / 3.0 - cosH + cos3 / 3.0),
+                  cos(n) * (1.0 - cos3) / 3.0 + sin(n) * sin3 / 3.0);
+}
+
 [shader("compute")]
 [numthreads(8, 8, 1)]
 void gtaoMain(uint3 id: SV_DispatchThreadID)
@@ -64,7 +78,7 @@ void gtaoMain(uint3 id: SV_DispatchThreadID)
     const float depth = g_depth.Load(int3(pixel, 0));
     if (depth <= 0.0) // sky
     {
-        g_output[id.xy] = 1.0;
+        g_output[id.xy] = float4(0.0, 0.0, 0.0, 1.0);
         return;
     }
     const float3 position = viewPosition((float2(pixel) + 0.5) * g_post.size.zw, depth);
@@ -74,13 +88,14 @@ void gtaoMain(uint3 id: SV_DispatchThreadID)
     const float radiusPixels = radius * g_post.ao.z / (g_post.temporal.z > 0.5 ? 1.0 : max(-position.z, 1e-4));
     if (radiusPixels < 1.0)
     {
-        g_output[id.xy] = 1.0;
+        g_output[id.xy] = float4(0.0, 0.0, 0.0, 1.0);
         return;
     }
 
     const float noise = frac(interleavedGradientNoise(float2(pixel)) + g_post.ao.w);
     const float stepNoise = frac(noise * 7.0 + 0.5);
     float visibility = 0.0;
+    float3 bent = float3(0.0, 0.0, 0.0);
     for (uint slice = 0; slice < kSlices; ++slice)
     {
         const float phi = (float(slice) + noise) * kPi / float(kSlices);
@@ -121,8 +136,11 @@ void gtaoMain(uint3 id: SV_DispatchThreadID)
         const float h1 = n + clamp(acos(horizonPositive) - n, -kPi * 0.5, kPi * 0.5);
         const float h0 = n + clamp(-acos(horizonNegative) - n, -kPi * 0.5, kPi * 0.5);
         visibility += projectedLength * (integrateArc(h0, n) + integrateArc(h1, n));
+        const float2 arc = integrateBentArc(h0, n) + integrateBentArc(h1, n);
+        bent += projectedLength * (orthoDirection * arc.x + view * arc.y);
     }
     // A single slice can exceed 1 (it is normalized only on average over all slice directions), so the
     // value is clamped after the blur averages neighbouring slice directions.
-    g_output[id.xy] = max(visibility / float(kSlices), 0.0);
+    const float3 worldBent = mul((float3x3)g_post.inverseView, bent);
+    g_output[id.xy] = float4(worldBent, max(visibility / float(kSlices), 0.0));
 }

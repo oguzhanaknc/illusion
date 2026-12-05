@@ -162,6 +162,14 @@ struct RenderStats
     /// Active ReflectionProbes without a slot (beyond ReflectionProbeSettings::slots) or beyond
     /// kMaxVisibleReflectionProbes in the view.
     u32 reflectionProbesDropped = 0;
+    /// Resident IrradianceVolumes whose box reaches into the view (at most
+    /// IrradianceVolumeSettings::volumes).
+    u32 irradianceVolumes = 0;
+    /// 1 when the irradiance volume atlases were filled again this frame (the resident volumes or their data
+    /// changed).
+    u32 irradianceVolumeUploads = 0;
+    /// Active IrradianceVolumes with baked data beyond IrradianceVolumeSettings::volumes.
+    u32 irradianceVolumesDropped = 0;
 };
 
 /// Completed GPU pass measurements in milliseconds, obtained without blocking the graphics queue.
@@ -204,6 +212,15 @@ struct ReflectionProbeSettings
     bool capturesSeeProbes = false;
 };
 
+/// Irradiance volumes of a SceneRenderer (docs/adr/0073-reflection-and-irradiance-probes.md).
+struct IrradianceVolumeSettings
+{
+    /// Sample the baked IrradianceVolumes; false lights diffuse surfaces with the sky alone.
+    bool enabled = true;
+    /// Volumes kept on the GPU at once, 1 to 8: those of the highest priority, then the smallest.
+    u32 volumes = 8;
+};
+
 /// Creation parameters for SceneRenderer.
 struct SceneRendererDesc
 {
@@ -229,14 +246,20 @@ struct SceneRendererDesc
     bool backgroundPipelines = false;
     /// ReflectionProbe capture and sampling; the cube map array is created when the first probe is seen.
     ReflectionProbeSettings reflectionProbes;
+    /// IrradianceVolume sampling; the atlases are created when the first volume with baked data is seen.
+    IrradianceVolumeSettings irradianceVolumes;
+    /// Draw back faces of one-sided surfaces too, black with alpha -1 in the HDR colour, so that a capture
+    /// can tell that it looks at the inside of geometry (bakeIrradianceVolumes()).
+    bool backFaceMask = false;
 };
 
 /// Renders World entities that have Transform + RenderMesh, lit by DirectionalLight, PointLight, SpotLight
-/// and SkyLight (+ RenderSky) entities, with the SkyLight's environment as background and reflections from
-/// the ReflectionProbes it captures (or whose baked RenderReflectionProbe data it uploads), and projects the
-/// Decals with a RenderDecal onto them. A RenderAssetResolver turns the saved MeshRenderer, SkyLight, Decal
-/// and ReflectionProbe Components into RenderMesh, RenderSky, RenderDecal and RenderReflectionProbe. Use on
-/// the render thread.
+/// and SkyLight (+ RenderSky) entities, with the SkyLight's environment as background, reflections from
+/// the ReflectionProbes it captures (or whose baked RenderReflectionProbe data it uploads) and diffuse light
+/// from the baked RenderIrradianceVolume data of IrradianceVolumes, and projects the Decals with a
+/// RenderDecal onto them. A RenderAssetResolver turns the saved MeshRenderer, SkyLight, Decal,
+/// ReflectionProbe and IrradianceVolume Components into RenderMesh, RenderSky, RenderDecal,
+/// RenderReflectionProbe and RenderIrradianceVolume. Use on the render thread.
 class SceneRenderer : NonCopyable
 {
 public:

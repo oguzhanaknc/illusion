@@ -7,6 +7,7 @@
 #pragma once
 
 #include "ForwardBindings.slang"
+#include "IrradianceVolumes.slang"
 #include "ReflectionProbes.slang"
 
 #if !defined(ILLUSION_SHADING_MODEL)
@@ -50,7 +51,13 @@ struct Surface
     float alpha; // roughness squared
     float3 normal;
     float3 view;
-    float3 position; // world space, for the reflection probes
+    float3 position; // world space, for the reflection probes and irradiance volumes
+    // The mean unoccluded direction from screen-space ambient occlusion (the normal without it), for specular
+    // occlusion.
+    float3 bentNormal;
+    // Average irradiance (luminance) of the irradiance volumes and the sky at the point, which normalises the
+    // reflection probes; 0: not normalised. Set by environmentLighting().
+    float irradianceAverage;
     // TwoSidedFoliage: rgb the transmitted tint, w the fraction of diffuse light transmitted.
     float4 transmission;
     // Subsurface: rgb the scatter colour, w the wrap (0: Lambert, 1: light reaches the whole sphere).
@@ -122,12 +129,46 @@ float3 environmentRadiance(Surface surface, float3 reflected, float roughness)
     const float3 sky =
         g_specularCube.SampleLevel(g_clampSampler, mul(toEnvironment, reflected), roughness * g_view.sky.y).rgb *
         g_view.sky.x;
-    const float4 probes = reflectionProbeRadiance(surface.position, reflected, roughness);
+    const float4 probes =
+        reflectionProbeRadiance(surface.position, reflected, roughness, surface.irradianceAverage);
     return probes.rgb + sky * (1.0 - probes.a);
 }
 
-// Specular light of the environment for the reflectance @p f0 along @p normal (the split sum, single scattering
-// only), before occlusion.
+// Share of the solid angle of the cone of @p cosCap2 inside the cone of @p cosCap1 whose axes are
+// @p cosDistance apart, times its own solid angle over 2 pi (Oat and Sander 2007, as used by Jimenez et al. 2016).
+float sphericalCapsIntersection(float cosCap1, float cosCap2, float cosDistance)
+{
+    const float r1 = acos(clamp(cosCap1, -1.0, 1.0));
+    const float r2 = acos(clamp(cosCap2, -1.0, 1.0));
+    const float d = acos(clamp(cosDistance, -1.0, 1.0));
+    if (min(r1, r2) <= max(r1, r2) - d)
+    {
+        return 1.0 - max(cosCap1, cosCap2);
+    }
+    if (r1 + r2 <= d)
+    {
+        return 0.0;
+    }
+    const float delta = abs(r1 - r2);
+    const float x = 1.0 - saturate((d - delta) / max(r1 + r2 - delta, 1e-4));
+    return x * x * (3.0 - 2.0 * x) * (1.0 - max(cosCap1, cosCap2));
+}
+
+// Specular occlusion by cone-cone intersection (Jimenez et al. 2016): the share of the specular lobe's cone
+// (around @p reflected, its aperture from the perceptual @p roughness) inside the visibility cone (around
+// @p bentNormal, its aperture from @p visibility), relative to the share inside the unoccluded hemisphere around
+// @p normal, which the split sum already accounts for.
+float specularOcclusion(float3 normal, float3 bentNormal, float3 reflected, float visibility, float roughness)
+{
+    const float cosSpecular = exp2(-3.32193 * roughness * roughness);
+    const float cosVisible = sqrt(saturate(1.0 - visibility));
+    const float occluded = sphericalCapsIntersection(cosVisible, cosSpecular, dot(bentNormal, reflected));
+    const float open = sphericalCapsIntersection(0.0, cosSpecular, dot(normal, reflected));
+    return open > 1e-5 ? saturate(occluded / open) : visibility;
+}
+
+// Specular light of the environment for the reflectance @p f0 along @p normal (the split sum, single
+// scattering only), before occlusion.
 float3 environmentSpecular(Surface surface, float3 normal, float roughness, float3 f0)
 {
     const float nDotV = max(dot(normal, surface.view), 1e-4);
@@ -136,12 +177,14 @@ float3 environmentSpecular(Surface surface, float3 normal, float roughness, floa
     return (f0 * brdf.x + brdf.y) * radiance;
 }
 
-// Image-based lighting (Fdez-Aguera 2019 multiple-scattering split sum). `occlusion` darkens diffuse
-// light directly and specular light through the specular-occlusion fit of Lagarde and de Rousiers 2014.
-// `reflection` replaces the environment's reflected radiance (reflection probes, then the sky) by its rgb with
-// weight a (screen-space reflections).
-float3 environmentLighting(Surface surface, float roughness, float occlusion, float4 reflection)
+// Image-based lighting (Fdez-Aguera 2019 multiple-scattering split sum). Diffuse light comes from the
+// irradiance volumes the point is inside of and the sky's SH for the weight they leave. `occlusion` darkens
+// diffuse light directly and specular light through specularOcclusion() around the bent normal. `reflection`
+// replaces the environment's reflected radiance (reflection probes, then the sky) by its rgb with weight a
+// (screen-space reflections).
+float3 environmentLighting(Surface surfaceIn, float roughness, float occlusion, float4 reflection)
 {
+    Surface surface = surfaceIn;
     const float nDotV = max(dot(surface.normal, surface.view), 1e-4);
     const float2 brdf = g_brdfLut.SampleLevel(g_clampSampler, float2(nDotV, roughness), 0.0).xy;
     const float3 singleScatter = surface.f0 * brdf.x + brdf.y;
@@ -152,17 +195,36 @@ float3 environmentLighting(Surface surface, float roughness, float occlusion, fl
 
     const float3x3 toEnvironment = (float3x3)g_view.skyRotation;
     float3 irradiance = shIrradiance(g_view.sh, mul(toEnvironment, surface.normal)) / kPi;
-    if (kShadingModel == kShadingModelTwoSidedFoliage && surface.transmission.w > 0.0)
+    float3 behind = float3(0.0, 0.0, 0.0);
+    const bool transmits = kShadingModel == kShadingModelTwoSidedFoliage && surface.transmission.w > 0.0;
+    if (transmits)
     {
         // The sky and ground light reaching the back face pass through translucent surfaces.
-        const float3 behind = shIrradiance(g_view.sh, mul(toEnvironment, -surface.normal)) / kPi;
+        behind = shIrradiance(g_view.sh, mul(toEnvironment, -surface.normal)) / kPi;
+    }
+    surface.irradianceAverage = 0.0;
+    if (g_view.volumes.x > 0.5)
+    {
+        const VolumeIrradiance volumes = irradianceVolumes(surface.position, surface.normal, surface.view);
+        const float rest = 1.0 - volumes.coverage;
+        irradiance = irradianceFromTexels(volumes.texels, surface.normal) / kPi + irradiance * rest;
+        if (transmits)
+        {
+            behind = irradianceFromTexels(volumes.texels, -surface.normal) / kPi + behind * rest;
+        }
+        const float3 average = irradianceCoefficient(volumes.texels, 0u) + g_view.sh[0].rgb * rest;
+        surface.irradianceAverage = max(dot(average, float3(0.2126, 0.7152, 0.0722)), 0.0);
+    }
+    if (transmits)
+    {
         irradiance = irradiance * (1.0 - surface.transmission.w) + behind * surface.transmission.rgb;
     }
-    const float3 environment = environmentRadiance(surface, reflect(-surface.view, surface.normal), roughness);
+    const float3 reflected = reflect(-surface.view, surface.normal);
+    const float3 environment = environmentRadiance(surface, reflected, roughness);
     const float3 radiance = lerp(environment, reflection.rgb, reflection.a);
-    const float specularOcclusion =
-        saturate(pow(nDotV + occlusion, exp2(-16.0 * roughness - 1.0)) - 1.0 + occlusion);
-    const float3 base = singleScatter * radiance * specularOcclusion +
+    const float specular =
+        specularOcclusion(surface.normal, surface.bentNormal, reflected, occlusion, roughness);
+    const float3 base = singleScatter * radiance * specular +
                         (multiScatter * multiScatterEnergy + diffuseWeight) * irradiance * occlusion;
     if (kShadingModel == kShadingModelClearCoat)
     {
@@ -170,8 +232,8 @@ float3 environmentLighting(Surface surface, float roughness, float occlusion, fl
         const float3 n = surface.coat.xyz;
         const float coatNDotV = max(dot(n, surface.view), 1e-4);
         const float coatFresnel = fresnelSchlick(kClearCoatF0.xxx, coatNDotV).x * surface.coat.w;
-        const float coatOcclusion = saturate(pow(coatNDotV + occlusion, exp2(-16.0 * surface.coatRoughness - 1.0)) -
-                                             1.0 + occlusion);
+        const float coatOcclusion = specularOcclusion(n, surface.bentNormal, reflect(-surface.view, n),
+                                                      occlusion, surface.coatRoughness);
         const float3 coat = environmentSpecular(surface, n, surface.coatRoughness, kClearCoatF0.xxx);
         return base * (1.0 - coatFresnel) + coat * surface.coat.w * coatOcclusion;
     }

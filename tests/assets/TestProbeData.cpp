@@ -1,5 +1,6 @@
-// The `.probes` container (docs/adr/0073-reflection-and-irradiance-probes.md): round trips, every error on
-// malformed bytes (also fuzzed), BC6H compression and the cook through AssetDatabase and cookAssets().
+// The `.probes` container (docs/adr/0073-reflection-and-irradiance-probes.md): round trips of reflection
+// probes and irradiance volumes, every error on malformed bytes (also fuzzed), BC6H compression and the cook
+// through AssetDatabase and cookAssets().
 
 #include "AssetTestProject.hpp"
 
@@ -62,6 +63,25 @@ ProbeData makeProbe(u32 size = 16, u32 mips = 5)
     return data;
 }
 
+// An irradiance volume of @p counts probes whose texels count up, every probe live.
+ProbeData makeVolume(std::array<u32, 3> counts = {3, 2, 2})
+{
+    ProbeData data;
+    data.kind = ProbeKind::Irradiance;
+    data.position = Vec3(0.0f, 1.0f, 0.0f);
+    data.size = Vec3(6.0f, 2.0f, 4.0f);
+    data.faceSize = kIrradianceDistanceTexels;
+    data.mipCount = 1;
+    data.probeCounts = counts;
+    data.payload.resize(irradiancePayloadBytes(irradianceProbeCount(counts)));
+    for (usize i = 0; i + 1 < data.payload.size(); i += 2)
+    {
+        const u16 half = glm::packHalf1x16(static_cast<f32>(i % 97) * 0.25f);
+        std::memcpy(data.payload.data() + i, &half, sizeof(half));
+    }
+    return data;
+}
+
 std::vector<std::byte> encoded(const ProbeData& data)
 {
     Expected<std::vector<std::byte>, ProbeDataError> bytes = encodeProbeData(data);
@@ -83,7 +103,8 @@ constexpr usize kFormatOffset = 13;
 constexpr usize kReservedOffset = 14;
 constexpr usize kFaceSizeOffset = 64;
 constexpr usize kMipCountOffset = 68;
-constexpr usize kPayloadSizeOffset = 72;
+constexpr usize kCountsOffset = 72;
+constexpr usize kPayloadSizeOffset = 84;
 
 template <class T>
 void poke(std::vector<std::byte>& bytes, usize offset, T value)
@@ -110,6 +131,7 @@ void checkSame(const ProbeData& a, const ProbeData& b)
     CHECK(a.faceSize == b.faceSize);
     CHECK(a.mipCount == b.mipCount);
     CHECK(a.format == b.format);
+    CHECK(a.probeCounts == b.probeCounts);
     CHECK(a.payload == b.payload);
 }
 
@@ -138,6 +160,68 @@ TEST_CASE("probe data round-trips through its file in both formats")
     const Expected<ProbeData, ProbeDataError> readTiny = decodeProbeData(encoded(tiny));
     REQUIRE(readTiny.hasValue());
     checkSame(*readTiny, tiny);
+}
+
+TEST_CASE("irradiance volume data round-trips through its file")
+{
+    const ProbeData volume = makeVolume();
+    REQUIRE(isValidProbeData(volume));
+    CHECK(isCookedProbeData(volume));
+    const std::vector<std::byte> bytes = encoded(volume);
+    const Expected<ProbeData, ProbeDataError> read = decodeProbeData(bytes);
+    REQUIRE(read.hasValue());
+    checkSame(*read, volume);
+    CHECK_FALSE(compressProbeData(volume).has_value());
+
+    const ProbeData largest = makeVolume({32, 8, 32});
+    const Expected<ProbeData, ProbeDataError> readLargest = decodeProbeData(encoded(largest));
+    REQUIRE(readLargest.hasValue());
+    CHECK(readLargest->probeCounts == largest.probeCounts);
+}
+
+TEST_CASE("irradiance volume counts and payloads are checked")
+{
+    CHECK(irradianceProbeCount({2, 2, 2}) == 8u);
+    CHECK(irradianceProbeCount({32, 16, 16}) == 8192u);
+    CHECK(irradianceProbeCount({32, 32, 32}) == 0u);
+    CHECK(irradianceProbeCount({1, 4, 4}) == 0u);
+    CHECK(irradianceProbeCount({33, 2, 2}) == 0u);
+    CHECK(irradiancePayloadBytes(2) == 2u * (7u * 8u + 16u * 16u * 4u));
+
+    const auto rejects = [](const ProbeData& data) {
+        CHECK_FALSE(isValidProbeData(data));
+        CHECK_FALSE(encodeProbeData(data).hasValue());
+    };
+    ProbeData data = makeVolume();
+    data.probeCounts[1] = 1;
+    rejects(data);
+    data = makeVolume();
+    data.format = ProbeFormat::BC6H;
+    rejects(data);
+    data = makeVolume();
+    data.faceSize = 32;
+    rejects(data);
+    data = makeVolume();
+    data.mipCount = 2;
+    rejects(data);
+    data = makeVolume();
+    data.payload.pop_back();
+    rejects(data);
+    // A reflection probe carries no counts.
+    data = makeProbe(4, 3);
+    data.probeCounts = {2, 2, 2};
+    rejects(data);
+
+    const std::vector<std::byte> good = encoded(makeVolume());
+    std::vector<std::byte> bytes = good;
+    poke(bytes, kCountsOffset, u32{4}); // the payload no longer matches
+    CHECK(errorOf(bytes) == ProbeDataError::Invalid);
+    bytes = good;
+    poke(bytes, kCountsOffset + 4, u32{40});
+    CHECK(errorOf(bytes) == ProbeDataError::Invalid);
+    bytes = good;
+    poke(bytes, kKindOffset, u8{0}); // read as a reflection probe with counts
+    CHECK(errorOf(bytes) == ProbeDataError::Invalid);
 }
 
 TEST_CASE("probe payload sizes follow the face size, mips and format")
@@ -225,7 +309,10 @@ TEST_CASE("decodeProbeData names what is wrong with malformed bytes")
     CHECK(errorOf(bytes) == ProbeDataError::Invalid);
 
     bytes = good;
-    poke(bytes, kKindOffset, u8{1});
+    poke(bytes, kKindOffset, u8{1}); // an irradiance volume without counts
+    CHECK(errorOf(bytes) == ProbeDataError::Invalid);
+    bytes = good;
+    poke(bytes, kKindOffset, u8{2});
     CHECK(errorOf(bytes) == ProbeDataError::Invalid);
     bytes = good;
     poke(bytes, kFormatOffset, u8{2});
@@ -258,11 +345,12 @@ TEST_CASE("decodeProbeData names what is wrong with malformed bytes")
 
 TEST_CASE("decodeProbeData survives random corruption and accepts only consistent data")
 {
-    const std::vector<std::byte> good = encoded(makeProbe(8, 4));
+    const std::vector<std::byte> goodProbe = encoded(makeProbe(8, 4));
+    const std::vector<std::byte> goodVolume = encoded(makeVolume({2, 2, 2}));
     std::mt19937 random(0x9e3779b9u);
-    for (int round = 0; round < 2000; ++round)
+    for (int round = 0; round < 4000; ++round)
     {
-        std::vector<std::byte> bytes = good;
+        std::vector<std::byte> bytes = round % 4 < 2 ? goodProbe : goodVolume;
         const auto edits = 1 + random() % 4;
         for (u32 edit = 0; edit < edits; ++edit)
         {
@@ -408,4 +496,18 @@ TEST_CASE("the asset database and cookAssets cook probe files to BC6H and serve 
     AssetDatabase shipped(cookedProject.files, "cache", false);
     REQUIRE(shipped.loadProbes("game:/probes/hall.probes").has_value());
     CHECK(shipped.statistics().cacheHits == 1);
+}
+
+TEST_CASE("irradiance volume files are cooked as they are")
+{
+    test::AssetProject project;
+    const ProbeData volume = makeVolume();
+    REQUIRE(project.files.writeFile("game:/probes/volume.probes", encoded(volume)) == FileError::None);
+    AssetDatabase database(project.files, "cache");
+    const std::optional<ProbeData> cooked = database.loadProbes("game:/probes/volume.probes");
+    REQUIRE(cooked.has_value());
+    CHECK(cooked->format == ProbeFormat::Rgba16F);
+    CHECK(cooked->payload == volume.payload);
+    REQUIRE(database.loadProbes("game:/probes/volume.probes").has_value());
+    CHECK(database.statistics().cacheHits == 1);
 }

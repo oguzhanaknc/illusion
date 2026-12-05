@@ -295,9 +295,17 @@ float3 shadeSurface(VertexOutput input, SurfaceInput surfaceIn, SurfaceOutput ou
         (kShadingModel == kShadingModelTwoSidedFoliage || kShadingModel == kShadingModelSubsurface) &&
         transmission > 0.0;
     float ambientOcclusion = saturate(output.occlusion);
+    surface.bentNormal = normal;
+    surface.irradianceAverage = 0.0;
     if ((g_push.flags & 1u) != 0u && g_view.effects.x > 0.5)
     {
-        ambientOcclusion *= g_ambientOcclusion.Load(int3(int2(input.position.xy), 0));
+        const float4 screenOcclusion = g_ambientOcclusion.Load(int3(int2(input.position.xy), 0));
+        ambientOcclusion *= screenOcclusion.w;
+        if (dot(screenOcclusion.xyz, screenOcclusion.xyz) > 0.25)
+        {
+            // Fades to the normal as the visibility reaches one, so that unoccluded light is not occluded.
+            surface.bentNormal = normalize(lerp(normal, normalize(screenOcclusion.xyz), 1.0 - screenOcclusion.w));
+        }
     }
     float3 color;
     if (kShadingModel == kShadingModelUnlit)
@@ -412,6 +420,12 @@ float4 fragmentMain(VertexOutput input, bool frontFace: SV_IsFrontFace) : SV_Tar
     {
         discard;
     }
+#if !defined(ILLUSION_ALPHA_BLEND)
+    if ((g_push.flags & kForwardBackFaceMask) != 0u && !frontFace)
+    {
+        return float4(0.0, 0.0, 0.0, -1.0);
+    }
+#endif
     float3 normal = shadingNormal(surfaceIn, output);
 #if !defined(ILLUSION_ALPHA_BLEND)
     if (g_view.decals != 0u)

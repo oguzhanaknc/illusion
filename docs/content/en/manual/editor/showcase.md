@@ -53,6 +53,7 @@ The scene also shows [decals](../decals.md). `Scorch` is a `Decal` on the ground
 (`decalLayers` 5), and the `Glass Block` stands in the scorch's box with `assets/materials/glass.material`,
 which sets `receiveDecals` to `false`, so the decal does not land on it.
 The disabled `Hall Probe` is a `ReflectionProbe` with every field set, its baked data `assets/probes/hall.probes` written by `tools/make_assets.py` ([Reflection probes](../reflection-probes.md)).
+The disabled `Hall Light Volume` is an `IrradianceVolume` with every field set over the same hall, its baked probes `assets/probes/hall_volume.probes` also written by `tools/make_assets.py` ([Irradiance volumes](../irradiance-volumes.md)).
 
 ## The showcase module
 

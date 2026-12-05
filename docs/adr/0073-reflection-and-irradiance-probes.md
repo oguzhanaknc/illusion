@@ -178,6 +178,10 @@ Chebyshev's inequality) removes for a few more texture reads.
 - Benchmarks: `render/reflection-probes-32` (32 overlapping probes over a lit scene, 1080p, per frame),
   `render/reflection-probe-capture`, later `render/irradiance-volume-1080p` and `render/contact-shadows-1080p`,
   budgets 5 to 10 times the measurement.
+- Measured (PROBE-3, Release, RTX 4070 SUPER, 1080p, `render/irradiance-volume-1080p`: 2,000 cubes inside 32
+  reflection probes and four overlapping irradiance volumes of 1,024 probes each): probe sampling 0.23 to 0.26
+  ms of GPU time in the shading pass (0.33 to 0.37 ms with probes against 0.10 ms without), within the 0.3 ms
+  target; the whole frame 1.2 ms (budget 8 ms).
 
 ### Work packages
 

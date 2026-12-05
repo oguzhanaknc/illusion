@@ -32,6 +32,7 @@ struct PostConstants
     float4 lift;       // rgb: lift of the colour grading (PostEffects)
     float4 gamma;      // rgb: 1 / gamma of the colour grading
     float4 gain;       // rgb: gain of the colour grading
+    float4x4 inverseView; // view -> world (jittered), for the bent normals of GTAO
 };
 
 struct PostPush

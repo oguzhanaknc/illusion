@@ -101,4 +101,5 @@ file into the runtime `RenderReflectionProbe` Component; a file that fails to lo
 captured. A renderer uploads at most 8 probes per frame, nearest to the camera first; a probe whose cube map has
 a different face size is resampled for the renderer's `resolution`.
 
-Irradiance volumes for diffuse light and contact shadows follow in later versions (ROADMAP: PROBE).
+Their reflections are scaled by the diffuse light around the shaded point ([irradiance volumes](irradiance-volumes.md)),
+and GTAO's bent normals occlude them in creases. Contact shadows follow in a later version (ROADMAP: PROBE).

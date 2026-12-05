@@ -1,11 +1,12 @@
 // Depth-aware 5x5 blur of the raw GTAO term: removes the per-pixel noise without bleeding across
-// depth discontinuities, then clamps to [0, 1] and applies the intensity exponent.
+// depth discontinuities, then clamps the visibility to [0, 1] and applies the intensity exponent, and
+// normalises the bent normal (zero where it has none).
 
 #include "PostCommon.slang"
 
-Texture2D<float> g_ambientOcclusion : register(t0);
+Texture2D<float4> g_ambientOcclusion : register(t0);
 Texture2D<float> g_depth : register(t1);
-[[vk::image_format("r32f")]] RWTexture2D<float> g_output : register(u0);
+[[vk::image_format("rgba16f")]] RWTexture2D<float4> g_output : register(u0);
 
 [shader("compute")]
 [numthreads(8, 8, 1)]
@@ -20,12 +21,12 @@ void gtaoBlurMain(uint3 id: SV_DispatchThreadID)
     const float centreDepth = g_depth.Load(int3(pixel, 0));
     if (centreDepth <= 0.0)
     {
-        g_output[id.xy] = 1.0;
+        g_output[id.xy] = float4(0.0, 0.0, 0.0, 1.0);
         return;
     }
     // Reversed infinite projection: view distance is proportional to 1 / depth.
     const float centreDistance = 1.0 / centreDepth;
-    float sum = 0.0;
+    float4 sum = float4(0.0, 0.0, 0.0, 0.0);
     float weightSum = 0.0;
     for (int y = -2; y <= 2; ++y)
     {
@@ -39,6 +40,8 @@ void gtaoBlurMain(uint3 id: SV_DispatchThreadID)
             weightSum += weight;
         }
     }
-    const float visibility = weightSum > 0.0 ? saturate(sum / weightSum) : 1.0;
-    g_output[id.xy] = pow(visibility, g_post.ao.y);
+    const float visibility = weightSum > 0.0 ? saturate(sum.w / weightSum) : 1.0;
+    const float bentLength = length(sum.xyz);
+    const float3 bent = bentLength > 1e-6 ? sum.xyz / bentLength : float3(0.0, 0.0, 0.0);
+    g_output[id.xy] = float4(bent, pow(visibility, g_post.ao.y));
 }

@@ -45,15 +45,56 @@ usize probePayloadBytes(ProbeFormat format, u32 faceSize, u32 mipCount) noexcept
     return bytes;
 }
 
+u32 irradianceProbeCount(const std::array<u32, 3>& counts) noexcept
+{
+    for (const u32 count : counts)
+    {
+        if (count < kMinIrradianceProbesPerAxis || count > kMaxIrradianceProbesPerAxis)
+        {
+            return 0;
+        }
+    }
+    const u32 probes = counts[0] * counts[1] * counts[2];
+    return probes <= kMaxIrradianceProbes ? probes : 0;
+}
+
+usize irradiancePayloadBytes(u32 probes) noexcept
+{
+    constexpr usize kProbeBytes = kIrradianceShTexels * 8u + static_cast<usize>(kIrradianceDistanceTexels) *
+                                                                 kIrradianceDistanceTexels * 4u;
+    return static_cast<usize>(probes) * kProbeBytes;
+}
+
+usize probeDataPayloadBytes(const ProbeData& data) noexcept
+{
+    return data.kind == ProbeKind::Irradiance ? irradiancePayloadBytes(irradianceProbeCount(data.probeCounts))
+                                              : probePayloadBytes(data.format, data.faceSize, data.mipCount);
+}
+
 bool isValidProbeData(const ProbeData& data) noexcept
 {
-    if (data.kind != ProbeKind::Reflection ||
-        (data.format != ProbeFormat::Rgba16F && data.format != ProbeFormat::BC6H))
+    if (data.format != ProbeFormat::Rgba16F && data.format != ProbeFormat::BC6H)
     {
         return false;
     }
-    if (data.faceSize == 0 || data.faceSize > kMaxProbeFaceSize || !std::has_single_bit(data.faceSize) ||
-        data.mipCount == 0 || data.mipCount > fullMipCount(data.faceSize, data.faceSize))
+    if (data.kind == ProbeKind::Reflection)
+    {
+        if (data.faceSize == 0 || data.faceSize > kMaxProbeFaceSize || !std::has_single_bit(data.faceSize) ||
+            data.mipCount == 0 || data.mipCount > fullMipCount(data.faceSize, data.faceSize) ||
+            data.probeCounts != std::array<u32, 3>{0, 0, 0})
+        {
+            return false;
+        }
+    }
+    else if (data.kind == ProbeKind::Irradiance)
+    {
+        if (data.format != ProbeFormat::Rgba16F || data.faceSize != kIrradianceDistanceTexels ||
+            data.mipCount != 1 || irradianceProbeCount(data.probeCounts) == 0)
+        {
+            return false;
+        }
+    }
+    else
     {
         return false;
     }
@@ -63,7 +104,7 @@ bool isValidProbeData(const ProbeData& data) noexcept
     {
         return false;
     }
-    return data.payload.size() == probePayloadBytes(data.format, data.faceSize, data.mipCount);
+    return data.payload.size() == probeDataPayloadBytes(data);
 }
 
 Expected<std::vector<std::byte>, ProbeDataError> encodeProbeData(const ProbeData& data)
@@ -94,6 +135,10 @@ Expected<std::vector<std::byte>, ProbeDataError> encodeProbeData(const ProbeData
     writer.write(data.captureLayers);
     writer.write(data.faceSize);
     writer.write(data.mipCount);
+    for (const u32 count : data.probeCounts)
+    {
+        writer.write(count);
+    }
     writer.write(static_cast<u64>(data.payload.size()));
     writer.writeBytes(data.payload);
     writer.write(xxhash64(bytes));
@@ -138,6 +183,10 @@ Expected<ProbeData, ProbeDataError> decodeProbeData(std::span<const std::byte> b
     reader.read(data.captureLayers);
     reader.read(data.faceSize);
     reader.read(data.mipCount);
+    for (u32& count : data.probeCounts)
+    {
+        reader.read(count);
+    }
     if (!reader.read(payloadSize) || payloadSize > reader.remaining())
     {
         return unexpected(ProbeDataError::Truncated);
@@ -157,7 +206,7 @@ Expected<ProbeData, ProbeDataError> decodeProbeData(std::span<const std::byte> b
     {
         return unexpected(ProbeDataError::Checksum);
     }
-    if (reserved != 0 || kind > static_cast<u8>(ProbeKind::Reflection) ||
+    if (reserved != 0 || kind > static_cast<u8>(ProbeKind::Irradiance) ||
         format > static_cast<u8>(ProbeFormat::BC6H))
     {
         return unexpected(ProbeDataError::Invalid);
@@ -165,9 +214,17 @@ Expected<ProbeData, ProbeDataError> decodeProbeData(std::span<const std::byte> b
     data.kind = static_cast<ProbeKind>(kind);
     data.format = static_cast<ProbeFormat>(format);
     // Sizes are checked before the payload is copied, so a corrupted size cannot allocate.
-    if (data.faceSize == 0 || data.faceSize > kMaxProbeFaceSize || !std::has_single_bit(data.faceSize) ||
-        data.mipCount == 0 || data.mipCount > fullMipCount(data.faceSize, data.faceSize) ||
-        payloadSize != probePayloadBytes(data.format, data.faceSize, data.mipCount))
+    if (data.kind == ProbeKind::Reflection &&
+        (data.faceSize == 0 || data.faceSize > kMaxProbeFaceSize || !std::has_single_bit(data.faceSize) ||
+         data.mipCount == 0 || data.mipCount > fullMipCount(data.faceSize, data.faceSize)))
+    {
+        return unexpected(ProbeDataError::Invalid);
+    }
+    if (data.kind == ProbeKind::Irradiance && irradianceProbeCount(data.probeCounts) == 0)
+    {
+        return unexpected(ProbeDataError::Invalid);
+    }
+    if (payloadSize != probeDataPayloadBytes(data))
     {
         return unexpected(ProbeDataError::Invalid);
     }

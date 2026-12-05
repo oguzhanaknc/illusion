@@ -1,5 +1,6 @@
 #include "EnvironmentBaker.hpp"
 #include "GpuCulling.hpp"
+#include "IrradianceVolumes.hpp"
 #include "LightClusters.hpp"
 #include "ParticleRenderer.hpp"
 #include "PostProcessor.hpp"
@@ -108,6 +109,7 @@ struct GpuViewConstants
     Vec4 reflections;      // x: 1 with screen-space reflections, y: max roughness, z: max distance, w: steps
     Vec4 reflectionParams; // x: thickness, y: intensity, z: frame index
     Vec4 probes;           // x: reflection probe records, y: last mip of their cube maps
+    Vec4 volumes;          // x: irradiance volume records, yz: 1 / distance atlas size
 };
 static_assert(offsetof(GpuViewConstants, directional) == 112);
 static_assert(offsetof(GpuViewConstants, inverseViewProjection) == 240);
@@ -280,6 +282,7 @@ struct ForwardPush
 constexpr u32 kForwardAmbientOcclusion = 1;
 constexpr u32 kForwardFog = 2;
 constexpr u32 kForwardSkinned = 4;
+constexpr u32 kForwardBackFaceMask = 8; // SceneRendererDesc::backFaceMask, on one-sided surfaces
 
 // Must match SkinningPush in Skinning.slang.
 struct SkinningPush
@@ -628,6 +631,17 @@ struct SceneRenderer::Impl
     void uploadReflectionProbes(nvrhi::ICommandList* commandList);
     void captureReflectionProbes(nvrhi::ICommandList* commandList, World& world, const RenderView& view,
                                  JobSystem* jobs);
+    // Irradiance volumes (docs/adr/0073-reflection-and-irradiance-probes.md): the resident volumes' atlases,
+    // made when the first volume with data is seen (zero 1x1 placeholders before), and this view's records.
+    IrradianceVolumeSet volumeSet;
+    std::vector<GpuIrradianceVolume> volumeRecords; // IrradianceVolumeSet::kMaxVolumes
+    u32 volumeRecordCount = 0;
+    nvrhi::TextureHandle volumeSh;
+    nvrhi::TextureHandle volumeDistance;
+    nvrhi::BufferHandle volumeBuffer;
+    bool volumePlaceholdersCleared = false;
+    bool volumeResourcesFailed = false; // logged once, then volumes are skipped
+    void updateIrradianceVolumes(World& world, nvrhi::ICommandList* commandList);
     // With ReflectionProbeSettings::capturesSeeProbes, the owner whose probes a capture renderer samples.
     const Impl* probeSource = nullptr;
     std::vector<u32> probeOrder; // scratch of the records written from probeSource
@@ -959,6 +973,9 @@ bool SceneRenderer::Impl::initialize()
         nvrhi::BindingLayoutItem::Texture_SRV(17), // screen-space reflections: the last frame's colour
         nvrhi::BindingLayoutItem::Texture_SRV(18), // reflection probes: cube map array
         nvrhi::BindingLayoutItem::StructuredBuffer_SRV(19), // reflection probes: the view's records
+        nvrhi::BindingLayoutItem::Texture_SRV(20),          // irradiance volumes: SH atlas
+        nvrhi::BindingLayoutItem::Texture_SRV(21),          // irradiance volumes: distance atlas
+        nvrhi::BindingLayoutItem::StructuredBuffer_SRV(22), // irradiance volumes: the view's records
         nvrhi::BindingLayoutItem::Sampler(2).setSize(9),    // material samplers
         nvrhi::BindingLayoutItem::Sampler(0),
         nvrhi::BindingLayoutItem::Sampler(1), // shadow comparison
@@ -1026,6 +1043,32 @@ bool SceneRenderer::Impl::initialize()
     {
         return false;
     }
+    nvrhi::TextureDesc volumeShDesc;
+    volumeShDesc.dimension = nvrhi::TextureDimension::Texture3D;
+    volumeShDesc.format = kHdrFormat;
+    volumeShDesc.isUAV = true;
+    volumeShDesc.debugName = "Irradiance volume SH placeholder";
+    volumeShDesc.enableAutomaticStateTracking(nvrhi::ResourceStates::ShaderResource);
+    volumeSh = device->createTexture(volumeShDesc);
+    nvrhi::TextureDesc volumeDistanceDesc;
+    volumeDistanceDesc.format = nvrhi::Format::RG16_FLOAT;
+    volumeDistanceDesc.isUAV = true;
+    volumeDistanceDesc.debugName = "Irradiance volume distance placeholder";
+    volumeDistanceDesc.enableAutomaticStateTracking(nvrhi::ResourceStates::ShaderResource);
+    volumeDistance = device->createTexture(volumeDistanceDesc);
+    nvrhi::BufferDesc volumeBufferDesc;
+    volumeBufferDesc.byteSize =
+        static_cast<u64>(IrradianceVolumeSet::kMaxVolumes) * sizeof(GpuIrradianceVolume);
+    volumeBufferDesc.structStride = sizeof(GpuIrradianceVolume);
+    volumeBufferDesc.debugName = "Irradiance volumes";
+    volumeBufferDesc.enableAutomaticStateTracking(nvrhi::ResourceStates::ShaderResource);
+    volumeBuffer = device->createBuffer(volumeBufferDesc);
+    if (!volumeSh || !volumeDistance || !volumeBuffer)
+    {
+        return false;
+    }
+    volumeRecords.resize(IrradianceVolumeSet::kMaxVolumes);
+    volumeSet.configure(desc.irradianceVolumes.volumes);
     probeRecords.resize(SceneRenderer::kMaxVisibleReflectionProbes);
     probeScheduler.configure(desc.reflectionProbes.slots, desc.reflectionProbes.capturesPerFrame);
     localLights.reserve(SceneRenderer::kMaxLocalLights);
@@ -1411,7 +1454,7 @@ SceneRenderer::Impl::buildMaterialPipeline(const RenderResources::GpuShader& sha
                                bindlessKind ? resources->bindlessLayout()
                                             : resources->materialBindingLayout()};
     pipeline.renderState.rasterState.setFrontCounterClockwise(true);
-    if (doubleSided)
+    if (doubleSided || (desc.backFaceMask && !shadow))
     {
         pipeline.renderState.rasterState.setCullNone();
     }
@@ -1830,6 +1873,9 @@ nvrhi::IBindingSet* SceneRenderer::Impl::viewSetFor(EnvironmentHandle environmen
                                                previousColor ? previousColor : reflectionPlaceholderColor),
             nvrhi::BindingSetItem::Texture_SRV(18, probeCubes),
             nvrhi::BindingSetItem::StructuredBuffer_SRV(19, probeBuffer),
+            nvrhi::BindingSetItem::Texture_SRV(20, volumeSh),
+            nvrhi::BindingSetItem::Texture_SRV(21, volumeDistance),
+            nvrhi::BindingSetItem::StructuredBuffer_SRV(22, volumeBuffer),
             nvrhi::BindingSetItem::Sampler(0, clampSampler),
             nvrhi::BindingSetItem::Sampler(1, shadowSampler),
             nvrhi::BindingSetItem::PushConstants(1, sizeof(ForwardPush)),
@@ -2686,6 +2732,8 @@ bool SceneRenderer::Impl::createCaptureRenderer()
     views.decals = desc.decals;
     views.backgroundPipelines = false;
     views.reflectionProbes.enabled = false;
+    views.irradianceVolumes = desc.irradianceVolumes;
+    views.backFaceMask = desc.backFaceMask;
     std::unique_ptr<SceneRenderer> renderer(new SceneRenderer());
     Impl& capture = *renderer->m_impl;
     capture.captureView = true;
@@ -2908,6 +2956,70 @@ void SceneRenderer::Impl::captureReflectionProbes(nvrhi::ICommandList* commandLi
     commandList->endMarker();
 }
 
+void SceneRenderer::Impl::updateIrradianceVolumes(World& world, nvrhi::ICommandList* commandList)
+{
+    ILL_PROFILE_SCOPE();
+    volumeSet.beginFrame();
+    if (desc.irradianceVolumes.enabled && !volumeResourcesFailed)
+    {
+        world.query<const Transform, const IrradianceVolume, const RenderIrradianceVolume>()
+            .without<Inactive>()
+            .each([&](Entity entity, const Transform& transform, const IrradianceVolume& volume,
+                      const RenderIrradianceVolume& baked) {
+                volumeSet.add(entity, transform, volume, baked.data);
+            });
+    }
+    if (!volumeSet.update())
+    {
+        return;
+    }
+    const UVec3 shSize = volumeSet.shAtlasSize();
+    const UVec2 distanceSize = volumeSet.distanceAtlasSize();
+    if (volumeSet.probes() > 0 &&
+        (volumeSh->getDesc().width != shSize.x || volumeSh->getDesc().height != shSize.y ||
+         volumeSh->getDesc().depth != shSize.z || volumeDistance->getDesc().width != distanceSize.x ||
+         volumeDistance->getDesc().height != distanceSize.y))
+    {
+        nvrhi::TextureDesc shDesc;
+        shDesc.dimension = nvrhi::TextureDimension::Texture3D;
+        shDesc.width = shSize.x;
+        shDesc.height = shSize.y;
+        shDesc.depth = shSize.z;
+        shDesc.format = kHdrFormat;
+        shDesc.debugName = "Irradiance volume SH";
+        shDesc.enableAutomaticStateTracking(nvrhi::ResourceStates::ShaderResource);
+        nvrhi::TextureDesc distanceDesc;
+        distanceDesc.width = distanceSize.x;
+        distanceDesc.height = distanceSize.y;
+        distanceDesc.format = nvrhi::Format::RG16_FLOAT;
+        distanceDesc.debugName = "Irradiance volume distances";
+        distanceDesc.enableAutomaticStateTracking(nvrhi::ResourceStates::ShaderResource);
+        nvrhi::TextureHandle sh = device->createTexture(shDesc);
+        nvrhi::TextureHandle distances = device->createTexture(distanceDesc);
+        if (!sh || !distances)
+        {
+            ILL_LOG_ERROR("Render", "SceneRenderer: cannot create the irradiance volume atlases");
+            volumeResourcesFailed = true;
+            volumeSet.beginFrame();
+            static_cast<void>(volumeSet.update());
+            return;
+        }
+        volumeSh = sh;
+        volumeDistance = distances;
+        volumePlaceholdersCleared = true;
+        viewSets.clear();
+    }
+    if (volumeSet.probes() == 0)
+    {
+        return;
+    }
+    commandList->writeTexture(volumeSh, 0, 0, volumeSet.shTexels().data(), static_cast<usize>(shSize.x) * 8u,
+                              static_cast<usize>(shSize.x) * shSize.y * 8u);
+    commandList->writeTexture(volumeDistance, 0, 0, volumeSet.distanceTexels().data(),
+                              static_cast<usize>(distanceSize.x) * 4u);
+    ++stats.irradianceVolumeUploads;
+}
+
 void SceneRenderer::Impl::updateAtmosphere(nvrhi::ICommandList* commandList, const SkyAtmosphere& atmosphere,
                                            const SkyAtmosphereState& sky)
 {
@@ -3090,6 +3202,7 @@ void SceneRenderer::render(nvrhi::ICommandList* commandList, nvrhi::ITexture* co
     impl.gatherReflectionProbes(world, view);
     impl.uploadReflectionProbes(commandList);
     impl.captureReflectionProbes(commandList, world, view, jobs);
+    impl.updateIrradianceVolumes(world, commandList);
     if (!impl.updateShadowResources())
     {
         ILL_LOG_ERROR("Render", "SceneRenderer: cannot create shadow resources");
@@ -3384,6 +3497,29 @@ void SceneRenderer::render(nvrhi::ICommandList* commandList, nvrhi::ITexture* co
         impl.probeRecordCount = impl.probeSource->probeScheduler.writeRecords(
             Frustum::fromViewProjection(view.projection * view.view), impl.probeRecords, impl.probeOrder);
     }
+    impl.volumeRecordCount =
+        impl.volumeSet.probes() > 0
+            ? impl.volumeSet.buildRecords(Frustum::fromViewProjection(view.projection * view.view),
+                                          impl.volumeRecords)
+            : 0u;
+    const UVec2 distanceAtlas = impl.volumeSet.distanceAtlasSize();
+    constants.volumes =
+        Vec4(static_cast<f32>(impl.volumeRecordCount), 1.0f / static_cast<f32>(distanceAtlas.x),
+             1.0f / static_cast<f32>(distanceAtlas.y), 0.0f);
+    impl.stats.irradianceVolumes = impl.volumeRecordCount;
+    impl.stats.irradianceVolumesDropped = impl.volumeSet.dropped();
+    // Each probe's reflection is scaled by the volumes' irradiance at the pixel over theirs at its centre.
+    for (u32 i = 0; i < impl.probeRecordCount; ++i)
+    {
+        GpuReflectionProbe& record = impl.probeRecords[i];
+        record.params.w = 0.0f;
+        if (impl.volumeRecordCount > 0)
+        {
+            const Mat3 toBox(record.worldToBox);
+            const Vec3 centre = -(glm::transpose(toBox) * Vec3(record.worldToBox[3]));
+            record.params.w = impl.volumeSet.averageIrradiance(centre, Vec3(constants.sh[0]));
+        }
+    }
     constants.probes =
         Vec4(static_cast<f32>(impl.probeRecordCount), static_cast<f32>(impl.probeMips - 1), 0.0f, 0.0f);
     impl.stats.reflectionProbes = impl.probeRecordCount;
@@ -3489,6 +3625,12 @@ void SceneRenderer::render(nvrhi::ICommandList* commandList, nvrhi::ITexture* co
         commandList->clearTextureFloat(impl.probeCubes, nvrhi::AllSubresources, nvrhi::Color(0.0f));
         impl.probeCubesCleared = true;
     }
+    if (!impl.volumePlaceholdersCleared)
+    {
+        commandList->clearTextureFloat(impl.volumeSh, nvrhi::AllSubresources, nvrhi::Color(0.0f));
+        commandList->clearTextureFloat(impl.volumeDistance, nvrhi::AllSubresources, nvrhi::Color(0.0f));
+        impl.volumePlaceholdersCleared = true;
+    }
     // The placeholder is cleared once, in a frame that binds it (clears alone do not keep it alive).
     if (!impl.decalPlaceholderCleared && !impl.decalBuffer[0])
     {
@@ -3518,6 +3660,11 @@ void SceneRenderer::render(nvrhi::ICommandList* commandList, nvrhi::ITexture* co
     {
         commandList->writeBuffer(impl.probeBuffer, impl.probeRecords.data(),
                                  static_cast<usize>(impl.probeRecordCount) * sizeof(GpuReflectionProbe));
+    }
+    if (impl.volumeRecordCount > 0)
+    {
+        commandList->writeBuffer(impl.volumeBuffer, impl.volumeRecords.data(),
+                                 static_cast<usize>(impl.volumeRecordCount) * sizeof(GpuIrradianceVolume));
     }
     if (instanceCount > 0)
     {
@@ -3637,7 +3784,9 @@ void SceneRenderer::render(nvrhi::ICommandList* commandList, nvrhi::ITexture* co
         commandList->setGraphicsState(state);
         const u32 previousVertex =
             skinned ? first.skinned - static_cast<u32>(impl.previousWindows.start(previousWindow)) : 0u;
-        const ForwardPush push{slot, flags | (skinned ? kForwardSkinned : 0u), previousVertex, 0};
+        const u32 backFaces =
+            impl.desc.backFaceMask && !first.material->doubleSided ? kForwardBackFaceMask : 0u;
+        const ForwardPush push{slot, flags | backFaces | (skinned ? kForwardSkinned : 0u), previousVertex, 0};
         commandList->setPushConstants(&push, sizeof(push));
     };
     const auto itemAt = [&](u32 index) -> const DrawItem& {

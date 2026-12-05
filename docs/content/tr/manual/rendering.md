@@ -983,7 +983,7 @@ Renderer, sahneyi dahili bir HDR görüntüye çizer ve her kareyi post-processi
 1. Opak ve alpha-mask'li Mesh'ler için bir depth prepass; bu, gölgelendirmedeki overdraw'ı da ortadan
    kaldırır ve [decal'lerin](decals.md) receiver mask'ini yazar.
 2. **Ambient occlusion** (GTAO), depth buffer'dan hesaplanır ve kıvrımlarda ve temas noktalarında
-   dolaylı ışığı karartır.
+   dolaylı ışığı karartır; bent normal'leri bu noktalara bakan yansımaları kapatır ([specular occlusion](irradiance-volumes.md#specular-occlusion-ve-normalize-edilmis-yansmalar)).
 3. **Decal pass'i**, görünen her `Decal`'i decal buffer'a yansıtır; aşağıdaki gölgelendirme onu okur.
 4. Volumetric fog, opak gölgelendirme, gökyüzü, **decal emission pass'i** (parlayan decal'ler; fog onları
    kaplamadan önce HDR renge eklenir), blend Mesh'ler, ardından [parçacıklar](particles.md#cizim).

@@ -205,6 +205,45 @@ void reflectRenderComponents(ComponentRegistry& registry)
             "data", &ReflectionProbe::data,
             {.description = "Baked .probes file uploaded in place of a capture; empty: captured at run time.",
              .assetKind = AssetKind::Probes});
+    reflect<IrradianceVolume>("illusion.IrradianceVolume", 1, registry)
+        .meta({.displayName = "Irradiance volume",
+               .category = "Rendering/Lights",
+               .icon = "grid_on",
+               .description = "A grid of baked light probes: diffuse light for the surfaces inside a box.",
+               .docsAnchor = "manual/irradiance-volumes.md",
+               .requiredComponents = kRequiresTransform})
+        .field("size", &IrradianceVolume::size,
+               {.description = "Box size along local x, y and z, times the Transform's scale.",
+                .unit = Unit::Meters,
+                .min = 0.01})
+        .field("probeCounts", &IrradianceVolume::probeCounts,
+               {.description = "Probes along local x, y and z, each 2 to 32, at most 8192 in all.",
+                .min = 2.0,
+                .max = 32.0})
+        .field("blendDistance", &IrradianceVolume::blendDistance,
+               {.description = "Distance inside the box over which its weight fades to zero at the faces.",
+                .unit = Unit::Meters,
+                .min = 0.0})
+        .field("intensity", &IrradianceVolume::intensity, {.min = 0.0, .softMax = 4.0})
+        .field("priority", &IrradianceVolume::priority,
+               {.description = "Volumes with a higher priority are blended over lower ones."})
+        .field("normalBias", &IrradianceVolume::normalBias,
+               {.description = "Distance the lookup moves along the surface normal: less light leaks.",
+                .category = "Sampling",
+                .unit = Unit::Meters,
+                .min = 0.0,
+                .softMax = 1.0,
+                .advanced = true})
+        .field("viewBias", &IrradianceVolume::viewBias,
+               {.description = "Distance the lookup moves towards the camera.",
+                .category = "Sampling",
+                .unit = Unit::Meters,
+                .min = 0.0,
+                .softMax = 1.0,
+                .advanced = true})
+        .field("data", &IrradianceVolume::data,
+               {.description = "Baked .probes file of the volume; empty: it lights nothing.",
+                .assetKind = AssetKind::Probes});
     reflect<Camera>("illusion.Camera", 4, registry)
         .meta({.displayName = "Camera",
                .category = "Rendering",
@@ -702,6 +741,11 @@ void reflectRenderComponents(ComponentRegistry& registry)
         "illusion.RenderReflectionProbe",
         {.displayName = "Render reflection probe",
          .description = "Loaded baked data of a ReflectionProbe (runtime state)."},
+        registry);
+    reflectRuntime<RenderIrradianceVolume>(
+        "illusion.RenderIrradianceVolume",
+        {.displayName = "Render irradiance volume",
+         .description = "Loaded baked data of an IrradianceVolume (runtime state)."},
         registry);
     registerLightAnimationComponents(registry);
 }
