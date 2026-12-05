@@ -10,7 +10,7 @@
 struct PushConstants
 {
     uint instanceOffset;
-    // bit 0: apply screen-space ambient occlusion and reflections (off for blended surfaces); bit 1: apply
+    // bit 0: apply screen-space ambient occlusion, reflections and contact shadows (off for blended surfaces); bit 1: apply
     // the fog; bit 2: a skinned instance, whose previous positions start at previousVertex in
     // g_previousPositions; bit 3: a back face of a one-sided surface is drawn black with alpha -1
     // (SceneRendererDesc::backFaceMask)
@@ -45,8 +45,8 @@ Texture2D<float4> g_decalOrm : register(t14, space0);
 // The frame's point and spot lights and their clustered lists (LightClusters.slang).
 StructuredBuffer<LocalLightData> g_localLights : register(t7, space0);
 StructuredBuffer<uint> g_lightGrid : register(t15, space0);
-// Screen-space reflections (ScreenSpaceReflections.slang): this frame's depth after the prepass and the previous
-// frame's HDR colour.
+// Screen-space reflections (ScreenSpaceReflections.slang) and contact shadows (ContactShadows.slang): this frame's
+// depth after the prepass; the reflections also read the previous frame's HDR colour.
 Texture2D<float> g_reflectionDepth : register(t16, space0);
 Texture2D<float4> g_previousColor : register(t17, space0);
 // Reflection probes (ReflectionProbes.slang): the prefiltered cube maps of their slots and the view's records.

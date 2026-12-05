@@ -93,7 +93,9 @@ void reflectRuntimeStructs(ComponentRegistry& registry)
         .field("temporalAntiAliasing", &RenderSettings::temporalAntiAliasing,
                {.description = "Smooth edges and noise over frames."})
         .field("reflections", &RenderSettings::reflections,
-               {.description = "Screen-space reflections on glossy surfaces."});
+               {.description = "Screen-space reflections on glossy surfaces."})
+        .field("contactShadows", &RenderSettings::contactShadows,
+               {.description = "Small shadows of the lights that ask for them."});
     reflectStruct<WindowSettings>("illusion.WindowSettings", 1, structs)
         .meta({.displayName = "Window", .docsAnchor = "manual/runtime.md#project-settings"})
         .field("width", &WindowSettings::width,

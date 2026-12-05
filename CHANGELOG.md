@@ -10,6 +10,11 @@ version changes are in the contributor guide ("Versions and releases"). The vers
 
 ### Added
 
+- Contact shadows (PROBE-4, ADR 0073): the saved field `contactShadows` on `DirectionalLight` (on by default, for
+  the shadowed light), `PointLight` and `SpotLight` (off by default; they get small shadows without a shadow map),
+  `ContactShadowSettings` in `PostProcessSettings` (`enabled`, `length`, `steps`, `thickness`, `maxDistance`) and
+  `RenderSettings::contactShadows`; a short ray per light marches through the depth copy of the screen-space
+  reflections, which is made also when they are off.
 - Irradiance volumes and specular occlusion (PROBE-3, ADR 0073): the saved Component `IrradianceVolume`
   (`illusion.IrradianceVolume`: a box of probes with L2 SH irradiance and octahedral distance maps, blended by
   priority and blend distance and with the sky, with back-face and Chebyshev visibility weights and normal and

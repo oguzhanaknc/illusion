@@ -37,6 +37,7 @@ StructuredBuffer<InstanceData> g_instances : register(t0, space0);
 
 #include "../ForwardLighting.slang"
 #include "../ScreenSpaceReflections.slang"
+#include "../ContactShadows.slang"
 
 #endif
 
@@ -321,6 +322,8 @@ float3 shadeSurface(VertexOutput input, SurfaceInput surfaceIn, SurfaceOutput ou
                 screenSpaceReflection(input.worldPosition, surface.normal, surface.view, roughness, input.position.xy);
         }
         color = environmentLighting(surface, roughness, ambientOcclusion, reflection);
+        // Contact shadows read the depth copy of opaque surfaces, which blended ones are not part of.
+        const bool contactShadows = (g_push.flags & 1u) != 0u && g_view.contactShadows.x > 0.5;
         const uint shadowedLight = uint(g_view.shadow.y);
         for (uint i = 0; i < g_view.directionalCount; ++i)
         {
@@ -331,6 +334,12 @@ float3 shadeSurface(VertexOutput input, SurfaceInput surfaceIn, SurfaceOutput ou
                 visibility = shadowVisibility(input.worldPosition,
                                               receiverNormal(surfaceIn.normal, -light.direction.xyz, translucent),
                                               input.position.xy);
+            }
+            if (contactShadows && light.direction.w > 0.5 && visibility > 0.0 &&
+                dot(surfaceIn.normal, -light.direction.xyz) > 0.0)
+            {
+                visibility *= contactShadow(input.worldPosition, surfaceIn.normal, -light.direction.xyz, 1e30,
+                                            input.position.xy);
             }
             color += shade(surface, -light.direction.xyz, light.color.rgb * visibility);
         }
@@ -351,7 +360,14 @@ float3 shadeSurface(VertexOutput input, SurfaceInput surfaceIn, SurfaceOutput ou
             }
             if (attenuation > 0.0)
             {
-                color += shade(surface, toLight * rsqrt(max(dot(toLight, toLight), 1e-8)), light.color.rgb * attenuation);
+                const float lightDistance = sqrt(max(dot(toLight, toLight), 1e-8));
+                const float3 direction = toLight / lightDistance;
+                if (contactShadows && light.params.y > 0.5 && dot(surfaceIn.normal, direction) > 0.0)
+                {
+                    attenuation *=
+                        contactShadow(input.worldPosition, surfaceIn.normal, direction, lightDistance, input.position.xy);
+                }
+                color += shade(surface, direction, light.color.rgb * attenuation);
             }
         }
     }

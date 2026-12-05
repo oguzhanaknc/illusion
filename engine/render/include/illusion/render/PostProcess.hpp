@@ -2,8 +2,8 @@
 
 /// @file
 /// Post-processing settings of the SceneRenderer: screen-space ambient occlusion (GTAO), bloom,
-/// temporal anti-aliasing and the cinematic effects with their quality, plus the sub-pixel jitter sequence
-/// used by TAA.
+/// temporal anti-aliasing, screen-space reflections, contact shadows and the cinematic effects with their
+/// quality, plus the sub-pixel jitter sequence used by TAA.
 
 #include <illusion/core/Base.hpp>
 #include <illusion/core/Math.hpp>
@@ -51,6 +51,19 @@ struct ScreenSpaceReflectionSettings
     f32 thickness = 0.5f;    ///< Metres behind a surface of the depth buffer within which a ray hits it.
 };
 
+/// Contact shadows (docs/adr/0073-reflection-and-irradiance-probes.md): lights with `contactShadows` march a
+/// short ray from each shaded point towards the light through the depth buffer, which adds the small shadows
+/// that shadow maps are too coarse for (a cup on a table, the gap under a door) and shadows lights without a
+/// shadow map.
+struct ContactShadowSettings
+{
+    bool enabled = true;     ///< March contact shadows for the lights that ask for them.
+    f32 length = 0.3f;       ///< Metres a ray travels towards the light.
+    u32 steps = 12;          ///< Steps of a ray through the depth buffer, 8 to 32.
+    f32 thickness = 0.1f;    ///< Metres behind a surface of the depth buffer within which a ray is blocked.
+    f32 maxDistance = 30.0f; ///< Point and spot lights farther than this from the camera skip the march.
+};
+
 /// All post-processing settings.
 struct PostProcessSettings
 {
@@ -58,6 +71,7 @@ struct PostProcessSettings
     BloomSettings bloom;                               ///< Bloom.
     TemporalAntiAliasingSettings temporalAntiAliasing; ///< Temporal anti-aliasing.
     ScreenSpaceReflectionSettings reflections;         ///< Screen-space reflections.
+    ContactShadowSettings contactShadows;              ///< Contact shadows.
     /// Draw the scene's DepthOfField; false leaves every surface sharp (RenderSettings::depthOfField).
     bool depthOfField = true;
     /// Draw the scene's MotionBlur; false leaves moving surfaces sharp (RenderSettings::motionBlur).

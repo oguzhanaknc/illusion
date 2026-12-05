@@ -313,6 +313,51 @@ ILL_BENCHMARK("render/irradiance-volume-1080p", 8'000'000.0)
     }
 }
 
+ILL_BENCHMARK("render/contact-shadows-1080p", 8'000'000.0)
+{
+    Scene scene(UVec2(1920, 1080), true);
+    scene.addCubes(2'000, 10);
+    const MeshHandle ground = scene.resources->createMesh(makePlane(120.0f), "Ground");
+    Transform floor;
+    floor.position = Vec3(0.0f, -0.5f, 0.0f);
+    scene.world.create(floor, RenderMesh{ground, 0, MaterialHandle{}});
+    // The sun (the shadowed light) and 16 point lights near the camera march contact shadows on every pixel.
+    for (u32 i = 0; i < 16; ++i)
+    {
+        Transform at;
+        at.position =
+            Vec3(static_cast<f32>(i % 8) * 6.0f - 21.0f, 1.5f, -2.0f - static_cast<f32>(i / 8) * 6.0f);
+        PointLight light{Vec3(1.0f), 20.0f, 10.0f};
+        light.contactShadows = true;
+        scene.world.create(at, light);
+    }
+    scene.frame();
+    bench.batch(1).unit("frame").run("2k cubes, the sun and 16 point lights with contact shadows, 1920x1080",
+                                     [&] { scene.frame(); });
+    // The shading pass with and without contact shadows: the difference is the cost of the march.
+    const auto shading = [&] {
+        f32 sum = 0.0f;
+        for (u32 frame = 0; frame < 60; ++frame)
+        {
+            scene.frame();
+            sum += scene.renderer->gpuTimings().shading;
+        }
+        return sum / 60.0f;
+    };
+    const f32 with = shading();
+    PostProcessSettings post = scene.renderer->postProcessSettings();
+    post.contactShadows.enabled = false;
+    scene.renderer->setPostProcessSettings(post);
+    const f32 without = shading();
+    if (scene.renderer->gpuTimings().valid)
+    {
+        std::printf(
+            "render/contact-shadows-1080p: shading %.3f ms with contact shadows, %.3f ms without: the "
+            "march %.3f ms on the GPU\n",
+            static_cast<double>(with), static_cast<double>(without), static_cast<double>(with - without));
+    }
+}
+
 ILL_BENCHMARK("render/reflection-probe-capture", 15'000'000.0)
 {
     Scene scene;

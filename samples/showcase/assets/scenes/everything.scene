@@ -3712,7 +3712,8 @@
           "intensity": 40.0,
           "range": 12.0,
           "innerAngle": 0.25,
-          "outerAngle": 0.5
+          "outerAngle": 0.5,
+          "contactShadows": true
         },
         "illusion.Transform": {
           "position": [-6.0, 4.0, 0.0],
@@ -3767,7 +3768,8 @@
           "castShadows": true,
           "sourceRadius": 0.15,
           "shadowBias": 0.04,
-          "shadowNearPlane": 0.2
+          "shadowNearPlane": 0.2,
+          "contactShadows": true
         },
         "illusion.Transform": {
           "position": [0.0, 2.6, 2.0],
@@ -3946,7 +3948,8 @@
           "castShadows": false,
           "sourceRadius": 0.05,
           "shadowBias": 0.03,
-          "shadowNearPlane": 0.1
+          "shadowNearPlane": 0.1,
+          "contactShadows": false
         },
         "illusion.Transform": {
           "position": [-6.0, 1.5, 3.0],
@@ -4784,7 +4787,8 @@
           "color": [1.0, 0.95, 0.85],
           "intensity": 4.0,
           "castShadows": true,
-          "angularDiameter": 0.02
+          "angularDiameter": 0.02,
+          "contactShadows": true
         },
         "illusion.Name": {
           "value": "Sun"
@@ -5070,7 +5074,8 @@
           "color": [0.6, 0.7, 1.0],
           "intensity": 0.1,
           "castShadows": false,
-          "angularDiameter": 0.0093
+          "angularDiameter": 0.0093,
+          "contactShadows": false
         },
         "illusion.Name": {
           "value": "Moon"
