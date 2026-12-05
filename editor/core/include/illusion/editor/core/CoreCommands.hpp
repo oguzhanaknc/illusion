@@ -963,6 +963,7 @@ struct ViewportVisualisersParams
     std::optional<bool> perception{}; ///< Sight cones and what agents see and remember (play World).
     std::optional<bool> skeleton{};   ///< Joints and bones of Animators, IK targets, springs and ragdolls.
     std::optional<bool> decals{};     ///< Boxes and projection arrows of Decals.
+    std::optional<bool> probes{};     ///< Boxes of ReflectionProbes and IrradianceVolumes.
 };
 
 /// Params of `viewport.set_overlays`.
@@ -1171,7 +1172,7 @@ struct AssetEntry
 {
     std::string path; ///< Virtual path.
     /// "Folder", "Scene", "Prefab", "Material", "Model", "Texture", "Environment", "AudioClip", "Font",
-    /// "AnimationGraph", "RagdollProfile", "BehaviorTree", "Shader" or "Other".
+    /// "AnimationGraph", "RagdollProfile", "BehaviorTree", "Probes", "Shader" or "Other".
     std::string kind;
     u64 size = 0; ///< Size in bytes (0 for folders).
 };
@@ -2066,6 +2067,97 @@ struct CameraFocusResult
     f32 previous = 0.0f;   ///< The focus distance before, in m.
     f32 distance = 0.0f;   ///< The focus distance now, in m.
     bool changed = false;  ///< The distance differs.
+};
+
+/// Params of `probe.list`.
+struct ProbeListParams
+{
+    std::optional<std::string> kind{}; ///< "Reflection" or "Irradiance" (default both).
+};
+
+/// A ReflectionProbe or IrradianceVolume in the result of `probe.list`.
+struct ProbeListProbe
+{
+    EntitySummary entity; ///< The Entity.
+    std::string kind;     ///< "Reflection" or "Irradiance".
+    Vec3 size{0.0f};      ///< Box size in metres before the Transform's scale.
+    std::string data;     ///< Its `.probes` file ("" for none).
+    /// "Unbaked" (no data), "Missing" (the file is gone), "Invalid" (it does not decode), "Stale" (the box
+    /// or the probe counts differ from the bake) or "Baked".
+    std::string state;
+    u32 probes = 0;        ///< Probes in its grid (1 for a ReflectionProbe).
+    u32 bytes = 0;         ///< Size of its file (0 for none).
+    std::string mode;      ///< ReflectionProbe::mode ("" for a volume).
+    bool inactive = false; ///< The Entity has the Inactive tag: it is neither captured nor baked.
+};
+
+/// Result of `probe.list`.
+struct ProbeListResult
+{
+    std::vector<ProbeListProbe> probes; ///< The probes of the scene, in Entity order (at most 200).
+    u32 total = 0;                      ///< Probes and volumes in the scene.
+    u32 reflectionProbes = 0;           ///< Of them, ReflectionProbes.
+    u32 irradianceVolumes = 0;          ///< Of them, IrradianceVolumes.
+    u32 needBake = 0;                   ///< Active ones whose state is not "Baked".
+};
+
+/// Params of `probe.bake`.
+struct ProbeBakeParams
+{
+    std::optional<std::string> entity{}; ///< Entity reference of one probe or volume (default: every one).
+    std::optional<std::string> kind{};   ///< "Reflection" or "Irradiance" (default both).
+    std::optional<u32> bounces{};        ///< Passes over every probe, 1 to 4 (default 2).
+    /// The `.probes` file of `entity` (default: its data when it has one, else
+    /// `assets:/probes/<scene>/<entity id>.probes`).
+    std::optional<std::string> path{};
+};
+
+/// What `probe.bake` did for one probe or volume.
+struct ProbeBakeProbe
+{
+    EntitySummary entity;     ///< The Entity.
+    std::string kind;         ///< "Reflection" or "Irradiance".
+    std::string path;         ///< The `.probes` file.
+    u32 bytes = 0;            ///< Size of the file.
+    bool written = false;     ///< The file changed and was written.
+    bool dataChanged = false; ///< The Component's `data` was set to the file.
+};
+
+/// Result of `probe.bake`.
+struct ProbeBakeResult
+{
+    std::vector<ProbeBakeProbe> probes; ///< Every probe that was baked, in Entity order.
+    u32 reflectionProbes = 0;           ///< ReflectionProbes baked.
+    u32 irradianceVolumes = 0;          ///< IrradianceVolumes baked.
+    u32 written = 0;                    ///< Files written.
+    u32 skipped = 0;                    ///< Probes the capture left out (non-finite values).
+};
+
+/// Params of `probe.clear`.
+struct ProbeClearParams
+{
+    std::optional<std::string> entity{}; ///< Entity reference of one probe or volume (default: every one).
+    std::optional<std::string> kind{};   ///< "Reflection" or "Irradiance" (default both).
+    std::optional<bool> deleteFiles{};   ///< Delete the `.probes` files nothing else uses (default false).
+};
+
+/// Result of `probe.clear`.
+struct ProbeClearResult
+{
+    std::vector<EntitySummary> cleared; ///< The probes and volumes whose `data` was emptied.
+    u32 deleted = 0;                    ///< Files deleted.
+};
+
+/// Params of `probe.refresh`.
+struct ProbeRefreshParams
+{
+    std::optional<std::string> entity{}; ///< Entity reference of one ReflectionProbe (default: every one).
+};
+
+/// Result of `probe.refresh`.
+struct ProbeRefreshResult
+{
+    u32 probes = 0; ///< ReflectionProbes the viewports capture again.
 };
 
 /// The state of the running game's decal pool, in the results of `decal.list` and `decal.pool`.
@@ -3383,7 +3475,9 @@ struct illusion::EnumReflection<illusion::editor::ViewportShading>
                                         illusion::EnumValue{"shadowCascades", 7},
                                         illusion::EnumValue{"motionVectors", 8},
                                         illusion::EnumValue{"levelOfDetail", 9},
-                                        illusion::EnumValue{"circleOfConfusion", 10}};
+                                        illusion::EnumValue{"circleOfConfusion", 10},
+                                        illusion::EnumValue{"reflectionProbes", 11},
+                                        illusion::EnumValue{"irradianceProbes", 12}};
 };
 
 /// Names of ViewportView values in JSON.

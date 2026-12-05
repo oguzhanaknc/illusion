@@ -2,7 +2,7 @@
 
 Oyun kodu, bir [oyun modülünde](../manual/modules.md) C++ olarak yazılır. Shared bir modül (editörün hot
 reload yapılabilen Build'i) `illusion::core`'un kendi kopyasını taşır, ama başka hiçbir engine
-kütüphanesini taşımaz: fiziğe, sese, parçacıklara, animasyona, navigasyona, AI'a, girdiye, sahnelere, mağazaya, oyun UI'ına, kayıtlı oyunlara, kameralara, decal'lere ve runtime ayarlarına on dört
+kütüphanesini taşımaz: fiziğe, sese, parçacıklara, animasyona, navigasyona, AI'a, girdiye, sahnelere, mağazaya, oyun UI'ına, kayıtlı oyunlara, kameralara, decal'lere, reflection probe'lara ve runtime ayarlarına on beş
 **host servis arayüzü** üzerinden ulaşır.
 Her biri veri üyesi olmayan soyut bir sınıftır; host onu kendi engine nesnesi üzerinde bir adaptörle
 uygular ve modüle verir, modül de onu `context.service<T>()` ile bulur. Tasarım ADR 0041'dedir;
@@ -23,6 +23,7 @@ uygular ve modüle verir, modül de onu `context.service<T>()` ile bulur. Tasar�
 | `AiService` | `ai` | `illusion/ai/AiService.hpp` | `AiWorld` üzerinde `AiWorldService` (`illusion::ai`; ADR 0062) |
 | `CameraService` | `camera` | `illusion/camera/CameraService.hpp` | `CameraWorld` üzerinde `CameraWorldService` (`illusion::camera`; ADR 0064) |
 | `DecalService` | `render` | `illusion/render/DecalService.hpp` | `DecalPool` üzerinde `DecalPoolService` (`illusion::render`; ADR 0066) |
+| `ProbeService` | `render` | `illusion/render/ProbeService.hpp` | `ProbeRefreshService` over `ProbeRefreshQueue` (`illusion::render`; ADR 0073) |
 | `SettingsService` | `runtime` | `illusion/runtime/SettingsService.hpp` | `UserSettingsService` (`illusion::runtime`; ADR 0068) |
 
 ```cmake
@@ -67,11 +68,11 @@ void update(illusion::ModuleContext& context, illusion::f64)
 - **Maliyet.** Bir çağrı tek bir dolaylı çağrıdır; `services/virtual-call` Benchmark'ı onu 10 ns'nin
   altında tutar.
 - **Uyumluluk.** Arayüzler modül ABI'sinin parçasıdır: bir fonksiyon eklemek veya değiştirmek
-  `kModuleApiVersion`'ı değiştirir (`SceneService::fileSize()` ve `readFile()` ile birlikte 22; 21 `AudioService::playMusic()`'i ve mikser snapshot'larını ekledi; 20 `Collider`, `RaycastHit`, `ShapeCastHit` ve `ContactEvent`'in yüzey türlerini ekledi; 19 `SettingsService`'i ekledi; 18 `SceneService::loadScene()`'i ve hazır olmayı ekledi; 17 oyun saatini ve `SceneService::find()`'ı ekledi; 16 `CameraService::setFocusDistance()`'ı ekledi; 15 `DecalService`'i ekledi; 14 `AnimationService::setAimTarget()`'ı ekledi) ve modüller yeniden Build edilmelidir.
+  `kModuleApiVersion`'ı değiştirir (26 `ProbeService`'i ekledi; `SceneService::fileSize()` ve `readFile()` ile birlikte 22; 21 `AudioService::playMusic()`'i ve mikser snapshot'larını ekledi; 20 `Collider`, `RaycastHit`, `ShapeCastHit` ve `ContactEvent`'in yüzey türlerini ekledi; 19 `SettingsService`'i ekledi; 18 `SceneService::loadScene()`'i ve hazır olmayı ekledi; 17 oyun saatini ve `SceneService::find()`'ı ekledi; 16 `CameraService::setFocusDistance()`'ı ekledi; 15 `DecalService`'i ekledi; 14 `AnimationService::setAimTarget()`'ı ekledi) ve modüller yeniden Build edilmelidir.
 
 ## Kapsam
 
-"Scripting API" Doxygen grubu `ModuleContext`'i ve on dört arayüzü içerir.
+"Scripting API" Doxygen grubu `ModuleContext`'i ve on beş arayüzü içerir.
 [Showcase modülü](../manual/editor/showcase.md#showcase-modulu) grubun her public fonksiyonunu çağırır;
 biri orada çağrılmıyorsa ya da modül testlerinin bir sayaçlı proxy'sinin (`tests/modules/CountingServices.hpp`)
 sayaç sayısı yanlışsa `python tools/check_api_coverage.py` CI'da başarısız olur. Bu yüzden yeni bir
@@ -518,6 +519,29 @@ if (illusion::DecalService* decals = context.service<illusion::DecalService>())
 ```
 
 [Decal'ler](../manual/decals.md#oyun-kodunun-olusturdugu-decaller) kılavuz sayfası havuzu ve ayarlarını anlatır. Editörde `decal.pool`, çalışan bir oyunun havuzunu gösterir (canlı, kapasite, evicted, Material'ler) ve temizler; `decal.list` ise havuzun sayılarını play World'ünün Decal'lerine ekler.
+
+## ProbeService
+
+Oyun çevresindeki sahneyi değiştirdikten sonra (bir lamba yandı, bir kapı açıldı, bir duvar patladı) renderer'dan
+[reflection probe'ları](../manual/reflection-probes.md) yeniden yakalamasını ister (ADR 0073). İstek host'un
+renderer'ına gider; renderer probe'u sonraki karelerde yakalar (karede en fazla
+`ReflectionProbeSettings::capturesPerFrame` tane); refresh bir probe'un baked `data`'sının yerine canlı bir
+capture koyar.
+
+| Fonksiyon | Amaç |
+| --- | --- |
+| `refreshReflectionProbes` | Her ReflectionProbe'u yeniden yakalar |
+| `refreshReflectionProbe` | Bir Entity'nin ReflectionProbe'unu yeniden yakalar |
+
+```cpp
+if (illusion::ProbeService* probes = context.service<illusion::ProbeService>())
+{
+    probes->refreshReflectionProbe(lampProbe); // the lamp was switched on
+}
+```
+
+Editörde `probe.refresh` aynısını viewport'lar için yapar ve [Lighting](../manual/editor/lighting.md) probe'ları
+bake eder.
 
 ## SettingsService
 

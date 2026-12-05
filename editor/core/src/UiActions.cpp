@@ -182,6 +182,8 @@ constexpr UiAction kActions[] = {
      .menu = UiMenu::Window, .group = 3, .title = s::kWindowNotifications, .icon = "notifications"},
     {.id = "window.physics", .command = "ui.show_panel", .params = R"({"panel":"window.physics"})",
      .menu = UiMenu::Window, .group = 3, .title = s::kWindowPhysics, .icon = "deployed_code"},
+    {.id = "window.lighting", .command = "ui.show_panel", .params = R"({"panel":"window.lighting"})",
+     .menu = UiMenu::Window, .group = 3, .title = s::kWindowLighting, .icon = "lightbulb"},
     {.id = "window.audio_mixer", .command = "ui.show_panel", .params = R"({"panel":"window.audio_mixer"})",
      .menu = UiMenu::Window, .group = 3, .title = s::kWindowAudioMixer, .icon = "graphic_eq"},
     {.id = "window.input_actions", .command = "ui.show_panel", .params = R"({"panel":"window.input_actions"})",

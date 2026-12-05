@@ -320,7 +320,8 @@ void reflectCoreCommandTypes(StructRegistry& structs)
             .field("audio", &ViewportVisualisers::audio)
             .field("perception", &ViewportVisualisers::perception)
             .field("skeleton", &ViewportVisualisers::skeleton)
-            .field("decals", &ViewportVisualisers::decals);
+            .field("decals", &ViewportVisualisers::decals)
+            .field("probes", &ViewportVisualisers::probes);
         reflectStruct<ViewportSettings>("editor.ViewportSettings", 1, structs)
             .field("shading", &ViewportSettings::shading)
             .field("wireframe", &ViewportSettings::wireframe)
@@ -387,7 +388,8 @@ void reflectCoreCommandTypes(StructRegistry& structs)
             .field("audio", &ViewportVisualisersParams::audio)
             .field("perception", &ViewportVisualisersParams::perception)
             .field("skeleton", &ViewportVisualisersParams::skeleton)
-            .field("decals", &ViewportVisualisersParams::decals);
+            .field("decals", &ViewportVisualisersParams::decals)
+            .field("probes", &ViewportVisualisersParams::probes);
         reflectStruct<ViewportOverlaysParams>("editor.ViewportOverlaysParams", 1, structs)
             .field("viewport", &ViewportOverlaysParams::viewport)
             .field("grid", &ViewportOverlaysParams::grid)
@@ -1090,6 +1092,7 @@ void reflectCoreCommandTypes(StructRegistry& structs)
             .field("previous", &CameraFocusResult::previous)
             .field("distance", &CameraFocusResult::distance)
             .field("changed", &CameraFocusResult::changed);
+        detail::reflectProbeCommandTypes(structs);
         reflectStruct<DecalPoolInfo>("editor.DecalPoolInfo", 1, structs)
             .field("alive", &DecalPoolInfo::alive)
             .field("capacity", &DecalPoolInfo::capacity)
@@ -1751,6 +1754,7 @@ void registerCoreCommands(CommandRegistry& registry)
     detail::registerNavCommands(registry);
     detail::registerCameraCommands(registry);
     detail::registerDecalCommands(registry);
+    detail::registerProbeCommands(registry);
     detail::registerGameCommands(registry);
     detail::registerAiCommands(registry);
     detail::registerAnimationCommands(registry);

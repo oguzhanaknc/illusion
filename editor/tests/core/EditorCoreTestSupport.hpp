@@ -21,6 +21,7 @@
 #include <illusion/editor/core/EditorContext.hpp>
 #include <illusion/editor/core/GamepadHost.hpp>
 #include <illusion/editor/core/PlayHost.hpp>
+#include <illusion/editor/core/ProbeHost.hpp>
 #include <illusion/editor/core/ThumbnailHost.hpp>
 #include <illusion/editor/core/UiHost.hpp>
 #include <illusion/editor/core/ViewportHost.hpp>
@@ -1097,6 +1098,139 @@ private:
     std::vector<Waiting> m_waiting;
 };
 
+/// A ProbeHost without a GPU for the core tests: a bake answers once bake() was asked `delay` times with
+/// small valid ProbeData of every probe of the request in the edit World (the bytes change with each bake),
+/// or with `failure` when set.
+class FakeProbes final : public editor::ProbeHost
+{
+public:
+    std::vector<editor::ProbeBakeRequest> requests; ///< Every bake request, in order.
+    std::vector<Entity> refreshed;                  ///< The entities of every refresh() call.
+    u32 refreshCalls = 0;                           ///< Calls of refresh().
+    std::optional<editor::CommandError> failure;    ///< Answer with this error instead of probes.
+    u32 delay = 0;                                  ///< Pending answers before each bake.
+    u32 cancelled = 0;                              ///< Bakes cancelled.
+
+    explicit FakeProbes(editor::EditorContext*& editor)
+        : m_editor(editor)
+    {
+    }
+
+    Expected<u64, editor::CommandError> requestBake(const editor::ProbeBakeRequest& request) override
+    {
+        requests.push_back(request);
+        m_waiting.push_back(Waiting{requests.size(), delay});
+        return requests.size();
+    }
+
+    std::optional<Expected<editor::ProbeBakeOutput, editor::CommandError>> bake(u64 ticket) override
+    {
+        const auto found = std::find_if(m_waiting.begin(), m_waiting.end(),
+                                        [&](const Waiting& waiting) { return waiting.ticket == ticket; });
+        if (found == m_waiting.end())
+        {
+            return Expected<editor::ProbeBakeOutput, editor::CommandError>(
+                unexpected(editor::CommandError::make(editor::ErrorKind::NotFound, "unknown ticket")));
+        }
+        if (found->delay > 0)
+        {
+            --found->delay;
+            return std::nullopt;
+        }
+        m_waiting.erase(found);
+        if (failure)
+        {
+            return Expected<editor::ProbeBakeOutput, editor::CommandError>(unexpected(*failure));
+        }
+        return Expected<editor::ProbeBakeOutput, editor::CommandError>(output(requests[ticket - 1], ticket));
+    }
+
+    void cancelBake(u64 ticket) override
+    {
+        if (std::erase_if(m_waiting, [&](const Waiting& waiting) { return waiting.ticket == ticket; }) != 0)
+        {
+            ++cancelled;
+        }
+    }
+
+    u32 refresh(std::span<const Entity> entities) override
+    {
+        ++refreshCalls;
+        refreshed.assign(entities.begin(), entities.end());
+        u32 probes = static_cast<u32>(entities.size());
+        if (entities.empty())
+        {
+            probes = 0;
+            m_editor->world().query<const ReflectionProbe>().each(
+                [&](Entity, const ReflectionProbe&) { ++probes; });
+        }
+        return probes;
+    }
+
+private:
+    struct Waiting
+    {
+        u64 ticket = 0;
+        u32 delay = 0;
+    };
+
+    static bool wanted(const editor::ProbeBakeRequest& request, Entity entity)
+    {
+        return request.entities.empty() ||
+               std::find(request.entities.begin(), request.entities.end(), entity) != request.entities.end();
+    }
+
+    // A box of the entity's Transform with a payload of `seed` bytes.
+    static ProbeData boxOf(const Transform& transform, Vec3 size, u64 seed)
+    {
+        ProbeData data;
+        data.position = transform.position;
+        data.rotation = transform.rotation;
+        data.size = size * transform.scale;
+        data.mipCount = 1;
+        data.faceSize = 4;
+        data.payload.assign(probeDataPayloadBytes(data), static_cast<std::byte>(seed));
+        return data;
+    }
+
+    editor::ProbeBakeOutput output(const editor::ProbeBakeRequest& request, u64 seed) const
+    {
+        World& world = m_editor->world();
+        editor::ProbeBakeOutput out;
+        if (request.reflection)
+        {
+            world.query<const Transform, const ReflectionProbe>().each(
+                [&](Entity entity, const Transform& transform, const ReflectionProbe& probe) {
+                    if (wanted(request, entity))
+                    {
+                        out.reflection.push_back({entity, boxOf(transform, probe.size, seed)});
+                    }
+                });
+        }
+        if (request.irradiance)
+        {
+            world.query<const Transform, const IrradianceVolume>().each(
+                [&](Entity entity, const Transform& transform, const IrradianceVolume& volume) {
+                    if (!wanted(request, entity))
+                    {
+                        return;
+                    }
+                    ProbeData data = boxOf(transform, volume.size, seed);
+                    data.kind = ProbeKind::Irradiance;
+                    data.faceSize = kIrradianceDistanceTexels;
+                    data.mipCount = 1;
+                    data.probeCounts = volume.probeCounts;
+                    data.payload.assign(probeDataPayloadBytes(data), static_cast<std::byte>(seed));
+                    out.irradiance.push_back({entity, std::move(data)});
+                });
+        }
+        return out;
+    }
+
+    editor::EditorContext*& m_editor;
+    std::vector<Waiting> m_waiting;
+};
+
 /// A GamepadHost with scripted gamepads (one DualSense-like pad with id 7 by default) that records the
 /// outputs it is sent.
 class FakeGamepads final : public editor::GamepadHost
@@ -1198,6 +1332,7 @@ struct EditorFixture
     FakeThumbnails thumbnails;
     FakeGamepads gamepads;
     editor::EditorContext* current = nullptr;
+    FakeProbes probes{current};
     FakePlay play{current};
     std::unique_ptr<editor::EditorContext> editor;
 
@@ -1242,6 +1377,7 @@ struct EditorFixture
         editor->setGamepads(&gamepads);
         editor->setViewports(&viewports);
         editor->setThumbnailHost(&thumbnails);
+        editor->setProbeHost(&probes);
         editor->setPlay(&play);
         // editor.open_source and editor.reveal start the stand-in of FakeCMake.cpp, which records what it
         // was asked to open.

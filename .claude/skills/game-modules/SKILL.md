@@ -1,6 +1,6 @@
 ---
 name: game-modules
-description: Write or change illusion game modules and the scripting API - ILL_MODULE entry points, load/start/update/stop/unload, illusion_add_module USES, host service interfaces (PhysicsService, AudioService, ParticleService, InputService, SceneService, StoreService, UiService, SaveService, AnimationService, NavService, AiService, CameraService, DecalService, SettingsService) and their adapters, hot reload rules and the module tests. Use whenever code under a module, engine/modules, a *Service.hpp interface or tests/modules changes.
+description: Write or change illusion game modules and the scripting API - ILL_MODULE entry points, load/start/update/stop/unload, illusion_add_module USES, host service interfaces (PhysicsService, AudioService, ParticleService, InputService, SceneService, StoreService, UiService, SaveService, AnimationService, NavService, AiService, CameraService, DecalService, ProbeService, SettingsService) and their adapters, hot reload rules and the module tests. Use whenever code under a module, engine/modules, a *Service.hpp interface or tests/modules changes.
 ---
 
 # Game modules and the scripting API

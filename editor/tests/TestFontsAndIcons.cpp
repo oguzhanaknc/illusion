@@ -104,6 +104,8 @@ const text::MessageArgument kSampleArguments[] = {
     {"number", "2"},
     {"width", 640},
     {"milestone", "M7m"},
+    {"needBake", 2},
+    {"total", 3},
     {"ms", 16.7},
     {"path", "game:/a.glb"},
     {"permission", "files"},

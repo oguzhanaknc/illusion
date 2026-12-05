@@ -2,7 +2,7 @@
 
 Game code is C++ in a [game module](../manual/modules.md). A shared module (the editor's hot-reloadable
 build) carries its own copy of `illusion::core` but no other engine library: it reaches physics, audio,
-particles, animation, navigation, AI, input, scenes, the store, the game UI, saved games, cameras, decals and the runtime settings through fourteen **host service interfaces**. Each is an abstract class without data members;
+particles, animation, navigation, AI, input, scenes, the store, the game UI, saved games, cameras, decals, reflection probes and the runtime settings through fifteen **host service interfaces**. Each is an abstract class without data members;
 the host implements it with an adapter over its engine object and hands it to the module, which finds it
 with `context.service<T>()`. The design is in ADR 0041; the Doxygen group "Scripting API" of the
 [API reference](api.md) documents every function.
@@ -22,6 +22,7 @@ with `context.service<T>()`. The design is in ADR 0041; the Doxygen group "Scrip
 | `AiService` | `ai` | `illusion/ai/AiService.hpp` | `AiWorldService` over `AiWorld` (`illusion::ai`; ADR 0062) |
 | `CameraService` | `camera` | `illusion/camera/CameraService.hpp` | `CameraWorldService` over `CameraWorld` (`illusion::camera`; ADR 0064) |
 | `DecalService` | `render` | `illusion/render/DecalService.hpp` | `DecalPoolService` over `DecalPool` (`illusion::render`; ADR 0066) |
+| `ProbeService` | `render` | `illusion/render/ProbeService.hpp` | `ProbeRefreshService` over `ProbeRefreshQueue` (`illusion::render`; ADR 0073) |
 | `SettingsService` | `runtime` | `illusion/runtime/SettingsService.hpp` | `UserSettingsService` (`illusion::runtime`; ADR 0068) |
 
 ```cmake
@@ -64,11 +65,11 @@ void update(illusion::ModuleContext& context, illusion::f64)
   work there too.
 - **Cost.** A call is one indirect call; the `services/virtual-call` Benchmark keeps it under 10 ns.
 - **Compatibility.** The interfaces are part of the module ABI: adding or changing a function changes
-  `kModuleApiVersion` (22 since `SceneService::fileSize()` and `readFile()`; 21 added `AudioService::playMusic()` and the mixer snapshots; 20 added the surface types of `Collider`, `RaycastHit`, `ShapeCastHit` and `ContactEvent`; 19 added `SettingsService`; 18 added `SceneService::loadScene()` and readiness; 17 added the game clock and `SceneService::find()`; 16 added `CameraService::setFocusDistance()`; 15 added `DecalService`; 14 added `AnimationService::setAimTarget()`), and modules must be rebuilt.
+  `kModuleApiVersion` (26 added `ProbeService`; 22 since `SceneService::fileSize()` and `readFile()`; 21 added `AudioService::playMusic()` and the mixer snapshots; 20 added the surface types of `Collider`, `RaycastHit`, `ShapeCastHit` and `ContactEvent`; 19 added `SettingsService`; 18 added `SceneService::loadScene()` and readiness; 17 added the game clock and `SceneService::find()`; 16 added `CameraService::setFocusDistance()`; 15 added `DecalService`; 14 added `AnimationService::setAimTarget()`), and modules must be rebuilt.
 
 ## Coverage
 
-The Doxygen group "Scripting API" holds `ModuleContext` and the fourteen interfaces. The
+The Doxygen group "Scripting API" holds `ModuleContext` and the fifteen interfaces. The
 [showcase module](../manual/editor/showcase.md#the-showcase-module) calls every public function of the group,
 and `python tools/check_api_coverage.py` fails in CI when one is not called there, or when a counting proxy
 of the module tests (`tests/modules/CountingServices.hpp`) has the wrong number of counters. A new function
@@ -511,6 +512,28 @@ if (illusion::DecalService* decals = context.service<illusion::DecalService>())
 ```
 
 The manual page [Decals](../manual/decals.md#decals-spawned-by-game-code) describes the pool and its settings. In the editor, `decal.pool` shows the pool of a running game (live, capacity, evicted, materials) and clears it, and `decal.list` adds its counts to the Decals of the play World.
+
+## ProbeService
+
+Asks the renderer to capture [reflection probes](../manual/reflection-probes.md) again after the game changed
+the scene around them (ADR 0073): a lamp switched on, a door opened, a wall blown up. The request goes to the
+host's renderer, which captures the probe within the next frames (`ReflectionProbeSettings::capturesPerFrame`
+per frame); a refresh also replaces a probe's baked `data` with a live capture.
+
+| Function | Purpose |
+| --- | --- |
+| `refreshReflectionProbes` | Captures every ReflectionProbe again |
+| `refreshReflectionProbe` | Captures the ReflectionProbe of one Entity again |
+
+```cpp
+if (illusion::ProbeService* probes = context.service<illusion::ProbeService>())
+{
+    probes->refreshReflectionProbe(lampProbe); // the lamp was switched on
+}
+```
+
+In the editor, `probe.refresh` does the same for the viewports, and [Lighting](../manual/editor/lighting.md)
+bakes the probes.
 
 ## SettingsService
 

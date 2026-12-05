@@ -98,4 +98,11 @@ Component'ine yükler.
   yansımasını gölgelenen noktadaki ışınımın probe'un merkezindeki ışınıma (hacimlerden ve gökyüzünden) oranıyla
   ölçekler; oran 0.25 ile 4 arasına sıkıştırılır. Böylece karanlık bir merdiven altındaki yansıma karanlık kalır.
 
+## Editörde
+
+[Lighting](editor/lighting.md) penceresi volume'ları reflection probe'larla birlikte bake eder: `"kind": "Irradiance"`
+ile `probe.bake` yalnızca volume'ları bake eder, `.probes` dosyalarını yazar ve her volume'un `data` alanını ayarlar.
+Scene view seçili bir volume'un kutusunu ve her probe'unun yerine bir artı çizer, **Irradiance probes** debug view'ı
+volume ışığını yüzey normali boyunca gösterir.
+
 Temas gölgeleri sonraki bir sürümde gelecek (ROADMAP: PROBE).

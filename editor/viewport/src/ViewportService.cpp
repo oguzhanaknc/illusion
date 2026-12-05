@@ -33,6 +33,8 @@
 #include <illusion/render/Components.hpp>
 #include <illusion/render/DebugDraw.hpp>
 #include <illusion/render/FramePacer.hpp>
+#include <illusion/render/ProbeBake.hpp>
+#include <illusion/render/ProbeRefreshService.hpp>
 #include <illusion/render/ReadbackRing.hpp>
 #include <illusion/render/RenderAssets.hpp>
 #include <illusion/render/RenderDevice.hpp>
@@ -110,6 +112,10 @@ RenderDebugView debugViewOf(ViewportShading shading) noexcept
         return RenderDebugView::LevelOfDetail;
     case ViewportShading::CircleOfConfusion:
         return RenderDebugView::CircleOfConfusion;
+    case ViewportShading::ReflectionProbes:
+        return RenderDebugView::ReflectionProbes;
+    case ViewportShading::IrradianceProbes:
+        return RenderDebugView::IrradianceProbes;
     }
     return RenderDebugView::Lit;
 }
@@ -599,6 +605,114 @@ struct ViewportService::Impl
     {
         World* play = editor.playWorld();
         return play != nullptr ? *play : editor.world();
+    }
+
+    // A bake of `probe.bake`: the captures run on successive frames once the edit World's assets have loaded.
+    struct ProbeBake
+    {
+        u64 ticket = 0;
+        ProbeBakeRequest request;
+        bool reflectionDone = false;
+        ProbeBakeOutput output;
+        std::optional<Expected<ProbeBakeOutput, CommandError>> result;
+    };
+    std::vector<ProbeBake> probeBakes;
+    u64 nextProbeTicket = 1;
+
+    // Whether the bake keeps the probe of @p entity (every probe when it names none).
+    static bool wanted(const ProbeBakeRequest& request, Entity entity)
+    {
+        return request.entities.empty() ||
+               std::ranges::find(request.entities, entity) != request.entities.end();
+    }
+
+    // Runs one capture pass of the oldest unfinished bake: the reflection probes, then the irradiance volumes
+    // (which see their reflections).
+    void updateProbeBakes(bool loading)
+    {
+        ProbeBake* bake = nullptr;
+        for (ProbeBake& candidate : probeBakes)
+        {
+            if (!candidate.result)
+            {
+                bake = &candidate;
+                break;
+            }
+        }
+        if (bake == nullptr)
+        {
+            return;
+        }
+        if (editor.playWorld() != nullptr)
+        {
+            bake->result = Expected<ProbeBakeOutput, CommandError>(unexpected(
+                CommandError::make(ErrorKind::PreconditionFailed,
+                                   "stop the play session first: probes are baked from the edit scene")));
+            return;
+        }
+        if (loading)
+        {
+            return;
+        }
+        World& world = editor.world();
+        SceneRendererDesc renderer;
+        renderer.colorFormat = kColorFormat;
+        const auto fail = [&](std::string_view what, std::string_view reason, ErrorKind kind) {
+            bake->result = Expected<ProbeBakeOutput, CommandError>(unexpected(
+                CommandError::make(kind, "cannot bake " + std::string(what) + ": " + std::string(reason))));
+        };
+        if (bake->request.reflection && !bake->reflectionDone)
+        {
+            ReflectionProbeBakeDesc desc;
+            desc.renderer = renderer;
+            desc.bounces = bake->request.bounces;
+            desc.animation = &editAnimation;
+            desc.jobs = &jobs;
+            Expected<std::vector<BakedReflectionProbe>, ReflectionProbeBakeError> baked =
+                bakeReflectionProbes(device, resources, world, desc);
+            if (!baked)
+            {
+                fail("reflection probes", reflectionProbeBakeErrorName(baked.error()),
+                     baked.error() == ReflectionProbeBakeError::TooManyProbes ? ErrorKind::LimitExceeded
+                                                                              : ErrorKind::Internal);
+                return;
+            }
+            for (BakedReflectionProbe& probe : *baked)
+            {
+                if (wanted(bake->request, probe.entity))
+                {
+                    bake->output.reflection.push_back(ProbeBakeItem{probe.entity, std::move(probe.data)});
+                }
+            }
+            bake->reflectionDone = true;
+            if (bake->request.irradiance)
+            {
+                return; // the volumes follow next frame
+            }
+        }
+        if (bake->request.irradiance)
+        {
+            IrradianceVolumeBakeDesc desc;
+            desc.renderer = renderer;
+            desc.bounces = bake->request.bounces;
+            desc.animation = &editAnimation;
+            desc.jobs = &jobs;
+            Expected<std::vector<BakedIrradianceVolume>, IrradianceVolumeBakeError> baked =
+                bakeIrradianceVolumes(device, resources, world, desc);
+            if (!baked)
+            {
+                fail("irradiance volumes", irradianceVolumeBakeErrorName(baked.error()), ErrorKind::Internal);
+                return;
+            }
+            for (BakedIrradianceVolume& volume : *baked)
+            {
+                if (wanted(bake->request, volume.entity))
+                {
+                    bake->output.irradiance.push_back(ProbeBakeItem{volume.entity, std::move(volume.data)});
+                }
+            }
+        }
+        bake->result = Expected<ProbeBakeOutput, CommandError>(std::move(bake->output));
     }
 
     // The running play session, whose UI the Game view draws; null when stopped.
@@ -1873,6 +1987,7 @@ ViewportService::ViewportService(std::unique_ptr<Impl> impl) noexcept
 {
     m_impl->editor.setViewports(this);
     m_impl->editor.setThumbnailHost(m_impl->thumbnails.get());
+    m_impl->editor.setProbeHost(this);
     m_impl->editor.setImageHost(this);
 }
 
@@ -1886,6 +2001,10 @@ ViewportService::~ViewportService()
     if (impl.editor.thumbnailHost() == impl.thumbnails.get())
     {
         impl.editor.setThumbnailHost(nullptr);
+    }
+    if (impl.editor.probeHost() == this)
+    {
+        impl.editor.setProbeHost(nullptr);
     }
     if (impl.editor.imageHost() == this)
     {
@@ -1963,6 +2082,15 @@ void ViewportService::render(bool uiShown)
         {
             game->setUiFrame({view->colorSize});
         }
+        // The probe captures the game's modules asked for.
+        for (Impl::Viewport& viewport : impl.viewports)
+        {
+            if (viewport.renderer)
+            {
+                game->probeRefreshes().applyTo(*viewport.renderer);
+            }
+        }
+        game->probeRefreshes().clear();
     }
     World& world = impl.shown();
     impl.reloadChangedAssets();
@@ -2011,6 +2139,7 @@ void ViewportService::render(bool uiShown)
     }
     impl.previewWidth = 0;
     impl.updateSnaps(loading);
+    impl.updateProbeBakes(loading);
     impl.readPicks(false);
     impl.readReads(false);
     impl.readHovers(false);
@@ -2535,6 +2664,64 @@ void ViewportService::meshBounds(std::vector<ViewportBounds>& out)
                 out.push_back(ViewportBounds{entity, bounds});
             }
         });
+}
+
+Expected<u64, CommandError> ViewportService::requestBake(const ProbeBakeRequest& request)
+{
+    Impl::ProbeBake& bake = m_impl->probeBakes.emplace_back();
+    bake.ticket = m_impl->nextProbeTicket++;
+    bake.request = request;
+    return bake.ticket;
+}
+
+std::optional<Expected<ProbeBakeOutput, CommandError>> ViewportService::bake(u64 ticket)
+{
+    std::vector<Impl::ProbeBake>& bakes = m_impl->probeBakes;
+    const auto found = std::ranges::find(bakes, ticket, &Impl::ProbeBake::ticket);
+    if (found == bakes.end())
+    {
+        return Expected<ProbeBakeOutput, CommandError>(
+            unexpected(CommandError::make(ErrorKind::NotFound, "unknown ticket")));
+    }
+    if (!found->result)
+    {
+        return std::nullopt;
+    }
+    std::optional<Expected<ProbeBakeOutput, CommandError>> result = std::move(found->result);
+    bakes.erase(found);
+    return result;
+}
+
+void ViewportService::cancelBake(u64 ticket)
+{
+    std::erase_if(m_impl->probeBakes, [&](const Impl::ProbeBake& bake) { return bake.ticket == ticket; });
+}
+
+u32 ViewportService::refresh(std::span<const Entity> entities)
+{
+    u32 probes = static_cast<u32>(entities.size());
+    if (entities.empty())
+    {
+        probes = 0;
+        m_impl->editor.world().query<const ReflectionProbe>().each(
+            [&](Entity, const ReflectionProbe&) { ++probes; });
+    }
+    for (Impl::Viewport& viewport : m_impl->viewports)
+    {
+        if (!viewport.renderer)
+        {
+            continue;
+        }
+        if (entities.empty())
+        {
+            viewport.renderer->refreshReflectionProbes();
+        }
+        for (const Entity entity : entities)
+        {
+            viewport.renderer->refreshReflectionProbe(entity);
+        }
+    }
+    return probes;
 }
 
 Expected<u64, CommandError> ViewportService::requestSnap(std::string_view id,

@@ -34,6 +34,7 @@ illusion_add_editor_executable(illusion_editor_tests
     core/TestDecalCommands.cpp
     core/TestNavCommands.cpp
     core/TestParticleCommands.cpp
+    core/TestProbeCommands.cpp
     core/TestEditorPrefabs.cpp
     core/TestEditorProfiler.cpp
     core/TestEditorSettings.cpp
@@ -74,6 +75,7 @@ illusion_add_editor_executable(illusion_editor_tests
     shell/TestCanvasEdit.cpp
     shell/TestEditorShell.cpp
     shell/TestExportWindow.cpp
+    shell/TestLightingWindow.cpp
     viewport/TestEditorCamera.cpp
     viewport/TestRenderQuality.cpp
     viewport/TestVisualisers.cpp)
@@ -261,6 +263,20 @@ set_tests_properties(acceptance.animation.retarget.project PROPERTIES LABELS "ac
     FIXTURES_SETUP animation_retarget_project)
 set_tests_properties(acceptance.animation.retarget PROPERTIES LABELS "acceptance" TIMEOUT 360
     FIXTURES_REQUIRED animation_retarget_project)
+
+# An agent places probes, bakes them into .probes files and clears them (tests/acceptance/probes/bake.jsonl); the
+# baking steps need a GPU and fail with 1400 without one.
+add_test(NAME acceptance.probes.bake
+    COMMAND illusion_ctl --launch $<TARGET_FILE:illusion_editor>
+        --editor-arg --deterministic --editor-arg --seed --editor-arg 1 --editor-arg --no-gpu
+        replay ${PROJECT_SOURCE_DIR}/tests/acceptance/probes/bake.jsonl --temp-workspace
+    CONFIGURATIONS Release RelWithDebInfo)
+set_tests_properties(acceptance.probes.bake PROPERTIES LABELS "acceptance" TIMEOUT 360)
+add_test(NAME acceptance.probes.bake.gpu
+    COMMAND illusion_ctl --launch $<TARGET_FILE:illusion_editor>
+        --editor-arg --deterministic --editor-arg --seed --editor-arg 1
+        replay ${PROJECT_SOURCE_DIR}/tests/acceptance/probes/bake.jsonl --temp-workspace --gpu)
+set_tests_properties(acceptance.probes.bake.gpu PROPERTIES LABELS "acceptance;gpu" TIMEOUT 600)
 
 # The same scenario with a GPU (labels "gpu" and "acceptance"): the C6 rendering checks run, including the
 # game-view golden image tests/acceptance/tetris/golden/board.png. Every configuration, for the gpu CI job.

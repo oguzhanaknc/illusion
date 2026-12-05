@@ -49,6 +49,8 @@ enum class ViewportShading : u8
     MotionVectors,     ///< Screen-space velocity.
     LevelOfDetail,     ///< The level of detail each instance draws.
     CircleOfConfusion, ///< Depth of field blur: near blue, far orange, sharp black.
+    ReflectionProbes,  ///< Colour by the number of reflection probes that cover each surface.
+    IrradianceProbes,  ///< The diffuse light the irradiance volumes give each surface.
 };
 
 /// A standard view of `viewport.view`.
@@ -122,6 +124,7 @@ struct ViewportVisualisers
     bool perception = true; ///< Sight cones and what agents see and remember (play World).
     bool skeleton = true;   ///< Joints and bones of Animators, IK targets, spring chains and ragdoll parts.
     bool decals = true;     ///< Boxes and projection arrows of Decals.
+    bool probes = true;     ///< Boxes of ReflectionProbes and IrradianceVolumes.
 };
 
 /// What a viewport draws.

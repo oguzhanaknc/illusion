@@ -18,6 +18,7 @@
 
 #include <illusion/core/Base.hpp>
 #include <illusion/editor/core/ImageHost.hpp>
+#include <illusion/editor/core/ProbeHost.hpp>
 #include <illusion/editor/core/ViewportHost.hpp>
 
 #include <nvrhi/nvrhi.h>
@@ -57,7 +58,7 @@ struct ViewportServiceStats
 /// The editor's viewports: "scene" (the Scene panel), "game" (the Game panel, through the scene's main
 /// Camera) and up to three secondary Scene viewports. Use it on the main thread; the device, editor and UI
 /// renderer outlive it. Registers itself with EditorContext::setViewports() and unregisters when destroyed.
-class ViewportService final : public ViewportHost, public ImageHost
+class ViewportService final : public ViewportHost, public ImageHost, public ProbeHost
 {
 public:
     /// Creates the service with the "scene" and "game" viewports. Returns nullptr (and logs why) if a GPU
@@ -95,6 +96,13 @@ public:
     /// The colour texture (RGBA8_UNORM, sRGB-encoded) the UI shows for @p id, for captures; null before the
     /// viewport has a size or for unknown ids. Replaced when the size changes.
     [[nodiscard]] nvrhi::ITexture* target(std::string_view id) const noexcept;
+
+    // ProbeHost: `probe.bake` captures the edit World's probes on the frames after its assets have loaded,
+    // `probe.refresh` asks the viewports' renderers. Registered with EditorContext::setProbeHost().
+    [[nodiscard]] Expected<u64, CommandError> requestBake(const ProbeBakeRequest& request) override;
+    [[nodiscard]] std::optional<Expected<ProbeBakeOutput, CommandError>> bake(u64 ticket) override;
+    void cancelBake(u64 ticket) override;
+    [[nodiscard]] u32 refresh(std::span<const Entity> entities) override;
 
     // ViewportHost
     [[nodiscard]] std::vector<ViewportInfo> viewports() const override;

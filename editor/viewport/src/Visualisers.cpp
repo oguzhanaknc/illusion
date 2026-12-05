@@ -792,6 +792,58 @@ void recordDecal(Recorder& out, const Transform& transform, const Decal& decal, 
     }
 }
 
+// The box of a probe or volume (its size times the scale, turned by its rotation) and, inside it, the box
+// where its weight is one (@p blendDistance metres in from every face), dimmer.
+void recordProbeBox(Recorder& out, const Transform& transform, Vec3 size, f32 blendDistance,
+                    Vec4 color) noexcept
+{
+    const Mat4 matrix = rigidMatrix(transform);
+    const Vec3 half = glm::abs(size * transform.scale) * 0.5f;
+    out.box(matrix, half, color);
+    const Vec3 inner = glm::max(half - Vec3(std::max(blendDistance, 0.0f)), Vec3(0.0f));
+    if (inner.x > 0.0f && inner.y > 0.0f && inner.z > 0.0f && inner != half)
+    {
+        out.box(matrix, inner, Vec4(color.x, color.y, color.z, color.w * 0.4f));
+    }
+}
+
+// The probes of an IrradianceVolume grid: a small cross at each corner of its cells (at most 1,024).
+void recordVolumeProbes(Recorder& out, const Transform& transform, const IrradianceVolume& volume,
+                        Vec4 color) noexcept
+{
+    const Mat4 matrix = rigidMatrix(transform);
+    const Vec3 size = glm::abs(volume.size * transform.scale);
+    const std::array<u32, 3>& counts = volume.probeCounts;
+    if (counts[0] < 2 || counts[1] < 2 || counts[2] < 2 ||
+        static_cast<u64>(counts[0]) * counts[1] * counts[2] > 1024)
+    {
+        return;
+    }
+    const f32 arm =
+        std::max(std::min({size.x / static_cast<f32>(counts[0] - 1), size.y / static_cast<f32>(counts[1] - 1),
+                           size.z / static_cast<f32>(counts[2] - 1)}) *
+                     0.12f,
+                 0.02f);
+    for (u32 z = 0; z < counts[2]; ++z)
+    {
+        for (u32 y = 0; y < counts[1]; ++y)
+        {
+            for (u32 x = 0; x < counts[0]; ++x)
+            {
+                const Vec3 unit(static_cast<f32>(x) / static_cast<f32>(counts[0] - 1),
+                                static_cast<f32>(y) / static_cast<f32>(counts[1] - 1),
+                                static_cast<f32>(z) / static_cast<f32>(counts[2] - 1));
+                const Vec3 local = (unit - Vec3(0.5f)) * size;
+                for (const Vec3 axis : {Vec3(arm, 0.0f, 0.0f), Vec3(0.0f, arm, 0.0f), Vec3(0.0f, 0.0f, arm)})
+                {
+                    out.line(transformPoint(matrix, local - axis), transformPoint(matrix, local + axis),
+                             color);
+                }
+            }
+        }
+    }
+}
+
 // A cross at the height of the head standing and another crouching, where a CharacterMovement puts its head.
 void recordHead(Recorder& out, const Transform& transform, const CharacterMovement& movement, f32 radius,
                 Vec4 color) noexcept
@@ -885,6 +937,30 @@ VisualiserStats recordVisualisers(World& world, DebugDraw& draw, const Visualise
                     recordDecal(out, transform, decal,
                                 bitSet(options.selection, entity.index) ? colors.decalSelected
                                                                         : colors.decal);
+                    ++stats.objects;
+                }
+            });
+    }
+    if (kinds.probes)
+    {
+        world.query<Transform, ReflectionProbe>().without<Inactive>().each(
+            [&](Entity entity, const Transform& transform, const ReflectionProbe& probe) {
+                if (wanted(entity))
+                {
+                    recordProbeBox(out, transform, probe.size, probe.blendDistance, colors.reflectionProbe);
+                    ++stats.objects;
+                }
+            });
+        world.query<Transform, IrradianceVolume>().without<Inactive>().each(
+            [&](Entity entity, const Transform& transform, const IrradianceVolume& volume) {
+                if (wanted(entity))
+                {
+                    recordProbeBox(out, transform, volume.size, volume.blendDistance,
+                                   colors.irradianceVolume);
+                    if (bitSet(options.selection, entity.index))
+                    {
+                        recordVolumeProbes(out, transform, volume, colors.irradianceVolume);
+                    }
                     ++stats.objects;
                 }
             });

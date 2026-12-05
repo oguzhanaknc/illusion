@@ -219,6 +219,32 @@ TEST_CASE("the Export window matches its golden image")
     CHECK(gpu.device->validationErrorCount() == 0);
 }
 
+TEST_CASE("the Lighting window matches its golden image")
+{
+    GpuShell gpu;
+    EditorContext& editor = *gpu.fixture.editor;
+    EditorContext* raw = &editor;
+    test::FakeProbes probes{raw};
+    editor.setProbeHost(&probes);
+    test::ok(editor, "entity.create",
+             R"({"name":"Hall","components":{"illusion.Transform":{"position":[1,2,3]},)"
+             R"("illusion.ReflectionProbe":{"size":[8,4,6]}}})");
+    test::ok(editor, "entity.create",
+             R"({"name":"Cellar","components":{"illusion.Transform":{"position":[0,-3,0]},)"
+             R"("illusion.ReflectionProbe":{"size":[6,3,6]}}})");
+    test::ok(editor, "entity.create",
+             R"({"name":"Hall Light","components":{"illusion.Transform":{"position":[0,2,0]},)"
+             R"("illusion.IrradianceVolume":{"size":[8,4,6],"probeCounts":[2,2,2]}}})");
+    test::ok(editor, "probe.bake", R"({"entity":"/Hall"})");
+    test::ok(editor, "ui.show_panel", R"({"panel":"window.lighting"})");
+    (void)gpu.capture(10);
+    test::ok(editor, "log.clear");
+    const Image actual = gpu.capture(4);
+    test::checkGolden("shell-dark-100-lighting", actual);
+    CHECK(gpu.device->validationErrorCount() == 0);
+    editor.setProbeHost(nullptr);
+}
+
 TEST_CASE("the shell renders its windows and the palette without validation errors")
 {
     GpuShell gpu;

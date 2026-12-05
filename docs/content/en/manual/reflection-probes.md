@@ -101,5 +101,13 @@ file into the runtime `RenderReflectionProbe` Component; a file that fails to lo
 captured. A renderer uploads at most 8 probes per frame, nearest to the camera first; a probe whose cube map has
 a different face size is resampled for the renderer's `resolution`.
 
+## In the editor
+
+The [Lighting](editor/lighting.md) window lists the probes and bakes them: `probe.bake` captures them in the
+scene viewport, writes the `.probes` files and sets each probe's `data`, `probe.list` says which are out of date,
+`probe.clear` empties them and `probe.refresh` captures the unbaked ones again. The Scene view draws a selected
+probe's box, and the debug view **Reflection probes** shows how many probes cover each pixel. A running game
+asks for a new capture with the [`ProbeService`](../reference/scripting-api.md#probeservice).
+
 Their reflections are scaled by the diffuse light around the shaded point ([irradiance volumes](irradiance-volumes.md)),
 and GTAO's bent normals occlude them in creases. Contact shadows follow in a later version (ROADMAP: PROBE).

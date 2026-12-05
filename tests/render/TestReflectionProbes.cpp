@@ -1,6 +1,8 @@
 #include "ReflectionProbes.hpp"
 #include "TestSupport.hpp"
 
+#include <illusion/render/ProbeRefreshService.hpp>
+
 #include <doctest/doctest.h>
 
 #include <array>
@@ -396,4 +398,49 @@ TEST_CASE("refreshing every probe also captures baked probes first given a slot 
     REQUIRE(scheduler.uploads().size() == 1);
     CHECK(scheduler.uploads()[0].entity == entityAt(3));
     CHECK(scheduler.captures().empty());
+}
+
+TEST_CASE("the probe refresh queue remembers entities once, asks for every probe when full and clears")
+{
+    ProbeRefreshQueue queue;
+    ProbeRefreshService service(queue);
+    CHECK(queue.empty());
+    service.refreshReflectionProbe(entityAt(1));
+    service.refreshReflectionProbe(entityAt(2));
+    service.refreshReflectionProbe(entityAt(1));
+    REQUIRE(queue.entities().size() == 2);
+    CHECK(queue.entities()[1] == entityAt(2));
+    CHECK_FALSE(queue.all());
+    CHECK_FALSE(queue.empty());
+
+    queue.clear();
+    CHECK(queue.empty());
+    for (u32 i = 0; i < ProbeRefreshQueue::kCapacity; ++i)
+    {
+        service.refreshReflectionProbe(entityAt(i + 1));
+    }
+    CHECK_FALSE(queue.all());
+    service.refreshReflectionProbe(entityAt(ProbeRefreshQueue::kCapacity + 1));
+    CHECK(queue.all());
+    CHECK(queue.entities().empty());
+    service.refreshReflectionProbe(entityAt(1)); // already asking for every probe
+    CHECK(queue.entities().empty());
+
+    queue.clear();
+    service.refreshReflectionProbes();
+    CHECK(queue.all());
+    CHECK(&service.queue() == &queue);
+}
+
+TEST_CASE("the probe refresh queue does not allocate")
+{
+    ProbeRefreshQueue queue;
+    ProbeRefreshService service(queue);
+    const test::ScopedAllocationCounter counter;
+    for (u32 i = 0; i < 2 * ProbeRefreshQueue::kCapacity; ++i)
+    {
+        service.refreshReflectionProbe(entityAt(i + 1));
+    }
+    queue.clear();
+    CHECK(counter.count() == 0);
 }

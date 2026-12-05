@@ -18583,6 +18583,532 @@
       "additionalProperties": false
     }
   },
+  "probe.bake": {
+    "version": 1,
+    "permission": "files",
+    "mode": "edit",
+    "undoable": false,
+    "readOnly": false,
+    "params": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "entity": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "kind": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "bounces": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 4294967295
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "path": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "dryRun": {
+          "type": "boolean"
+        },
+        "mergeKey": {
+          "type": "string"
+        },
+        "clientToken": {
+          "type": "string"
+        },
+        "expectRevision": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9]+$"
+            },
+            {
+              "type": "integer",
+              "minimum": 0
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "result": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "probes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "entity": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": ["id", "name", "path"],
+                "additionalProperties": false
+              },
+              "kind": {
+                "type": "string"
+              },
+              "path": {
+                "type": "string"
+              },
+              "bytes": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 4294967295
+              },
+              "written": {
+                "type": "boolean"
+              },
+              "dataChanged": {
+                "type": "boolean"
+              }
+            },
+            "required": ["entity", "kind", "path", "bytes", "written", "dataChanged"],
+            "additionalProperties": false
+          }
+        },
+        "reflectionProbes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "irradianceVolumes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "written": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "skipped": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "_editor": {
+          "type": "object",
+          "properties": {
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "transaction": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "dryRun": {
+              "type": "boolean"
+            },
+            "operations": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "warnings": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": ["revision", "transaction", "dryRun", "operations", "warnings"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["probes", "reflectionProbes", "irradianceVolumes", "written", "skipped", "_editor"],
+      "additionalProperties": false
+    }
+  },
+  "probe.clear": {
+    "version": 1,
+    "permission": "files",
+    "mode": "edit",
+    "undoable": true,
+    "readOnly": false,
+    "params": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "entity": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "kind": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "deleteFiles": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "dryRun": {
+          "type": "boolean"
+        },
+        "mergeKey": {
+          "type": "string"
+        },
+        "clientToken": {
+          "type": "string"
+        },
+        "expectRevision": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9]+$"
+            },
+            {
+              "type": "integer",
+              "minimum": 0
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "result": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "cleared": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "path": {
+                "type": "string"
+              }
+            },
+            "required": ["id", "name", "path"],
+            "additionalProperties": false
+          }
+        },
+        "deleted": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "_editor": {
+          "type": "object",
+          "properties": {
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "transaction": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "dryRun": {
+              "type": "boolean"
+            },
+            "operations": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "warnings": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": ["revision", "transaction", "dryRun", "operations", "warnings"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["cleared", "deleted", "_editor"],
+      "additionalProperties": false
+    }
+  },
+  "probe.list": {
+    "version": 1,
+    "permission": "read",
+    "mode": "edit",
+    "undoable": false,
+    "readOnly": true,
+    "params": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "result": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "probes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "entity": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": ["id", "name", "path"],
+                "additionalProperties": false
+              },
+              "kind": {
+                "type": "string"
+              },
+              "size": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "data": {
+                "type": "string"
+              },
+              "state": {
+                "type": "string"
+              },
+              "probes": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 4294967295
+              },
+              "bytes": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 4294967295
+              },
+              "mode": {
+                "type": "string"
+              },
+              "inactive": {
+                "type": "boolean"
+              }
+            },
+            "required": ["entity", "kind", "size", "data", "state", "probes", "bytes", "mode", "inactive"],
+            "additionalProperties": false
+          }
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "reflectionProbes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "irradianceVolumes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "needBake": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "_editor": {
+          "type": "object",
+          "properties": {
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "transaction": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "dryRun": {
+              "type": "boolean"
+            },
+            "operations": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "warnings": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": ["revision", "transaction", "dryRun", "operations", "warnings"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["probes", "total", "reflectionProbes", "irradianceVolumes", "needBake", "_editor"],
+      "additionalProperties": false
+    }
+  },
+  "probe.refresh": {
+    "version": 1,
+    "permission": "edit",
+    "mode": "edit",
+    "undoable": false,
+    "readOnly": false,
+    "params": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "entity": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "dryRun": {
+          "type": "boolean"
+        },
+        "mergeKey": {
+          "type": "string"
+        },
+        "clientToken": {
+          "type": "string"
+        },
+        "expectRevision": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9]+$"
+            },
+            {
+              "type": "integer",
+              "minimum": 0
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "result": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "probes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "_editor": {
+          "type": "object",
+          "properties": {
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "transaction": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "dryRun": {
+              "type": "boolean"
+            },
+            "operations": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "warnings": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": ["revision", "transaction", "dryRun", "operations", "warnings"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["probes", "_editor"],
+      "additionalProperties": false
+    }
+  },
   "profiler.get": {
     "version": 1,
     "permission": "read",
@@ -25487,7 +26013,7 @@
           "properties": {
             "shading": {
               "type": "string",
-              "enum": ["lit", "unlit", "albedo", "normals", "roughness", "metallic", "ambientOcclusion", "shadowCascades", "motionVectors", "levelOfDetail", "circleOfConfusion"]
+              "enum": ["lit", "unlit", "albedo", "normals", "roughness", "metallic", "ambientOcclusion", "shadowCascades", "motionVectors", "levelOfDetail", "circleOfConfusion", "reflectionProbes", "irradianceProbes"]
             },
             "wireframe": {
               "type": "boolean"
@@ -25542,9 +26068,12 @@
                 },
                 "decals": {
                   "type": "boolean"
+                },
+                "probes": {
+                  "type": "boolean"
                 }
               },
-              "required": ["lights", "cameras", "colliders", "characters", "joints", "audio", "perception", "skeleton", "decals"],
+              "required": ["lights", "cameras", "colliders", "characters", "joints", "audio", "perception", "skeleton", "decals", "probes"],
               "additionalProperties": false
             },
             "visualiserScope": {
@@ -25955,7 +26484,7 @@
                 "properties": {
                   "shading": {
                     "type": "string",
-                    "enum": ["lit", "unlit", "albedo", "normals", "roughness", "metallic", "ambientOcclusion", "shadowCascades", "motionVectors", "levelOfDetail", "circleOfConfusion"]
+                    "enum": ["lit", "unlit", "albedo", "normals", "roughness", "metallic", "ambientOcclusion", "shadowCascades", "motionVectors", "levelOfDetail", "circleOfConfusion", "reflectionProbes", "irradianceProbes"]
                   },
                   "wireframe": {
                     "type": "boolean"
@@ -26010,9 +26539,12 @@
                       },
                       "decals": {
                         "type": "boolean"
+                      },
+                      "probes": {
+                        "type": "boolean"
                       }
                     },
-                    "required": ["lights", "cameras", "colliders", "characters", "joints", "audio", "perception", "skeleton", "decals"],
+                    "required": ["lights", "cameras", "colliders", "characters", "joints", "audio", "perception", "skeleton", "decals", "probes"],
                     "additionalProperties": false
                   },
                   "visualiserScope": {
@@ -26794,7 +27326,7 @@
           "properties": {
             "shading": {
               "type": "string",
-              "enum": ["lit", "unlit", "albedo", "normals", "roughness", "metallic", "ambientOcclusion", "shadowCascades", "motionVectors", "levelOfDetail", "circleOfConfusion"]
+              "enum": ["lit", "unlit", "albedo", "normals", "roughness", "metallic", "ambientOcclusion", "shadowCascades", "motionVectors", "levelOfDetail", "circleOfConfusion", "reflectionProbes", "irradianceProbes"]
             },
             "wireframe": {
               "type": "boolean"
@@ -26849,9 +27381,12 @@
                 },
                 "decals": {
                   "type": "boolean"
+                },
+                "probes": {
+                  "type": "boolean"
                 }
               },
-              "required": ["lights", "cameras", "colliders", "characters", "joints", "audio", "perception", "skeleton", "decals"],
+              "required": ["lights", "cameras", "colliders", "characters", "joints", "audio", "perception", "skeleton", "decals", "probes"],
               "additionalProperties": false
             },
             "visualiserScope": {
@@ -26933,7 +27468,7 @@
           "anyOf": [
             {
               "type": "string",
-              "enum": ["lit", "unlit", "albedo", "normals", "roughness", "metallic", "ambientOcclusion", "shadowCascades", "motionVectors", "levelOfDetail", "circleOfConfusion"]
+              "enum": ["lit", "unlit", "albedo", "normals", "roughness", "metallic", "ambientOcclusion", "shadowCascades", "motionVectors", "levelOfDetail", "circleOfConfusion", "reflectionProbes", "irradianceProbes"]
             },
             {
               "type": "null"
@@ -26990,7 +27525,7 @@
           "properties": {
             "shading": {
               "type": "string",
-              "enum": ["lit", "unlit", "albedo", "normals", "roughness", "metallic", "ambientOcclusion", "shadowCascades", "motionVectors", "levelOfDetail", "circleOfConfusion"]
+              "enum": ["lit", "unlit", "albedo", "normals", "roughness", "metallic", "ambientOcclusion", "shadowCascades", "motionVectors", "levelOfDetail", "circleOfConfusion", "reflectionProbes", "irradianceProbes"]
             },
             "wireframe": {
               "type": "boolean"
@@ -27045,9 +27580,12 @@
                 },
                 "decals": {
                   "type": "boolean"
+                },
+                "probes": {
+                  "type": "boolean"
                 }
               },
-              "required": ["lights", "cameras", "colliders", "characters", "joints", "audio", "perception", "skeleton", "decals"],
+              "required": ["lights", "cameras", "colliders", "characters", "joints", "audio", "perception", "skeleton", "decals", "probes"],
               "additionalProperties": false
             },
             "visualiserScope": {
@@ -27289,6 +27827,16 @@
                       "type": "null"
                     }
                   ]
+                },
+                "probes": {
+                  "anyOf": [
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 }
               },
               "additionalProperties": false
@@ -27349,7 +27897,7 @@
           "properties": {
             "shading": {
               "type": "string",
-              "enum": ["lit", "unlit", "albedo", "normals", "roughness", "metallic", "ambientOcclusion", "shadowCascades", "motionVectors", "levelOfDetail", "circleOfConfusion"]
+              "enum": ["lit", "unlit", "albedo", "normals", "roughness", "metallic", "ambientOcclusion", "shadowCascades", "motionVectors", "levelOfDetail", "circleOfConfusion", "reflectionProbes", "irradianceProbes"]
             },
             "wireframe": {
               "type": "boolean"
@@ -27404,9 +27952,12 @@
                 },
                 "decals": {
                   "type": "boolean"
+                },
+                "probes": {
+                  "type": "boolean"
                 }
               },
-              "required": ["lights", "cameras", "colliders", "characters", "joints", "audio", "perception", "skeleton", "decals"],
+              "required": ["lights", "cameras", "colliders", "characters", "joints", "audio", "perception", "skeleton", "decals", "probes"],
               "additionalProperties": false
             },
             "visualiserScope": {

@@ -14,6 +14,7 @@
 #include <illusion/particles/ParticleService.hpp>
 #include <illusion/physics/PhysicsService.hpp>
 #include <illusion/render/DecalService.hpp>
+#include <illusion/render/ProbeService.hpp>
 #include <illusion/runtime/SceneService.hpp>
 #include <illusion/runtime/SettingsService.hpp>
 #include <illusion/save/SaveService.hpp>
@@ -1137,6 +1138,25 @@ public:
     [[nodiscard]] u32 capacity() const override
     {
         return forward<u32>(7, [&](DecalService& s) { return s.capacity(); });
+    }
+};
+
+// Counts the calls of every ProbeService function.
+class CountingProbes final : public CountingProxy<ProbeService, 2>
+{
+public:
+    explicit CountingProbes(ProbeService* inner = nullptr) noexcept
+        : CountingProxy(inner)
+    {
+    }
+
+    void refreshReflectionProbes() override
+    {
+        forward<void>(0, [&](ProbeService& s) { s.refreshReflectionProbes(); });
+    }
+    void refreshReflectionProbe(Entity entity) override
+    {
+        forward<void>(1, [&](ProbeService& s) { s.refreshReflectionProbe(entity); });
     }
 };
 

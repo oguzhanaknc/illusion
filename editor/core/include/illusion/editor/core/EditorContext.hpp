@@ -24,6 +24,7 @@
 #include <illusion/editor/core/PhysicsQueryHost.hpp>
 #include <illusion/editor/core/PlayHost.hpp>
 #include <illusion/editor/core/Preferences.hpp>
+#include <illusion/editor/core/ProbeHost.hpp>
 #include <illusion/editor/core/Project.hpp>
 #include <illusion/editor/core/ReferenceIndex.hpp>
 #include <illusion/editor/core/SceneDocument.hpp>
@@ -420,6 +421,12 @@ public:
     /// Sets the thumbnail renderer (nullptr when it goes away). It must outlive its registration.
     void setThumbnailHost(ThumbnailHost* host) noexcept { m_thumbnailHost = host; }
 
+    /// The probe renderer of `probe.bake` and `probe.refresh`, or nullptr (without a GPU).
+    [[nodiscard]] ProbeHost* probeHost() const noexcept { return m_probeHost; }
+
+    /// Sets the probe renderer (nullptr when it goes away). It must outlive its registration.
+    void setProbeHost(ProbeHost* host) noexcept { m_probeHost = host; }
+
     /// The images of asset thumbnails the UI shows, or nullptr (without a GPU).
     [[nodiscard]] ImageHost* imageHost() const noexcept { return m_imageHost; }
 
@@ -740,6 +747,7 @@ private:
     UiHost* m_ui = nullptr;
     ViewportHost* m_viewports = nullptr;
     ThumbnailHost* m_thumbnailHost = nullptr;
+    ProbeHost* m_probeHost = nullptr;
     ImageHost* m_imageHost = nullptr;
     ThumbnailCache m_thumbnails;
     PlayHost* m_play = nullptr;

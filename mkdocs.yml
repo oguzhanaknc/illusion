@@ -187,6 +187,7 @@ nav:
           - Transform Tools: manual/editor/transform-tools.md
           - Play Mode: manual/editor/play-mode.md
           - Asset Browser: manual/editor/assets.md
+          - Lighting: manual/editor/lighting.md
           - Prefabs: manual/editor/prefabs.md
           - Profiler and Diagnostics: manual/editor/profiler.md
           - Project Modules: manual/editor/project-modules.md

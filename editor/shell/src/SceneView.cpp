@@ -53,6 +53,10 @@ constexpr std::array kShadings = {
                 "viewport.shading.level_of_detail", R"({"shading":"levelOfDetail"})"},
     ShadingItem{ViewportShading::CircleOfConfusion, s::kViewportShadingCircleOfConfusion,
                 "viewport.shading.circle_of_confusion", R"({"shading":"circleOfConfusion"})"},
+    ShadingItem{ViewportShading::ReflectionProbes, s::kViewportShadingReflectionProbes,
+                "viewport.shading.reflection_probes", R"({"shading":"reflectionProbes"})"},
+    ShadingItem{ViewportShading::IrradianceProbes, s::kViewportShadingIrradianceProbes,
+                "viewport.shading.irradiance_probes", R"({"shading":"irradianceProbes"})"},
 };
 
 struct ViewItem
@@ -123,6 +127,8 @@ constexpr std::array kVisualiserItems = {
                    "viewport.visualisers.skeleton", "skeleton"},
     VisualiserItem{&ViewportVisualisers::decals, s::kViewportVisualisersDecals, "viewport.visualisers.decals",
                    "decals"},
+    VisualiserItem{&ViewportVisualisers::probes, s::kViewportVisualisersProbes, "viewport.visualisers.probes",
+                   "probes"},
 };
 
 struct OverlayItem

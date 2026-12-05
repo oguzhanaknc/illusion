@@ -234,9 +234,9 @@ ui::Icon kindIcon(std::string_view kind) noexcept
 }
 
 // The file kinds of kAssetKinds without "Folder", in display order.
-constexpr std::array<std::string_view, 13> kFileKinds{
+constexpr std::array<std::string_view, 14> kFileKinds{
     "Scene", "Prefab",         "Material",       "Model",        "Texture", "Environment", "AudioClip",
-    "Font",  "AnimationGraph", "RagdollProfile", "BehaviorTree", "Shader",  "Other"};
+    "Font",  "AnimationGraph", "RagdollProfile", "BehaviorTree", "Probes",  "Shader",      "Other"};
 
 // @p bytes as a short human-readable size into @p out.
 void formatSize(u64 bytes, char* out, usize cap) noexcept

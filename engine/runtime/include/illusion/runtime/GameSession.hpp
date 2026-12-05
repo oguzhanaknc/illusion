@@ -56,6 +56,7 @@ class ModuleHost;
 class NavWorld;
 class ParticleWorld;
 class PhysicsWorld;
+class ProbeRefreshQueue;
 class RenderAssetCache;
 class SaveService;
 class SaveSystem;
@@ -257,9 +258,9 @@ struct GameSessionDesc
 ///
 /// Modules find the services PhysicsService, AudioService, ParticleService, InputService, SceneService,
 /// UiService (over ui() and localization()), NavService (over navigation()), AiService (over ai()),
-/// CameraService (over cameras()), DecalService (over decals()), SettingsService (userSettings()), with
-/// GameSessionDesc::streamer
-/// AnimationService, with GameSessionDesc::store StoreService and with GameSessionDesc::saves SaveService.
+/// CameraService (over cameras()), DecalService (over decals()), ProbeService (over probeRefreshes()),
+/// SettingsService (userSettings()), with GameSessionDesc::streamer AnimationService, with
+/// GameSessionDesc::store StoreService and with GameSessionDesc::saves SaveService.
 ///
 /// The session's Localization (localization()) holds the string tables of the project's locale files,
 /// `assets:/locales/*.json`, read by create(): the keys of every file, with the English text of `en.json`
@@ -354,6 +355,9 @@ public:
     /// The decals game code spawned (DecalService), sized by ProjectSettings::decals; hosts pass it to the
     /// renderer as RenderView::decals.
     [[nodiscard]] DecalPool& decals() noexcept;
+    /// The reflection probe captures game code asked for (ProbeService); hosts call applyTo() with each of
+    /// their renderers every frame after update(), then clear().
+    [[nodiscard]] ProbeRefreshQueue& probeRefreshes() noexcept;
 
     /// Sets the target the UI is laid out for from the next update() on (the host's view size and safe
     /// insets). Starts empty. The cursor of keyboardMouse() times @p pointerScale is the pointer in the

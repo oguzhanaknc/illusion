@@ -291,6 +291,7 @@ EditorShell::Impl::Impl(EditorShell& owner, EditorContext& editorContext, ui::Ui
     , profilerPanel(std::make_unique<detail::ProfilerPanel>())
     , projectSettings(std::make_unique<detail::ProjectSettingsPanel>())
     , renderingPanel(std::make_unique<detail::RenderingPanel>())
+    , lightingWindow(std::make_unique<detail::LightingWindow>())
     , inputActions(std::make_unique<detail::InputActionsWindow>())
     , gamepadTester(std::make_unique<detail::GamepadTesterWindow>())
     , exportWindow(std::make_unique<detail::ExportWindow>())
@@ -1142,6 +1143,9 @@ void EditorShell::draw(f64 now, f64 deltaSeconds)
                 break;
             case Panel::Export:
                 impl.exportWindow->draw(impl);
+                break;
+            case Panel::Lighting:
+                impl.lightingWindow->draw(impl);
                 break;
             case Panel::Inspector2:
             case Panel::Inspector3:

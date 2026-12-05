@@ -97,6 +97,12 @@ enum class RenderDebugView : u32
     /// Point and spot lights in each surface's light cluster: black none, then blue, green, yellow and red at
     /// 32 or more.
     LightComplexity,
+    /// Reflection probes covering each surface: dark grey none, green one, yellow two, red three or more
+    /// (the probes in the view's list).
+    ReflectionProbes,
+    /// The diffuse light the irradiance volumes give each surface (their probes' irradiance along the
+    /// normal), tinted magenta where no volume covers it.
+    IrradianceProbes,
 };
 
 /// Borrowed targets of the last render(), valid until resize or renderer destruction. Record overlays

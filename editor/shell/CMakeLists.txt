@@ -19,6 +19,7 @@ illusion_add_editor_library(illusion_editor_shell STATIC
     src/InputActionsWindow.cpp
     src/Inspector.cpp
     src/Layouts.cpp
+    src/LightingWindow.cpp
     src/Outliner.cpp
     src/Palette.cpp
     src/PreferencesWindow.cpp

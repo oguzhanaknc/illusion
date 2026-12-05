@@ -45,6 +45,7 @@
 #include <illusion/render/DecalPool.hpp>
 #include <illusion/render/DecalPoolService.hpp>
 #include <illusion/render/LightAnimation.hpp>
+#include <illusion/render/ProbeRefreshService.hpp>
 #include <illusion/render/RenderAssets.hpp>
 #include <illusion/render/SceneComponents.hpp>
 #include <illusion/render/SceneRenderer.hpp>
@@ -489,6 +490,7 @@ struct GameSession::Impl
         , decals(world, DecalPoolDesc{.capacity = sessionDesc.settings.decals.capacity,
                                       .materialCapacity = sessionDesc.settings.decals.materialCapacity})
         , decalService(decals)
+        , probeService(probeRefreshes)
         , physicsService(physics)
         , audioService(audio)
         , particleService(particles)
@@ -1245,6 +1247,8 @@ struct GameSession::Impl
     CameraWorldService cameraService;
     DecalPool decals;
     DecalPoolService decalService;
+    ProbeRefreshQueue probeRefreshes;
+    ProbeRefreshService probeService;
     UiFrame uiFrame{};
     Vec2 pointerScale{1.0f};
     std::optional<GameUiPointer> uiPointer;
@@ -1373,6 +1377,7 @@ void GameSession::start()
         services.provide<AiService>(impl.aiService);
         services.provide<CameraService>(impl.cameraService);
         services.provide<DecalService>(impl.decalService);
+        services.provide<ProbeService>(impl.probeService);
         services.provide<SettingsService>(impl.settingsService);
         if (impl.animationService)
         {
@@ -1611,6 +1616,11 @@ CameraWorld& GameSession::cameras() noexcept
 DecalPool& GameSession::decals() noexcept
 {
     return m_impl->decals;
+}
+
+ProbeRefreshQueue& GameSession::probeRefreshes() noexcept
+{
+    return m_impl->probeRefreshes;
 }
 
 AudioWorld& GameSession::audio() noexcept
