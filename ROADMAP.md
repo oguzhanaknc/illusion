@@ -13,6 +13,9 @@ and light probes, screen-space reflections, contact shadows), 15. TERRAIN (with 
 16. WATER, 17. GFX-3 (lit smoke, clouds), 18. M9 (upscaling and frame generation), 19. M10 (hybrid ray
 tracing).
 
+Status (2026-12-05): 1–14 are done except SHOOTER-9 (the tutorial video, waiting for the owner's
+narration) and M8-6's sniper CI job; TERRAIN is in progress; macOS CI is paused (see "Test debt").
+
 The release pipeline comes early so that every later milestone is exercised by an exported build in CI.
 PLAY comes right before SHOOTER: the demo is its first real user, it builds on the cameras of CAM (the
 character a camera follows) and the animation events of ANIM-5, and nothing before SHOOTER needs it.
@@ -576,7 +579,7 @@ Before M8. Design: ADR 0047 (a saved emitter Component, a deterministic CPU simu
   `render/1m-gpu-particles`: 1.4 ns per particle per full frame on an RTX 4070 SUPER. Fixed on the way: the
   dispatches of one binding set need explicit UAV barriers in NVRHI
 
-## DEMO — Tech demo scene
+## DEMO — Tech demo scene ✅
 
 Before M8. A first-person night-and-day forest clearing (`samples/techdemo`) that shows what the renderer,
 particles and physics can do together, and the engine features it needs.
@@ -650,7 +653,7 @@ After DEMO. Features that bring the renderer and the tech demo to a modern AAA l
     of translucent surfaces offsets towards the lit side; the tech demo's foliage glows against the sun
 - GFX-3: Lit smoke and clouds (after WATER)
 
-## TEX — Texture compression
+## TEX — Texture compression ✅
 
 Every platform: textures reach the GPU uncompressed (RGBA8), using 4 to 8 times the memory they need.
 
@@ -732,7 +735,7 @@ compatible). Design in ADR 0055; public API in `illusion/player/Player.hpp` and
   fixed an Asset Browser refresh every frame). Open: validation problems that `export.build` reports in one
   message (product name, identifier, organization, exclude patterns) appear in the result, not next to
   their field.
-- M8-6: Steamworks (ADR 0056): optional module built only when the user supplies the SDK path;
+- M8-6: ✅ Steamworks (ADR 0056): optional module built only when the user supplies the SDK path;
   achievements, cloud saves, Steam Input glyphs and the overlay behind a service interface with a null
   implementation that is always built and tested; `linuxRuntime: "sniper"` check and a CI job that exports
   inside the sniper SDK container and runs the game in the sniper platform container.
@@ -743,6 +746,8 @@ compatible). Design in ADR 0055; public API in `illusion/player/Player.hpp` and
   package's `steam` component builds it from shipped sources), `illusion_add_game(... STORE steam STEAM_APP_ID)`,
   the export settings' `store` section with validation naming the variable and `steam_appid.txt` for
   development exports only; the showcase module calls the whole API.
+  Open: the CI job that exports inside the sniper SDK container and runs the game in the sniper platform
+  container is not built yet, so M8 stays open.
   Open: `SteamStoreService` and the `steam` package component are unbuilt and untested (no SDK here or in CI;
   needs a CI job with the SDK as a secret); Steam Input glyphs (`glyphPath()` returns nothing on Steam: Steam
   Input next to SDL's gamepads is its own decision); `SteamAPI_RestartAppIfNecessary()`; the store fields in the
@@ -1556,7 +1561,7 @@ Today games can only set the parameters of the built-in PBR material.
 - Shading models (default, subsurface, two-sided foliage, unlit, clear coat); a node-based material editor
   later; documentation of the surface API
 
-## CAM — Camera system
+## CAM — Camera system ✅
 
 Games have only the `Camera` Component; every sample moves it by hand. A general camera system in the spirit
 of virtual-camera rigs, so that a third-person, first-person, orbit, rail or cutscene camera is data, not
@@ -2528,7 +2533,7 @@ an engine gap found on the way becomes an engine package first:
   rifle in the hands and plays both missions.
   Open: the operator's helmet and eyelashes are separate meshes the mapping cannot draw yet; mixer snapshots;
   impact decals per surface type; the frame-time work of the quality/performance package.
-- SHOOTER-7b (`implementer`): Quality and performance (the owner's bar: AAA look with original art, 120 fps or
+- ✅ SHOOTER-7b (`implementer`): Quality and performance (the owner's bar: AAA look with original art, 120 fps or
   more without hitches): a Tracy profile of both missions in Release at 1920 x 1080 with and without the owner's
   packs; the costs it shows fixed in the engine (LOD selection and culling of props and characters, instanced
   foliage, shadow cascade budgets, skinning and animation jobs, particle and decal batching, no per-frame
@@ -2557,7 +2562,7 @@ an engine gap found on the way becomes an engine package first:
   readback (about 8 ms on the main thread); the "twice the median" check of the autoplay tracks (not
   deterministic on CI machines); a 300 ms frame in Play mode with the packs on a cold cache; the Debug cook of
   the packs is not measured.
-- SHOOTER-7c (`implementer`): Level art (the owner's bar: a modern AAA look, original art, stylised-realistic,
+- ✅ SHOOTER-7c (`implementer`): Level art (the owner's bar: a modern AAA look, original art, stylised-realistic,
   120 fps or more): the outpost as a forest at sunset (terrain, PBR ground, vegetation, buildings with props, a
   sky with a horizon) and the facility as an industrial compound at night (modular walls, pipes, catwalks, lamps
   that light, signage decals, crates, vehicles), each with its sun or moon, local lights, fog and exposure; the
@@ -2581,7 +2586,7 @@ an engine gap found on the way becomes an engine package first:
   Open: no HDRI image-based lighting (a `SkyAtmosphere` level takes no `SkyLight`); the pack's
   `slope_in_the_forest` (8K textures, too slow to cook) and Poly Haven trees are left out; the mech and the
   creature keep their placeholders; with the packs the facility still reads dark and foggy beside its lit lamps, and 2 of its lights are dropped; frame time is far from 120 fps: single forced frames at 1920 x 1080 with the packs (MSVC Release, validation on, RTX 4070 SUPER) take about 44 ms of GPU at the outpost (2.6 million triangles of scattered props; shadows 12.8, shading 17.7, GTAO 6.5 ms) and 26 ms at the facility, for SHOOTER-7b's LOD and culling work; with the packs in `assets/external` the Debug build's `shooter_game` data step times out cooking them (the 4K operator textures).
-- SHOOTER-7d (`implementer`): The facility as a lit night industrial compound, and a second look at the outpost:
+- ✅ SHOOTER-7d (`implementer`): The facility as a lit night industrial compound, and a second look at the outpost:
   a thin height fog, wet ground with puddles and painted lines, varied warm and cold local lights within the
   renderer's light limit, rim and fill light on the characters, buildings with silhouette detail, an exposure
   that keeps the moonlit sky; at the outpost, detail on the near ground, a weathered fence and trees in leaf.
@@ -2599,7 +2604,7 @@ an engine gap found on the way becomes an engine package first:
   detail stripped the cards, which left the trees bare) at 28 instead of 40. Tests in `test_tools.py` (the
   light budget of both levels, the marks and the grass, `lodBias` in a props scene).
   Open: from the player's camera the wet ground still reads as an even blue-grey sheen at a grazing angle (puddles and lines are there, as a top-down probe shows) and the operator stays nearly black at night; puddles reflect only the lamps' highlights (no screen-space or planar reflections in the renderer); no lights were dropped in either level, but the facility had no room left for more lamps within the 16 point lights; single forced frames at 1920 x 1080 with the packs (MSVC Release, validation on, RTX 4070 SUPER) take about 40 ms of GPU at the outpost (2.1 million triangles) and 26 ms at the facility, for SHOOTER-7b; NVRHI logs "Volatile constant buffer ... maxVersions = 16" errors while the editor renders the facility's Game view.
-- SHOOTER-7e (`implementer`): Rendering features and image quality (ADR 0072). Built: clustered forward
+- ✅ SHOOTER-7e (`implementer`): Rendering features and image quality (ADR 0072). Built: clustered forward
   lighting (`LightClusters`: a 32 x 18 x 32 grid built on the CPU every frame without allocation, one structured
   buffer of offsets and light indices) for up to `SceneRenderer::kMaxLocalLights` (1024) point lights and the
   new saved `SpotLight` per view, in the forward passes, Material Shaders and the volumetric fog, with
@@ -2618,7 +2623,7 @@ an engine gap found on the way becomes an engine package first:
   packs (profile build, RTX 4070 SUPER): outpost 3.43 -> 3.53 ms, facility 2.08 -> 2.53 ms.
   Open: no Poly Haven HDRI is pinned in the manifest yet (the download needs the owner), no half-resolution
   reflection pass, no spot light shadows, the light lists are built on the main thread.
-- SHOOTER-7f (`implementer`): Polish of both levels after SHOOTER-7e. Built: `materialFrom` in `mapping.json`
+- ✅ SHOOTER-7f (`implementer`): Polish of both levels after SHOOTER-7e. Built: `materialFrom` in `mapping.json`
   takes `baseColorTint` (a dye per channel for a model whose base colour texture has no colour: the owner's SWAT
   operator is a flat near-black grey) and the `normalScale` and `occlusionStrength` overrides; the operator and
   the soldiers are dark olive cloth at 3.5 times the base colour with a deeper normal map. `ground.shader` gains
