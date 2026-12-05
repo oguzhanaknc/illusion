@@ -9,7 +9,9 @@
 #include <illusion/core/Base.hpp>
 #include <illusion/core/Math.hpp>
 
+#include <cstddef>
 #include <optional>
+#include <vector>
 
 namespace illusion
 {
@@ -29,5 +31,10 @@ namespace illusion
 /// Smooth vertex normal of sample (@p x, @p z) from the central differences of its neighbours (one-sided at
 /// the edges), as the renderer stores it; @p spacing is terrainSampleSpacing().
 [[nodiscard]] Vec3 terrainSampleNormal(const TerrainTileData& data, f32 spacing, u32 x, u32 z) noexcept;
+
+/// The texels of a tile's height texture (RGBA8, `resolution²`, rows along +Z): red and green the 16-bit
+/// height's high and low byte, blue and alpha terrainSampleNormal()'s X and Z mapped to [0, 1]. Empty for
+/// invalid data.
+[[nodiscard]] std::vector<std::byte> makeTerrainHeightTexels(const TerrainTileData& data, f32 tileSize);
 
 } // namespace illusion

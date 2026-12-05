@@ -8,6 +8,7 @@
 #include <illusion/ecs/World.hpp>
 #include <illusion/render/CinematicEffects.hpp>
 #include <illusion/render/Components.hpp>
+#include <illusion/terrain/TerrainComponents.hpp>
 #include <illusion/render/LightAnimation.hpp>
 #include <illusion/render/PostProcess.hpp>
 #include <illusion/render/Shadows.hpp>
@@ -753,6 +754,12 @@ void reflectRenderComponents(ComponentRegistry& registry)
         {.displayName = "Render irradiance volume",
          .description = "Loaded baked data of an IrradianceVolume (runtime state)."},
         registry);
+    reflectRuntime<RenderTerrainTile>(
+        "illusion.RenderTerrainTile",
+        {.displayName = "Render terrain tile",
+         .description = "Loaded heights, height texture and material of a TerrainTile (runtime state)."},
+        registry);
+    registerTerrainComponents(registry);
     registerLightAnimationComponents(registry);
 }
 

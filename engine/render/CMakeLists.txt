@@ -42,7 +42,7 @@ target_include_directories(illusion_render PUBLIC
 illusion_require_dependency(nvrhi)
 illusion_require_dependency(glfw)
 target_link_libraries(illusion_render
-    PUBLIC illusion::core illusion::platform illusion::assets illusion::animation illusion::particles illusion::ui nvrhi
+    PUBLIC illusion::core illusion::platform illusion::assets illusion::animation illusion::particles illusion::ui illusion::terrain nvrhi
     PRIVATE nvrhi_vk Vulkan::Headers glfw)
 
 if(UNIX AND NOT APPLE)

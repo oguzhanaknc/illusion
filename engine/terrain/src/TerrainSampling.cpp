@@ -98,4 +98,34 @@ Vec3 terrainSampleNormal(const TerrainTileData& data, f32 spacing, u32 x, u32 z)
     return glm::normalize(Vec3(-dx, 1.0f, -dz));
 }
 
+std::vector<std::byte> makeTerrainHeightTexels(const TerrainTileData& data, f32 tileSize)
+{
+    std::vector<std::byte> texels;
+    const f32 spacing = terrainSampleSpacing(tileSize, data.resolution);
+    if (!isValidTerrainData(data) || !(spacing > 0.0f))
+    {
+        return texels;
+    }
+    const u32 resolution = data.resolution;
+    texels.resize(static_cast<usize>(resolution) * resolution * 4u);
+    const auto unorm = [](f32 value) {
+        return static_cast<std::byte>(static_cast<u32>(std::lround(std::clamp(value * 0.5f + 0.5f, 0.0f, 1.0f) * 255.0f)));
+    };
+    for (u32 z = 0; z < resolution; ++z)
+    {
+        for (u32 x = 0; x < resolution; ++x)
+        {
+            const usize index = static_cast<usize>(z) * resolution + x;
+            const u32 height = data.heights[index];
+            const Vec3 normal = terrainSampleNormal(data, spacing, x, z);
+            std::byte* texel = texels.data() + index * 4u;
+            texel[0] = static_cast<std::byte>(height >> 8u);
+            texel[1] = static_cast<std::byte>(height & 0xFFu);
+            texel[2] = unorm(normal.x);
+            texel[3] = unorm(normal.z);
+        }
+    }
+    return texels;
+}
+
 } // namespace illusion
