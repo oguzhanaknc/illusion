@@ -84,7 +84,8 @@ oyuncu ölünce bu yuva üç saniye sonra yüklenir ve kayıttan önce düşen d
   (biri arızalı, hangarın üstünde kırmızı bir işaret ışığı yanıp söner;
   [animasyonlu ışıklar](../rendering.md#animated-lights)). İçeri gir, iki muhafızı etkisiz hâle getir, avluyu
   koruyan mech'i yok et (doruk noktası: yaylımlarından çekil ve algılayıcı kafasına nişan al) ve tahliye
-  pistine ulaş.
+  pistine ulaş. Üç baked [reflection probe](../reflection-probes.md) ve bir
+  [irradiance volume](../irradiance-volumes.md) onu aydınlatır (`assets/probes`, `bake.jsonl` ile bake edilir).
 
 Sonraki görevi adlandıran (`next`) bir görev, tamamlandıktan `nextSeconds` saniye sonra onun sahnesini
 `SceneService::loadScene()` ile yükler. İki görev sahnesinin de kendi oyuncusu yoktur: her birinde, seviye tek

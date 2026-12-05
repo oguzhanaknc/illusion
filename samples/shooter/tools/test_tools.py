@@ -346,6 +346,11 @@ class MakeSceneTest(unittest.TestCase):
         self.assertEqual([json.loads(line) for line in lines[1:]], make_scene.commands,
                          "build.jsonl is out of date: run tools/make_scene.py and replay it")
 
+    def test_the_committed_bake_transcript_is_what_the_script_writes(self):
+        lines = (PROJECT / "bake.jsonl").read_text(encoding="utf-8").splitlines()
+        self.assertEqual([json.loads(line) for line in lines[1:]], make_scene.bake_commands(),
+                         "bake.jsonl is out of date: run tools/make_scene.py and replay it with a GPU")
+
     def test_each_scene_starts_empty_saves_once_and_creates_parents_first(self):
         self.assertEqual(list(self.scenes), [make_scene.RANGE_SCENE, make_scene.PLAYER_PREFAB,
                                              make_scene.EFFECTS_PREFAB, make_scene.OUTPOST_SCENE, make_scene.FACILITY_SCENE,

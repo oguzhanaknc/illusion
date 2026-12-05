@@ -10,7 +10,8 @@
     "depthOfField": true,
     "motionBlur": true,
     "temporalAntiAliasing": true,
-    "reflections": true
+    "reflections": true,
+    "contactShadows": true
   }
 }
 

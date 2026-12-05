@@ -83,7 +83,9 @@ enemies that fell before the save stay dead.
 - **The facility at night**: a fenced compound under floodlights that brighten as night falls (one of them
   failing, a red beacon pulsing over the hangar; [animated lights](../rendering.md#animated-lights)). Get
   inside, take out the two guards, destroy the mech that guards the courtyard (the climax: step out of its
-  volleys and aim for its sensor head) and reach the extraction pad.
+  volleys and aim for its sensor head) and reach the extraction pad. Three baked
+  [reflection probes](../reflection-probes.md) and an [irradiance volume](../irradiance-volumes.md) light it
+  (`assets/probes`, baked by `bake.jsonl`).
 
 A mission that names the next one (`next`) loads its scene `nextSeconds` after it is complete with
 `SceneService::loadScene()`. Neither mission scene has a player of its own: each has a `Player Start`, a
