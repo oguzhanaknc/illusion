@@ -49,7 +49,7 @@ TEST_CASE("terrain heights interpolate the triangles split from (x, z) to (x + 1
 
     // A plane is reproduced exactly (up to quantisation), at the far edge too.
     const TerrainTileData slope = plane(0.5f, -0.25f, 3.0f);
-    for (const auto [x, z] : {std::pair{0.0f, 0.0f}, std::pair{10.3f, 20.7f}, std::pair{32.0f, 32.0f}})
+    for (const auto& [x, z] : {std::pair{0.0f, 0.0f}, std::pair{10.3f, 20.7f}, std::pair{32.0f, 32.0f}})
     {
         CHECK(*terrainHeightAt(slope, 32.0f, x, z) ==
               doctest::Approx(0.5f * x - 0.25f * z + 3.0f).epsilon(1e-4));
@@ -71,7 +71,7 @@ TEST_CASE("terrain sample normals and height texels follow the heights")
 {
     const TerrainTileData slope = plane(0.5f, -0.25f, 3.0f);
     const Vec3 expected = glm::normalize(Vec3(-0.5f, 1.0f, 0.25f));
-    for (const auto [x, z] : {std::pair{0u, 0u}, std::pair{16u, 7u}, std::pair{32u, 32u}})
+    for (const auto& [x, z] : {std::pair{0u, 0u}, std::pair{16u, 7u}, std::pair{32u, 32u}})
     {
         CHECK(glm::length(terrainSampleNormal(slope, 1.0f, x, z) - expected) < 1e-3f);
     }
@@ -81,7 +81,7 @@ TEST_CASE("terrain sample normals and height texels follow the heights")
     const auto texel = [&](u32 x, u32 z, u32 channel) {
         return std::to_integer<u32>(texels[(static_cast<usize>(z) * 33u + x) * 4u + channel]);
     };
-    for (const auto [x, z] : {std::pair{0u, 0u}, std::pair{5u, 9u}, std::pair{32u, 1u}})
+    for (const auto& [x, z] : {std::pair{0u, 0u}, std::pair{5u, 9u}, std::pair{32u, 1u}})
     {
         const u32 height = slope.heights[z * 33u + x];
         CHECK(texel(x, z, 0) == height >> 8u);

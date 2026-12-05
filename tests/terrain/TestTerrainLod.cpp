@@ -161,7 +161,7 @@ TEST_CASE("terrain nodes cover every tile once, neighbours differ by at most one
             for (u32 x = 0; x < kCells; ++x)
             {
                 REQUIRE(level[z * kCells + x] >= 0);
-                for (const auto [nx, nz] : {std::pair{x + 1u, z}, std::pair{x, z + 1u}})
+                for (const auto& [nx, nz] : {std::pair{x + 1u, z}, std::pair{x, z + 1u}})
                 {
                     if (nx >= kCells || nz >= kCells)
                     {
