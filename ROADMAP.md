@@ -2675,11 +2675,65 @@ built only from engine features and game-module code, and exported with `export.
 
 ## TERRAIN — Terrain
 
-- Heightmap terrain in tiles with GPU tessellation-free LOD (CDLOD), layered materials painted in the
-  editor (splat maps, triplanar on slopes), holes, Jolt height-field colliders, vegetation painted onto it
-  with the GFX-2 instancing; streaming of tiles for large worlds
-- GPU-generated dense grass placed from the terrain's density maps, and impostors for distant trees
-  (formerly GFX-2e and GFX-2f)
+Open levels on heightmap ground: large, cheap at every distance, sculpted and painted in the editor, walked on,
+covered with grass and trees, queried by game code.
+
+- TERRAIN is designed in ADR 0074 (tiles of `.terrain` heightmaps under a `Terrain` Entity; CDLOD with morphing,
+  its nodes drawn as instances of one patch mesh through `[Terrain]` material shaders, so culling, shadows and
+  every pass apply; Jolt height field colliders; painted layers on texture arrays; holes; tile streaming;
+  painted vegetation with octahedral impostors; GPU grass from density maps; budget: terrain and grass at most
+  2 ms of GPU time for a 2 x 2 km world at 1080p on an RTX 4070 SUPER, the shooter at 120 fps or more). Nine
+  work packages, one PR each:
+- TERRAIN-1 (`implementer`): Terrain core. The `illusion::terrain` library with `Terrain` and `TerrainTile`
+  (`TerrainComponents.hpp`, "illusion.Terrain", "illusion.TerrainTile"), `selectTerrainNodes()` (`TerrainLod.hpp`)
+  and height sampling (`TerrainSampling.hpp`); the `.terrain` format (`TerrainData.hpp`: `encodeTerrainData()`,
+  `decodeTerrainData()`, `TerrainDataError`, chunk `HGHT`, node min/max tree and normals on decode),
+  `AssetKind::Terrain`, its streamer decoder, the cooker and `illusion_pack` copying it; `[Terrain]` shaders
+  (`ShaderAsset::terrain`, `illusion/Terrain.slang`, the terrain vertex stage with morphing in every opaque
+  variant of `MaterialPass.slang`), `builtin:/shader/terrain`; the patch mesh, `RenderTerrainTile` with its height
+  texture and tile material from the `RenderAssetResolver`, nodes as `DrawItem`s in the culling step,
+  `RenderStats::terrainNodes`; `ColliderShape::HeightField` and `PhysicsWorld::createHeightField()` through the
+  `PhysicsAssetResolver`. Done: format round trip and every error on malformed bytes (fuzzed); selection tested
+  on the CPU (levels by distance, neighbours at most one level apart, frustum and shadow view bits, morph ranges,
+  determinism, no allocation); heights sampled on the CPU match the file; GPU tests on lavapipe: a 2 x 2 tile
+  terrain renders without cracks across tile borders and levels, casts and receives shadows, the bound and
+  bindless paths give the same image, validation errors zero; golden `terrain` (generated from CI's
+  `render-captures`); a body dropped on a tile rests on the height field at the sampled height; benchmarks
+  `terrain/select-64-tiles` and `assets/terrain-decode`; the showcase's `build.jsonl` sets every `Terrain` and
+  `TerrainTile` field; manual page `manual/terrain.md` (EN/TR).
+- TERRAIN-2 (`implementer`): Painted layers. `Terrain::surfaceLayers` (`TerrainLayer`), the `SPLT` chunk, texture
+  array parameters in ADR 0063 (`Texture2DArraySlot`, bound and bindless), the layer arrays packed by the
+  resolver, height-based blending of the four heaviest layers and triplanar sampling on slopes in
+  `builtin:/shader/terrain`. Done: a four-layer terrain matches its golden `terrain-layers`; bound and bindless
+  agree; triplanar removes stretching on a 60-degree slope (test against the planar image); layer packing and
+  weight normalisation tested on the CPU; benchmark `render/terrain-1080p` within the budget's terrain share.
+- TERRAIN-3 (`implementer`): Holes. The `HOLE` chunk, the masked variant of terrain shaders for tiles with holes,
+  no-collision samples in the height field. Done: a character falls through a hole and walks around its edge;
+  golden `terrain-holes`; tiles without holes keep the opaque pipelines (tested).
+- TERRAIN-4 (`implementer`): Streaming. `Terrain::streamingDistance`, loads ordered by distance, release after a
+  cooldown, the per-terrain overview, colliders created and removed with the data. Done: a 16 x 16 tile world
+  flown over keeps resident tiles within the distance (tested with a fake streamer clock), no frame above the
+  2 ms load budget in `render/terrain-streaming`, nothing drawn or colliding for unloaded tiles.
+- TERRAIN-5 (`implementer`): Vegetation and impostors. `Terrain::vegetation`, the `VEGT` chunk, instances as
+  `DrawItem`s with mesh LODs and cross-fades, trunk colliders, octahedral impostors baked in the editor and the
+  cooker and drawn beyond `impostorDistance`. Done: 100,000 trees on 4 km² within the GPU budget; impostor views
+  match the mesh within a tolerance (GPU test); golden `terrain-vegetation`; benchmark `render/vegetation-1080p`.
+- TERRAIN-6 (`implementer`): GPU grass. `Terrain::grass`, the `GRAS` chunk, the compute placement per view, wind,
+  `TerrainGrassInteraction`, distance thinning without popping. Done: blade placement deterministic across frames
+  and worker counts; grass flattened under an interaction sphere (GPU test); golden `terrain-grass`; benchmark
+  `render/grass-1080p`, terrain and grass together within 2 ms on the reference GPU.
+- TERRAIN-7 (`implementer`): Brushes and scripting. `TerrainBrush.hpp` (sculpt, smooth, flatten, noise, paint
+  layer, holes, densities) over editable tile data with shared edges, live re-upload of changed tiles,
+  `TerrainService` (`heightAt`, `normalAt`, `materialAt`, `raycast`) with its adapter, the showcase module calls,
+  `kModuleApiVersion` raised. Done: brush results tested on the CPU (falloff, borders, undo snapshots), a stroke
+  updates the drawn tile and its collider in the same frame, queries match the height field.
+- TERRAIN-8 (`mechanic`): Editor. `terrain.create`, `terrain.addTile`, `terrain.removeTile`, `terrain.sculpt`,
+  `terrain.paint`, `terrain.holes`, `terrain.vegetation`, `terrain.grass`, `terrain.save`, `terrain.info` with fuzz
+  cases, reference and `catalog.json`; the Terrain panel and the brush circle (goldens); `.terrain` in the asset
+  catalogue; acceptance transcript `tests/acceptance/terrain/sculpt.jsonl`; manual pages completed (EN/TR).
+- TERRAIN-9 (`mechanic`): Adoption. The shooter's outpost on terrain (sculpted and painted by
+  `samples/shooter/build.jsonl`, grass and painted vegetation, modelled ground pieces removed), measured at
+  1920 x 1080 on the RTX 4070 SUPER at 120 fps or more; ADR 0074 Accepted.
 
 ## WATER — Water
 
