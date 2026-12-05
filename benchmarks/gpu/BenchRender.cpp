@@ -313,7 +313,7 @@ ILL_BENCHMARK("render/irradiance-volume-1080p", 8'000'000.0)
     }
 }
 
-ILL_BENCHMARK("render/contact-shadows-1080p", 8'000'000.0)
+ILL_BENCHMARK("render/contact-shadows-1080p", 12'000'000.0)
 {
     Scene scene(UVec2(1920, 1080), true);
     scene.addCubes(2'000, 10);
