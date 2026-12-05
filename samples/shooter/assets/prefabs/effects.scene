@@ -22,7 +22,8 @@
           "castShadows": false,
           "sourceRadius": 0.05,
           "shadowBias": 0.03,
-          "shadowNearPlane": 0.1
+          "shadowNearPlane": 0.1,
+          "contactShadows": false
         },
         "illusion.Transform": {
           "position": [0.0, 0.0, 0.0],

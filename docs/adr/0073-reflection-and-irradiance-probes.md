@@ -1,6 +1,6 @@
 # 0073. Reflection and irradiance probes: box-projected cube map arrays captured with the scene renderer, L2 SH irradiance volumes with visibility, contact shadows
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-05
 - Amends: [0072](0072-clustered-lights-reflections-and-sky-lighting.md)
 
@@ -161,13 +161,20 @@ Chebyshev's inequality) removes for a few more texture reads.
 
 ### Editor and scripting (PROBE-5)
 
-- Commands `probe.list`, `probe.bake` (async, never undoable as a whole; its `data` writes are one undoable
-  step), `probe.clear`, `probe.refresh` (recapture in the viewports), each validating every param; a
-  **Lighting** panel lists the probes and volumes with their state and bakes; box gizmos for selected probes
-  and volumes; debug views `ReflectionProbes` (probe coverage colours) and `IrradianceProbes` (the probes as
-  spheres).
-- `ProbeService` (`USES render`): `refreshReflectionProbe(Entity)` and `refreshReflectionProbes()`, with an
-  adapter over the host's `SceneRenderer`; the module API version rises.
+- Commands `probe.list`, `probe.bake` (async, never undoable: it writes the files, then sets each `data`),
+  `probe.clear` (undoable), `probe.refresh` (recapture in the viewports), each validating every param. The bake is
+  captured by the editor's viewport service behind the `ProbeHost` interface (reflection probes first, then the
+  volumes, on later frames), so the command layer stays GPU-free.
+- A **Lighting** window (Window menu) lists the probes and volumes with their state (not baked, baked, out of
+  date, file missing, invalid) and bakes, refreshes and clears them; selected probes and volumes draw their boxes
+  in the Scene view, a volume also a cross at each probe; the debug views `ReflectionProbes` (probe coverage
+  colours) and `IrradianceProbes` (the volume's irradiance along the surface normal; the probes themselves are
+  the gizmo's crosses, not spheres in the view).
+- `ProbeService` (`USES render`): `refreshReflectionProbe(Entity)` and `refreshReflectionProbes()`. The adapter
+  `ProbeRefreshService` fills a `ProbeRefreshQueue` of the `GameSession`, which the host (the player, the editor's
+  viewports) applies to its `SceneRenderer`s before each render; `kModuleApiVersion` is 26.
+- The shooter's facility has three reflection probes and one irradiance volume, baked by
+  `samples/shooter/bake.jsonl` (a GPU replay after `build.jsonl`).
 
 ### Budgets
 

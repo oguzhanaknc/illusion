@@ -18382,7 +18382,8 @@
           "castShadows": false,
           "sourceRadius": 0.05,
           "shadowBias": 0.03,
-          "shadowNearPlane": 0.1
+          "shadowNearPlane": 0.1,
+          "contactShadows": false
         },
         "illusion.Transform": {
           "position": [0.0, 10.3, -38.0],
@@ -19192,7 +19193,8 @@
           "castShadows": false,
           "sourceRadius": 0.05,
           "shadowBias": 0.03,
-          "shadowNearPlane": 0.1
+          "shadowNearPlane": 0.1,
+          "contactShadows": false
         },
         "illusion.Transform": {
           "position": [-11.45, 3.5, -22.0],
@@ -19485,7 +19487,8 @@
           "castShadows": false,
           "sourceRadius": 0.05,
           "shadowBias": 0.03,
-          "shadowNearPlane": 0.1
+          "shadowNearPlane": 0.1,
+          "contactShadows": false
         },
         "illusion.Transform": {
           "position": [4.35, 3.5, -6.6],
@@ -20350,7 +20353,8 @@
           "castShadows": false,
           "sourceRadius": 0.05,
           "shadowBias": 0.03,
-          "shadowNearPlane": 0.1
+          "shadowNearPlane": 0.1,
+          "contactShadows": false
         },
         "illusion.Transform": {
           "position": [12.0, 0.6, -40.0],
@@ -20765,7 +20769,8 @@
           "castShadows": false,
           "sourceRadius": 0.05,
           "shadowBias": 0.03,
-          "shadowNearPlane": 0.1
+          "shadowNearPlane": 0.1,
+          "contactShadows": false
         },
         "illusion.Transform": {
           "position": [-4.35, 3.5, -6.6],
@@ -20938,7 +20943,8 @@
           "castShadows": false,
           "sourceRadius": 0.05,
           "shadowBias": 0.03,
-          "shadowNearPlane": 0.1
+          "shadowNearPlane": 0.1,
+          "contactShadows": false
         },
         "illusion.Transform": {
           "position": [12.85, 3.5, -18.0],

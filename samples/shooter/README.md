@@ -45,6 +45,12 @@ python samples/shooter/tools/make_scene.py    # regenerate build.jsonl, then rep
 illusion_ctl --launch illusion_editor --editor-arg --headless --editor-arg --no-gpu --editor-arg --deterministic --editor-arg --project --editor-arg samples/shooter replay samples/shooter/build.jsonl
 ```
 
+The facility's probes (ADR 0073) are baked on a GPU, after `build.jsonl` has been replayed:
+
+```bash
+illusion_ctl --launch illusion_editor --editor-arg --headless --editor-arg --deterministic --editor-arg --project --editor-arg samples/shooter replay samples/shooter/bake.jsonl --gpu
+```
+
 ## Real assets
 
 `assets/mapping.json` names which file of the pack folder `assets/external/` (git-ignored; never commit anything in

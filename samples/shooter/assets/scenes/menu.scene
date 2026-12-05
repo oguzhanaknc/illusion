@@ -12,30 +12,7 @@
   "settings": {},
   "entities": [
     {
-      "id": "43f1850ba78bf1ab",
-      "components": {
-        "illusion.MeshRenderer": {
-          "mesh": "builtin:/mesh/cube",
-          "submesh": 0,
-          "material": "assets:/materials/menu_ground.material",
-          "layers": 1,
-          "castShadows": true,
-          "visible": true,
-          "lodBias": 1.0,
-          "decalLayers": 1
-        },
-        "illusion.Name": {
-          "value": "Plain"
-        },
-        "illusion.Transform": {
-          "position": [0.0, -0.5, 0.0],
-          "rotation": [0.0, 0.0, 0.0, 1.0],
-          "scale": [200.0, 1.0, 200.0]
-        }
-      }
-    },
-    {
-      "id": "5baa931879df9091",
+      "id": "0a848ef0fae4fc10",
       "components": {
         "illusion.AudioListener": {},
         "illusion.Camera": {
@@ -62,7 +39,7 @@
       }
     },
     {
-      "id": "5fc7bb2e2abffe84",
+      "id": "4776f21738bbdefc",
       "components": {
         "illusion.Name": {
           "value": "Sky"
@@ -81,6 +58,29 @@
           "castShadows": true,
           "lightingResolution": 64,
           "lighting": "Sky"
+        }
+      }
+    },
+    {
+      "id": "5cb74ff994d6d35a",
+      "components": {
+        "illusion.MeshRenderer": {
+          "mesh": "builtin:/mesh/cube",
+          "submesh": 0,
+          "material": "assets:/materials/menu_ground.material",
+          "layers": 1,
+          "castShadows": true,
+          "visible": true,
+          "lodBias": 1.0,
+          "decalLayers": 1
+        },
+        "illusion.Name": {
+          "value": "Plain"
+        },
+        "illusion.Transform": {
+          "position": [0.0, -0.5, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [200.0, 1.0, 200.0]
         }
       }
     }

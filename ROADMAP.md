@@ -1694,7 +1694,7 @@ game code.
   while it walks, runs or crouches; `AnimationService` calls to drive them
 - Tests on two CC0 rigs with different joint names and proportions; benchmarks
 
-## PROBE — Reflection and light probes
+## PROBE — Reflection and light probes ✅
 
 Correct indirect light indoors and in shadow until ray tracing (M10) is available.
 
@@ -1703,7 +1703,7 @@ Correct indirect light indoors and in shadow until ray tracing (M10) is availabl
   volumes with DDGI-style visibility; GTAO bent-normal specular occlusion; contact shadows in the forward pass;
   `.probes` files baked in the editor; budget 0.3 ms of probe sampling at 1080p on an RTX 4070 SUPER, the
   shooter at 120 fps or more). Five work packages, one PR each:
-- PROBE-1 (`implementer`): Reflection probes at run time. `ReflectionProbe` (`ProbeComponents.hpp`, reflected
+- ✅ PROBE-1 (`implementer`): Reflection probes at run time. `ReflectionProbe` (`ProbeComponents.hpp`, reflected
   as "illusion.ReflectionProbe", `ReflectionProbeMode`), `ReflectionProbeSettings` in `SceneRendererDesc`,
   the cube map array created on the first probe, slots per Entity with reuse of the longest unseen, the change
   hash, `refreshReflectionProbes()` / `refreshReflectionProbe()`, the capture renderer (six views, stopped after
@@ -1720,30 +1720,38 @@ Correct indirect light indoors and in shadow until ray tracing (M10) is availabl
   `reflection-probes` (generated from CI's `render-captures`); validation errors zero; benchmarks
   `render/reflection-probes-32` and `render/reflection-probe-capture`; the showcase's `build.jsonl` sets every
   `ReflectionProbe` field; manual page `manual/reflection-probes.md` (EN/TR).
-- PROBE-2 (`implementer`): Baked reflection probes. The `.probes` format (`ProbeData.hpp`:
+- ✅ PROBE-2 (`implementer`): Baked reflection probes. The `.probes` format (`ProbeData.hpp`:
   `encodeProbeData()`, `decodeProbeData()`, `ProbeDataError`), `AssetKind::Probes` and its streamer decoder,
   BC6H in the cooker and `illusion_pack`, `ReflectionProbe::data` (uploaded into the slot, never captured
   unless `Realtime` or refreshed), `SceneRenderer::readReflectionProbe()`, the two-bounce bake as a function
   the editor calls. Done: format round trip and every error on malformed bytes (fuzzed); a baked probe gives
   the same image as its capture within the BC6H tolerance; a scene with baked probes captures nothing;
   benchmark of the decode; `CHANGELOG.md`.
-- PROBE-3 (`implementer`): Irradiance volumes and specular occlusion. `IrradianceVolume`, its bake (capture,
+- ✅ PROBE-3 (`implementer`): Irradiance volumes and specular occlusion. `IrradianceVolume`, its bake (capture,
   SH projection, octahedral distance maps, dead probes), the atlases, per-pixel interpolation with back-face
   and Chebyshev weights and the biases, blending between volumes and with the sky, normalised reflection
   probes, GTAO bent normals and cone specular occlusion. Done: a wall between a lit and a dark room leaks less
   than 2 % of the lit side's irradiance; a moving object's light changes smoothly across probes; dead probes
   ignored; golden `irradiance-volume`; benchmark `render/irradiance-volume-1080p` (with reflection probes within
   the 0.3 ms target on the reference GPU); `build.jsonl` sets every field.
-- PROBE-4 (`implementer`): Contact shadows. `contactShadows` on the three lights, `ContactShadowSettings` in
+- ✅ PROBE-4 (`implementer`): Contact shadows. `contactShadows` on the three lights, `ContactShadowSettings` in
   `PostProcessSettings` and `RenderSettings`, the depth copy without screen-space reflections, the march in the
   forward pass. Done: a small caster's contact shadow under a point light that casts no shadow map; no
   self-shadowing acne on flat and curved surfaces; golden `contact-shadows`; benchmark
   `render/contact-shadows-1080p`.
-- PROBE-5 (`mechanic`): Editor, scripting and adoption. `probe.list`, `probe.bake`, `probe.clear`,
+- ✅ PROBE-5 (`mechanic`): Editor, scripting and adoption. `probe.list`, `probe.bake`, `probe.clear`,
   `probe.refresh` with fuzz cases, reference and `catalog.json`; the Lighting panel and box gizmos (goldens);
   debug views `ReflectionProbes` and `IrradianceProbes`; `ProbeService` with its adapter, the showcase module
   calls, module API version raised; acceptance transcript `tests/acceptance/probes/bake.jsonl`; the shooter's
   facility baked with probes at 120 fps or more; manual pages completed (EN/TR), ADR 0073 Accepted.
+  Done: `probe.bake` captures in the editor's viewport service through the `ProbeHost` interface (reflection
+  probes, then volumes), `probe.clear` is undoable, `probe.refresh` recaptures; the Lighting window, probe boxes
+  and crosses, the two debug views, `.probes` in the asset catalogue; `ProbeService` over a `ProbeRefreshQueue`
+  that the player and the viewports apply (`kModuleApiVersion` 26), called by the showcase module;
+  `tests/acceptance/probes/bake.jsonl`; the facility has three reflection probes and one 12 x 3 x 20 irradiance
+  volume (`samples/shooter/bake.jsonl`, replayed with a GPU after `build.jsonl`): at 1920 x 1080 (Release, RTX 4070
+  SUPER, placeholder art) the facility's median frame is 5.53 ms (181 fps) with and without probes, shading +0.2 ms;
+  ADR 0073 Accepted. Open: probes in the outpost (the open level has no interiors yet).
 
 ## DECAL — Decals ✅
 

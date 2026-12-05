@@ -10,6 +10,8 @@ version changes are in the contributor guide ("Versions and releases"). The vers
 
 ### Added
 
+- The shooter's facility is lit by three baked reflection probes and an irradiance volume (`assets/probes`, baked
+  by `samples/shooter/bake.jsonl`); the shooter's scenes were built again with the contact shadow fields.
 - Probes in the editor and in game code (PROBE-5, ADR 0073): the Editor commands `probe.list`, `probe.bake`
   (async: captures the edit scene in the viewport, writes the `.probes` files and sets each `data`), `probe.clear`
   and `probe.refresh`; the **Lighting** window with the state of every probe, box and probe gizmos
