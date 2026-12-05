@@ -28,7 +28,7 @@ TerrainTileData hillyTile(u32 resolution, f32 phase)
 
 } // namespace
 
-ILL_BENCHMARK("terrain/select-64-tiles", 400'000.0)
+ILL_BENCHMARK("terrain/select-64-tiles", 150'000.0)
 {
     // An 8 x 8 grid of 257-sample, 256 m tiles (2 km square) seen from a camera low over its middle, with
     // four shadow cascades.
@@ -67,7 +67,7 @@ ILL_BENCHMARK("terrain/select-64-tiles", 400'000.0)
     });
 }
 
-ILL_BENCHMARK("assets/terrain-decode", 3'000'000.0)
+ILL_BENCHMARK("assets/terrain-decode", 1'500'000.0)
 {
     const auto bytes = encodeTerrainData(hillyTile(513, 0.0f));
     bench.run("decode a 513 x 513 .terrain tile with its node bounds", [&] {
