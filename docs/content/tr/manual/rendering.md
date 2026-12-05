@@ -712,8 +712,8 @@ fazlası `stats().lightsDropped` içinde sayılır. Renderer onları her kare cl
 seviyede yüzlerce lamba olabilir ve her biri yalnızca ulaştığı yerde maliyet getirir (ADR 0072).
 `stats().localLights` çizilen ışıkları, `stats().clusterLightsDropped` sığmayan cluster girdilerini sayar
 (normalde 0). `RenderDebugView::LightComplexity` debug görünümü her pikseli dolaştığı ışık sayısına göre
-maviden (hiç) kırmızıya (32 ya da daha çok) boyar. Spot light'lar gölge düşürmez; en çok 4 point light
-düşürür (yukarıya bakın).
+maviden (hiç) kırmızıya (32 ya da daha çok) boyar. Spot light'lar shadow map düşürmez; en çok 4 point light
+düşürür (yukarıya bakın). İkisi de [contact shadow](#contact-shadows) düşürebilir.
 
 ### Ekran uzayı yansımaları {#screen-space-reflections}
 
@@ -727,10 +727,41 @@ renderer için ayarlar:
 - `enabled`, `maxRoughness` (bundan pürüzlü yüzeyler, varsayılan 0.45, yalnızca ortamı yansıtır),
   `maxDistance` (bir ışının gittiği metre), `steps` (boyunca örnek sayısı) ve `thickness` (bir yüzeyin
   arkasında hâlâ çarpma sayılan metre).
-- Pürüzlü yüzeyler ışınlarını her kare farklı saçar; temporal anti-aliasing onları bulanık bir yansımada
-  ortalar, bu yüzden yansımalarla birlikte onu da açın.
+- Temporal anti-aliasing açıkken pürüzlü yüzeyler ışınlarını her kare farklı saçar ve o, bunları bulanık bir
+  yansımada ortalar; bu yüzden yansımalarla birlikte onu da açın. Kapalıyken saçılma sabit kalır.
 - `PostEffects::reflectionIntensity` onları sahne başına ölçekler (0 kapatır).
 - Yalnızca ekranda olanı gösterirler ve bir kare geç görünürler; debug görünümleri onları kapatır.
+
+### Contact shadow'lar {#contact-shadows}
+
+Shadow map'ler en küçük gölgeler için fazla kabadır: masadaki bir fincan, yerdeki bir ayak, kapının altındaki
+aralık. `contactShadows` açık bir ışık, gölgelendirilen her pikselden kendisine doğru depth buffer içinde kısa
+bir ışın ilerletir ve ışının bir yüzeyin hemen arkasından geçtiği pikseli karartır.
+`DirectionalLight::contactShadows` varsayılan olarak açıktır ve gölgeli güneşe (`castShadows` açık ilk ışık),
+shadow map'inin üstüne uygulanır; `PointLight` ve `SpotLight`'ta kapalıdır, açıldığında bu ışıklar shadow map
+olmadan da küçük gölgeler alır.
+
+```cpp
+illusion::Transform bulb;
+bulb.position = illusion::Vec3(0.0f, 1.2f, 0.0f);
+illusion::PointLight light{illusion::Vec3(1.0f, 0.85f, 0.7f), 8.0f, 6.0f};
+light.contactShadows = true; // the cups on the table shadow it without a shadow map
+world.create(bulb, light);
+
+illusion::PostProcessSettings post = renderer->postProcessSettings();
+post.contactShadows.length = 0.2f; // metres a ray travels towards the light
+post.contactShadows.steps = 16;
+renderer->setPostProcessSettings(post);
+```
+
+- `PostProcessSettings::contactShadows` (`ContactShadowSettings`): `enabled`, `length` (0.3 m), `steps` (8 ile
+  32 arası, varsayılan 12), `thickness` (depth buffer'daki bir yüzeyin arkasında ışını hâlâ kesen metre) ve
+  `maxDistance` (kameradan daha uzaktaki point ve spot light'lar ilerletmeyi atlar, varsayılan 30 m).
+- Ekran uzayındadırlar: yalnızca ekrandakiler onları düşürür; blended yüzeyler onları ne düşürür ne alır. Işın
+  yüzeyin biraz dışından, bir pikselin boyuyla ölçeklenerek başlar; böylece düz ve eğri yüzeyler kendilerini
+  gölgelemez.
+- Projenin `RenderSettings::contactShadows` alanı onları oyuncular için kapatır (`settings:/render.json`).
+- Referans GPU'da 1080p'de en çok 0.2 ms tutarlar (ADR 0073).
 
 ### Görüntü tabanlı aydınlatma
 
@@ -917,7 +948,10 @@ olmadan renderer `Camera::exposure` ve derecelendirmesiz ACES kullanır.
 - **Otomatik pozlama** görüntüyü her kare ölçer (log parlaklığın merkez ağırlıklı ortalaması) ve pozlamayı onu
   orta griye getirecek değere doğru, stop cinsinden ve saniyede `adaptationSpeed` hızıyla kaydırır; karanlığa
   alışan bir göz gibi. `minExposure` ve `maxExposure` (stop) onu sınırlar, böylece gece gece kalır;
-  `exposureCompensation` onu kaydırır. Uyum süresi `RenderView::deltaSeconds`'tır.
+  `exposureCompensation` onu kaydırır. Uyum süresi `RenderView::deltaSeconds`'tır; film grain'i, parlayan
+  yıldızlar ve level of detail geçişleri de onunla ilerler, 0 ise aynı anı değiştirmeden yeniden çizer
+  (editörün Game görünümü oyunun zamanını verir; böylece duraklatılmış bir oyun kaç kez çizilirse çizilsin
+  aynı görünür).
 - **Tonemapper**: `AgX` parlak doygun ışığın (neon, ateş, gün batımı) tonunu korur ve onu beyaza soldurur;
   `Aces` daha sert kontrast verir ama parlak renkleri sarıya iter.
 - **Derecelendirme**: `temperature` ve `tint` (beyaz dengesi), orta gri etrafında `contrast` ve `saturation`;

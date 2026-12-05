@@ -314,7 +314,9 @@ void reflectRenderComponents(ComponentRegistry& registry)
                 .displayUnit = Unit::Degrees,
                 .min = 0.0,
                 .max = 0.5,
-                .hint = FieldHint::Angle});
+                .hint = FieldHint::Angle})
+        .field("contactShadows", &DirectionalLight::contactShadows,
+               {.description = "Small shadows its shadow map misses, when it casts shadows."});
     reflect<PointLight>("illusion.PointLight", 1, registry)
         .meta({.displayName = "Point light",
                .category = "Rendering/Lights",
@@ -336,7 +338,9 @@ void reflectRenderComponents(ComponentRegistry& registry)
                {.description = "Casters closer to the light than this are ignored.",
                 .unit = Unit::Meters,
                 .min = 0.001,
-                .advanced = true});
+                .advanced = true})
+        .field("contactShadows", &PointLight::contactShadows,
+               {.description = "Small shadows traced through the depth buffer, also without a shadow map."});
     reflect<SpotLight>("illusion.SpotLight", 1, registry)
         .meta({.displayName = "Spot light",
                .category = "Rendering/Lights",
@@ -360,7 +364,9 @@ void reflectRenderComponents(ComponentRegistry& registry)
                 .displayUnit = Unit::Degrees,
                 .min = 0.001,
                 .max = 1.5533430,
-                .hint = FieldHint::Angle});
+                .hint = FieldHint::Angle})
+        .field("contactShadows", &SpotLight::contactShadows,
+               {.description = "Small shadows traced through the depth buffer."});
     reflect<SkyLight>("illusion.SkyLight", 1, registry)
         .meta({.displayName = "Sky light",
                .category = "Rendering/Lights",

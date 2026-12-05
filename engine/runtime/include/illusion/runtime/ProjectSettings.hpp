@@ -96,6 +96,7 @@ struct RenderSettings
     /// leaves, and the noise of reflections and ambient occlusion.
     bool temporalAntiAliasing = false;
     bool reflections = true; ///< Screen-space reflections on glossy surfaces (ScreenSpaceReflectionSettings).
+    bool contactShadows = true; ///< Contact shadows of the lights that ask for them (ContactShadowSettings).
 };
 
 /// The game's window (`settings:/window.json`, type "illusion.WindowSettings"), applied by the player; the

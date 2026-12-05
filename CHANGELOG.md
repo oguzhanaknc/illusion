@@ -10,6 +10,11 @@ version changes are in the contributor guide ("Versions and releases"). The vers
 
 ### Added
 
+- Contact shadows (PROBE-4, ADR 0073): the saved field `contactShadows` on `DirectionalLight` (on by default, for
+  the shadowed light), `PointLight` and `SpotLight` (off by default; they get small shadows without a shadow map),
+  `ContactShadowSettings` in `PostProcessSettings` (`enabled`, `length`, `steps`, `thickness`, `maxDistance`) and
+  `RenderSettings::contactShadows`; a short ray per light marches through the depth copy of the screen-space
+  reflections, which is made also when they are off.
 - Irradiance volumes and specular occlusion (PROBE-3, ADR 0073): the saved Component `IrradianceVolume`
   (`illusion.IrradianceVolume`: a box of probes with L2 SH irradiance and octahedral distance maps, blended by
   priority and blend distance and with the sky, with back-face and Chebyshev visibility weights and normal and
@@ -384,6 +389,10 @@ version changes are in the contributor guide ("Versions and releases"). The vers
 
 ### Fixed
 
+- A view drawn again at the same instant (`RenderView::deltaSeconds` 0) looks the same: film grain and
+  twinkling stars move with the view's time instead of its frame count, screen-space reflections vary their rays
+  per frame only with temporal anti-aliasing, and the editor's Game view passes the running game's time. Captures
+  of a paused game no longer depend on how many frames its loads took (the shooter's facility golden was flaky).
 - Root motion yaw is the twist about +y of the root joint (swing-twist), not the heading of its forward axis,
   which flipped by 180 degrees in a roll and turned the character around in mid-air.
 - The navmesh bake skips sensor bodies (triggers) as it skips Dynamic ones: a trigger volume no longer blocks

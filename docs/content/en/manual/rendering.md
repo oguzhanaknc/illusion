@@ -687,7 +687,8 @@ the screen and 32 depth slices, and a pixel loops only over the lights of its cl
 hundreds of lamps and each costs only where it reaches (ADR 0072). `stats().localLights` counts the lights
 drawn and `stats().clusterLightsDropped` the cluster entries that did not fit (normally 0). The debug view
 `RenderDebugView::LightComplexity` colours each pixel by the number of lights it loops over, from blue (none)
-to red (32 or more). Spot lights cast no shadows; up to 4 point lights do (see above).
+to red (32 or more). Spot lights cast no shadow maps; up to 4 point lights do (see above). Both can cast
+[contact shadows](#contact-shadows).
 
 ### Screen-space reflections
 
@@ -701,10 +702,40 @@ them for the renderer:
 - `enabled`, `maxRoughness` (surfaces rougher than this, 0.45 by default, reflect only the environment),
   `maxDistance` (metres a ray travels), `steps` (samples along it) and `thickness` (metres behind a surface
   that still count as a hit).
-- Rough surfaces scatter their rays differently every frame; temporal anti-aliasing averages them into a
-  blurred reflection, so turn it on with reflections.
+- With temporal anti-aliasing, rough surfaces scatter their rays differently every frame and it averages them
+  into a blurred reflection, so turn it on with reflections; without it the scatter stays still.
 - `PostEffects::reflectionIntensity` scales them per scene (0 turns them off).
 - They show only what is on screen and appear one frame late; debug views turn them off.
+
+### Contact shadows
+
+Shadow maps are too coarse for the smallest shadows: a cup on a table, a foot on the floor, the gap under a
+door. A light with `contactShadows` marches a short ray from every shaded pixel towards it through the depth
+buffer and darkens the pixel where the ray passes just behind a surface. `DirectionalLight::contactShadows` is
+on by default and applies to the shadowed sun (the first with `castShadows`), on top of its shadow map;
+`PointLight` and `SpotLight` have it off, and with it on they get small shadows even without a shadow map.
+
+```cpp
+illusion::Transform bulb;
+bulb.position = illusion::Vec3(0.0f, 1.2f, 0.0f);
+illusion::PointLight light{illusion::Vec3(1.0f, 0.85f, 0.7f), 8.0f, 6.0f};
+light.contactShadows = true; // the cups on the table shadow it without a shadow map
+world.create(bulb, light);
+
+illusion::PostProcessSettings post = renderer->postProcessSettings();
+post.contactShadows.length = 0.2f; // metres a ray travels towards the light
+post.contactShadows.steps = 16;
+renderer->setPostProcessSettings(post);
+```
+
+- `PostProcessSettings::contactShadows` (`ContactShadowSettings`): `enabled`, `length` (0.3 m), `steps` (8 to
+  32, 12 by default), `thickness` (metres behind a surface of the depth buffer that still block the ray) and
+  `maxDistance` (point and spot lights farther from the camera skip the march, 30 m by default).
+- They are screen-space: only what is on screen casts them, and blended surfaces neither cast nor receive them.
+  The ray starts a little off the surface, scaled with the size of a pixel, so flat and curved surfaces do
+  not shadow themselves.
+- The project's `RenderSettings::contactShadows` turns them off for players (`settings:/render.json`).
+- They cost at most 0.2 ms at 1080p on the reference GPU (ADR 0073).
 
 ### Image-based lighting
 
@@ -886,7 +917,9 @@ renderer uses `Camera::exposure` and ACES with no grading.
 - **Automatic exposure** meters the image every frame (a centre-weighted average of log luminance) and moves
   the exposure towards the one that puts it at middle grey, in stops and at `adaptationSpeed` per second,
   like an eye getting used to the dark. `minExposure` and `maxExposure` (stops) limit it, so night stays
-  night; `exposureCompensation` shifts it. `RenderView::deltaSeconds` is the time it adapts by.
+  night; `exposureCompensation` shifts it. `RenderView::deltaSeconds` is the time it adapts by; film grain,
+  twinkling stars and level-of-detail fades move with it too, and 0 draws the same instant again unchanged
+  (the editor's Game view passes the game's time, so a paused game looks the same however often it is drawn).
 - **Tonemapper**: `AgX` keeps the hue of bright saturated light (neon, fire, sunsets) and fades it to white;
   `Aces` gives punchier contrast but pushes bright colours towards yellow.
 - **Grading**: `temperature` and `tint` (white balance), `contrast` around middle grey and `saturation`;

@@ -413,6 +413,7 @@ doctest_discover_tests(illusion_display_tests
 add_executable(illusion_gpu_tests
     gpu/main.cpp
     AllocationCounter.cpp
+    gpu/TestContactShadows.cpp
     gpu/TestDecals.cpp
     gpu/TestDepthOfField.cpp
     gpu/TestIrradianceVolumes.cpp

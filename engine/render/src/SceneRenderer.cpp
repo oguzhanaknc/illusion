@@ -49,7 +49,7 @@ namespace
 // GPU layouts; must match Common.slang (std140 for the constant buffer, std430 for instances).
 struct GpuDirectionalLight
 {
-    Vec4 direction;
+    Vec4 direction; // w: 1 with contact shadows
     Vec4 color;
 };
 
@@ -59,7 +59,7 @@ struct GpuLocalLight
     Vec4 positionRange;
     Vec4 color;  // w: 1 + its slot in GpuViewConstants::pointShadows (0: none)
     Vec4 spot;   // xyz: direction, w: cosine of the outer angle (kPointLightCone for a point light)
-    Vec4 params; // x: 1 / (cosine of the inner angle - cosine of the outer angle)
+    Vec4 params; // x: 1 / (cosine of the inner angle - cosine of the outer angle), y: 1 with contact shadows
 };
 static_assert(sizeof(GpuLocalLight) == 64);
 constexpr f32 kPointLightCone = -2.0f;
@@ -110,6 +110,8 @@ struct GpuViewConstants
     Vec4 reflectionParams; // x: thickness, y: intensity, z: frame index
     Vec4 probes;           // x: reflection probe records, y: last mip of their cube maps
     Vec4 volumes;          // x: irradiance volume records, yz: 1 / distance atlas size
+    Vec4 contactShadows;   // x: steps (0: off), y: length, z: thickness, w: noise frame
+    Vec4 pixelFootprint; // x: a pixel's size in metres per metre of view depth, y: its size in an ortho view
 };
 static_assert(offsetof(GpuViewConstants, directional) == 112);
 static_assert(offsetof(GpuViewConstants, inverseViewProjection) == 240);
@@ -587,15 +589,17 @@ struct SceneRenderer::Impl
     LightClusterBuilder lightClusters{kMaxLocalLights};
     nvrhi::BufferHandle localLightBuffer;
     nvrhi::BufferHandle lightGridBuffer;
-    // Screen-space reflections (ADR 0072): a copy of the depth after the prepass and the HDR colour of the
-    // last frame, made at render size while reflections are on; 1x1 placeholders are bound otherwise.
+    // Screen-space reflections (ADR 0072): a copy of the depth after the prepass, made at render size while
+    // reflections or contact shadows (ADR 0073) are on, and the HDR colour of the last frame, made while
+    // reflections are on; 1x1 placeholders are bound otherwise.
     nvrhi::TextureHandle reflectionDepth;
     nvrhi::TextureHandle previousColor;
     nvrhi::TextureHandle reflectionPlaceholderDepth;
     nvrhi::TextureHandle reflectionPlaceholderColor;
     bool reflectionPlaceholdersCleared = false;
     bool previousColorValid = false; // previousColor holds the last frame of this view
-    void ensureReflectionTargets(bool enabled);
+    void ensureReflectionTargets(bool reflections, bool depthCopy);
+    u32 contactShadowLights = 0; // lights of the frame that march contact shadows
 
     // Reflection probes (docs/adr/0073-reflection-and-irradiance-probes.md): the slots' prefiltered cube
     // maps, made when the first probe is seen (a black 1x1 placeholder before), and this view's records.
@@ -698,6 +702,12 @@ struct SceneRenderer::Impl
     std::vector<u32> batchStarts; // first camera-order index of each opaque batch
     std::vector<u32> blendedSlots;
     u32 frameIndex = 0;
+    // Frames and seconds of the view's clock: they advance only with RenderView::deltaSeconds, so that
+    // drawing the same instant again (a paused game waiting for a load) keeps film grain and twinkling stars
+    // as they were.
+    u32 noiseFrame = 0;
+    f64 viewSeconds = 0.0;
+    void advanceClock(const RenderView& view) noexcept;
     Mat4 previousViewProjection{1.0f};
     bool historyValid = false;       // TAA history holds a valid image
     bool cameraHistoryValid = false; // previousViewProjection holds the last frame's camera
@@ -815,8 +825,9 @@ struct SceneRenderer::Impl
     nvrhi::IFramebuffer* outputFramebufferFor(nvrhi::ITexture* color);
     void ensureInstanceCapacity(u32 count);
     void cull(World& world, const RenderView& view, f32 viewportHeight, JobSystem* jobs);
-    i32 gatherLights(World& world, const RenderView& view, GpuViewConstants& constants, f32& angularDiameter,
-                     const SkyAtmosphere* atmosphere, const SkyAtmosphereState& sky);
+    i32 gatherLights(World& world, const RenderView& view, const ContactShadowSettings& contact,
+                     GpuViewConstants& constants, f32& angularDiameter, const SkyAtmosphere* atmosphere,
+                     const SkyAtmosphereState& sky);
     // The environment a SkyAtmosphere draws into, made on first use and redrawn when the sky changes.
     EnvironmentHandle atmosphereEnvironment;
     u32 atmosphereResolution = 0;
@@ -2461,16 +2472,11 @@ void SceneRenderer::Impl::gatherDecals(World& world, const RenderView& view, Job
     stats.decals = decalCount;
 }
 
-void SceneRenderer::Impl::ensureReflectionTargets(bool enabled)
+void SceneRenderer::Impl::ensureReflectionTargets(bool reflections, bool depthCopy)
 {
-    if (!enabled)
+    if (!reflections)
     {
         previousColorValid = false;
-        return;
-    }
-    if (reflectionDepth)
-    {
-        return;
     }
     const nvrhi::TextureDesc& size = hdr->getDesc();
     nvrhi::TextureDesc depthDesc;
@@ -2478,15 +2484,22 @@ void SceneRenderer::Impl::ensureReflectionTargets(bool enabled)
     depthDesc.height = size.height;
     depthDesc.format = kDepthFormat;
     depthDesc.isRenderTarget = true;
-    depthDesc.debugName = "Reflection depth";
+    depthDesc.debugName = "Depth copy";
     depthDesc.enableAutomaticStateTracking(nvrhi::ResourceStates::ShaderResource);
-    reflectionDepth = device->createTexture(depthDesc);
-    nvrhi::TextureDesc colorDesc = depthDesc;
-    colorDesc.format = kHdrFormat;
-    colorDesc.debugName = "Previous colour";
-    previousColor = device->createTexture(colorDesc);
-    previousColorValid = false;
-    viewSets.clear();
+    if (depthCopy && !reflectionDepth)
+    {
+        reflectionDepth = device->createTexture(depthDesc);
+        viewSets.clear();
+    }
+    if (reflections && !previousColor)
+    {
+        nvrhi::TextureDesc colorDesc = depthDesc;
+        colorDesc.format = kHdrFormat;
+        colorDesc.debugName = "Previous colour";
+        previousColor = device->createTexture(colorDesc);
+        previousColorValid = false;
+        viewSets.clear();
+    }
 }
 
 void SceneRenderer::Impl::ensureDecalBuffer()
@@ -2559,11 +2572,27 @@ void setWind(World& world, GpuViewConstants& constants)
 
 } // namespace
 
-i32 SceneRenderer::Impl::gatherLights(World& world, const RenderView& view, GpuViewConstants& constants,
+i32 SceneRenderer::Impl::gatherLights(World& world, const RenderView& view,
+                                      const ContactShadowSettings& contact, GpuViewConstants& constants,
                                       f32& angularDiameter, const SkyAtmosphere* atmosphere,
                                       const SkyAtmosphereState& sky)
 {
     i32 shadowed = -1;
+    contactShadowLights = 0;
+    const auto contactShadowFlag = [&](bool wanted) {
+        if (!contact.enabled || !wanted)
+        {
+            return 0.0f;
+        }
+        ++contactShadowLights;
+        return 1.0f;
+    };
+    // Point and spot lights march contact shadows within maxDistance of the camera (ADR 0073).
+    const f32 contactDistance =
+        std::isfinite(contact.maxDistance) ? std::max(contact.maxDistance, 0.0f) : 0.0f;
+    const auto localContactShadowFlag = [&](bool wanted, const Vec3& position) {
+        return contactShadowFlag(wanted && glm::length(position - view.position) <= contactDistance);
+    };
     constants.directionalCount = 0;
     // The sun or moon of a SkyAtmosphere comes first and casts the shadows.
     if (atmosphere != nullptr && sky.light.intensity > 0.0f)
@@ -2580,13 +2609,15 @@ i32 SceneRenderer::Impl::gatherLights(World& world, const RenderView& view, GpuV
         [&](const Transform& transform, const DirectionalLight& light) {
             if (constants.directionalCount < kMaxDirectionalLights)
             {
+                f32 contactShadows = 0.0f;
                 if (shadowed < 0 && light.castShadows)
                 {
                     shadowed = static_cast<i32>(constants.directionalCount);
                     angularDiameter = light.angularDiameter;
+                    contactShadows = contactShadowFlag(light.contactShadows);
                 }
                 constants.directional[constants.directionalCount++] = GpuDirectionalLight{
-                    Vec4(transform.forward(), 0.0f), Vec4(light.color * light.intensity, 0.0f)};
+                    Vec4(transform.forward(), contactShadows), Vec4(light.color * light.intensity, 0.0f)};
             }
             else
             {
@@ -2623,6 +2654,7 @@ i32 SceneRenderer::Impl::gatherLights(World& world, const RenderView& view, GpuV
             {
                 return;
             }
+            localLights.back().params.y = localContactShadowFlag(light.contactShadows, transform.position);
             if (light.castShadows && light.range > 0.0f)
             {
                 pointCandidates[pointCandidateCount++] =
@@ -2640,11 +2672,13 @@ i32 SceneRenderer::Impl::gatherLights(World& world, const RenderView& view, GpuV
         const f32 range = std::max(light.range, 1e-3f);
         const SpotCone cone = spotCone(light);
         const Vec3 direction = transform.forward();
-        static_cast<void>(
-            addLight(spotBounds(transform.position, direction, range, cone.cosOuter),
+        if (addLight(spotBounds(transform.position, direction, range, cone.cosOuter),
                      GpuLocalLight{Vec4(transform.position, range), Vec4(light.color * light.intensity, 0.0f),
                                    Vec4(direction, cone.cosOuter),
-                                   Vec4(1.0f / (cone.cosInner - cone.cosOuter), 0.0f, 0.0f, 0.0f)}));
+                                   Vec4(1.0f / (cone.cosInner - cone.cosOuter), 0.0f, 0.0f, 0.0f)}))
+        {
+            localLights.back().params.y = localContactShadowFlag(light.contactShadows, transform.position);
+        }
     });
     constants.localLightCount = static_cast<u32>(localLights.size());
     stats.localLights = constants.localLightCount;
@@ -3190,6 +3224,7 @@ void SceneRenderer::render(nvrhi::ICommandList* commandList, nvrhi::ITexture* co
     ILL_PROFILE_SCOPE();
     Impl& impl = *m_impl;
     impl.stats = RenderStats{};
+    impl.advanceClock(view);
     std::erase_if(impl.retired,
                   [&](const Impl::RetiredTargets& old) { return impl.device->pollEventQuery(old.done); });
     if (impl.motionWorld != &world || view.cameraCut)
@@ -3217,7 +3252,6 @@ void SceneRenderer::render(nvrhi::ICommandList* commandList, nvrhi::ITexture* co
         post.bloom.enabled = false;
         post.reflections.enabled = false;
     }
-    impl.ensureReflectionTargets(post.reflections.enabled);
 
     // With TAA the projection moves by a sub-pixel offset every frame; culling and shadows use the
     // unjittered one.
@@ -3254,8 +3288,11 @@ void SceneRenderer::render(nvrhi::ICommandList* commandList, nvrhi::ITexture* co
                                       : 1.0f;
         }
     });
-    constants.reflectionParams = Vec4(std::max(reflections.thickness, 0.0f), reflectionIntensity,
-                                      static_cast<f32>(impl.frameIndex % 1024u), 0.0f);
+    // The rays' noise moves every frame only where temporal anti-aliasing averages it; otherwise it stays
+    // still, as the ambient occlusion's does.
+    const u32 noiseFrame = post.temporalAntiAliasing.enabled ? impl.frameIndex % 1024u : 0u;
+    constants.reflectionParams =
+        Vec4(std::max(reflections.thickness, 0.0f), reflectionIntensity, static_cast<f32>(noiseFrame), 0.0f);
     // The first active SkyAtmosphere draws the sky and its sun or moon is the main light.
     const SkyAtmosphere* atmosphere = nullptr;
     world.query<const SkyAtmosphere>().without<Inactive>().each([&](const SkyAtmosphere& candidate) {
@@ -3267,7 +3304,20 @@ void SceneRenderer::render(nvrhi::ICommandList* commandList, nvrhi::ITexture* co
     const SkyAtmosphereState sky =
         atmosphere != nullptr ? evaluateSkyAtmosphere(*atmosphere) : SkyAtmosphereState{};
     f32 angularDiameter = 0.0f;
-    const i32 shadowedLight = impl.gatherLights(world, view, constants, angularDiameter, atmosphere, sky);
+    const i32 shadowedLight =
+        impl.gatherLights(world, view, post.contactShadows, constants, angularDiameter, atmosphere, sky);
+    const ContactShadowSettings& contact = post.contactShadows;
+    const bool contactShadows = contact.enabled && impl.contactShadowLights > 0 && contact.length > 0.0f &&
+                                std::isfinite(contact.length);
+    constants.contactShadows =
+        contactShadows ? Vec4(static_cast<f32>(std::clamp(contact.steps, 8u, 32u)), contact.length,
+                              std::isfinite(contact.thickness) ? std::max(contact.thickness, 0.0f) : 0.0f,
+                              static_cast<f32>(noiseFrame))
+                       : Vec4(0.0f);
+    const f32 pixelSize = 2.0f / (std::max(std::abs(view.projection[1][1]), 1e-6f) * size.y);
+    constants.pixelFootprint =
+        view.projection[3][3] != 0.0f ? Vec4(0.0f, pixelSize, 0.0f, 0.0f) : Vec4(pixelSize, 0.0f, 0.0f, 0.0f);
+    impl.ensureReflectionTargets(post.reflections.enabled, post.reflections.enabled || contactShadows);
     setWind(world, constants);
     // The first active VolumetricFog fills the air; diagnostic views show the surfaces without it.
     VolumetricFogRenderer::Frame fogFrame;
@@ -3466,7 +3516,7 @@ void SceneRenderer::render(nvrhi::ICommandList* commandList, nvrhi::ITexture* co
         // A SkyLight drawn as the background replaces the atmosphere's sky, not its sun or moon.
         const bool atmosphereBackground = skyLight == nullptr || !skyLight->background;
         constants.atmosphereLook = Vec4(std::max(atmosphere->starIntensity, 0.0f) * sky.starVisibility,
-                                        static_cast<f32>(impl.frameIndex % 1'000'000u) / 60.0f,
+                                        static_cast<f32>(std::fmod(impl.viewSeconds, 1.0e5)),
                                         atmosphereBackground ? 1.0f : 0.0f, sky.moonIllumination);
         if (skyLight == nullptr)
         {
@@ -3637,7 +3687,7 @@ void SceneRenderer::render(nvrhi::ICommandList* commandList, nvrhi::ITexture* co
         commandList->clearTextureFloat(impl.decalPlaceholder, nvrhi::AllSubresources, nvrhi::Color(0.0f));
         impl.decalPlaceholderCleared = true;
     }
-    if (!impl.reflectionPlaceholdersCleared && !impl.reflectionDepth)
+    if (!impl.reflectionPlaceholdersCleared && !(impl.reflectionDepth && impl.previousColor))
     {
         commandList->clearTextureFloat(impl.reflectionPlaceholderDepth, nvrhi::AllSubresources,
                                        nvrhi::Color(0.0f));
@@ -3688,6 +3738,7 @@ void SceneRenderer::render(nvrhi::ICommandList* commandList, nvrhi::ITexture* co
     postFrame.diagnostic = impl.debugView != RenderDebugView::Lit;
     postFrame.historyValid = impl.historyValid;
     postFrame.frameIndex = impl.frameIndex;
+    postFrame.noiseFrame = impl.noiseFrame;
     postFrame.deltaSeconds = view.deltaSeconds;
     world.query<const PostEffects>().without<Inactive>().each(
         [&postFrame, &world, &impl](Entity entity, const PostEffects& effects) {
@@ -3913,7 +3964,7 @@ void SceneRenderer::render(nvrhi::ICommandList* commandList, nvrhi::ITexture* co
         impl.culling.buildHiZ(commandList);
     }
     commandList->endMarker();
-    if (post.reflections.enabled)
+    if (post.reflections.enabled || constants.contactShadows.x > 0.0f)
     {
         commandList->copyTexture(impl.reflectionDepth, nvrhi::TextureSlice(), impl.depth,
                                  nvrhi::TextureSlice());
@@ -4115,6 +4166,15 @@ void SceneRenderer::render(nvrhi::ICommandList* commandList, nvrhi::ITexture* co
     impl.historyValid = post.temporalAntiAliasing.enabled;
     impl.cameraHistoryValid = true;
     ++impl.frameIndex;
+}
+
+void SceneRenderer::Impl::advanceClock(const RenderView& view) noexcept
+{
+    if (std::isfinite(view.deltaSeconds) && view.deltaSeconds > 0.0f)
+    {
+        ++noiseFrame;
+        viewSeconds += static_cast<f64>(view.deltaSeconds);
+    }
 }
 
 bool SceneRenderer::buildingPipelines() const noexcept

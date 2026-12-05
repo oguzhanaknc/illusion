@@ -182,6 +182,10 @@ Chebyshev's inequality) removes for a few more texture reads.
   reflection probes and four overlapping irradiance volumes of 1,024 probes each): probe sampling 0.23 to 0.26
   ms of GPU time in the shading pass (0.33 to 0.37 ms with probes against 0.10 ms without), within the 0.3 ms
   target; the whole frame 1.2 ms (budget 8 ms).
+- Measured (PROBE-4, Release, RTX 4070 SUPER, 1080p, `render/contact-shadows-1080p`: 2,000 cubes on a ground
+  plane, the shadowed sun and 16 point lights with contact shadows, 12 steps of 0.3 m): the march 0.15 to 0.18
+  ms of GPU time in the shading pass (0.45 to 0.47 ms with contact shadows against 0.30 ms without), within the
+  0.2 ms target; the whole frame 1.7 to 1.8 ms (budget 12 ms).
 
 ### Work packages
 

@@ -2,9 +2,14 @@
 #include "gpu/GoldenSupport.hpp"
 
 #include <illusion/assets/Image.hpp>
+#include <illusion/audio/AudioComponents.hpp>
+#include <illusion/core/JobSystem.hpp>
+#include <illusion/editor/play/PlaySession.hpp>
 #include <illusion/editor/ui/OffscreenUi.hpp>
 #include <illusion/editor/ui/UiContext.hpp>
 #include <illusion/editor/viewport/ViewportService.hpp>
+#include <illusion/particles/ParticleComponents.hpp>
+#include <illusion/physics/PhysicsComponents.hpp>
 #include <illusion/render/Components.hpp>
 #include <illusion/render/ReadbackRing.hpp>
 #include <illusion/render/RenderDevice.hpp>
@@ -408,6 +413,59 @@ TEST_CASE(
     test::ok(editor, "entity.destroy", R"({"entities":["/Camera"]})");
     CHECK(test::fails(editor, "viewport.screenshot", R"({"viewport":"game"})").kind ==
           ErrorKind::PreconditionFailed);
+}
+
+TEST_CASE("a paused game's view draws the same image however many frames its captures render")
+{
+    GpuViewports gpu;
+    buildScene(gpu);
+    EditorContext& editor = gpu.editor();
+    reflectPhysicsComponents();
+    reflectAudioComponents();
+    reflectParticleComponents();
+    JobSystem jobs{JobSystemDesc{2, 1024}};
+    PlaySession play(editor, PlaySessionDesc{.jobs = &jobs, .audioOutput = AudioOutput::Offline});
+    test::ok(
+        editor, "entity.create",
+        R"({"name":"Camera","components":{"illusion.Transform":{"position":[0,0,10]},"illusion.Camera":{},)"
+        R"("illusion.PostEffects":{"autoExposure":false,"grain":1.0}}})");
+    test::ok(
+        editor, "entity.create",
+        R"({"name":"Sun","components":{"illusion.Transform":{},"illusion.DirectionalLight":{"intensity":1.0}}})");
+    test::ok(editor, "viewport.set_aspect",
+             R"({"viewport":"game","aspect":"fixed","width":160,"height":90})");
+    test::ok(editor, "play.start", R"({"fixedStep":true})");
+    test::ok(editor, "play.pause", R"({"paused":true})");
+    // A running game builds its pipelines in the background: a capture renders until they are built.
+    const auto screenshot = [&] {
+        const JsonDocument doc = test::parseJson(R"({"viewport":"game"})");
+        Expected<std::unique_ptr<RunningCommand>, CommandError> started =
+            editor.startJson("viewport.screenshot", doc.root());
+        REQUIRE(started.hasValue());
+        std::optional<std::string> result;
+        for (int i = 0; i < 1000 && !result; ++i)
+        {
+            gpu.service->render(false);
+            gpu.device->waitIdle();
+            gpu.service->waitIdle();
+            Expected<std::optional<std::string>, CommandError> updated = started.value()->update();
+            REQUIRE(updated.hasValue());
+            result = *updated;
+        }
+        REQUIRE(result.has_value());
+        const JsonDocument shot = test::parseJson(*result);
+        return std::string(shot.root().find("_images")[0].find("data").asString().value_or(""));
+    };
+
+    // Each capture renders the paused instant again (as many times as loading takes); the film grain moves
+    // only with the game's time.
+    const std::string first = screenshot();
+    REQUIRE_FALSE(first.empty());
+    CHECK(screenshot() == first);
+    CHECK(screenshot() == first);
+    test::ok(editor, "play.step", R"({"steps":1})");
+    CHECK(screenshot() != first);
+    test::ok(editor, "play.stop");
 }
 
 TEST_CASE("secondary viewports render with their own camera and close cleanly")

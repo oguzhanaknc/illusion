@@ -88,6 +88,8 @@ struct DirectionalLight
     bool castShadows = true; ///< The first DirectionalLight with this set casts shadows.
     f32 angularDiameter =
         0.0093f; ///< Apparent size in radians (the sun: 0.0093); larger gives softer shadows.
+    /// The shadowed light marches contact shadows (ContactShadowSettings) for small shadows its map misses.
+    bool contactShadows = true;
 };
 
 /// Omnidirectional light at the Transform's position (reflected as "illusion.PointLight").
@@ -102,11 +104,13 @@ struct PointLight
     f32 sourceRadius = 0.05f;   ///< Size of the glowing body in metres; larger gives softer shadows.
     f32 shadowBias = 0.03f;     ///< Receiver depth bias in metres; raise it if surfaces shadow themselves.
     f32 shadowNearPlane = 0.1f; ///< Casters closer to the light than this (a lamp's housing) are ignored.
+    /// March contact shadows (ContactShadowSettings): small shadows, also without a shadow map.
+    bool contactShadows = false;
 };
 
 /// Cone of light from the Transform's position along its -z axis (reflected as "illusion.SpotLight"): lamps,
 /// floodlights and torches. It lights like a PointLight inside the cone and fades to nothing between the
-/// inner and outer angles; it casts no shadows.
+/// inner and outer angles; it casts no shadow map, only contact shadows.
 struct SpotLight
 {
     Vec3 color{1.0f};       ///< Linear colour.
@@ -114,6 +118,7 @@ struct SpotLight
     f32 range = 10.0f;      ///< Distance at which the light fades to zero.
     f32 innerAngle = 0.35f; ///< Angle in radians from the axis within which the light is at full strength.
     f32 outerAngle = 0.6f;  ///< Angle in radians from the axis beyond which there is no light (below pi / 2).
+    bool contactShadows = false; ///< March contact shadows (ContactShadowSettings), its only shadows.
 };
 
 /// Image-based lighting and background from an environment (reflected as "illusion.SkyLight"). The

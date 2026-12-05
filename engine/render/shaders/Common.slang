@@ -9,7 +9,7 @@ static const float kPi = 3.14159265358979;
 
 struct DirectionalLightData
 {
-    float4 direction; // xyz: direction the light travels (normalized)
+    float4 direction; // xyz: direction the light travels (normalized), w: 1 with contact shadows
     float4 color;     // rgb: colour * intensity
 };
 
@@ -19,7 +19,7 @@ struct LocalLightData
     float4 positionRange; // xyz: position, w: range
     float4 color;         // rgb: colour * intensity, w: 1 + its slot in ViewConstants::pointShadows (0: none)
     float4 spot;          // xyz: direction the spot light points, w: cosine of its outer angle (-2: a point light)
-    float4 params;        // x: 1 / (cosine of the inner angle - cosine of the outer angle)
+    float4 params;        // x: 1 / (cosine of the inner angle - cosine of the outer angle), y: 1 with contact shadows
 };
 
 // The light reaching @p position from @p light, without shadows, as a fraction of its colour: inverse-square
@@ -151,6 +151,8 @@ struct ViewConstants
     float4 reflectionParams; // x: thickness (m), y: intensity, z: frame index (ray noise)
     float4 probes;  // reflection probes (ReflectionProbes.slang): x: records in the list, y: last mip
     float4 volumes; // irradiance volumes (IrradianceVolumes.slang): x: records, yz: 1 / distance atlas size
+    float4 contactShadows; // ContactShadows.slang: x: steps (0: off), y: length (m), z: thickness (m), w: noise frame
+    float4 pixelFootprint; // x: a pixel's size in metres per metre of view depth, y: its size in an orthographic view
 };
 
 // A reflection probe of the view (docs/adr/0073-reflection-and-irradiance-probes.md), in the order it is blended.
