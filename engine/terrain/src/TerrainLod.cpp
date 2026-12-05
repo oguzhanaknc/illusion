@@ -140,4 +140,43 @@ u32 selectTerrainNodes(const TerrainLodSettings& settings, std::span<const Terra
     return count;
 }
 
+MeshData makeTerrainPatchMesh()
+{
+    constexpr u32 kEdge = kTerrainPatchQuads + 1u;
+    MeshData mesh;
+    mesh.vertices.reserve(static_cast<usize>(kEdge) * kEdge);
+    for (u32 z = 0; z < kEdge; ++z)
+    {
+        for (u32 x = 0; x < kEdge; ++x)
+        {
+            const Vec2 uv(static_cast<f32>(x) / static_cast<f32>(kTerrainPatchQuads),
+                          static_cast<f32>(z) / static_cast<f32>(kTerrainPatchQuads));
+            mesh.vertices.push_back(Vertex{.position = Vec3(uv.x, 0.0f, uv.y),
+                                           .normal = Vec3(0.0f, 1.0f, 0.0f),
+                                           .tangent = Vec4(1.0f, 0.0f, 0.0f, 1.0f),
+                                           .uv = uv});
+        }
+    }
+    mesh.indices.reserve(static_cast<usize>(kTerrainPatchQuads) * kTerrainPatchQuads * 6u);
+    for (u32 z = 0; z < kTerrainPatchQuads; ++z)
+    {
+        for (u32 x = 0; x < kTerrainPatchQuads; ++x)
+        {
+            const u32 a = z * kEdge + x;
+            const u32 b = a + 1u;
+            const u32 c = a + kEdge;
+            const u32 d = c + 1u;
+            for (const u32 index : {a, c, d, a, d, b})
+            {
+                mesh.indices.push_back(index);
+            }
+        }
+    }
+    Submesh submesh;
+    submesh.indexCount = static_cast<u32>(mesh.indices.size());
+    mesh.submeshes.push_back(submesh);
+    mesh.computeBounds();
+    return mesh;
+}
+
 } // namespace illusion

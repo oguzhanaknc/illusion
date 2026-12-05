@@ -14,6 +14,7 @@
 /// }
 /// @endcode
 
+#include <illusion/assets/Mesh.hpp>
 #include <illusion/assets/TerrainData.hpp>
 #include <illusion/core/Base.hpp>
 #include <illusion/core/Math.hpp>
@@ -101,5 +102,9 @@ struct TerrainNode
 /// Morph factor (0 to 1) of a vertex at @p distance from the camera in a node with @p morphStart and
 /// @p morphEnd, as the terrain vertex stage computes it.
 [[nodiscard]] f32 terrainMorphFactor(f32 distance, f32 morphStart, f32 morphEnd) noexcept;
+
+/// The patch every node is drawn with: (kTerrainPatchQuads + 1)² vertices over [0, 1] in X and Z at height 0,
+/// each quad split along its diagonal from (x, z) to (x + 1, z + 1), counter-clockwise seen from above.
+[[nodiscard]] MeshData makeTerrainPatchMesh();
 
 } // namespace illusion

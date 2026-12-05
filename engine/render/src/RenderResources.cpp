@@ -791,6 +791,7 @@ struct RenderResources::Impl
         std::array<u32, kMaxShaderTextures> textures{}; // texture slots, by texture field
         nvrhi::BindingSetDesc set;
         bool moves = false;
+        bool terrain = false;
     };
 
     // The parameter blocks, table record and binding set items of @p desc (item 0, the constant buffer, is
@@ -854,10 +855,13 @@ struct RenderResources::Impl
         {
             setTexture(value.name, value.texture);
         }
-        // The standard shaders move only vertices of materials with a wind response.
+        // The standard shaders move only vertices of materials with a wind response; terrain vertices are
+        // placed on the heightmap by the vertex stage (ADR 0074).
+        parts.terrain = layout.terrain;
         parts.moves =
-            layout.worldOffset && (!standardLayout || readFloat(parts.block, layout, "windSway") > 0.0f ||
-                                   readFloat(parts.block, layout, "windFlutter") > 0.0f);
+            layout.terrain ||
+            (layout.worldOffset && (!standardLayout || readFloat(parts.block, layout, "windSway") > 0.0f ||
+                                    readFloat(parts.block, layout, "windFlutter") > 0.0f));
 
         const u32 sampler = samplerIndex(p.baseColorTexture.wrapU, p.baseColorTexture.wrapV);
         parts.record.sampler = sampler;
@@ -892,6 +896,7 @@ struct RenderResources::Impl
         material.alphaMode = desc.parameters.alphaMode;
         material.doubleSided = desc.parameters.doubleSided;
         material.moves = parts.moves;
+        material.terrain = parts.terrain;
         material.receiveDecals = desc.receiveDecals;
         material.textures = parts.textures;
         if (!material.constants || material.constants->getDesc().byteSize != parts.blockBytes)
