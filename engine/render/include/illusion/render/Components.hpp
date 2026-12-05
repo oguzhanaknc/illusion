@@ -83,12 +83,22 @@ struct RenderReflectionProbe
     u64 sourceKey = 0;                     ///< Key of the file it was resolved from; 0 for code.
 };
 
+/// The loaded baked data of an IrradianceVolume (runtime state, reflected as
+/// "illusion.RenderIrradianceVolume", TypeMeta::transient). A RenderAssetResolver writes it for an
+/// IrradianceVolume with `data`; the SceneRenderer copies it into its atlases. Code that bakes its own data
+/// adds it next to an IrradianceVolume without `data`.
+struct RenderIrradianceVolume
+{
+    std::shared_ptr<const ProbeData> data; ///< The data (null: none, still loading or failed).
+    u64 sourceKey = 0;                     ///< Key of the file it was resolved from; 0 for code.
+};
+
 /// Reflects the render Components of SceneComponents.hpp (MeshRenderer, Camera, DirectionalLight,
 /// PointLight, SkyLight and ProceduralSky as "illusion.<Name>"), Decal (DecalComponents.hpp),
-/// ReflectionProbe (ProbeComponents.hpp) and DepthOfField (CinematicEffects.hpp) with editor metadata, and
-/// RenderMesh, RenderSky, RenderParticles, RenderLensDirt, RenderDecal and RenderReflectionProbe as runtime
-/// state (TypeMeta::transient). Also reflects the structs
-/// ShadowSettings, PostProcessSettings (with AmbientOcclusionSettings, BloomSettings,
+/// ReflectionProbe and IrradianceVolume (ProbeComponents.hpp) and DepthOfField (CinematicEffects.hpp) with
+/// editor metadata, and RenderMesh, RenderSky, RenderParticles, RenderLensDirt, RenderDecal,
+/// RenderReflectionProbe and RenderIrradianceVolume as runtime state (TypeMeta::transient). Also reflects the
+/// structs ShadowSettings, PostProcessSettings (with AmbientOcclusionSettings, BloomSettings,
 /// TemporalAntiAliasingSettings and PostQualitySettings) and EnvironmentDesc as "illusion.<Name>" in
 /// registry.structs().
 void reflectRenderComponents(ComponentRegistry& registry = ComponentRegistry::instance());

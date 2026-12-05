@@ -129,6 +129,7 @@ add_executable(illusion_tests
     render/TestFrameCapture.cpp
     render/TestLightClusters.cpp
     render/TestPostProcess.cpp
+    render/TestIrradianceVolumes.cpp
     render/TestReflectionProbes.cpp
     render/TestRenderComponents.cpp
     render/TestShadows.cpp
@@ -414,6 +415,7 @@ add_executable(illusion_gpu_tests
     AllocationCounter.cpp
     gpu/TestDecals.cpp
     gpu/TestDepthOfField.cpp
+    gpu/TestIrradianceVolumes.cpp
     gpu/TestLensFlares.cpp
     gpu/TestMotionBlur.cpp
     gpu/TestRenderAssets.cpp

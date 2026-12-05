@@ -3,7 +3,8 @@
 /// @file
 /// Resolving asset references for the renderer: MeshRenderer and SkyLight (SceneComponents.hpp) become
 /// RenderMesh and RenderSky (Components.hpp) once their meshes, materials, textures and environments are
-/// loaded and on the GPU; a ReflectionProbe's baked data becomes a RenderReflectionProbe once loaded.
+/// loaded and on the GPU; the baked data of a ReflectionProbe or an IrradianceVolume becomes a
+/// RenderReflectionProbe or a RenderIrradianceVolume once loaded.
 ///
 /// A RenderAssetCache owns the loaded assets and is shared by every World drawn with the same
 /// RenderResources; each World gets a RenderAssetResolver. Call both once per frame on the render thread,
@@ -182,9 +183,9 @@ struct RenderAssetResolverStatistics
     u32 failures = 0;   ///< Renderers and sky lights resolved with an asset that failed, since construction.
 };
 
-/// Keeps the RenderMesh, RenderSky, RenderParticles, RenderLensDirt, RenderDecal and RenderReflectionProbe
-/// Components of one World in step with its MeshRenderer, SkyLight, ParticleEmitter, PostEffects, Decal and
-/// ReflectionProbe Components. Every update()
+/// Keeps the RenderMesh, RenderSky, RenderParticles, RenderLensDirt, RenderDecal, RenderReflectionProbe and
+/// RenderIrradianceVolume Components of one World in step with its MeshRenderer, SkyLight, ParticleEmitter,
+/// PostEffects, Decal, ReflectionProbe and IrradianceVolume Components. Every update()
 /// compares each MeshRenderer with the key its RenderMesh was resolved from (in parallel when given a Job
 /// System) and resolves only the ones that differ, so a World whose assets are all resolved costs a few
 /// nanoseconds per renderer and allocates nothing. Entities with the Inactive tag are skipped. Use on the
@@ -201,7 +202,7 @@ public:
     /// Adds RenderMesh to new MeshRenderers (RenderSky to new SkyLights with an environment,
     /// RenderLensDirt to new PostEffects with a lens dirt texture, RenderDecal to new Decals,
     /// RenderReflectionProbe to new ReflectionProbes with baked data, its cooked BC6H version on devices
-    /// with BC formats), removes the
+    /// with BC formats, RenderIrradianceVolume to new IrradianceVolumes with baked data), removes the
     /// ones whose source Component is gone, and re-resolves those whose source changed. A Decal whose
     /// material does not use a decal shader counts as a failure and draws nothing. Reports no texture
     /// demand: with a texture budget, the textures of materials not seen fall to their lowest levels.

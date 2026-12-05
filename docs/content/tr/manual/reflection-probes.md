@@ -100,4 +100,5 @@ bunu BC formatları olan cihazlarda yükler, diğerlerinde CPU'da çözer. `Rend
 karede en fazla 8 probe yükler, kameraya en yakın olandan başlayarak; cube map'inin yüz boyutu farklı olan bir
 probe renderer'ın `resolution`'ına göre yeniden örneklenir.
 
-Dağınık ışık için ışınım hacimleri ve temas gölgeleri sonraki sürümlerde gelecek (ROADMAP: PROBE).
+Yansımaları gölgelenen noktanın çevresindeki dağınık ışıkla ölçeklenir ([ışınım hacimleri](irradiance-volumes.md))
+ve GTAO'nun bent normal'leri onları girintilerde kapatır. Temas gölgeleri sonraki bir sürümde gelecek (ROADMAP: PROBE).

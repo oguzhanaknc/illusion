@@ -55,6 +55,7 @@ Sahne ayrıca [decal'leri](../decals.md) gösterir. `Scorch`, zeminde her alanı
 (`decalLayers` 5); `Glass Block`, scorch'un kutusunun içinde durur ve `receiveDecals` değeri `false` olan
 `assets/materials/glass.material` ile çizilir, bu yüzden decal ona inmez.
 Devre dışı `Hall Probe`, her alanı ayarlanmış bir `ReflectionProbe`'tur; bake edilmiş verisi `assets/probes/hall.probes`'u `tools/make_assets.py` yazar ([Yansıma probe'ları](../reflection-probes.md)).
+Devre dışı `Hall Light Volume`, aynı salonu kaplayan, her alanı ayarlanmış bir `IrradianceVolume`'dur; bake edilmiş probe'larını `assets/probes/hall_volume.probes` da `tools/make_assets.py` yazar ([Işınım hacimleri](../irradiance-volumes.md)).
 
 ## Showcase modülü
 

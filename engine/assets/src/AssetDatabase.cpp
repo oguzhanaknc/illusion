@@ -195,7 +195,7 @@ std::optional<ProbeData> AssetDatabase::loadProbes(std::string_view virtualPath,
     if (std::optional<AssetFile> file = readCache(cached, AssetType::Probes, kProbeDataFormatVersion))
     {
         if (Expected<ProbeData, ProbeDataError> data = decodeProbeData(file->payload);
-            data && data->format == ProbeFormat::BC6H)
+            data && isCookedProbeData(*data))
         {
             ++m_statistics.cacheHits;
             return std::move(*data);
@@ -232,7 +232,7 @@ std::optional<ProbeData> AssetDatabase::loadProbes(std::string_view virtualPath,
         return std::nullopt;
     }
     std::optional<ProbeData> compressed;
-    if (data->format == ProbeFormat::BC6H)
+    if (isCookedProbeData(*data))
     {
         compressed = std::move(*data);
     }

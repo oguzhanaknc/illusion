@@ -568,7 +568,7 @@ std::optional<BakedEnvironment> decompressEnvironment(const BakedEnvironment& ba
 std::optional<ProbeData> compressProbeData(const ProbeData& data, TextureQuality quality, JobSystem* jobs)
 {
     ILL_PROFILE_SCOPE();
-    if (data.format != ProbeFormat::Rgba16F || !isValidProbeData(data))
+    if (data.kind != ProbeKind::Reflection || data.format != ProbeFormat::Rgba16F || !isValidProbeData(data))
     {
         return std::nullopt;
     }

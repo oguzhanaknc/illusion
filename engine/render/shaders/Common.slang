@@ -18,14 +18,16 @@ struct LocalLightData
 {
     float4 positionRange; // xyz: position, w: range
     float4 color;         // rgb: colour * intensity, w: 1 + its slot in ViewConstants::pointShadows (0: none)
-    float4 spot;          // xyz: direction the spot light points, w: cosine of its outer angle (-2: a point light)
-    float4 params;        // x: 1 / (cosine of the inner angle - cosine of the outer angle)
+    float4 spot;   // xyz: direction the spot light points, w: cosine of its outer angle (-2: a point light)
+    float4 params; // x: 1 / (cosine of the inner angle - cosine of the outer angle)
 };
 
 // The light reaching @p position from @p light, without shadows, as a fraction of its colour: inverse-square
-// falloff windowed to reach zero at the range (Karis 2013), times the spot cone. @p toLight is the vector from
+// falloff windowed to reach zero at the range (Karis 2013), times the spot cone. @p toLight is the vector
+// from
 // @p position to the light.
-float localLightAttenuation(LocalLightData light, float3 position, float minDistanceSquared, out float3 toLight)
+float localLightAttenuation(LocalLightData light, float3 position, float minDistanceSquared,
+                            out float3 toLight)
 {
     toLight = light.positionRange.xyz - position;
     const float distanceSquared = max(dot(toLight, toLight), minDistanceSquared);
@@ -97,8 +99,8 @@ struct InstanceData
 
 // InstanceData::extra.w (matches kLodFade* in SceneRenderer.cpp): the level of detail in bits 20-23 and,
 // while an instance cross-fades between two levels, bit 17 with the fade threshold in bits 0-15; bit 16 marks
-// the outgoing level. Bits 24-31 hold the decal layers it receives on, which the depth prepass writes into the
-// receiver mask (ADR 0066).
+// the outgoing level. Bits 24-31 hold the decal layers it receives on, which the depth prepass writes into
+// the receiver mask (ADR 0066).
 static const uint kDecalLayerShift = 24u;
 static const uint kLodFadeActive = 1u << 17;
 static const uint kLodFadeOutgoing = 1u << 16;
@@ -126,7 +128,7 @@ struct ViewConstants
     float4 effects;        // x: 1 if screen-space ambient occlusion is applied
     uint directionalCount;
     uint localLightCount; // point and spot lights in the light list, at most kMaxLocalLights
-    uint decals; // 1 in frames with a decal pass: the forward passes blend the decal buffer
+    uint decals;          // 1 in frames with a decal pass: the forward passes blend the decal buffer
     uint padding;
     DirectionalLightData directional[kMaxDirectionalLights];
     float4x4 inverseViewProjection;
@@ -134,30 +136,47 @@ struct ViewConstants
     float4 sky;           // x: specular intensity, y: last specular mip, z: background intensity
     float4 sh[9];         // diffuse irradiance (SH, intensity applied), rgb
     ShadowCascadeData cascades[kMaxShadowCascades];
-    float4 shadow;        // x: cascade count (0 = off), y: shadowed directional light, z: tan(light angular radius), w: map resolution
+    float4 shadow; // x: cascade count (0 = off), y: shadowed directional light, z: tan(light angular radius),
+                   // w: map resolution
     float4 shadowBias;    // x: depth bias (world), y: normal bias (texels), z: max distance
     float4 cameraForward; // xyz: camera forward axis
     float4x4 unjitteredViewProjection;
     float4x4 previousViewProjection; // unjittered, previous frame
-    float4 wind;        // xyz: normalized direction, w: speed (m/s; 0 without a Wind)
-    float4 windGusts;   // x: gust strength, y: gust frequency, z: turbulence, w: time
-    float4 windHistory; // x: time of the previous frame
-    AtmosphereData atmosphere; // the SkyAtmosphere, when atmosphereLook.z is 1
-    float4 atmosphereLook;     // x: star brightness, y: seconds (twinkling), z: 1 with a SkyAtmosphere, w: moon lit fraction
-    float4 fog;       // VolumetricFog (FogSample.slang): x: 1 with fog, y: near, z: slices / log(far / near), w: slices
-    float4 fogScreen; // xy: 1 / render size, zw: render size in pixels
+    float4 wind;                     // xyz: normalized direction, w: speed (m/s; 0 without a Wind)
+    float4 windGusts;                // x: gust strength, y: gust frequency, z: turbulence, w: time
+    float4 windHistory;              // x: time of the previous frame
+    AtmosphereData atmosphere;       // the SkyAtmosphere, when atmosphereLook.z is 1
+    float4 atmosphereLook; // x: star brightness, y: seconds (twinkling), z: 1 with a SkyAtmosphere, w: moon
+                           // lit fraction
+    float4 fog; // VolumetricFog (FogSample.slang): x: 1 with fog, y: near, z: slices / log(far / near), w:
+                // slices
+    float4 fogScreen;                                      // xy: 1 / render size, zw: render size in pixels
     PointShadowData pointShadows[kMaxShadowedPointLights]; // the shadowed point lights of the frame
-    float4 reflections;      // screen-space reflections: x: 1 when on, y: max roughness, z: max distance (m), w: steps
+    float4 reflections; // screen-space reflections: x: 1 when on, y: max roughness, z: max distance (m), w:
+                        // steps
     float4 reflectionParams; // x: thickness (m), y: intensity, z: frame index (ray noise)
-    float4 probes;           // reflection probes (ReflectionProbes.slang): x: records in the list, y: last mip
+    float4 probes;  // reflection probes (ReflectionProbes.slang): x: records in the list, y: last mip
+    float4 volumes; // irradiance volumes (IrradianceVolumes.slang): x: records, yz: 1 / distance atlas size
 };
 
-// A reflection probe of the view (docs/adr/0073-reflection-and-irradiance-probes.md), in the order it is blended.
+// A reflection probe of the view (docs/adr/0073-reflection-and-irradiance-probes.md), in the order it is
+// blended.
 struct ReflectionProbeData
 {
     float4x4 worldToBox; // rigid: world -> box space in metres, the capture point at the origin
     float4 halfSize;     // xyz: half the box size (m), w: blend distance (m)
-    float4 params;       // x: slot in the probe cube map array, y: intensity, z: 1 with box projection
+    float4 params; // x: slot in the probe cube map array, y: intensity, z: 1 with box projection, w: the
+                   // average irradiance of the volumes at its centre (0: not normalised)
+};
+
+// An irradiance volume of the view (docs/adr/0073-reflection-and-irradiance-probes.md), in the order it is
+// blended. Its probes sit at the corners of the grid cells of the box.
+struct IrradianceVolumeData
+{
+    float4x4 worldToBox; // rigid: world -> box space in metres, the box centre at the origin
+    float4 halfSize;     // xyz: half the box size (m), w: blend distance (m)
+    float4 counts;       // xyz: probes along x, y and z, w: index of its first probe in the atlases
+    float4 params;       // x: intensity, y: normal bias (m), z: view bias (m)
 };
 
 // Gust factor of the wind at a world position: 1 on average, fronts travel downwind. Matches windGust() in

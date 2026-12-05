@@ -1,12 +1,14 @@
 #pragma once
 
 /// @file
-/// Baking reflection probes (docs/adr/0073-reflection-and-irradiance-probes.md): every active ReflectionProbe
-/// of a World captured by a SceneRenderer, twice by default so that the second pass sees the probes of the
-/// first (a second bounce of light), and read back as ProbeData for `.probes` files. The editor calls it; a
+/// Baking probes (docs/adr/0073-reflection-and-irradiance-probes.md): every active ReflectionProbe of a World
+/// captured by a SceneRenderer, twice by default so that the second pass sees the probes of the first (a
+/// second bounce of light), and read back as ProbeData for `.probes` files; and every probe of every active
+/// IrradianceVolume captured the same way and turned into SH and distance maps. The editor calls them; a
 /// probe's file then holds what a capture at run time would show, without the capture.
 ///
 /// @code
+/// auto volumes = illusion::bakeIrradianceVolumes(device, resources, world);
 /// auto baked = illusion::bakeReflectionProbes(device, resources, world);
 /// for (const illusion::BakedReflectionProbe& probe : *baked)
 /// {
@@ -74,5 +76,48 @@ enum class ReflectionProbeBakeError : u8
 [[nodiscard]] Expected<std::vector<BakedReflectionProbe>, ReflectionProbeBakeError>
 bakeReflectionProbes(RenderDevice& device, RenderResources& resources, World& world,
                      const ReflectionProbeBakeDesc& desc = {});
+
+/// Settings of bakeIrradianceVolumes().
+struct IrradianceVolumeBakeDesc
+{
+    /// The renderer whose views capture the probes; the bake turns on its back-face mask and turns off what
+    /// needs a history or a larger image (ambient occlusion, temporal anti-aliasing, bloom, screen-space
+    /// reflections, depth of field, motion blur, occlusion culling).
+    SceneRendererDesc renderer{};
+    u32 bounces = 2; ///< Passes over every volume, 1 to 4; each pass sees the volumes of the one before.
+    /// Borrowed bitset of hidden entities (RenderView::hiddenEntities): the captures do not draw them.
+    std::span<const u64> hiddenEntities{};
+    const AnimationWorld* animation = nullptr; ///< Poses of skinned meshes (RenderView::animation), or null.
+    const DecalPool* decals = nullptr;         ///< Decals spawned at run time (RenderView::decals), or null.
+    JobSystem* jobs = nullptr;                 ///< Culling jobs of the captures, or null.
+};
+
+/// One baked irradiance volume.
+struct BakedIrradianceVolume
+{
+    Entity entity;  ///< The IrradianceVolume's Entity.
+    ProbeData data; ///< Its probes (ProbeKind::Irradiance) with its box.
+};
+
+/// Why bakeIrradianceVolumes() failed.
+enum class IrradianceVolumeBakeError : u8
+{
+    Renderer, ///< The SceneRenderer, its target or the bake passes could not be created.
+    Readback, ///< A volume's probes could not be read back from the GPU.
+};
+
+/// Stable name of @p error, e.g. "Readback".
+[[nodiscard]] std::string_view irradianceVolumeBakeErrorName(IrradianceVolumeBakeError error) noexcept;
+
+/// Captures every probe of every active IrradianceVolume with a Transform and valid probe counts of
+/// @p world (its baked data ignored) @p desc.bounces times, each probe from six 32-texel views, and returns
+/// their SH (cosine-convolved), octahedral distance maps and live flags (a probe that sees back faces of
+/// one-sided surfaces in most directions is inside geometry: dead), in Entity order. While it runs, the
+/// RenderIrradianceVolume Components of the volumes hold the data of the pass before (none in the first);
+/// the ones they had are restored after. Records and submits its own command lists and waits for the GPU:
+/// call it on the render thread between frames. An empty result for a World without volumes.
+[[nodiscard]] Expected<std::vector<BakedIrradianceVolume>, IrradianceVolumeBakeError>
+bakeIrradianceVolumes(RenderDevice& device, RenderResources& resources, World& world,
+                      const IrradianceVolumeBakeDesc& desc = {});
 
 } // namespace illusion

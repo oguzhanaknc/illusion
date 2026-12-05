@@ -1393,7 +1393,7 @@ struct RenderAssetCache::Impl
             {
                 Expected<ProbeData, ProbeDataError> data =
                     decodeProbeData(entry.cooked.value().file->payload);
-                if (data && data->format == ProbeFormat::BC6H)
+                if (data && isCookedProbeData(*data))
                 {
                     loaded = std::make_shared<const ProbeData>(std::move(*data));
                 }
@@ -2339,13 +2339,21 @@ struct RenderAssetResolver::Impl
         }
     }
 
-    // Keeps the RenderReflectionProbe of probes with baked data in step with it, as updateSkies() does: data
-    // that failed to load (logged once by the cache) leaves the probe to be captured.
+    // Keeps the RenderReflectionProbe of probes and the RenderIrradianceVolume of volumes with baked data in
+    // step with it, as updateSkies() does: data that failed to load (logged once by the cache) leaves a probe
+    // to be captured and a volume dark.
     void updateProbes(World& world, bool everything)
     {
+        updateProbeData<ReflectionProbe, RenderReflectionProbe>(world, everything);
+        updateProbeData<IrradianceVolume, RenderIrradianceVolume>(world, everything);
+    }
+
+    template <class Saved, class Runtime>
+    void updateProbeData(World& world, bool everything)
+    {
         scratch.clear();
-        world.query<const ReflectionProbe>().without<RenderReflectionProbe, Inactive>().each(
-            [this](Entity entity, const ReflectionProbe& probe) {
+        world.query<const Saved>().template without<Runtime, Inactive>().each(
+            [this](Entity entity, const Saved& probe) {
                 if (probe.data)
                 {
                     scratch.push_back(entity);
@@ -2353,23 +2361,23 @@ struct RenderAssetResolver::Impl
             });
         for (const Entity entity : scratch)
         {
-            world.emplace<RenderReflectionProbe>(entity, RenderReflectionProbe{});
+            world.emplace<Runtime>(entity, Runtime{});
         }
         scratch.clear();
-        world.query<const RenderReflectionProbe>().without<ReflectionProbe>().each(
-            [this](Entity entity, const RenderReflectionProbe& baked) {
+        world.query<const Runtime>().template without<Saved>().each(
+            [this](Entity entity, const Runtime& baked) {
                 if (baked.sourceKey != 0)
                 {
                     scratch.push_back(entity);
                 }
             });
-        world.query<const ReflectionProbe, RenderReflectionProbe>().without<Inactive>().each(
-            [this, everything](Entity entity, const ReflectionProbe& probe, RenderReflectionProbe& target) {
+        world.query<const Saved, Runtime>().template without<Inactive>().each(
+            [this, everything](Entity entity, const Saved& probe, Runtime& target) {
                 if (!probe.data)
                 {
                     if (target.sourceKey != 0)
                     {
-                        scratch.push_back(entity); // the data was cleared: the RenderReflectionProbe was ours
+                        scratch.push_back(entity); // the data was cleared: the runtime Component was ours
                     }
                     return;
                 }
@@ -2392,7 +2400,7 @@ struct RenderAssetResolver::Impl
             });
         for (const Entity entity : scratch)
         {
-            world.remove<RenderReflectionProbe>(entity);
+            world.remove<Runtime>(entity);
         }
     }
 
@@ -2573,6 +2581,12 @@ struct RenderAssetResolver::Impl
             if (probe.data)
             {
                 probesInUse.insert(probeKey(probe.data.id));
+            }
+        });
+        world.query<const IrradianceVolume>().each([&](Entity, const IrradianceVolume& volume) {
+            if (volume.data)
+            {
+                probesInUse.insert(probeKey(volume.data.id));
             }
         });
         world.query<const SkyLight>().each([&](Entity entity, const SkyLight& sky) {

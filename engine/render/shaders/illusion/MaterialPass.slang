@@ -7,17 +7,17 @@
 //   ILLUSION_MATERIAL_PARAMETERS: Parameters has fields;
 //   ILLUSION_PARAMETER_PADDING: 32-bit words that pad Parameters to 256 bytes in a structured buffer;
 //   ILLUSION_SHADING_MODEL: the ShadingModel value (ShaderAsset.hpp).
-// Vertex input is the engine's Vertex plus the colour stream (MaterialVaryings.slang); the space-0 bindings are
-// those of ForwardBindings.slang or, for shadow casters, the shadow pass's. Material bindings: bound passes take
-// the parameter block at b0 and the textures at t0..t7 of space 1 with one sampler at s0; bindless passes read
-// the material's record from t11 of space 0 by the instance's material index and the textures from the
-// descriptor array of space 1. SceneRenderer.cpp and RenderResources.cpp must match. The opaque and masked
-// variants of the prepasses write the receiver mask of decals (the instance's decal layers, ADR 0066) into the
-// target after their others, which SceneRenderer leaves out when it draws no decals; their forward variants
-// blend the decal buffer into the surface before it is lit.
+// Vertex input is the engine's Vertex plus the colour stream (MaterialVaryings.slang); the space-0 bindings
+// are those of ForwardBindings.slang or, for shadow casters, the shadow pass's. Material bindings: bound
+// passes take the parameter block at b0 and the textures at t0..t7 of space 1 with one sampler at s0;
+// bindless passes read the material's record from t11 of space 0 by the instance's material index and the
+// textures from the descriptor array of space 1. SceneRenderer.cpp and RenderResources.cpp must match. The
+// opaque and masked variants of the prepasses write the receiver mask of decals (the instance's decal layers,
+// ADR 0066) into the target after their others, which SceneRenderer leaves out when it draws no decals; their
+// forward variants blend the decal buffer into the surface before it is lit.
 
-#include "Surface.slang"
 #include "MaterialVaryings.slang"
+#include "Surface.slang"
 
 static const uint kMaxMaterialTextures = 8;
 
@@ -66,8 +66,8 @@ Texture2D g_textures[] : register(t0, space1);
 float4 illusionSampleTexture(uint material, Texture2DSlot texture, float2 uv)
 {
     const uint samplerIndex = g_materialTable[material].header.x;
-    return g_textures[NonUniformResourceIndex(texture)].Sample(g_materialSamplers[NonUniformResourceIndex(samplerIndex)],
-                                                               uv);
+    return g_textures[NonUniformResourceIndex(texture)].Sample(
+        g_materialSamplers[NonUniformResourceIndex(samplerIndex)], uv);
 }
 
 float4 illusionSampleTextureLevel(uint material, Texture2DSlot texture, float2 uv, float level)
@@ -92,7 +92,8 @@ float4 illusionSampleTexture(uint material, Texture2DSlot texture, float2 uv)
 
 float4 illusionSampleTextureLevel(uint material, Texture2DSlot texture, float2 uv, float level)
 {
-    return g_materialTextures[min(texture, kMaxMaterialTextures - 1)].SampleLevel(g_materialSampler, uv, level);
+    return g_materialTextures[min(texture, kMaxMaterialTextures - 1)].SampleLevel(g_materialSampler, uv,
+                                                                                  level);
 }
 
 #endif
@@ -110,7 +111,8 @@ Parameters illusionMaterialParameters(uint material)
 }
 
 #if defined(ILLUSION_WORLD_OFFSET)
-float3 materialOffset(InstanceData instance, float3 origin, float3 world, float3 normal, float2 uv, float time)
+float3 materialOffset(InstanceData instance, float3 origin, float3 world, float3 normal, float2 uv,
+                      float time)
 {
     WorldOffsetInput input;
     input.worldPosition = world;
@@ -124,17 +126,16 @@ float3 materialOffset(InstanceData instance, float3 origin, float3 world, float3
 }
 #endif
 
-[shader("vertex")]
-VertexOutput vertexMain(VertexInput input, uint vertexId: SV_VertexID, uint instanceId: SV_InstanceID,
-                        uint firstInstance: SV_StartInstanceLocation)
-{
+[shader("vertex")] VertexOutput vertexMain(VertexInput input, uint vertexId : SV_VertexID,
+                                           uint instanceId : SV_InstanceID,
+                                           uint firstInstance : SV_StartInstanceLocation) {
 #if defined(ILLUSION_PASS_SHADOW_CASTER)
     const InstanceData instance = g_instances[g_push.instanceOffset + instanceId];
     const float3 previousPosition = input.position;
 #else
-    // Multi-draw indirect passes each draw's draw-list offset as its first instance; single draws pass it as a
-    // push constant. Skinned draws bind their vertices at an offset and start at vertex 0, so the vertex ID is
-    // the vertex's index in the instance's range.
+    // Multi-draw indirect passes each draw's draw-list offset as its first instance; single draws pass it as
+    // a push constant. Skinned draws bind their vertices at an offset and start at vertex 0, so the vertex ID
+    // is the vertex's index in the instance's range.
     const InstanceData instance = g_instances[g_drawList[g_push.instanceOffset + firstInstance + instanceId]];
     const float3 previousPosition = (g_push.flags & kForwardSkinned) != 0u
                                         ? g_previousPositions[g_push.previousVertex + vertexId].xyz
@@ -160,7 +161,8 @@ VertexOutput vertexMain(VertexInput input, uint vertexId: SV_VertexID, uint inst
     else
     {
         const uint face = g_push.cascade - kMaxShadowCascades;
-        output.position = mul(g_view.pointShadows[face / kPointShadowFaces].faces[face % kPointShadowFaces], world);
+        output.position =
+            mul(g_view.pointShadows[face / kPointShadowFaces].faces[face % kPointShadowFaces], world);
     }
 #else
     output.position = mul(g_view.viewProjection, world);
@@ -216,8 +218,9 @@ SurfaceInput surfaceInput(VertexOutput input, bool frontFace)
     surface.bitangent = b;
     surface.uv = input.uv;
     surface.color = input.color;
-    surface.viewDirection = g_view.effects.z > 0.5 ? -g_view.cameraForward.xyz
-                                                   : normalize(g_view.cameraPosition.xyz - input.worldPosition);
+    surface.viewDirection = g_view.effects.z > 0.5
+                                ? -g_view.cameraForward.xyz
+                                : normalize(g_view.cameraPosition.xyz - input.worldPosition);
     surface.time = g_view.windGusts.w;
     surface.customData = input.customData;
     surface.frontFace = frontFace;
@@ -295,9 +298,16 @@ float3 shadeSurface(VertexOutput input, SurfaceInput surfaceIn, SurfaceOutput ou
         (kShadingModel == kShadingModelTwoSidedFoliage || kShadingModel == kShadingModelSubsurface) &&
         transmission > 0.0;
     float ambientOcclusion = saturate(output.occlusion);
+    surface.bentNormal = normal;
+    surface.irradianceAverage = 0.0;
     if ((g_push.flags & 1u) != 0u && g_view.effects.x > 0.5)
     {
-        ambientOcclusion *= g_ambientOcclusion.Load(int3(int2(input.position.xy), 0));
+        const float4 screenOcclusion = g_ambientOcclusion.Load(int3(int2(input.position.xy), 0));
+        ambientOcclusion *= screenOcclusion.w;
+        if (dot(screenOcclusion.xyz, screenOcclusion.xyz) > 0.25)
+        {
+            surface.bentNormal = normalize(screenOcclusion.xyz);
+        }
     }
     float3 color;
     if (kShadingModel == kShadingModelUnlit)
@@ -309,8 +319,8 @@ float3 shadeSurface(VertexOutput input, SurfaceInput surfaceIn, SurfaceOutput ou
         float4 reflection = float4(0.0, 0.0, 0.0, 0.0);
         if ((g_push.flags & 1u) != 0u)
         {
-            reflection =
-                screenSpaceReflection(input.worldPosition, surface.normal, surface.view, roughness, input.position.xy);
+            reflection = screenSpaceReflection(input.worldPosition, surface.normal, surface.view, roughness,
+                                               input.position.xy);
         }
         color = environmentLighting(surface, roughness, ambientOcclusion, reflection);
         const uint shadowedLight = uint(g_view.shadow.y);
@@ -320,13 +330,14 @@ float3 shadeSurface(VertexOutput input, SurfaceInput surfaceIn, SurfaceOutput ou
             float visibility = 1.0;
             if (i == shadowedLight)
             {
-                visibility = shadowVisibility(input.worldPosition,
-                                              receiverNormal(surfaceIn.normal, -light.direction.xyz, translucent),
-                                              input.position.xy);
+                visibility = shadowVisibility(
+                    input.worldPosition, receiverNormal(surfaceIn.normal, -light.direction.xyz, translucent),
+                    input.position.xy);
             }
             color += shade(surface, -light.direction.xyz, light.color.rgb * visibility);
         }
-        const float viewDepth = dot(input.worldPosition - g_view.cameraPosition.xyz, g_view.cameraForward.xyz);
+        const float viewDepth =
+            dot(input.worldPosition - g_view.cameraPosition.xyz, g_view.cameraForward.xyz);
         const uint2 list =
             clusterLights(g_lightGrid, clusterIndex(input.position.xy * g_view.fogScreen.xy, viewDepth));
         for (uint k = 0; k < list.y; ++k)
@@ -343,7 +354,8 @@ float3 shadeSurface(VertexOutput input, SurfaceInput surfaceIn, SurfaceOutput ou
             }
             if (attenuation > 0.0)
             {
-                color += shade(surface, toLight * rsqrt(max(dot(toLight, toLight), 1e-8)), light.color.rgb * attenuation);
+                color += shade(surface, toLight * rsqrt(max(dot(toLight, toLight), 1e-8)),
+                               light.color.rgb * attenuation);
             }
         }
     }
@@ -351,16 +363,29 @@ float3 shadeSurface(VertexOutput input, SurfaceInput surfaceIn, SurfaceOutput ou
 
     switch (uint(g_view.effects.y))
     {
-    case 1: color = baseColor + emission; break;
-    case 2: color = baseColor; break;
-    case 3: color = surface.normal * 0.5 + 0.5; break;
-    case 4: color = roughness.xxx; break;
-    case 5: color = metallic.xxx; break;
-    case 6: color = ambientOcclusion.xxx; break;
+    case 1:
+        color = baseColor + emission;
+        break;
+    case 2:
+        color = baseColor;
+        break;
+    case 3:
+        color = surface.normal * 0.5 + 0.5;
+        break;
+    case 4:
+        color = roughness.xxx;
+        break;
+    case 5:
+        color = metallic.xxx;
+        break;
+    case 6:
+        color = ambientOcclusion.xxx;
+        break;
     case 7:
     {
         const float distance = dot(input.worldPosition - g_view.cameraPosition.xyz, g_view.cameraForward.xyz);
-        const float3 colors[4] = {float3(1, 0.2, 0.2), float3(0.2, 1, 0.2), float3(0.2, 0.2, 1), float3(1, 1, 0.2)};
+        const float3 colors[4] = {float3(1, 0.2, 0.2), float3(0.2, 1, 0.2), float3(0.2, 0.2, 1),
+                                  float3(1, 1, 0.2)};
         color = float3(0.2, 0.2, 0.2);
         for (uint c = 0; c < uint(g_view.shadow.x); ++c)
         {
@@ -372,7 +397,9 @@ float3 shadeSurface(VertexOutput input, SurfaceInput surfaceIn, SurfaceOutput ou
         }
         break;
     }
-    case 8: color = float3(motionVector(input) * 8.0 + 0.5, 0.5); break;
+    case 8:
+        color = float3(motionVector(input) * 8.0 + 0.5, 0.5);
+        break;
     case 9:
     {
         const float3 levels[4] = {float3(0.2, 0.9, 0.2), float3(0.95, 0.9, 0.2), float3(1.0, 0.55, 0.1),
@@ -383,28 +410,31 @@ float3 shadeSurface(VertexOutput input, SurfaceInput surfaceIn, SurfaceOutput ou
     case 11:
     {
         // Lights in the cluster: black none, then blue, green, yellow, red at 32 or more.
-        const float viewDepth = dot(input.worldPosition - g_view.cameraPosition.xyz, g_view.cameraForward.xyz);
+        const float viewDepth =
+            dot(input.worldPosition - g_view.cameraPosition.xyz, g_view.cameraForward.xyz);
         const float count = float(
             clusterLights(g_lightGrid, clusterIndex(input.position.xy * g_view.fogScreen.xy, viewDepth)).y);
         const float t = saturate(count / 32.0);
-        color = count < 0.5 ? float3(0.0, 0.0, 0.0)
-                            : saturate(float3(t * 2.0 - 0.5, 1.5 - abs(t * 2.0 - 1.0) * 2.0, 1.0 - t * 2.0)) *
-                                  (0.25 + 0.75 * saturate(dot(surface.normal, float3(0.3, 0.8, 0.5)) * 0.5 + 0.5));
+        color = count < 0.5
+                    ? float3(0.0, 0.0, 0.0)
+                    : saturate(float3(t * 2.0 - 0.5, 1.5 - abs(t * 2.0 - 1.0) * 2.0, 1.0 - t * 2.0)) *
+                          (0.25 + 0.75 * saturate(dot(surface.normal, float3(0.3, 0.8, 0.5)) * 0.5 + 0.5));
         break;
     }
     }
     if ((g_push.flags & 2u) != 0u && uint(g_view.effects.y) == 0u)
     {
-        const float viewDepth = dot(input.worldPosition - g_view.cameraPosition.xyz, g_view.cameraForward.xyz);
-        const float4 fog =
-            sampleFog(g_fogVolume, g_clampSampler, g_view.fog, input.position.xy * g_view.fogScreen.xy, viewDepth);
+        const float viewDepth =
+            dot(input.worldPosition - g_view.cameraPosition.xyz, g_view.cameraForward.xyz);
+        const float4 fog = sampleFog(g_fogVolume, g_clampSampler, g_view.fog,
+                                     input.position.xy * g_view.fogScreen.xy, viewDepth);
         color = color * fog.a + fog.rgb;
     }
     return color;
 }
 
-[shader("fragment")]
-float4 fragmentMain(VertexOutput input, bool frontFace: SV_IsFrontFace) : SV_Target
+[shader("fragment")] float4 fragmentMain(VertexOutput input, bool frontFace : SV_IsFrontFace)
+    : SV_Target
 {
     const SurfaceInput surfaceIn = surfaceInput(input, frontFace);
     SurfaceOutput output = surface(surfaceIn);
@@ -412,6 +442,12 @@ float4 fragmentMain(VertexOutput input, bool frontFace: SV_IsFrontFace) : SV_Tar
     {
         discard;
     }
+#if !defined(ILLUSION_ALPHA_BLEND)
+    if ((g_push.flags & kForwardBackFaceMask) != 0u && !frontFace)
+    {
+        return float4(0.0, 0.0, 0.0, -1.0);
+    }
+#endif
     float3 normal = shadingNormal(surfaceIn, output);
 #if !defined(ILLUSION_ALPHA_BLEND)
     if (g_view.decals != 0u)
@@ -429,9 +465,7 @@ float4 fragmentMain(VertexOutput input, bool frontFace: SV_IsFrontFace) : SV_Tar
 
 #elif defined(ILLUSION_PASS_DEPTH_PREPASS) || defined(ILLUSION_PASS_SHADOW_CASTER)
 
-[shader("fragment")]
-void fragmentMain(VertexOutput input, bool frontFace: SV_IsFrontFace)
-{
+[shader("fragment")] void fragmentMain(VertexOutput input, bool frontFace : SV_IsFrontFace) {
 #if defined(ILLUSION_ALPHA_MASK)
     if (discarded(input, surface(surfaceInput(input, frontFace))))
     {
@@ -453,9 +487,7 @@ struct PrepassMotion
     uint mask : SV_Target1; // receiver mask of decals
 };
 
-[shader("fragment")]
-PrepassMotion fragmentMain(VertexOutput input, bool frontFace: SV_IsFrontFace)
-{
+[shader("fragment")] PrepassMotion fragmentMain(VertexOutput input, bool frontFace : SV_IsFrontFace) {
 #if defined(ILLUSION_ALPHA_MASK)
     if (discarded(input, surface(surfaceInput(input, frontFace))))
     {
@@ -476,10 +508,11 @@ PrepassMotion fragmentMain(VertexOutput input, bool frontFace: SV_IsFrontFace)
 #elif defined(ILLUSION_PASS_ENTITY_IDS) && defined(ILLUSION_ALPHA_BLEND)
 
 // Transparent picking treats any nonzero coverage as pickable.
-[shader("fragment")]
-uint2 fragmentMain(VertexOutput input, bool frontFace: SV_IsFrontFace) : SV_Target0
+[shader("fragment")] uint2 fragmentMain(VertexOutput input, bool frontFace : SV_IsFrontFace)
+    : SV_Target0
 {
-    if (surface(surfaceInput(input, frontFace)).opacity <= 0.0 || lodFadeDiscard(input.lod, input.position.xy))
+    if (surface(surfaceInput(input, frontFace)).opacity <= 0.0 ||
+        lodFadeDiscard(input.lod, input.position.xy))
     {
         discard;
     }
@@ -495,9 +528,7 @@ struct PrepassIds
     uint mask : SV_Target2; // receiver mask of decals
 };
 
-[shader("fragment")]
-PrepassIds fragmentMain(VertexOutput input, bool frontFace: SV_IsFrontFace)
-{
+[shader("fragment")] PrepassIds fragmentMain(VertexOutput input, bool frontFace : SV_IsFrontFace) {
 #if defined(ILLUSION_ALPHA_MASK)
     if (discarded(input, surface(surfaceInput(input, frontFace))))
     {

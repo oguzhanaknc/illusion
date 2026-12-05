@@ -950,7 +950,8 @@ The renderer shades into an internal HDR image and finishes each frame with post
 
 1. A depth prepass for opaque and alpha-masked Meshes, which also removes overdraw from shading and writes
    the receiver mask of [decals](decals.md).
-2. **Ambient occlusion** (GTAO) from the depth buffer darkens indirect light in creases and contacts.
+2. **Ambient occlusion** (GTAO) from the depth buffer darkens indirect light in creases and contacts; its bent
+   normals occlude reflections that point into them ([specular occlusion](irradiance-volumes.md#specular-occlusion-and-normalised-reflections)).
 3. The **decal pass** projects each visible `Decal` into the decal buffer; the shading below reads it.
 4. Volumetric fog, opaque shading, the sky, the **decal emission pass** (glowing decals, added to the HDR
    colour before the fog covers it), blended Meshes, then [particles](particles.md#drawing).

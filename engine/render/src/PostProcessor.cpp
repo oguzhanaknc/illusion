@@ -396,8 +396,8 @@ void PostProcessor::resize(nvrhi::ITexture* hdr, nvrhi::ITexture* depth, nvrhi::
     m_bloomFirstSets[kDepthOfField] = nullptr;
     m_exposureSets[kDepthOfField] = nullptr;
     m_rawAmbientOcclusion =
-        createTarget(m_device, m_width, m_height, nvrhi::Format::R32_FLOAT, 1, "GTAO raw");
-    m_ambientOcclusion = createTarget(m_device, m_width, m_height, nvrhi::Format::R32_FLOAT, 1, "GTAO");
+        createTarget(m_device, m_width, m_height, nvrhi::Format::RGBA16_FLOAT, 1, "GTAO raw");
+    m_ambientOcclusion = createTarget(m_device, m_width, m_height, nvrhi::Format::RGBA16_FLOAT, 1, "GTAO");
     m_history[0] = createTarget(m_device, m_width, m_height, kHdrFormat, 1, "TAA history 0");
     m_history[1] = createTarget(m_device, m_width, m_height, kHdrFormat, 1, "TAA history 1");
     const u32 bloomWidth = std::max(m_width / 2, 1u);
@@ -441,6 +441,7 @@ void PostProcessor::beginFrame(nvrhi::ICommandList* commands, const Frame& frame
     Constants constants{};
     constants.inverseProjection = glm::inverse(frame.projection);
     constants.inverseViewProjection = glm::inverse(frame.viewProjection);
+    constants.inverseView = constants.inverseViewProjection * frame.projection;
     constants.previousViewProjection = frame.previousViewProjection;
     constants.size = Vec4(width, height, 1.0f / width, 1.0f / height);
     // Golden-ratio noise offset per frame lets TAA average the GTAO noise; without TAA it stays still.
