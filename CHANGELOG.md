@@ -10,6 +10,14 @@ version changes are in the contributor guide ("Versions and releases"). The vers
 
 ### Added
 
+- Probes in the editor and in game code (PROBE-5, ADR 0073): the Editor commands `probe.list`, `probe.bake`
+  (async: captures the edit scene in the viewport, writes the `.probes` files and sets each `data`), `probe.clear`
+  and `probe.refresh`; the **Lighting** window with the state of every probe, box and probe gizmos
+  (`ViewportVisualisers::probes`), the debug views `ReflectionProbes` and `IrradianceProbes`
+  (`RenderDebugView`, `ViewportShading`), `.probes` files in the asset catalogue (kind "Probes"), the scripting
+  API `ProbeService` (`refreshReflectionProbes()`, `refreshReflectionProbe()`; adapter `ProbeRefreshService`
+  over `ProbeRefreshQueue`, which the player and the editor viewports drain into their renderers) and
+  `kModuleApiVersion` 26: modules must be rebuilt.
 - Contact shadows (PROBE-4, ADR 0073): the saved field `contactShadows` on `DirectionalLight` (on by default, for
   the shadowed light), `PointLight` and `SpotLight` (off by default; they get small shadows without a shadow map),
   `ContactShadowSettings` in `PostProcessSettings` (`enabled`, `length`, `steps`, `thickness`, `maxDistance`) and

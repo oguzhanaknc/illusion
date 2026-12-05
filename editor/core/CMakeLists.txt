@@ -58,6 +58,7 @@ illusion_add_editor_library(illusion_editor_core STATIC
     src/commands/ParticleCommands.cpp
     src/commands/PlayCommands.cpp
     src/commands/PrefabCommands.cpp
+    src/commands/ProbeCommands.cpp
     src/commands/ProfilerCommands.cpp
     src/commands/ProjectCommands.cpp
     src/commands/SavesCommands.cpp

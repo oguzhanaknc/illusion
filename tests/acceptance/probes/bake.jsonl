@@ -1,0 +1,15 @@
+{"comment": "Probe commands (PROBE-5): an agent places a ReflectionProbe and an IrradianceVolume, reads their state, bakes them into .probes files, moves a probe to make it stale, clears the data and deletes the files. Baking and capturing need a GPU: without one the steps fail with 1400 (Unsupported). Replayed with --temp-workspace (editor/tests/CMakeLists.txt)."}
+{"call": "project.create", "params": {"directory": "probes", "name": "Probes", "template": "empty"}, "expect": {"result": {"name": "Probes"}}}
+{"call": "entity.create", "params": {"name": "Hall", "components": {"illusion.Transform": {"position": [0, 1.5, 0]}, "illusion.ReflectionProbe": {"size": [8, 3, 6]}}}}
+{"call": "entity.create", "params": {"name": "Hall Light", "components": {"illusion.Transform": {"position": [0, 1.5, 0]}, "illusion.IrradianceVolume": {"size": [8, 3, 6], "probeCounts": [2, 2, 2]}}}}
+{"call": "probe.list", "params": {}, "expect": {"result": {"total": 2, "reflectionProbes": 1, "irradianceVolumes": 1, "needBake": 2, "probes": [{"entity": {"path": "/Hall"}, "kind": "Reflection", "state": "Unbaked"}, {"entity": {"path": "/Hall Light"}, "kind": "Irradiance", "state": "Unbaked"}]}}}
+{"call": "probe.bake", "params": {"entity": "/Hall", "path": "assets:/probes/hall.probes", "bounces": 1}, "requires": "gpu", "expect": {"result": {"reflectionProbes": 1, "irradianceVolumes": 0, "written": 1, "probes": [{"entity": {"path": "/Hall"}, "path": "assets:/probes/hall.probes", "written": true, "dataChanged": true}]}}, "otherwise": {"error": {"code": 1400}}}
+{"call": "probe.bake", "params": {}, "requires": "gpu", "expect": {"result": {"reflectionProbes": 1, "irradianceVolumes": 1, "skipped": 0}}, "otherwise": {"error": {"code": 1400}}}
+{"call": "probe.list", "params": {}, "requires": "gpu", "expect": {"result": {"needBake": 0, "probes": [{"entity": {"path": "/Hall"}, "state": "Baked", "data": "assets:/probes/hall.probes"}, {"entity": {"path": "/Hall Light"}, "state": "Baked"}]}}, "otherwise": {"result": {"needBake": 2}}}
+{"call": "transform.set", "params": {"entities": ["/Hall"], "position": [2, 1.5, 0]}}
+{"call": "probe.list", "params": {"kind": "Reflection"}, "requires": "gpu", "expect": {"result": {"total": 1, "needBake": 1, "probes": [{"entity": {"path": "/Hall"}, "state": "Stale"}]}}, "otherwise": {"result": {"needBake": 1}}}
+{"call": "probe.refresh", "params": {"entity": "/Hall"}, "requires": "gpu", "expect": {"result": {"probes": 1}}, "otherwise": {"error": {"code": 1400}}}
+{"call": "probe.clear", "params": {"kind": "Reflection", "deleteFiles": true}, "requires": "gpu", "expect": {"result": {"cleared": [{"path": "/Hall"}], "deleted": 1}}, "otherwise": {"result": {"deleted": 0}}}
+{"call": "probe.list", "params": {"kind": "Reflection"}, "expect": {"result": {"probes": [{"entity": {"path": "/Hall"}, "state": "Unbaked", "data": ""}]}}}
+{"call": "probe.bake", "params": {"entity": "/Missing"}, "expect": {"error": {"code": 1200}}}
+{"call": "probe.bake", "params": {"bounces": 9}, "expect": {"error": {"code": 1202}}}

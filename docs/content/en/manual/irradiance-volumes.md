@@ -96,4 +96,11 @@ Two effects make reflections fit the diffuse light:
   reflection by the irradiance at the shaded point over the irradiance at the probe's centre (from the volumes
   and the sky), clamped to 0.25 to 4, so a reflection under a dark staircase stays dark.
 
+## In the editor
+
+The [Lighting](editor/lighting.md) window bakes the volumes together with the reflection probes: `probe.bake` with
+`"kind": "Irradiance"` bakes only the volumes, writes their `.probes` files and sets each volume's `data`. The
+Scene view draws a selected volume's box and a cross at each of its probes, and the debug view **Irradiance
+probes** shows the volume light along the surface normal.
+
 Contact shadows follow in a later version (ROADMAP: PROBE).

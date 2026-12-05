@@ -50,6 +50,7 @@ enum class Panel : u8
     InputActions,
     GamepadTester,
     Export,
+    Lighting,
     Inspector2,
     Inspector3,
     Inspector4,
@@ -112,6 +113,7 @@ class History;
 class ProfilerPanel;
 class ProjectSettingsPanel;
 class RenderingPanel;
+class LightingWindow;
 class InputActionsWindow;
 class GamepadTesterWindow;
 class ExportWindow;
@@ -215,6 +217,7 @@ struct EditorShell::Impl
     std::unique_ptr<detail::ProfilerPanel> profilerPanel;
     std::unique_ptr<detail::ProjectSettingsPanel> projectSettings;
     std::unique_ptr<detail::RenderingPanel> renderingPanel;
+    std::unique_ptr<detail::LightingWindow> lightingWindow;
     std::unique_ptr<detail::InputActionsWindow> inputActions;
     std::unique_ptr<detail::GamepadTesterWindow> gamepadTester;
     std::unique_ptr<detail::ExportWindow> exportWindow;

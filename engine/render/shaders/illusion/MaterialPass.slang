@@ -416,6 +416,36 @@ float3 shadeSurface(VertexOutput input, SurfaceInput surfaceIn, SurfaceOutput ou
                                   (0.25 + 0.75 * saturate(dot(surface.normal, float3(0.3, 0.8, 0.5)) * 0.5 + 0.5));
         break;
     }
+    case 12:
+    {
+        // Reflection probes covering the point: dark grey none, green one, yellow two, red three or more.
+        uint covering = 0u;
+        for (uint probeIndex = 0; probeIndex < uint(g_view.probes.x); ++probeIndex)
+        {
+            const ReflectionProbeData probe = g_reflectionProbes[probeIndex];
+            const float3 local = mul(probe.worldToBox, float4(input.worldPosition, 1.0)).xyz;
+            const float3 toFaces = probe.halfSize.xyz - abs(local);
+            covering += min(toFaces.x, min(toFaces.y, toFaces.z)) > 0.0 ? 1u : 0u;
+        }
+        const float3 levels[4] = {float3(0.15, 0.15, 0.15), float3(0.2, 0.9, 0.3), float3(0.95, 0.9, 0.2),
+                                  float3(0.95, 0.2, 0.2)};
+        color = levels[min(covering, 3u)] * (0.35 + 0.65 * saturate(dot(surface.normal, float3(0.3, 0.8, 0.5)) * 0.5 + 0.5));
+        break;
+    }
+    case 13:
+    {
+        // The irradiance volumes' light along the normal; magenta where no volume covers the point.
+        VolumeIrradiance volumes;
+        volumes.coverage = 0.0;
+        if (g_view.volumes.x > 0.5)
+        {
+            volumes = irradianceVolumes(input.worldPosition, surface.normal, surface.view);
+        }
+        const float3 volumeLight = volumes.coverage > 0.0 ? irradianceFromTexels(volumes.texels, surface.normal) / kPi
+                                                          : float3(0.0, 0.0, 0.0);
+        color = volumeLight + float3(0.4, 0.0, 0.4) * (1.0 - volumes.coverage);
+        break;
+    }
     }
     if ((g_push.flags & 2u) != 0u && uint(g_view.effects.y) == 0u)
     {

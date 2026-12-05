@@ -34,6 +34,7 @@
 #include <illusion/physics/PhysicsComponents.hpp>
 #include <illusion/physics/PhysicsService.hpp>
 #include <illusion/render/DecalService.hpp>
+#include <illusion/render/ProbeService.hpp>
 #include <illusion/render/SceneComponents.hpp>
 #include <illusion/runtime/SceneService.hpp>
 #include <illusion/runtime/SettingsService.hpp>
@@ -317,6 +318,11 @@ void callServices(ModuleContext& context)
         static_cast<void>(decals->capacity());
         static_cast<void>(decals->remove(decal));
         decals->clear();
+    }
+    if (ProbeService* probes = context.service<ProbeService>())
+    {
+        probes->refreshReflectionProbes();
+        probes->refreshReflectionProbe(Entity{});
     }
     if (SettingsService* settings = context.service<SettingsService>())
     {

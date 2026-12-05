@@ -48,6 +48,10 @@ void registerModuleCommands(CommandRegistry& registry);
 void registerNavCommands(CommandRegistry& registry);
 void registerCameraCommands(CommandRegistry& registry);
 void registerDecalCommands(CommandRegistry& registry);
+void registerProbeCommands(CommandRegistry& registry);
+/// Reflects the params and results of the probe commands (a separate unit keeps CoreCommands.cpp small enough
+/// to compile).
+void reflectProbeCommandTypes(StructRegistry& structs);
 void registerGameCommands(CommandRegistry& registry);
 void registerAiCommands(CommandRegistry& registry);
 void registerAnimationCommands(CommandRegistry& registry);

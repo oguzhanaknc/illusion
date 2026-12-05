@@ -35,6 +35,7 @@
 #include <illusion/player/Player.hpp>
 #include <illusion/render/Components.hpp>
 #include <illusion/render/FrameCapture.hpp>
+#include <illusion/render/ProbeRefreshService.hpp>
 #include <illusion/render/RenderAssets.hpp>
 #include <illusion/render/RenderDevice.hpp>
 #include <illusion/render/RenderResources.hpp>
@@ -601,6 +602,8 @@ int runGame(const PlayerDesc& desc, const PlayerOptions& options, VirtualFileSys
                     static_cast<f32>(options.fixedStep ? settings.physics.stepSeconds : delta);
                 renderView.animation = session.animation();
                 renderView.decals = &session.decals();
+                session.probeRefreshes().applyTo(*renderer);
+                session.probeRefreshes().clear();
                 renderView.cameraCut = cuts.update(world, camera);
                 renderer->render(commands, view.texture, world, renderView, &jobs);
                 ILL_PROFILE_SCOPE_N("Game UI and present pass");

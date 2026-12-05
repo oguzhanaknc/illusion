@@ -271,7 +271,7 @@ Expected<ViewportSettingsResult, CommandError> setMode(CommandContext& context,
         return unexpected(std::move(target).error());
     }
     if (Expected<void, CommandError> shading =
-            checkEnum(params.shading, ViewportShading::CircleOfConfusion, "/shading");
+            checkEnum(params.shading, ViewportShading::IrradianceProbes, "/shading");
         !shading)
     {
         return unexpected(std::move(shading).error());
@@ -318,6 +318,7 @@ Expected<ViewportSettingsResult, CommandError> setOverlays(CommandContext& conte
         visualisers.perception = kinds.perception.value_or(visualisers.perception);
         visualisers.skeleton = kinds.skeleton.value_or(visualisers.skeleton);
         visualisers.decals = kinds.decals.value_or(visualisers.decals);
+        visualisers.probes = kinds.probes.value_or(visualisers.probes);
     }
     return applySettings(context, *target, settings);
 }

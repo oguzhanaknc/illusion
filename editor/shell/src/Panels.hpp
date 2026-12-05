@@ -664,6 +664,35 @@ private:
     u64 m_viewportsVersion = ~u64{0};
 };
 
+/// The Lighting window: the probes and irradiance volumes of the scene, their baked state, and the commands
+/// that bake, refresh and clear them.
+class LightingWindow
+{
+public:
+    /// Draws the window's content.
+    void draw(Impl& shell);
+
+private:
+    struct Row
+    {
+        std::string id;   // EntityGuid
+        std::string name; // hierarchy path
+        bool reflection = true;
+        std::string state; // Unbaked, Missing, Invalid, Stale or Baked
+        std::string data;
+        u32 probes = 0;
+        bool inactive = false;
+    };
+
+    void reload(Impl& shell);
+
+    std::vector<Row> m_rows;
+    u32 m_total = 0;
+    u32 m_needBake = 0;
+    u64 m_revision = ~u64{0};
+    const Project* m_project = nullptr;
+};
+
 /// The Project Settings panel: a page per project settings type, edited through `project.settings_set`.
 class ProjectSettingsPanel
 {

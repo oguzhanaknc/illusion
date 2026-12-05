@@ -268,6 +268,10 @@ std::string_view assetKindOf(std::string_view path, bool isDirectory)
     {
         return "BehaviorTree";
     }
+    if (extension == ".probes")
+    {
+        return "Probes";
+    }
     if (extension == kShaderAssetExtension)
     {
         return "Shader";

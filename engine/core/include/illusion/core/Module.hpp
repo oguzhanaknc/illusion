@@ -72,8 +72,8 @@ class World;
 /// readFile(); version 23 added the body parts of RaycastHit and ShapeCastHit (HitVolumes) and the target
 /// joint and offsets of LookAt and TwoBoneIk; version 24 added binding capture, labels and persistence to
 /// InputService and UiService::setImage() and reloadImage(); version 25 added
-/// InputService::setCursorCaptured() and isCursorCaptured().
-inline constexpr u32 kModuleApiVersion = 25;
+/// InputService::setCursorCaptured() and isCursorCaptured(); version 26 added ProbeService.
+inline constexpr u32 kModuleApiVersion = 26;
 
 /// What a World attached to a ModuleHost is for.
 enum class WorldRole : u8

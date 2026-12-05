@@ -100,5 +100,13 @@ bunu BC formatları olan cihazlarda yükler, diğerlerinde CPU'da çözer. `Rend
 karede en fazla 8 probe yükler, kameraya en yakın olandan başlayarak; cube map'inin yüz boyutu farklı olan bir
 probe renderer'ın `resolution`'ına göre yeniden örneklenir.
 
+## Editörde
+
+[Lighting](editor/lighting.md) penceresi probe'ları listeler ve bake eder: `probe.bake` onları Scene viewport'unda
+yakalar, `.probes` dosyalarını yazar ve her probe'un `data` alanını ayarlar, `probe.list` hangilerinin eskidiğini
+söyler, `probe.clear` onları boşaltır ve `probe.refresh` baked olmayanları yeniden yakalar. Scene view seçili bir
+probe'un kutusunu çizer, **Reflection probes** debug view'ı her piksele kaç probe'un düştüğünü gösterir. Çalışan bir
+oyun yeni bir capture'ı [`ProbeService`](../reference/scripting-api.md#probeservice) ile ister.
+
 Yansımaları gölgelenen noktanın çevresindeki dağınık ışıkla ölçeklenir ([ışınım hacimleri](irradiance-volumes.md))
 ve GTAO'nun bent normal'leri onları girintilerde kapatır. Temas gölgeleri sonraki bir sürümde gelecek (ROADMAP: PROBE).

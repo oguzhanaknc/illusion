@@ -1,8 +1,8 @@
 // The game module of the showcase project. It plays the everything scene through the whole scripting API:
-// every function of ModuleContext and of the fourteen host services (PhysicsService, AudioService,
+// every function of ModuleContext and of the fifteen host services (PhysicsService, AudioService,
 // InputService, ParticleService, SceneService, StoreService, UiService, SaveService, AnimationService,
-// NavService, AiService, CameraService, DecalService and SettingsService) is called from here, which
-// tools/check_api_coverage.py checks and the engine tests count at run time
+// NavService, AiService, CameraService, DecalService, ProbeService and SettingsService) is called from here,
+// which tools/check_api_coverage.py checks and the engine tests count at run time
 // (tests/showcase/TestShowcaseModule.cpp).
 //
 // What it does, decided only by the frame number and the input so that fixed-step runs repeat exactly:
@@ -28,6 +28,7 @@
 //   the Nav Walker to a point, reads its status and remaining distance and counts its Arrived events, then
 //   warps it back and stops it; spawns a scorch mark that fades in and out by itself and one that follows
 //   the Ball and fades out on request, removes a third at once and clears the pool, all gone by frame 150;
+//   asks for the hall's reflection probe to be captured again, then for every probe;
 // - stop: unloads the clips.
 // Everything that hot reloads must keep lives in the Components showcase.Stats (saved) and showcase.Runtime.
 
@@ -52,6 +53,7 @@
 #include <illusion/physics/PhysicsComponents.hpp>
 #include <illusion/physics/PhysicsService.hpp>
 #include <illusion/render/DecalService.hpp>
+#include <illusion/render/ProbeService.hpp>
 #include <illusion/render/SceneComponents.hpp>
 #include <illusion/runtime/SceneService.hpp>
 #include <illusion/runtime/SettingsService.hpp>
@@ -242,28 +244,29 @@ constexpr u32 kWalkerSteps = 4;     // the walker achievement unlocks after 4 x 
 constexpr u32 kCountedFrames = 120; // the HUD counts the frames up to this one
 constexpr std::string_view kFramesKey = "showcase.hud.frames";
 constexpr std::string_view kLeanClip = "assets:/models/column.gltf#animation/lean";
-constexpr u32 kBowFrame = 30;         // the Column bows (a trigger of its graph)
-constexpr u32 kCalmFrame = 150;       // and returns to its first state
-constexpr u32 kNavQueryFrame = 5;     // the yard's navmesh is queried
-constexpr u32 kNavGoFrame = 10;       // the Nav Walker is sent to its destination
-constexpr u32 kNavWarpFrame = 200;    // warped back to where it started
-constexpr u32 kNavStopFrame = 280;    // and stopped
-constexpr u32 kNavAgentType = 1;      // the yard's navmesh (the Nav Surface)
-constexpr u32 kAiWriteFrame = 20;     // the AI Sleeper's blackboard is written and read
-constexpr u32 kAiNoiseFrame = 40;     // the hidden intruder makes a noise
-constexpr u32 kAiRestartFrame = 250;  // the sleeper's tree starts again
-constexpr u32 kCameraRaiseFrame = 30; // the Shoulder Camera is raised above the others and turned
-constexpr u32 kCameraSwapFrame = 35;  // its shoulder swaps
-constexpr u32 kCameraOrbitFrame = 50; // the Orbit Camera gets a target, angles and priority
-constexpr u32 kCameraShakeFrame = 60; // a shake and an impulse
-constexpr u32 kCameraLowerFrame = 70; // the Shoulder Camera gives its priority back
-constexpr u32 kDecalSpawnFrame = 40;  // a scorch mark on the pad and one on the Ball
-constexpr u32 kDecalFadeFrame = 45;   // the Ball's mark fades out
-constexpr u32 kDecalRemoveFrame = 60; // a third mark is spawned and removed at once
-constexpr u32 kDecalClearFrame = 150; // the pool is cleared (empty by then)
-constexpr u32 kSettingsFrame = 100;   // the settings menu reads every setting and writes it back
-constexpr u32 kStandFrame = 90;       // the Fallen Strider blends back from its ragdoll to its animation
-constexpr u32 kFallFrame = 200;       // and falls again
+constexpr u32 kBowFrame = 30;          // the Column bows (a trigger of its graph)
+constexpr u32 kCalmFrame = 150;        // and returns to its first state
+constexpr u32 kNavQueryFrame = 5;      // the yard's navmesh is queried
+constexpr u32 kNavGoFrame = 10;        // the Nav Walker is sent to its destination
+constexpr u32 kNavWarpFrame = 200;     // warped back to where it started
+constexpr u32 kNavStopFrame = 280;     // and stopped
+constexpr u32 kNavAgentType = 1;       // the yard's navmesh (the Nav Surface)
+constexpr u32 kAiWriteFrame = 20;      // the AI Sleeper's blackboard is written and read
+constexpr u32 kAiNoiseFrame = 40;      // the hidden intruder makes a noise
+constexpr u32 kAiRestartFrame = 250;   // the sleeper's tree starts again
+constexpr u32 kCameraRaiseFrame = 30;  // the Shoulder Camera is raised above the others and turned
+constexpr u32 kCameraSwapFrame = 35;   // its shoulder swaps
+constexpr u32 kCameraOrbitFrame = 50;  // the Orbit Camera gets a target, angles and priority
+constexpr u32 kCameraShakeFrame = 60;  // a shake and an impulse
+constexpr u32 kCameraLowerFrame = 70;  // the Shoulder Camera gives its priority back
+constexpr u32 kDecalSpawnFrame = 40;   // a scorch mark on the pad and one on the Ball
+constexpr u32 kDecalFadeFrame = 45;    // the Ball's mark fades out
+constexpr u32 kDecalRemoveFrame = 60;  // a third mark is spawned and removed at once
+constexpr u32 kDecalClearFrame = 150;  // the pool is cleared (empty by then)
+constexpr u32 kProbeRefreshFrame = 80; // the hall probe is captured again, ten frames later every probe
+constexpr u32 kSettingsFrame = 100;    // the settings menu reads every setting and writes it back
+constexpr u32 kStandFrame = 90;        // the Fallen Strider blends back from its ragdoll to its animation
+constexpr u32 kFallFrame = 200;        // and falls again
 
 Quat identity() noexcept
 {
@@ -1177,6 +1180,19 @@ void updateDecals(DecalService& decals, Runtime& runtime, u32 frame)
     runtime.decalsAlive = decals.aliveCount();
 }
 
+// Asks the renderer to capture the hall's reflection probe again, then every reflection probe.
+void updateProbes(ProbeService& probes, SceneService& scenes, u32 frame)
+{
+    if (frame == kProbeRefreshFrame)
+    {
+        probes.refreshReflectionProbe(scenes.find("Hall Probe"));
+    }
+    if (frame == kProbeRefreshFrame + 10)
+    {
+        probes.refreshReflectionProbes();
+    }
+}
+
 // A settings menu's round trip: every setting is read and written back unchanged, the display's
 // resolutions are listed, and the project's values are restored, which are those the showcase runs with (it
 // has no saved settings in Play mode or in a fresh user directory), so the frames stay those of Play mode.
@@ -1351,6 +1367,7 @@ void updateModule(ModuleContext& context, f64)
     AiService* ai = context.service<AiService>();
     CameraService* cameras = context.service<CameraService>();
     DecalService* decals = context.service<DecalService>();
+    ProbeService* probes = context.service<ProbeService>();
     SettingsService* settings = context.service<SettingsService>();
     Entity self{};
     world.query<const Stats>().each([&self](Entity entity, const Stats&) { self = entity; });
@@ -1426,6 +1443,10 @@ void updateModule(ModuleContext& context, f64)
     if (decals != nullptr)
     {
         updateDecals(*decals, runtime, stats.frames);
+    }
+    if (probes != nullptr && scenes != nullptr)
+    {
+        updateProbes(*probes, *scenes, stats.frames);
     }
     if (settings != nullptr)
     {

@@ -47,20 +47,22 @@ struct VisualiserColors
     Vec4 blendingCamera{1.0f, 0.5f, 0.15f, 1.0f}; ///< The virtual camera a brain blends from.
     Vec4 focusPlane{0.9f, 0.3f, 0.95f,
                     1.0f}; ///< The focus plane of a selected camera (its sharp range is dimmer).
-    Vec4 collider{0.25f, 0.9f, 0.3f, 1.0f};        ///< Solid colliders.
-    Vec4 sensor{0.3f, 0.55f, 1.0f, 1.0f};          ///< Colliders of sensor bodies (triggers).
-    Vec4 character{0.2f, 0.85f, 0.85f, 1.0f};      ///< Character capsules.
-    Vec4 joint{1.0f, 0.35f, 0.75f, 1.0f};          ///< Joint anchors and axes.
-    Vec4 jointLimit{1.0f, 0.55f, 0.15f, 1.0f};     ///< Joint limits.
-    Vec4 audioNear{0.45f, 0.6f, 1.0f, 1.0f};       ///< AudioSource minimum distance and inner cone.
-    Vec4 audioFar{0.25f, 0.3f, 0.75f, 1.0f};       ///< AudioSource maximum distance and outer cone.
-    Vec4 bone{0.35f, 0.65f, 1.0f, 1.0f};           ///< Bones of skeletons.
-    Vec4 skeletonJoint{0.95f, 0.95f, 0.95f, 1.0f}; ///< Joints of skeletons.
-    Vec4 ikTarget{1.0f, 0.7f, 0.2f, 1.0f};         ///< LookAt and TwoBoneIk targets and poles.
-    Vec4 spring{0.3f, 0.85f, 0.45f, 1.0f};         ///< SpringBone chains and colliders.
-    Vec4 ragdoll{0.95f, 0.4f, 0.4f, 1.0f};         ///< Ragdoll parts.
-    Vec4 decal{0.75f, 0.5f, 0.2f, 1.0f};           ///< Boxes and projection arrows of Decals.
-    Vec4 decalSelected{1.0f, 0.75f, 0.3f, 1.0f};   ///< The same for selected Decals.
+    Vec4 collider{0.25f, 0.9f, 0.3f, 1.0f};           ///< Solid colliders.
+    Vec4 sensor{0.3f, 0.55f, 1.0f, 1.0f};             ///< Colliders of sensor bodies (triggers).
+    Vec4 character{0.2f, 0.85f, 0.85f, 1.0f};         ///< Character capsules.
+    Vec4 joint{1.0f, 0.35f, 0.75f, 1.0f};             ///< Joint anchors and axes.
+    Vec4 jointLimit{1.0f, 0.55f, 0.15f, 1.0f};        ///< Joint limits.
+    Vec4 audioNear{0.45f, 0.6f, 1.0f, 1.0f};          ///< AudioSource minimum distance and inner cone.
+    Vec4 audioFar{0.25f, 0.3f, 0.75f, 1.0f};          ///< AudioSource maximum distance and outer cone.
+    Vec4 bone{0.35f, 0.65f, 1.0f, 1.0f};              ///< Bones of skeletons.
+    Vec4 skeletonJoint{0.95f, 0.95f, 0.95f, 1.0f};    ///< Joints of skeletons.
+    Vec4 ikTarget{1.0f, 0.7f, 0.2f, 1.0f};            ///< LookAt and TwoBoneIk targets and poles.
+    Vec4 spring{0.3f, 0.85f, 0.45f, 1.0f};            ///< SpringBone chains and colliders.
+    Vec4 ragdoll{0.95f, 0.4f, 0.4f, 1.0f};            ///< Ragdoll parts.
+    Vec4 decal{0.75f, 0.5f, 0.2f, 1.0f};              ///< Boxes and projection arrows of Decals.
+    Vec4 decalSelected{1.0f, 0.75f, 0.3f, 1.0f};      ///< The same for selected Decals.
+    Vec4 reflectionProbe{0.35f, 0.8f, 1.0f, 1.0f};    ///< Boxes of ReflectionProbes (blend box dimmer).
+    Vec4 irradianceVolume{0.55f, 0.95f, 0.35f, 1.0f}; ///< Boxes and probes of IrradianceVolumes.
     f32 unmappedAlpha = 0.3f; ///< Alpha factor of joints without a bone in their rig map, and of their bones.
 };
 

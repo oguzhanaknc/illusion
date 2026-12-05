@@ -19,6 +19,7 @@ add_library(illusion_render STATIC
     src/ParticleRenderer.cpp
     src/PostProcessor.cpp
     src/ProbeBake.cpp
+    src/ProbeRefreshService.cpp
     src/ReadbackRing.cpp
     src/ReflectionProbes.cpp
     src/RenderAssets.cpp
@@ -124,7 +125,7 @@ illusion_add_material_shaders(illusion_render
 illusion_configure_target(illusion_render)
 
 # illusion::render_api — headers of the saved, GPU-free render Components (SceneComponents.hpp) and of
-# DecalService, for game modules: no code, so a shared module gets no copy of the library
+# DecalService and ProbeService, for game modules: no code, so a shared module gets no copy of the library
 # (illusion_add_module(... USES render), ADR 0041).
 add_library(illusion_render_api INTERFACE)
 add_library(illusion::render_api ALIAS illusion_render_api)

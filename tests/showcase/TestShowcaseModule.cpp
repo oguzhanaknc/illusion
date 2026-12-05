@@ -45,6 +45,7 @@
 #include <illusion/render/Components.hpp>
 #include <illusion/render/DecalPool.hpp>
 #include <illusion/render/DecalPoolService.hpp>
+#include <illusion/render/ProbeRefreshService.hpp>
 #include <illusion/runtime/Footsteps.hpp>
 #include <illusion/runtime/GameSession.hpp>
 #include <illusion/runtime/PlayerSpawn.hpp>
@@ -285,6 +286,9 @@ TEST_CASE("the showcase module calls every function of the scripting API on the 
     test::CountingAi countingAi(&aiService);
     test::CountingCamera countingCamera(&cameraService);
     test::CountingDecals countingDecals(&decalService);
+    ProbeRefreshQueue probeQueue;
+    ProbeRefreshService probeService(probeQueue);
+    test::CountingProbes countingProbes(&probeService);
     UserSettingsService settingsService(UserSettings{}, UserSettings{});
     test::CountingSettings countingSettings(&settingsService);
     ServiceSet services;
@@ -301,6 +305,7 @@ TEST_CASE("the showcase module calls every function of the scripting API on the 
     services.provide<AiService>(countingAi);
     services.provide<CameraService>(countingCamera);
     services.provide<DecalService>(countingDecals);
+    services.provide<ProbeService>(countingProbes);
     services.provide<SettingsService>(countingSettings);
 
     ModuleHostDesc hostDesc;
@@ -354,6 +359,7 @@ TEST_CASE("the showcase module calls every function of the scripting API on the 
     INFO("uncalled AI functions: " << uncalled(countingAi.calls));
     INFO("uncalled camera functions: " << uncalled(countingCamera.calls));
     INFO("uncalled decal functions: " << uncalled(countingDecals.calls));
+    INFO("uncalled probe functions: " << uncalled(countingProbes.calls));
     CHECK(countingPhysics.everyFunctionCalled());
     CHECK(countingAudio.everyFunctionCalled());
     CHECK(countingInput.everyFunctionCalled());
@@ -367,6 +373,7 @@ TEST_CASE("the showcase module calls every function of the scripting API on the 
     CHECK(countingAi.everyFunctionCalled());
     CHECK(countingCamera.everyFunctionCalled());
     CHECK(countingDecals.everyFunctionCalled());
+    CHECK(countingProbes.everyFunctionCalled());
     INFO("uncalled settings functions: " << uncalled(countingSettings.calls));
     CHECK(countingSettings.everyFunctionCalled());
     // The settings round trip changed nothing, so the exported showcase renders as Play mode does.

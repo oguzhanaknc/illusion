@@ -2,6 +2,7 @@
 #include "gpu/GoldenSupport.hpp"
 
 #include <illusion/assets/Image.hpp>
+#include <illusion/assets/ProbeData.hpp>
 #include <illusion/audio/AudioComponents.hpp>
 #include <illusion/core/JobSystem.hpp>
 #include <illusion/editor/play/PlaySession.hpp>
@@ -1088,4 +1089,104 @@ TEST_CASE("surface snap lands on a tilted plane with its normal, and vertex snap
     CHECK(any.root().find("kind").asString().value_or("") == "surface");
     CHECK(any.root().pointer("/entity/path").asString().value_or("") == "/Ramp");
     gpu.frame();
+}
+
+TEST_CASE("selected probes and volumes show their boxes in the Scene view (golden)")
+{
+    GpuViewports gpu;
+    EditorContext& editor = gpu.editor();
+    test::ok(
+        editor, "entity.create",
+        R"({"name":"Floor","components":{"illusion.Transform":{"position":[0,-0.25,0],"scale":[8,0.5,8]},)"
+        R"("illusion.MeshRenderer":{"mesh":"builtin:/mesh/cube"}}})");
+    test::ok(editor, "entity.create",
+             R"({"name":"Hall","components":{"illusion.Transform":{"position":[-1.5,1.5,0]},)"
+             R"("illusion.ReflectionProbe":{"size":[4,3,5],"blendDistance":0.5}}})");
+    test::ok(editor, "entity.create",
+             R"({"name":"Hall Light","components":{"illusion.Transform":{"position":[1.5,1.5,0]},)"
+             R"("illusion.IrradianceVolume":{"size":[4,3,5],"probeCounts":[3,2,3]}}})");
+    test::ok(editor, "viewport.set_overlays", R"({"grid":false,"selectionOutline":false})");
+    test::ok(editor, "viewport.set_mode", R"({"shading":"unlit"})");
+    test::ok(editor, "viewport.camera_set",
+             R"({"pivot":[0,1,0],"yaw":30,"pitch":-30,"distance":11,"animate":false})");
+    for (int i = 0; i < 4; ++i)
+    {
+        gpu.frame();
+    }
+    const Image without = gpu.capture();
+    CHECK(gpu.service->stats().visualisers == 0);
+
+    test::ok(editor, "selection.set", R"({"entities":["/Hall Light"]})");
+    test::ok(editor, "viewport.set_overlays", R"({"visualisers":{"probes":false}})");
+    gpu.frame();
+    CHECK(test::compareImages(gpu.capture(), without).differentFraction < 0.001);
+    test::ok(editor, "viewport.set_overlays", R"({"visualisers":{"probes":true}})");
+    gpu.frame();
+    CHECK(gpu.service->stats().visualisers == 1);
+    const Image selected = gpu.capture();
+    CHECK(test::compareImages(selected, without).differentFraction > 0.001);
+    test::ok(editor, "viewport.set_overlays", R"({"visualiserScope":"all"})");
+    gpu.frame();
+    CHECK(gpu.service->stats().visualisers == 2);
+    const Image all = gpu.capture();
+    CHECK(test::compareImages(all, selected).differentFraction > 0.0005);
+    test::checkGolden("viewport-probes", all);
+    CHECK(test::ok(editor, "render.diagnostics").root().find("validationErrors").asU64() == 0u);
+}
+
+TEST_CASE(
+    "probe.bake captures the edit scene in the viewport, writes decodable files and the debug views draw")
+{
+    GpuViewports gpu;
+    EditorContext& editor = gpu.editor();
+    test::ok(
+        editor, "entity.create",
+        R"({"name":"Floor","components":{"illusion.Transform":{"position":[0,-0.25,0],"scale":[8,0.5,8]},)"
+        R"("illusion.MeshRenderer":{"mesh":"builtin:/mesh/cube"}}})");
+    test::ok(editor, "entity.create",
+             R"({"name":"Hall","components":{"illusion.Transform":{"position":[0,1.5,0]},)"
+             R"("illusion.ReflectionProbe":{"size":[6,3,6]}}})");
+    test::ok(editor, "entity.create",
+             R"({"name":"Hall Light","components":{"illusion.Transform":{"position":[0,1.5,0]},)"
+             R"("illusion.IrradianceVolume":{"size":[6,3,6],"probeCounts":[2,2,2]}}})");
+    test::ok(editor, "viewport.set_overlays", R"({"grid":false,"selectionOutline":false})");
+    test::ok(editor, "viewport.camera_set",
+             R"({"pivot":[0,1,0],"yaw":30,"pitch":-25,"distance":9,"animate":false})");
+    gpu.frame();
+
+    const JsonDocument baked = gpu.run("probe.bake", R"({"bounces":1})");
+    CHECK(baked.root().find("reflectionProbes").asU64() == 1u);
+    CHECK(baked.root().find("irradianceVolumes").asU64() == 1u);
+    CHECK(baked.root().find("skipped").asU64() == 0u);
+    const JsonDocument listed = test::ok(editor, "probe.list");
+    CHECK(listed.root().find("needBake").asU64() == 0u);
+    const std::string_view reflectionPath = listed.root().pointer("/probes/0/data").asString().value_or("");
+    REQUIRE(reflectionPath.starts_with("assets:/probes/"));
+
+    std::vector<std::byte> bytes;
+    REQUIRE(editor.files().readFile(std::string(reflectionPath), bytes) == FileError::None);
+    const Expected<ProbeData, ProbeDataError> decoded = decodeProbeData(bytes);
+    REQUIRE(decoded.hasValue());
+    CHECK(decoded->kind == ProbeKind::Reflection);
+    CHECK(decoded->size == Vec3(6.0f, 3.0f, 6.0f));
+
+    // The debug views differ from the lit view and from each other.
+    test::ok(editor, "viewport.set_mode", R"({"shading":"lit"})");
+    gpu.frame();
+    const Image lit = gpu.capture();
+    test::ok(editor, "viewport.set_mode", R"({"shading":"reflectionProbes"})");
+    gpu.frame();
+    const Image coverage = gpu.capture();
+    test::ok(editor, "viewport.set_mode", R"({"shading":"irradianceProbes"})");
+    gpu.frame();
+    const Image irradiance = gpu.capture();
+    CHECK(test::compareImages(coverage, lit).differentFraction > 0.05);
+    CHECK(test::compareImages(irradiance, lit).differentFraction > 0.05);
+    CHECK(test::compareImages(coverage, irradiance).differentFraction > 0.05);
+
+    // A viewport asked to capture again keeps rendering without validation errors.
+    CHECK(test::ok(editor, "probe.refresh").root().find("probes").asU64() == 1u);
+    gpu.frame();
+    gpu.frame();
+    CHECK(test::ok(editor, "render.diagnostics").root().find("validationErrors").asU64() == 0u);
 }
