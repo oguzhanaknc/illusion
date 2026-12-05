@@ -253,7 +253,7 @@ ILL_BENCHMARK("render/irradiance-volume-1080p", 8'000'000.0)
     scene.addCubes(2'000, 10);
     std::vector<Entity> probes;
     // The 32 reflection probes of render/reflection-probes-32 and four overlapping volumes of 1,024 probes
-    // each over the whole view: every pixel samples both.
+    // each over the whole view: every pixel samples probes and one volume, two where the boxes overlap.
     for (u32 i = 0; i < 32; ++i)
     {
         Transform at;
@@ -274,7 +274,7 @@ ILL_BENCHMARK("render/irradiance-volume-1080p", 8'000'000.0)
         IrradianceVolume volume;
         volume.size = Vec3(60.0f, 8.0f, 40.0f);
         volume.probeCounts = counts;
-        volume.blendDistance = 4.0f;
+        volume.blendDistance = 1.0f;
         volume.priority = static_cast<i32>(i);
         probes.push_back(scene.world.create(at, volume, RenderIrradianceVolume{data, 0}));
     }

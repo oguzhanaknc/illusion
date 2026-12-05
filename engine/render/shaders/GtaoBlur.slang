@@ -8,7 +8,10 @@ Texture2D<float4> g_ambientOcclusion : register(t0);
 Texture2D<float> g_depth : register(t1);
 [[vk::image_format("rgba16f")]] RWTexture2D<float4> g_output : register(u0);
 
-[shader("compute")][numthreads(8, 8, 1)] void gtaoBlurMain(uint3 id : SV_DispatchThreadID) {
+[shader("compute")]
+[numthreads(8, 8, 1)]
+void gtaoBlurMain(uint3 id: SV_DispatchThreadID)
+{
     if (any(id.xy >= uint2(g_post.size.xy)))
     {
         return;

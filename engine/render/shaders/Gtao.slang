@@ -66,7 +66,10 @@ float2 integrateBentArc(float h, float n)
                   cos(n) * (1.0 - cos3) / 3.0 + sin(n) * sin3 / 3.0);
 }
 
-[shader("compute")][numthreads(8, 8, 1)] void gtaoMain(uint3 id : SV_DispatchThreadID) {
+[shader("compute")]
+[numthreads(8, 8, 1)]
+void gtaoMain(uint3 id: SV_DispatchThreadID)
+{
     if (any(id.xy >= uint2(g_post.size.xy)))
     {
         return;
@@ -82,8 +85,7 @@ float2 integrateBentArc(float h, float n)
     const float3 normal = reconstructNormal(pixel, position);
     const float3 view = g_post.temporal.z > 0.5 ? float3(0, 0, 1) : normalize(-position);
     const float radius = g_post.ao.x;
-    const float radiusPixels =
-        radius * g_post.ao.z / (g_post.temporal.z > 0.5 ? 1.0 : max(-position.z, 1e-4));
+    const float radiusPixels = radius * g_post.ao.z / (g_post.temporal.z > 0.5 ? 1.0 : max(-position.z, 1e-4));
     if (radiusPixels < 1.0)
     {
         g_output[id.xy] = float4(0.0, 0.0, 0.0, 1.0);

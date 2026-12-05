@@ -45,7 +45,10 @@ uint2 interiorTexel(uint2 texel)
     return texel;
 }
 
-[shader("compute")][numthreads(8, 8, 1)] void distanceMapMain(uint3 id : SV_DispatchThreadID) {
+[shader("compute")]
+[numthreads(8, 8, 1)]
+void distanceMapMain(uint3 id: SV_DispatchThreadID)
+{
     if (any(id.xy >= kDistanceTexels))
     {
         return;

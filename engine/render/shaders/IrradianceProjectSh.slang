@@ -8,7 +8,10 @@ RWStructuredBuffer<float4> g_shOutput : register(u0); // kShTexels per probe
 
 groupshared float g_sums[kProjectThreads][29]; // 27 coefficients, back-face and total solid angle
 
-[shader("compute")][numthreads(kProjectThreads, 1, 1)] void projectShMain(uint3 thread : SV_GroupThreadID) {
+[shader("compute")]
+[numthreads(kProjectThreads, 1, 1)]
+void projectShMain(uint3 thread: SV_GroupThreadID)
+{
     float sums[29];
     for (uint k = 0; k < 29u; ++k)
     {

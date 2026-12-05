@@ -8,7 +8,10 @@ Texture2D<float> g_viewDepth : register(t1);
 [[vk::image_format("rgba16f")]] RWTexture2DArray<float4> g_captureColor : register(u0);
 [[vk::image_format("r32f")]] RWTexture2DArray<float> g_captureDistance : register(u1);
 
-[shader("compute")][numthreads(8, 8, 1)] void captureFaceMain(uint3 id : SV_DispatchThreadID) {
+[shader("compute")]
+[numthreads(8, 8, 1)]
+void captureFaceMain(uint3 id: SV_DispatchThreadID)
+{
     if (any(id.xy >= g_bake.size))
     {
         return;

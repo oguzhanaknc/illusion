@@ -1,6 +1,6 @@
 // Bindings of the forward passes of material shaders (illusion/MaterialPass.slang): push constants, the view,
-// instances and the frame's lighting resources in space 0. Must match the C++ layouts in SceneRenderer.cpp
-// and RenderResources.cpp.
+// instances and the frame's lighting resources in space 0. Must match the C++ layouts in SceneRenderer.cpp and
+// RenderResources.cpp.
 
 #pragma once
 
@@ -37,20 +37,19 @@ Texture3D<float4> g_fogVolume : register(t8, space0);
 // Model-space positions of skinned vertices under the previous frame's pose (Skinning.slang).
 StructuredBuffer<float4> g_previousPositions : register(t10, space0);
 // The decal buffer (ADR 0066, illusion/DecalPass.slang), read while ViewConstants::decals is 1: premultiplied
-// base colour, world normal (n / 2 + 1/2) and occlusion, roughness, metallic, each with the weight the
-// surface keeps in alpha.
+// base colour, world normal (n / 2 + 1/2) and occlusion, roughness, metallic, each with the weight the surface
+// keeps in alpha.
 Texture2D<float4> g_decalBaseColor : register(t12, space0);
 Texture2D<float4> g_decalNormal : register(t13, space0);
 Texture2D<float4> g_decalOrm : register(t14, space0);
 // The frame's point and spot lights and their clustered lists (LightClusters.slang).
 StructuredBuffer<LocalLightData> g_localLights : register(t7, space0);
 StructuredBuffer<uint> g_lightGrid : register(t15, space0);
-// Screen-space reflections (ScreenSpaceReflections.slang): this frame's depth after the prepass and the
-// previous frame's HDR colour.
+// Screen-space reflections (ScreenSpaceReflections.slang): this frame's depth after the prepass and the previous
+// frame's HDR colour.
 Texture2D<float> g_reflectionDepth : register(t16, space0);
 Texture2D<float4> g_previousColor : register(t17, space0);
-// Reflection probes (ReflectionProbes.slang): the prefiltered cube maps of their slots and the view's
-// records.
+// Reflection probes (ReflectionProbes.slang): the prefiltered cube maps of their slots and the view's records.
 TextureCubeArray g_probeCubes : register(t18, space0);
 StructuredBuffer<ReflectionProbeData> g_reflectionProbes : register(t19, space0);
 // Irradiance volumes (IrradianceVolumes.slang): the SH atlas, the distance atlas and the view's records.

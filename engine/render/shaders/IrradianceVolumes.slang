@@ -96,6 +96,12 @@ bool sampleIrradianceVolume(IrradianceVolumeData volume, float3x3 rotation, floa
     {
         const float3 offset =
             float3(float(corner & 1u), float((corner >> 1u) & 1u), float((corner >> 2u) & 1u));
+        const float3 trilinear = lerp(1.0 - fraction, fraction, offset);
+        const float cornerWeight = trilinear.x * trilinear.y * trilinear.z;
+        if (cornerWeight <= 0.0)
+        {
+            continue;
+        }
         const float3 index = base + offset;
         const uint probe =
             first + uint(index.x) + uint(counts.x) * (uint(index.y) + uint(counts.y) * uint(index.z));
@@ -132,8 +138,7 @@ bool sampleIrradianceVolume(IrradianceVolumeData volume, float3x3 rotation, floa
         {
             weight *= weight * weight / 0.04;
         }
-        const float3 trilinear = lerp(1.0 - fraction, fraction, offset);
-        weight *= trilinear.x * trilinear.y * trilinear.z;
+        weight *= cornerWeight;
         for (uint t = 0; t + 1u < kIrradianceShTexels; ++t)
         {
             texels[t] += g_irradianceSh.Load(int4(int3(irradianceShTexel(probe, t)), 0)) * weight;

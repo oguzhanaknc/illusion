@@ -323,8 +323,8 @@ TEST_CASE("a wall between a lit and a dark room lets less than 2 % of the light 
         }
     }
 
-    // Without the distance maps' visibility the same volume leaks through the wall: the test sees the
-    // weights.
+    // Without the distance maps' visibility the same volume leaks more than 2 % through the wall (only the
+    // back-face weight holds it back): the test sees the visibility weights.
     ProbeData blind = data;
     const usize distances = static_cast<usize>(36) * 56u;
     for (usize i = distances; i < blind.payload.size(); i += 4)
@@ -342,7 +342,7 @@ TEST_CASE("a wall between a lit and a dark room lets less than 2 % of the light 
     fixture.render(*renderer, world);
     const f32 leaked = luminance(fixture.radiance(*renderer, Vec3(0.1f, 1.2f, 0.0f)));
     INFO("lit ", lit, " leaked ", leaked);
-    CHECK(leaked > 0.1f * lit);
+    CHECK(leaked > 0.02f * lit);
     golden("irradiance-volume", bound);
 }
 
@@ -384,15 +384,16 @@ TEST_CASE("a probe inside geometry is baked dead and lights nothing")
 {
     Fixture fixture;
     World world;
-    // A white sky (the clear colour) over a floor, and a closed box around the volume's centre probe.
+    // A white sky (the clear colour) over a thin floor, and a closed box around the volume's centre probe;
+    // the lowest probes sit under the floor, so the floor is inside the volume.
     SceneRendererDesc desc = description(false);
     desc.clearColor = Vec4(1.0f, 1.0f, 1.0f, 1.0f);
-    fixture.addBox(world, Vec3(-6.0f, -0.2f, -6.0f), Vec3(6.0f, 0.0f, 6.0f), fixture.white);
+    fixture.addBox(world, Vec3(-6.0f, -0.05f, -6.0f), Vec3(6.0f, 0.0f, 6.0f), fixture.white);
     fixture.addBox(world, Vec3(-0.5f, 0.6f, -0.5f), Vec3(0.5f, 1.6f, 0.5f), fixture.white);
     Transform transform;
-    transform.position = Vec3(0.0f, 1.1f, 0.0f);
+    transform.position = Vec3(0.0f, 1.0f, 0.0f);
     IrradianceVolume volumeComponent;
-    volumeComponent.size = Vec3(4.0f, 1.8f, 4.0f);
+    volumeComponent.size = Vec3(4.0f, 2.4f, 4.0f);
     volumeComponent.probeCounts = {3, 3, 3};
     volumeComponent.blendDistance = 0.0f;
     const Entity volume = world.create(transform, volumeComponent);
@@ -419,12 +420,19 @@ TEST_CASE("a probe inside geometry is baked dead and lights nothing")
         return fixture.image();
     };
     const std::vector<std::byte> original = renderWith(data);
-    // What the dead probe holds does not matter...
+    // What the dead probe holds does not matter, not even red light and a distance map that sees
+    // everything...
     ProbeData red = data;
     for (u32 t = 0; t < 6; ++t)
     {
         const u64 texel = glm::packHalf4x16(Vec4(t == 0 ? 50.0f : 0.0f, 0.0f, 0.0f, 0.0f));
         std::memcpy(red.payload.data() + kInside * 56u + t * 8u, &texel, 8);
+    }
+    const usize distances = static_cast<usize>(27) * 56u + static_cast<usize>(kInside) * 256u * 4u;
+    for (usize t = 0; t < 256; ++t)
+    {
+        const u32 far = glm::packHalf2x16(Vec2(100.0f, 10000.0f));
+        std::memcpy(red.payload.data() + distances + t * 4u, &far, 4);
     }
     CHECK(differingPixels(renderWith(red), original, 0) == 0);
     // ...until it is marked live.

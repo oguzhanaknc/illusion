@@ -1,8 +1,8 @@
-// Lighting of the forward passes of material shaders (illusion/MaterialPass.slang): Cook-Torrance GGX
-// specular, Lambert diffuse and image-based lighting, varied by the shading model of the shader being
-// compiled (ILLUSION_SHADING_MODEL, a ShadingModel value of ShaderAsset.hpp). The model is a constant of each
-// shader's variants, so every branch on it is resolved at compile time and the Default model pays for none of
-// the others. Needs the bindings of ForwardBindings.slang.
+// Lighting of the forward passes of material shaders (illusion/MaterialPass.slang): Cook-Torrance GGX specular,
+// Lambert diffuse and image-based lighting, varied by the shading model of the shader being compiled
+// (ILLUSION_SHADING_MODEL, a ShadingModel value of ShaderAsset.hpp). The model is a constant of each shader's
+// variants, so every branch on it is resolved at compile time and the Default model pays for none of the others.
+// Needs the bindings of ForwardBindings.slang.
 
 #pragma once
 
@@ -71,8 +71,7 @@ struct Surface
 // - TwoSidedFoliage (KHR_materials_diffuse_transmission) splits its diffuse light between this side and the
 //   other: light that reaches the back face leaves this side as Lambertian light tinted by the transmission
 //   colour.
-// - Subsurface wraps its diffuse light past the terminator (Green 2004, "Real-Time Approximations to
-// Subsurface
+// - Subsurface wraps its diffuse light past the terminator (Green 2004, "Real-Time Approximations to Subsurface
 //   Scattering"): the light beyond Lambert's is tinted by the scatter colour.
 // - ClearCoat adds a dielectric GGX lobe over the base, which loses the light the coat reflects.
 float3 shade(Surface surface, float3 lightDirection, float3 radiance)
@@ -91,16 +90,14 @@ float3 shade(Surface surface, float3 lightDirection, float3 radiance)
     {
         const float3 reflected = (diffuse * (1.0 - surface.transmission.w) + specular) * nDotL;
         const float backDotL = saturate(-dot(surface.normal, l));
-        const float3 transmitted =
-            surface.transmission.rgb * (1.0 - surface.f0) * surface.albedo / kPi * backDotL;
+        const float3 transmitted = surface.transmission.rgb * (1.0 - surface.f0) * surface.albedo / kPi * backDotL;
         return (reflected + transmitted) * radiance;
     }
     if (kShadingModel == kShadingModelSubsurface)
     {
         const float wrap = surface.scatter.w;
         const float wrapped = saturate((dot(surface.normal, l) + wrap) / (1.0 + wrap));
-        const float3 scattered =
-            surface.scatter.rgb * (1.0 - surface.f0) * surface.albedo / kPi * (wrapped - nDotL);
+        const float3 scattered = surface.scatter.rgb * (1.0 - surface.f0) * surface.albedo / kPi * (wrapped - nDotL);
         return ((diffuse + specular) * nDotL + scattered) * radiance;
     }
     if (kShadingModel == kShadingModelClearCoat)
@@ -111,8 +108,7 @@ float3 shade(Surface surface, float3 lightDirection, float3 radiance)
         const float coatNDotV = max(dot(n, surface.view), 1e-4);
         const float coatFresnel = fresnelSchlick(kClearCoatF0.xxx, vDotH).x * surface.coat.w;
         const float coatSpecular = distributionGgx(saturate(dot(n, h)), coatAlpha) *
-                                   visibilitySmithGgxCorrelated(coatNDotV, coatNDotL, coatAlpha) *
-                                   coatFresnel;
+                                   visibilitySmithGgxCorrelated(coatNDotV, coatNDotL, coatAlpha) * coatFresnel;
         return ((diffuse + specular) * nDotL * (1.0 - coatFresnel) + coatSpecular * coatNDotL) * radiance;
     }
     return (diffuse + specular) * nDotL * radiance;
@@ -125,23 +121,21 @@ float3 receiverNormal(float3 geometricNormal, float3 toLight, bool translucent)
     return translucent && dot(geometricNormal, toLight) < 0.0 ? -geometricNormal : geometricNormal;
 }
 
-// Reflected radiance along @p reflected for a lobe of @p roughness at @p surface: the reflection probes the
-// point is inside of, then the sky's specular cube map for the weight they leave.
+// Reflected radiance along @p reflected for a lobe of @p roughness at @p surface: the reflection probes the point
+// is inside of, then the sky's specular cube map for the weight they leave.
 float3 environmentRadiance(Surface surface, float3 reflected, float roughness)
 {
     const float3x3 toEnvironment = (float3x3)g_view.skyRotation;
     const float3 sky =
-        g_specularCube.SampleLevel(g_clampSampler, mul(toEnvironment, reflected), roughness * g_view.sky.y)
-            .rgb *
+        g_specularCube.SampleLevel(g_clampSampler, mul(toEnvironment, reflected), roughness * g_view.sky.y).rgb *
         g_view.sky.x;
     const float4 probes =
         reflectionProbeRadiance(surface.position, reflected, roughness, surface.irradianceAverage);
     return probes.rgb + sky * (1.0 - probes.a);
 }
 
-// Share of the solid angle of the cone of @p cosCap2 inside the cone of @p cosCap1 whose axes are @p
-// cosDistance apart, times its own solid angle over 2 pi (Oat and Sander 2007, as used by Jimenez et al.
-// 2016).
+// Share of the solid angle of the cone of @p cosCap2 inside the cone of @p cosCap1 whose axes are
+// @p cosDistance apart, times its own solid angle over 2 pi (Oat and Sander 2007, as used by Jimenez et al. 2016).
 float sphericalCapsIntersection(float cosCap1, float cosCap2, float cosDistance)
 {
     const float r1 = acos(clamp(cosCap1, -1.0, 1.0));
@@ -162,8 +156,7 @@ float sphericalCapsIntersection(float cosCap1, float cosCap2, float cosDistance)
 
 // Specular occlusion by cone-cone intersection (Jimenez et al. 2016): the share of the specular lobe's cone
 // (around @p reflected, its aperture from the perceptual @p roughness) inside the visibility cone (around
-// @p bentNormal, its aperture from @p visibility), relative to the share inside the unoccluded hemisphere
-// around
+// @p bentNormal, its aperture from @p visibility), relative to the share inside the unoccluded hemisphere around
 // @p normal, which the split sum already accounts for.
 float specularOcclusion(float3 normal, float3 bentNormal, float3 reflected, float visibility, float roughness)
 {
