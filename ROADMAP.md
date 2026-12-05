@@ -2687,7 +2687,7 @@ covered with grass and trees, queried by game code.
 - TERRAIN-1 (`implementer`): Terrain core. The `illusion::terrain` library with `Terrain` and `TerrainTile`
   (`TerrainComponents.hpp`, "illusion.Terrain", "illusion.TerrainTile"), `selectTerrainNodes()` (`TerrainLod.hpp`)
   and height sampling (`TerrainSampling.hpp`); the `.terrain` format (`TerrainData.hpp`: `encodeTerrainData()`,
-  `decodeTerrainData()`, `TerrainDataError`, chunk `HGHT`, node min/max tree and normals on decode),
+  `decodeTerrainData()`, `TerrainDataError`, chunk `HGHT`, node min/max tree on decode),
   `AssetKind::Terrain`, its streamer decoder, the cooker and `illusion_pack` copying it; `[Terrain]` shaders
   (`ShaderAsset::terrain`, `illusion/Terrain.slang`, the terrain vertex stage with morphing in every opaque
   variant of `MaterialPass.slang`), `builtin:/shader/terrain`; the patch mesh, `RenderTerrainTile` with its height

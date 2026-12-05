@@ -17,7 +17,7 @@ target_include_directories(illusion_physics PUBLIC
 illusion_require_dependency(jolt)
 target_link_libraries(illusion_physics
     PUBLIC illusion::core
-    PRIVATE illusion::assets Jolt::Jolt)
+    PRIVATE illusion::assets illusion::terrain Jolt::Jolt)
 
 illusion_configure_target(illusion_physics)
 

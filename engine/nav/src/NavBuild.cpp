@@ -951,6 +951,9 @@ Expected<NavGeometry, std::string> collectNavGeometry(const World& world, Entity
                         ++geometry.missingMeshes;
                     }
                     break;
+                case ColliderShape::HeightField:
+                    ++geometry.skippedColliders;
+                    break;
                 }
             }
         }

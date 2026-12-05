@@ -72,9 +72,10 @@ CDLOD selection, height sampling and later the brushes and `TerrainService`.
   `tileSize` (metres along X and Z of every tile, default 256), `resolution` (height samples along a tile's
   edge, `2^k + 1` for k in 5 to 12, default 257; neighbouring tiles share their edge samples), `material` (an
   `AssetRef` to a `.material` file whose shader is a `[Terrain]` shader; empty draws with
-  `builtin:/shader/terrain` and its defaults), `lodDistance` (metres covered by the finest level, default 96;
-  each coarser level covers twice the distance of the previous one; clamped to at least twice the finest
-  node's size), `morphRatio` (the part of each level's range over which its vertices morph to the next level,
+  `builtin:/shader/terrain` and its defaults), `lodDistance` (metres covered by the finest level, default 160;
+  each coarser level covers twice the distance of the previous one; raised to at least
+  `3 * finest node size / (1 - morphRatio)`, below which a node's parent could reach into the next level's
+  morph zone and open cracks), `morphRatio` (the part of each level's range over which its vertices morph to the next level,
   0.05 to 0.5, default 0.35), `castShadows`, `layers` (render layer bits, as `MeshRenderer::layers`) and
   `decalLayers`. Later packages add `surfaceLayers` (TERRAIN-2), `streamingDistance` (TERRAIN-4),
   `vegetation` (TERRAIN-5) and `grass` (TERRAIN-6).
@@ -97,7 +98,8 @@ CDLOD selection, height sampling and later the brushes and `TerrainService`.
   TERRAIN-5 `VEGT` (vegetation instances), TERRAIN-6 `GRAS` (grass density). Unknown chunks are skipped, a
   chunk listed twice or one that runs past the end is an error.
 - Decoding also builds what every user needs once: the min/max height of every CDLOD node (a quadtree of
-  `u16` pairs from the finest node of 32 quads up to the whole tile) and the vertex normals.
+  `u16` pairs from the finest node of 32 quads up to the whole tile). Normals depend on the sample spacing,
+  which is the terrain's (`tileSize`), so the resolver builds them with the height texture.
 - The editor writes `assets/terrain/<scene>/<TileGuid>.terrain` (TERRAIN-7); the cooker and `illusion_pack`
   copy the bytes (16-bit heights do not compress well with the BC formats and are small: 130 KB per 257-sample
   tile).

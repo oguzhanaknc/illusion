@@ -36,9 +36,12 @@ enum class ColliderShape : u8
                 ///< PhysicsWorld::createConvexHull().
     Mesh, ///< Triangle mesh of Collider::mesh, or Collider::geometry from PhysicsWorld::createMesh(); static
           ///< and kinematic bodies only.
+    HeightField, ///< Height field of the Entity's TerrainTile (ADR 0074), or Collider::geometry from
+                 ///< PhysicsWorld::createHeightField(); static and kinematic bodies only.
 };
 
-/// Handle to collision geometry created by PhysicsWorld::createMesh() or PhysicsWorld::createConvexHull().
+/// Handle to collision geometry created by PhysicsWorld::createMesh(), createConvexHull() or
+/// createHeightField().
 struct PhysicsMeshHandle
 {
     u32 index = 0;      ///< Slot in the PhysicsWorld's geometry table.
@@ -82,8 +85,9 @@ struct Collider
     /// `builtin:/mesh/...`), cooked by a PhysicsAssetResolver. Leave it empty to set geometry in code.
     AssetRef mesh{};
     u32 meshIndex = 0; ///< Mesh of the model when @ref mesh names a model file without a fragment.
-    /// ConvexHull, Mesh: the geometry, from PhysicsWorld::createMesh() / createConvexHull() or written by a
-    /// PhysicsAssetResolver for @ref mesh. Runtime data, not saved in scenes.
+    /// ConvexHull, Mesh, HeightField: the geometry, from PhysicsWorld::createMesh() / createConvexHull() /
+    /// createHeightField() or written by a PhysicsAssetResolver for @ref mesh or the Entity's TerrainTile.
+    /// Runtime data, not saved in scenes.
     PhysicsMeshHandle geometry;
     u64 geometryKey = 0; ///< Runtime: what a PhysicsAssetResolver cooked geometry from (0 for code).
     /// The surface type (SurfaceType.hpp), one of the project's `PhysicsSettings::surfaceTypes`; empty takes
@@ -208,7 +212,8 @@ struct illusion::EnumReflection<illusion::ColliderShape>
     static constexpr std::array kValues{
         illusion::EnumValue{"Box", 0},        illusion::EnumValue{"Sphere", 1},
         illusion::EnumValue{"Capsule", 2},    illusion::EnumValue{"Cylinder", 3},
-        illusion::EnumValue{"ConvexHull", 4}, illusion::EnumValue{"Mesh", 5}};
+        illusion::EnumValue{"ConvexHull", 4}, illusion::EnumValue{"Mesh", 5},
+        illusion::EnumValue{"HeightField", 6}};
 };
 
 /// Names of JointType values in scene files.

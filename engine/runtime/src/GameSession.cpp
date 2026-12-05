@@ -362,6 +362,7 @@ void followSockets(World& world)
         break;
     case ColliderShape::ConvexHull:
     case ColliderShape::Mesh:
+    case ColliderShape::HeightField:
         return std::nullopt;
     }
     const Vec3 scale = glm::abs(transform->scale);

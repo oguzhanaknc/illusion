@@ -2,6 +2,7 @@
 #include <illusion/assets/MaterialAsset.hpp>
 #include <illusion/assets/Mesh.hpp>
 #include <illusion/assets/Model.hpp>
+#include <illusion/assets/TerrainData.hpp>
 #include <illusion/core/AssetRef.hpp>
 #include <illusion/core/EventBus.hpp>
 #include <illusion/core/Hash.hpp>
@@ -14,8 +15,11 @@
 #include <illusion/physics/PhysicsComponents.hpp>
 #include <illusion/physics/PhysicsWorld.hpp>
 #include <illusion/physics/Ragdoll.hpp>
+#include <illusion/terrain/TerrainComponents.hpp>
 
 #include <algorithm>
+#include <bit>
+#include <format>
 #include <optional>
 #include <string>
 #include <unordered_map>
@@ -41,14 +45,19 @@ enum class Status : u8
     Failed,
 };
 
-// Geometry cooked from one mesh asset, mesh index and shape kind.
+// Geometry cooked from one mesh asset, mesh index and shape kind, or from one terrain tile file at one tile
+// size and resolution.
 struct GeometryEntry
 {
     Status status = Status::Loading;
     AssetId asset;
+    u64 key = 0;
     u32 meshIndex = 0;
-    bool triangles = false;       // ColliderShape::Mesh; otherwise a convex hull
-    AssetHandle<ModelData> model; // until cooked
+    ColliderShape shape = ColliderShape::ConvexHull; // ConvexHull, Mesh or HeightField
+    AssetHandle<ModelData> model;          // until cooked
+    AssetHandle<TerrainTileData> terrain;  // HeightField: until cooked
+    f32 tileSize = 0.0f;                   // HeightField: Terrain::tileSize
+    u32 resolution = 0;                    // HeightField: Terrain::resolution
     PhysicsMeshHandle geometry;
     u32 triangleCount = 0;  // triangles of `geometry` (Mesh shapes only)
     bool reloading = false; // `model` is a reload of a file that changed (AssetReloadedEvent)
@@ -100,10 +109,23 @@ u64 geometryKey(const Collider& collider) noexcept
     return geometryKey(collider.mesh.id, collider.meshIndex, collider.shape);
 }
 
-u64 geometryKey(const GeometryEntry& entry) noexcept
+u64 heightFieldKey(AssetId asset, const Terrain& terrain) noexcept
 {
-    return geometryKey(entry.asset, entry.meshIndex,
-                       entry.triangles ? ColliderShape::Mesh : ColliderShape::ConvexHull);
+    u64 key = hashCombine(asset.value, std::bit_cast<u32>(terrain.tileSize));
+    key = hashCombine(key, terrain.resolution);
+    key = hashCombine(key, static_cast<u64>(ColliderShape::HeightField));
+    return key == 0 ? 1 : key;
+}
+
+std::optional<TerrainTileData> decodeTerrain(std::vector<std::byte>&& bytes, std::string& error)
+{
+    Expected<TerrainTileData, TerrainDataError> tile = decodeTerrainData(bytes);
+    if (!tile)
+    {
+        error = std::format("not a terrain tile ({})", terrainDataErrorName(tile.error()));
+        return std::nullopt;
+    }
+    return std::move(*tile);
 }
 
 bool usesMeshAsset(ColliderShape shape) noexcept
@@ -290,6 +312,41 @@ struct PhysicsAssetResolver::Impl
                      AssetPathTable::instance().path(entry.asset), message);
     }
 
+    void cookHeightField(GeometryEntry& entry, const TerrainTileData& tile)
+    {
+        if (tile.resolution != entry.resolution)
+        {
+            failReload(entry, std::format("the tile has {} samples per edge, the Terrain {}", tile.resolution,
+                                          entry.resolution));
+            return;
+        }
+        std::vector<f32> heights(tile.heights.size());
+        for (u32 z = 0; z < tile.resolution; ++z)
+        {
+            for (u32 x = 0; x < tile.resolution; ++x)
+            {
+                heights[static_cast<usize>(z) * tile.resolution + x] = terrainSampleHeight(tile, x, z);
+            }
+        }
+        const PhysicsMeshHandle geometry = physics->createHeightField(
+            heights, tile.resolution, entry.tileSize / static_cast<f32>(tile.resolution - 1u));
+        if (!geometry.valid())
+        {
+            failReload(entry, "the height field could not be built");
+            return;
+        }
+        if (entry.geometry.valid())
+        {
+            replaced.push_back(entry.geometry);
+        }
+        else
+        {
+            ++statistics.geometries;
+        }
+        entry.geometry = geometry;
+        entry.status = Status::Ready;
+    }
+
     void cook(GeometryEntry& entry, const MeshData& mesh)
     {
         std::vector<Vec3> positions;
@@ -300,8 +357,9 @@ struct PhysicsAssetResolver::Impl
         }
         // Levels of detail are for drawing: collide with the full-detail surface only.
         const std::span<const u32> indices = fullDetailIndices(mesh);
+        const bool triangles = entry.shape == ColliderShape::Mesh;
         const PhysicsMeshHandle geometry =
-            entry.triangles ? physics->createMesh(positions, indices) : physics->createConvexHull(positions);
+            triangles ? physics->createMesh(positions, indices) : physics->createConvexHull(positions);
         if (!geometry.valid())
         {
             failReload(entry, "the mesh is empty or degenerate");
@@ -315,7 +373,7 @@ struct PhysicsAssetResolver::Impl
         {
             ++statistics.geometries;
         }
-        const u32 triangleCount = entry.triangles ? static_cast<u32>(indices.size() / 3) : 0u;
+        const u32 triangleCount = triangles ? static_cast<u32>(indices.size() / 3) : 0u;
         statistics.triangles = statistics.triangles - entry.triangleCount + triangleCount;
         entry.triangleCount = triangleCount;
         entry.geometry = geometry;
@@ -339,6 +397,10 @@ struct PhysicsAssetResolver::Impl
     // Cooks the entry once its model is loaded; returns false while it loads.
     bool advance(GeometryEntry& entry)
     {
+        if (entry.shape == ColliderShape::HeightField)
+        {
+            return advanceHeightField(entry);
+        }
         if (entry.model.state() == AssetState::Loading)
         {
             return false;
@@ -376,22 +438,46 @@ struct PhysicsAssetResolver::Impl
             }
         }
         entry.model = {};
+        finishLoad(entry);
+        return true;
+    }
+
+    bool advanceHeightField(GeometryEntry& entry)
+    {
+        if (entry.terrain.state() == AssetState::Loading)
+        {
+            return false;
+        }
+        if (const TerrainTileData* tile = entry.terrain.get())
+        {
+            cookHeightField(entry, *tile);
+        }
+        else
+        {
+            failReload(entry, entry.terrain.error());
+        }
+        entry.terrain = {};
+        finishLoad(entry);
+        return true;
+    }
+
+    void finishLoad(GeometryEntry& entry)
+    {
         if (std::exchange(entry.reloading, false))
         {
             ++statistics.reloads;
-            refreshed.push_back(geometryKey(entry));
+            refreshed.push_back(entry.key);
             if (std::exchange(entry.again, false))
             {
                 startReload(entry);
             }
         }
-        return true;
     }
 
     // Loads the entry's model again (its file changed); the geometry stays until the new one is cooked.
     void startReload(GeometryEntry& entry)
     {
-        if (entry.model)
+        if (entry.model || entry.terrain)
         {
             entry.again = true; // a load is running: reload once more when it ends
             return;
@@ -399,8 +485,15 @@ struct PhysicsAssetResolver::Impl
         const std::optional<AssetPathParts> parts =
             splitAssetPath(AssetPathTable::instance().path(entry.asset));
         entry.reloading = true;
-        entry.model = streamer->loadModel(parts->file);
-        loading.push_back(geometryKey(entry));
+        if (entry.shape == ColliderShape::HeightField)
+        {
+            entry.terrain = streamer->loadFile<TerrainTileData>(parts->file, kTerrainDataDecoder, decodeTerrain);
+        }
+        else
+        {
+            entry.model = streamer->loadModel(parts->file);
+        }
+        loading.push_back(entry.key);
     }
 
     // Starts reloading the entries made from the files in `reloads` (built-in meshes never change).
@@ -457,8 +550,9 @@ struct PhysicsAssetResolver::Impl
             return entry;
         }
         entry.asset = collider.mesh.id;
+        entry.key = key;
         entry.meshIndex = collider.meshIndex;
-        entry.triangles = collider.shape == ColliderShape::Mesh;
+        entry.shape = collider.shape;
         const std::optional<AssetPathParts> parts = splitAssetPath(collider.mesh.path());
         if (!parts || !isMeshFragment(parts->fragment))
         {
@@ -483,6 +577,79 @@ struct PhysicsAssetResolver::Impl
             loading.push_back(key);
         }
         return entry;
+    }
+
+    GeometryEntry& requestHeightField(u64 key, const AssetRef& data, const Terrain& terrain)
+    {
+        const auto [found, inserted] = entries.try_emplace(key);
+        GeometryEntry& entry = found->second;
+        if (!inserted)
+        {
+            return entry;
+        }
+        entry.asset = data.id;
+        entry.key = key;
+        entry.shape = ColliderShape::HeightField;
+        entry.tileSize = terrain.tileSize;
+        entry.resolution = terrain.resolution;
+        const std::string_view path = data.path();
+        if (!path.ends_with(kTerrainDataExtension) || isOnBuiltinMount(path))
+        {
+            fail(entry, "not a terrain tile (.terrain)");
+        }
+        else if (!isValidTerrainResolution(terrain.resolution) || !(terrain.tileSize > 0.0f))
+        {
+            fail(entry, "the Terrain's tile size or resolution is invalid");
+        }
+        else
+        {
+            entry.terrain = streamer->loadFile<TerrainTileData>(path, kTerrainDataDecoder, decodeTerrain);
+            loading.push_back(key);
+        }
+        return entry;
+    }
+
+    // The Terrain of @p entity's parent, if any.
+    static const Terrain* parentTerrain(World& world, Entity entity)
+    {
+        const Hierarchy* hierarchy = world.tryGet<Hierarchy>(entity);
+        if (hierarchy == nullptr || !world.isAlive(hierarchy->parent))
+        {
+            return nullptr;
+        }
+        return world.tryGet<Terrain>(hierarchy->parent);
+    }
+
+    // Gives a HeightField Collider the height field of its Entity's TerrainTile.
+    void resolveHeightField(World& world, Entity entity, Collider& collider)
+    {
+        const TerrainTile* tile = world.tryGet<TerrainTile>(entity);
+        const Terrain* terrain = parentTerrain(world, entity);
+        if (tile == nullptr || !tile->data || terrain == nullptr)
+        {
+            if (collider.geometryKey != 0)
+            {
+                collider.geometry = {};
+                collider.geometryKey = 0;
+                rebuildIfBuilt(world, entity);
+            }
+            return;
+        }
+        const u64 key = heightFieldKey(tile->data.id, *terrain);
+        if (key == collider.geometryKey &&
+            (refreshed.empty() || std::ranges::find(refreshed, key) == refreshed.end()))
+        {
+            return;
+        }
+        const GeometryEntry& entry = requestHeightField(key, tile->data, *terrain);
+        if (entry.status == Status::Loading)
+        {
+            ++statistics.pending;
+            return;
+        }
+        collider.geometry = entry.geometry;
+        collider.geometryKey = key;
+        rebuildIfBuilt(world, entity);
     }
 
     void update()
@@ -524,6 +691,11 @@ struct PhysicsAssetResolver::Impl
         World& world = physics->world();
         world.query<Collider>().without<Inactive>().each([&](Entity entity, Collider& collider) {
             resolveSurface(world, entity, collider);
+            if (collider.shape == ColliderShape::HeightField)
+            {
+                resolveHeightField(world, entity, collider);
+                return;
+            }
             if (!collider.mesh || !usesMeshAsset(collider.shape))
             {
                 if (collider.geometryKey != 0) // the asset was removed: the geometry was ours

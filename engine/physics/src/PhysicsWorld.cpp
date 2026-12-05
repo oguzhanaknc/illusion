@@ -28,6 +28,7 @@
 #include <Jolt/Physics/Collision/Shape/CapsuleShape.h>
 #include <Jolt/Physics/Collision/Shape/ConvexHullShape.h>
 #include <Jolt/Physics/Collision/Shape/CylinderShape.h>
+#include <Jolt/Physics/Collision/Shape/HeightFieldShape.h>
 #include <Jolt/Physics/Collision/Shape/MeshShape.h>
 #include <Jolt/Physics/Collision/Shape/MutableCompoundShape.h>
 #include <Jolt/Physics/Collision/Shape/RotatedTranslatedShape.h>
@@ -469,12 +470,23 @@ JPH::EMotionType toJolt(MotionType type) noexcept
     return JPH::EMotionType::Static;
 }
 
-// True for a ConvexHull or Mesh collider whose mesh asset a PhysicsAssetResolver has not cooked yet: it gets
-// its body once the geometry is there.
+// True for a ConvexHull or Mesh collider whose mesh asset a PhysicsAssetResolver has not cooked yet, or a
+// HeightField without geometry (its TerrainTile's data is still loading): it gets its body once the geometry
+// is there.
 bool waitsForAsset(const Collider& collider) noexcept
 {
+    if (collider.shape == ColliderShape::HeightField)
+    {
+        return collider.geometryKey == 0 && !collider.geometry.valid();
+    }
     return (collider.shape == ColliderShape::ConvexHull || collider.shape == ColliderShape::Mesh) &&
            collider.mesh && collider.geometryKey == 0;
+}
+
+// Shapes that only static and kinematic bodies can have.
+bool staticOnly(ColliderShape shape) noexcept
+{
+    return shape == ColliderShape::Mesh || shape == ColliderShape::HeightField;
 }
 
 // Builds the collision shape of @p collider scaled by @p scale; @p geometry is the resolved
@@ -489,11 +501,13 @@ JPH::RefConst<JPH::Shape> createShape(const Collider& collider, const Vec3& scal
     {
     case ColliderShape::ConvexHull:
     case ColliderShape::Mesh:
+    case ColliderShape::HeightField:
         if (geometry == nullptr)
         {
-            error = collider.shape == ColliderShape::Mesh
-                        ? "the collider has no valid mesh (createMesh())"
-                        : "the collider has no valid hull (createConvexHull())";
+            error = collider.shape == ColliderShape::Mesh          ? "the collider has no valid mesh (createMesh())"
+                    : collider.shape == ColliderShape::HeightField ? "the collider has no valid height field "
+                                                                     "(a TerrainTile or createHeightField())"
+                                                                   : "the collider has no valid hull (createConvexHull())";
             return nullptr;
         }
         shape = geometry;
@@ -594,7 +608,8 @@ public:
             m_shape = geometry;
             break;
         case ColliderShape::Mesh:
-            ILL_ASSERT(false, "queries cannot use Mesh colliders (they are not convex); use ConvexHull");
+        case ColliderShape::HeightField:
+            ILL_ASSERT(false, "queries cannot use Mesh or HeightField colliders (they are not convex); use ConvexHull");
             break;
         }
         if (m_shape != nullptr && m_shape != geometry)
@@ -649,7 +664,7 @@ struct PhysicsWorld::Impl
     struct Geometry
     {
         JPH::RefConst<JPH::Shape> shape;
-        bool mesh = false;
+        ColliderShape kind = ColliderShape::ConvexHull; // ConvexHull, Mesh or HeightField
         bool live = false;
         u32 generation = 1;
     };
@@ -726,7 +741,7 @@ struct PhysicsWorld::Impl
 
     // --- Geometry -------------------------------------------------------------------------------------
 
-    PhysicsMeshHandle addGeometry(JPH::RefConst<JPH::Shape> shape, bool mesh)
+    PhysicsMeshHandle addGeometry(JPH::RefConst<JPH::Shape> shape, ColliderShape kind)
     {
         u32 index = 0;
         if (!freeGeometry.empty())
@@ -741,7 +756,7 @@ struct PhysicsWorld::Impl
         }
         Geometry& slot = geometry[index];
         slot.shape = std::move(shape);
-        slot.mesh = mesh;
+        slot.kind = kind;
         slot.live = true;
         return PhysicsMeshHandle{index, slot.generation};
     }
@@ -759,12 +774,12 @@ struct PhysicsWorld::Impl
     // The geometry of a ConvexHull or Mesh collider, or null if its handle is invalid or of the other kind.
     [[nodiscard]] const JPH::Shape* resolveGeometry(const Collider& collider) const noexcept
     {
-        if (collider.shape != ColliderShape::ConvexHull && collider.shape != ColliderShape::Mesh)
+        if (collider.shape != ColliderShape::ConvexHull && !staticOnly(collider.shape))
         {
             return nullptr;
         }
         const Geometry* found = geometryOf(collider.geometry);
-        return found != nullptr && found->mesh == (collider.shape == ColliderShape::Mesh)
+        return found != nullptr && found->kind == collider.shape
                    ? found->shape.GetPtr()
                    : nullptr;
     }
@@ -1414,9 +1429,9 @@ struct PhysicsWorld::Impl
 
             std::string error;
             JPH::RefConst<JPH::Shape> shape;
-            if (collider.shape == ColliderShape::Mesh && rigidBody.motionType == MotionType::Dynamic)
+            if (staticOnly(collider.shape) && rigidBody.motionType == MotionType::Dynamic)
             {
-                error = "mesh colliders only work on static and kinematic bodies (use ConvexHull)";
+                error = "mesh and height field colliders only work on static and kinematic bodies (use ConvexHull)";
             }
             else
             {
@@ -2451,7 +2466,7 @@ PhysicsMeshHandle PhysicsWorld::createMesh(std::span<const Vec3> vertices, std::
         ILL_LOG_WARN("Physics", "createMesh: {}", result.GetError().c_str());
         return {};
     }
-    return m_impl->addGeometry(result.Get(), true);
+    return m_impl->addGeometry(result.Get(), ColliderShape::Mesh);
 }
 
 PhysicsMeshHandle PhysicsWorld::createConvexHull(std::span<const Vec3> points)
@@ -2468,7 +2483,28 @@ PhysicsMeshHandle PhysicsWorld::createConvexHull(std::span<const Vec3> points)
         ILL_LOG_WARN("Physics", "createConvexHull: {}", result.GetError().c_str());
         return {};
     }
-    return m_impl->addGeometry(result.Get(), false);
+    return m_impl->addGeometry(result.Get(), ColliderShape::ConvexHull);
+}
+
+PhysicsMeshHandle PhysicsWorld::createHeightField(std::span<const f32> heights, u32 sampleCount, f32 spacing)
+{
+    if (sampleCount < 2 || heights.size() != static_cast<usize>(sampleCount) * sampleCount || !(spacing > 0.0f) ||
+        !std::isfinite(spacing))
+    {
+        ILL_LOG_WARN("Physics", "createHeightField: needs sampleCount² heights (sampleCount >= 2) and a positive spacing");
+        return {};
+    }
+    JPH::HeightFieldShapeSettings settings(heights.data(), JPH::Vec3::sZero(), JPH::Vec3(spacing, 1.0f, spacing),
+                                           sampleCount);
+    settings.mBlockSize = sampleCount >= 8 ? 4 : 2;
+    settings.mBitsPerSample = 8;
+    const JPH::ShapeSettings::ShapeResult result = settings.Create();
+    if (result.HasError())
+    {
+        ILL_LOG_WARN("Physics", "createHeightField: {}", result.GetError().c_str());
+        return {};
+    }
+    return m_impl->addGeometry(result.Get(), ColliderShape::HeightField);
 }
 
 void PhysicsWorld::destroyMesh(PhysicsMeshHandle mesh)
@@ -2726,8 +2762,8 @@ std::optional<ShapeCastHit> PhysicsWorld::shapeCast(const Collider& shape, const
     }
     else
     {
-        ILL_ASSERT(shape.shape != ColliderShape::Mesh,
-                   "queries cannot use Mesh colliders (they are not convex); use ConvexHull");
+        ILL_ASSERT(!staticOnly(shape.shape),
+                   "queries cannot use Mesh or HeightField colliders (they are not convex); use ConvexHull");
         std::string error;
         scaled = createShape(shape, scale, m_impl->resolveGeometry(shape), error);
         castShape = scaled.GetPtr();

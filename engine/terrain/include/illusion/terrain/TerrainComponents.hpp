@@ -17,7 +17,7 @@
 
 #include <illusion/core/AssetRef.hpp>
 #include <illusion/core/Base.hpp>
-#include <illusion/ecs/ComponentRegistry.hpp>
+#include <illusion/ecs/Reflection.hpp>
 
 namespace illusion
 {

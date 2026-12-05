@@ -41,7 +41,9 @@ struct PhysicsAssetStatistics
 /// Keeps Collider::geometry of the ConvexHull and Mesh Colliders of a PhysicsWorld's World in step with their
 /// Collider::mesh assets. Models load through an AssetStreamer; each mesh is cooked once per shape kind (a
 /// triangle mesh of all its submeshes, or the convex hull of its vertices) and shared by every Collider that
-/// uses it. A Collider whose geometry changes is rebuilt. Entities with the Inactive tag are skipped. Use on
+/// uses it. HeightField Colliders get the height field of their Entity's TerrainTile, loaded from its
+/// `.terrain` file and spaced by the parent Terrain's tile size (ADR 0074). A Collider whose geometry changes
+/// is rebuilt. Entities with the Inactive tag are skipped. Use on
 /// the thread that updates the PhysicsWorld.
 ///
 /// Live reload: when AssetStreamer::reload() reports a model file (AssetReloadedEvent), the geometry made
