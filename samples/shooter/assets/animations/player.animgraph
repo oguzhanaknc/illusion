@@ -23,6 +23,7 @@
       "type": "Trigger"
     }
   ],
+  "rootMotion": "hips",
   "layers": [
     {
       "name": "base",

@@ -225,11 +225,12 @@ struct Slot
 {
     Entity entity;
     bool used = false;
-    bool resolved = false; // its assets are loaded (or failed)
-    bool fresh = true;     // its range holds another pose: the next pose's previous equals current
-    u64 mark = 0;          // the update that last saw it
-    u64 written = 0;       // the update that last wrote its current skin matrices
-    u64 revision = 0;      // Impl::revision it was resolved with
+    bool resolved = false;       // its assets are loaded (or failed)
+    bool fresh = true;           // its range holds another pose: the next pose's previous equals current
+    bool applyRootMotion = true; // Animator::applyRootMotion
+    u64 mark = 0;                // the update that last saw it
+    u64 written = 0;             // the update that last wrote its current skin matrices
+    u64 revision = 0;            // Impl::revision it was resolved with
     AssetId skeletonId;
     AssetId clipId;
     AssetId meshId;
@@ -1209,6 +1210,7 @@ struct AnimationWorld::Impl
             ++statistics.pending;
         }
         slot.eventCount = 0;
+        slot.applyRootMotion = animator.applyRootMotion;
         if (slot.jointCount == 0)
         {
             pose.jointCount = 0;
@@ -2050,8 +2052,8 @@ struct AnimationWorld::Impl
         {
             restPose(*slot.skeleton, localPose);
         }
-        slot.pose->rootTranslation = rootTranslation;
-        slot.pose->rootYaw = rootYaw;
+        slot.pose->rootTranslation = slot.applyRootMotion ? rootTranslation : Vec3(0.0f);
+        slot.pose->rootYaw = slot.applyRootMotion ? rootYaw : 0.0f;
         applyStages(slot, localPose);
         localToModel(*slot.skeleton, localPose, modelPose);
         illusion::skinMatrices(*slot.skeleton, modelPose, skinPose);

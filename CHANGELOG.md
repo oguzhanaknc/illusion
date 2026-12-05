@@ -17,6 +17,8 @@ version changes are in the contributor guide ("Versions and releases"). The vers
   the runtime `RenderReflectionProbe`), `SceneRenderer::readReflectionProbe()`,
   `ReflectionProbeSettings::capturesSeeProbes`, `RenderStats::reflectionProbeUploads` and the two-bounce bake
   `bakeReflectionProbes()` (`ProbeBake.hpp`).
+- `Animator::applyRootMotion` (saved, default true): off, a graph's root motion is removed from the pose but
+  not applied, for characters that game code moves with clips that are not "in place".
 - glTF `KHR_texture_transform`: the import bakes the transform into the UVs; a material whose textures
   disagree takes the base colour texture's transform, with a warning.
 - Cursor capture in the scripting API (SHOOTER-10): `InputService::setCursorCaptured()` and `isCursorCaptured()`
@@ -373,6 +375,8 @@ version changes are in the contributor guide ("Versions and releases"). The vers
 
 ### Fixed
 
+- Root motion yaw is the twist about +y of the root joint (swing-twist), not the heading of its forward axis,
+  which flipped by 180 degrees in a roll and turned the character around in mid-air.
 - The navmesh bake skips sensor bodies (triggers) as it skips Dynamic ones: a trigger volume no longer blocks
   agents or makes a walkable floor in the air, and a body that becomes or stops being a sensor rebuilds its tiles.
 - A navmesh baked by `nav.bake` is no longer "stale" in Play mode or the player: the bake reads its sources in
