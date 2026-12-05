@@ -727,8 +727,8 @@ renderer için ayarlar:
 - `enabled`, `maxRoughness` (bundan pürüzlü yüzeyler, varsayılan 0.45, yalnızca ortamı yansıtır),
   `maxDistance` (bir ışının gittiği metre), `steps` (boyunca örnek sayısı) ve `thickness` (bir yüzeyin
   arkasında hâlâ çarpma sayılan metre).
-- Pürüzlü yüzeyler ışınlarını her kare farklı saçar; temporal anti-aliasing onları bulanık bir yansımada
-  ortalar, bu yüzden yansımalarla birlikte onu da açın.
+- Temporal anti-aliasing açıkken pürüzlü yüzeyler ışınlarını her kare farklı saçar ve o, bunları bulanık bir
+  yansımada ortalar; bu yüzden yansımalarla birlikte onu da açın. Kapalıyken saçılma sabit kalır.
 - `PostEffects::reflectionIntensity` onları sahne başına ölçekler (0 kapatır).
 - Yalnızca ekranda olanı gösterirler ve bir kare geç görünürler; debug görünümleri onları kapatır.
 
@@ -948,7 +948,10 @@ olmadan renderer `Camera::exposure` ve derecelendirmesiz ACES kullanır.
 - **Otomatik pozlama** görüntüyü her kare ölçer (log parlaklığın merkez ağırlıklı ortalaması) ve pozlamayı onu
   orta griye getirecek değere doğru, stop cinsinden ve saniyede `adaptationSpeed` hızıyla kaydırır; karanlığa
   alışan bir göz gibi. `minExposure` ve `maxExposure` (stop) onu sınırlar, böylece gece gece kalır;
-  `exposureCompensation` onu kaydırır. Uyum süresi `RenderView::deltaSeconds`'tır.
+  `exposureCompensation` onu kaydırır. Uyum süresi `RenderView::deltaSeconds`'tır; film grain'i, parlayan
+  yıldızlar ve level of detail geçişleri de onunla ilerler, 0 ise aynı anı değiştirmeden yeniden çizer
+  (editörün Game görünümü oyunun zamanını verir; böylece duraklatılmış bir oyun kaç kez çizilirse çizilsin
+  aynı görünür).
 - **Tonemapper**: `AgX` parlak doygun ışığın (neon, ateş, gün batımı) tonunu korur ve onu beyaza soldurur;
   `Aces` daha sert kontrast verir ama parlak renkleri sarıya iter.
 - **Derecelendirme**: `temperature` ve `tint` (beyaz dengesi), orta gri etrafında `contrast` ve `saturation`;

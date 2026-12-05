@@ -497,7 +497,7 @@ void PostProcessor::beginFrame(nvrhi::ICommandList* commands, const Frame& frame
     const f32 speed = effects != nullptr ? std::max(effects->adaptationSpeed, 0.0f) : 0.0f;
     const f32 seconds = std::isfinite(frame.deltaSeconds) ? std::max(frame.deltaSeconds, 0.0f) : 0.0f;
     const f32 blend = m_exposureValid ? 1.0f - std::exp(-seconds * speed) : 1.0f;
-    constants.adapt = Vec4(blend, static_cast<f32>(frame.frameIndex % 1024u), 0.0f, 0.0f);
+    constants.adapt = Vec4(blend, static_cast<f32>(frame.noiseFrame % 1024u), 0.0f, 0.0f);
     prepareDepthOfField(constants, frame, settings);
     prepareMotionBlur(constants, frame, settings);
     prepareLens(constants, frame, settings);

@@ -39,7 +39,8 @@ struct RenderView
     Mat4 projection{1.0f}; ///< View to clip (reversed-Z, see perspectiveReversedZ()).
     Vec3 position{0.0f};   ///< Camera position in world space.
     f32 exposure = 1.0f;   ///< Exposure multiplier.
-    /// Seconds since this view's previous frame, for automatic exposure (PostEffects::adaptationSpeed).
+    /// Seconds since this view's previous frame: automatic exposure (PostEffects::adaptationSpeed), level of
+    /// detail fades, film grain and twinkling stars advance by it. 0 draws the same instant again, unchanged.
     f32 deltaSeconds = 1.0f / 60.0f;
     u32 layerMask = ~0u; ///< RenderMesh layer bits accepted by this view.
     /// Largest error, in pixels of the colour target's height, a coarser level of detail (Submesh::lods)

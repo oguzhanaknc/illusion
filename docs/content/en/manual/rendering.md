@@ -702,8 +702,8 @@ them for the renderer:
 - `enabled`, `maxRoughness` (surfaces rougher than this, 0.45 by default, reflect only the environment),
   `maxDistance` (metres a ray travels), `steps` (samples along it) and `thickness` (metres behind a surface
   that still count as a hit).
-- Rough surfaces scatter their rays differently every frame; temporal anti-aliasing averages them into a
-  blurred reflection, so turn it on with reflections.
+- With temporal anti-aliasing, rough surfaces scatter their rays differently every frame and it averages them
+  into a blurred reflection, so turn it on with reflections; without it the scatter stays still.
 - `PostEffects::reflectionIntensity` scales them per scene (0 turns them off).
 - They show only what is on screen and appear one frame late; debug views turn them off.
 
@@ -917,7 +917,9 @@ renderer uses `Camera::exposure` and ACES with no grading.
 - **Automatic exposure** meters the image every frame (a centre-weighted average of log luminance) and moves
   the exposure towards the one that puts it at middle grey, in stops and at `adaptationSpeed` per second,
   like an eye getting used to the dark. `minExposure` and `maxExposure` (stops) limit it, so night stays
-  night; `exposureCompensation` shifts it. `RenderView::deltaSeconds` is the time it adapts by.
+  night; `exposureCompensation` shifts it. `RenderView::deltaSeconds` is the time it adapts by; film grain,
+  twinkling stars and level-of-detail fades move with it too, and 0 draws the same instant again unchanged
+  (the editor's Game view passes the game's time, so a paused game looks the same however often it is drawn).
 - **Tonemapper**: `AgX` keeps the hue of bright saturated light (neon, fire, sunsets) and fades it to white;
   `Aces` gives punchier contrast but pushes bright colours towards yellow.
 - **Grading**: `temperature` and `tint` (white balance), `contrast` around middle grey and `saturation`;

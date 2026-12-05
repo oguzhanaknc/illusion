@@ -345,6 +345,9 @@ struct ViewportService::Impl
         std::optional<ViewportQuality> quality; // what the renderer was last set to
         Entity cutCamera{}; // the Camera a Game view showed last, and the cuts of its brain then
         u64 cameraCuts = 0;
+        const GameSession* clockSession =
+            nullptr; // the running game a Game view drew last, and its real time
+        f64 clockSeconds = 0.0;
         // Hover: the entity under the cursor, read from the ids one pixel at a time.
         bool hoverWanted = false;
         Vec2 hoverPixel{0.0f};
@@ -1485,6 +1488,19 @@ struct ViewportService::Impl
             view.cameraCut = viewport.sceneCamera != viewport.cutCamera || cuts != viewport.cameraCuts;
             viewport.cutCamera = viewport.sceneCamera;
             viewport.cameraCuts = cuts;
+            // A running game's view moves with the game's updates (as in the player), not with the frames the
+            // editor draws: drawn again while paused or waiting for a load, it shows the same instant.
+            const GameSession* running = game();
+            if (running != nullptr)
+            {
+                const f64 now = running->realTime();
+                if (running == viewport.clockSession && now >= viewport.clockSeconds)
+                {
+                    view.deltaSeconds = static_cast<f32>(now - viewport.clockSeconds);
+                }
+                viewport.clockSeconds = now;
+            }
+            viewport.clockSession = running;
         }
         // The user's hidden entities are a Scene view setting; the game view shows what the game shows.
         if (viewport.kind == ViewportKind::Scene)

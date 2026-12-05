@@ -31,6 +31,7 @@ public:
         bool historyValid = false;
         bool diagnostic = false;
         u32 frameIndex = 0;
+        u32 noiseFrame = 0; // frames of the view's clock (RenderView::deltaSeconds), for the film grain
         f32 deltaSeconds = 1.0f / 60.0f;
         const PostEffects* effects = nullptr;       // the scene's, or none: manual exposure, ACES, no grading
         const DepthOfField* depthOfField = nullptr; // the scene's, or none: nothing blurs

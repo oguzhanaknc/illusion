@@ -702,6 +702,12 @@ struct SceneRenderer::Impl
     std::vector<u32> batchStarts; // first camera-order index of each opaque batch
     std::vector<u32> blendedSlots;
     u32 frameIndex = 0;
+    // Frames and seconds of the view's clock: they advance only with RenderView::deltaSeconds, so that
+    // drawing the same instant again (a paused game waiting for a load) keeps film grain and twinkling stars
+    // as they were.
+    u32 noiseFrame = 0;
+    f64 viewSeconds = 0.0;
+    void advanceClock(const RenderView& view) noexcept;
     Mat4 previousViewProjection{1.0f};
     bool historyValid = false;       // TAA history holds a valid image
     bool cameraHistoryValid = false; // previousViewProjection holds the last frame's camera
@@ -3218,6 +3224,7 @@ void SceneRenderer::render(nvrhi::ICommandList* commandList, nvrhi::ITexture* co
     ILL_PROFILE_SCOPE();
     Impl& impl = *m_impl;
     impl.stats = RenderStats{};
+    impl.advanceClock(view);
     std::erase_if(impl.retired,
                   [&](const Impl::RetiredTargets& old) { return impl.device->pollEventQuery(old.done); });
     if (impl.motionWorld != &world || view.cameraCut)
@@ -3281,8 +3288,11 @@ void SceneRenderer::render(nvrhi::ICommandList* commandList, nvrhi::ITexture* co
                                       : 1.0f;
         }
     });
-    constants.reflectionParams = Vec4(std::max(reflections.thickness, 0.0f), reflectionIntensity,
-                                      static_cast<f32>(impl.frameIndex % 1024u), 0.0f);
+    // The rays' noise moves every frame only where temporal anti-aliasing averages it; otherwise it stays
+    // still, as the ambient occlusion's does.
+    const u32 noiseFrame = post.temporalAntiAliasing.enabled ? impl.frameIndex % 1024u : 0u;
+    constants.reflectionParams =
+        Vec4(std::max(reflections.thickness, 0.0f), reflectionIntensity, static_cast<f32>(noiseFrame), 0.0f);
     // The first active SkyAtmosphere draws the sky and its sun or moon is the main light.
     const SkyAtmosphere* atmosphere = nullptr;
     world.query<const SkyAtmosphere>().without<Inactive>().each([&](const SkyAtmosphere& candidate) {
@@ -3300,11 +3310,10 @@ void SceneRenderer::render(nvrhi::ICommandList* commandList, nvrhi::ITexture* co
     const bool contactShadows = contact.enabled && impl.contactShadowLights > 0 && contact.length > 0.0f &&
                                 std::isfinite(contact.length);
     constants.contactShadows =
-        contactShadows
-            ? Vec4(static_cast<f32>(std::clamp(contact.steps, 8u, 32u)), contact.length,
-                   std::isfinite(contact.thickness) ? std::max(contact.thickness, 0.0f) : 0.0f,
-                   post.temporalAntiAliasing.enabled ? static_cast<f32>(impl.frameIndex % 1024u) : 0.0f)
-            : Vec4(0.0f);
+        contactShadows ? Vec4(static_cast<f32>(std::clamp(contact.steps, 8u, 32u)), contact.length,
+                              std::isfinite(contact.thickness) ? std::max(contact.thickness, 0.0f) : 0.0f,
+                              static_cast<f32>(noiseFrame))
+                       : Vec4(0.0f);
     const f32 pixelSize = 2.0f / (std::max(std::abs(view.projection[1][1]), 1e-6f) * size.y);
     constants.pixelFootprint =
         view.projection[3][3] != 0.0f ? Vec4(0.0f, pixelSize, 0.0f, 0.0f) : Vec4(pixelSize, 0.0f, 0.0f, 0.0f);
@@ -3507,7 +3516,7 @@ void SceneRenderer::render(nvrhi::ICommandList* commandList, nvrhi::ITexture* co
         // A SkyLight drawn as the background replaces the atmosphere's sky, not its sun or moon.
         const bool atmosphereBackground = skyLight == nullptr || !skyLight->background;
         constants.atmosphereLook = Vec4(std::max(atmosphere->starIntensity, 0.0f) * sky.starVisibility,
-                                        static_cast<f32>(impl.frameIndex % 1'000'000u) / 60.0f,
+                                        static_cast<f32>(std::fmod(impl.viewSeconds, 1.0e5)),
                                         atmosphereBackground ? 1.0f : 0.0f, sky.moonIllumination);
         if (skyLight == nullptr)
         {
@@ -3729,6 +3738,7 @@ void SceneRenderer::render(nvrhi::ICommandList* commandList, nvrhi::ITexture* co
     postFrame.diagnostic = impl.debugView != RenderDebugView::Lit;
     postFrame.historyValid = impl.historyValid;
     postFrame.frameIndex = impl.frameIndex;
+    postFrame.noiseFrame = impl.noiseFrame;
     postFrame.deltaSeconds = view.deltaSeconds;
     world.query<const PostEffects>().without<Inactive>().each(
         [&postFrame, &world, &impl](Entity entity, const PostEffects& effects) {
@@ -4156,6 +4166,15 @@ void SceneRenderer::render(nvrhi::ICommandList* commandList, nvrhi::ITexture* co
     impl.historyValid = post.temporalAntiAliasing.enabled;
     impl.cameraHistoryValid = true;
     ++impl.frameIndex;
+}
+
+void SceneRenderer::Impl::advanceClock(const RenderView& view) noexcept
+{
+    if (std::isfinite(view.deltaSeconds) && view.deltaSeconds > 0.0f)
+    {
+        ++noiseFrame;
+        viewSeconds += static_cast<f64>(view.deltaSeconds);
+    }
 }
 
 bool SceneRenderer::buildingPipelines() const noexcept

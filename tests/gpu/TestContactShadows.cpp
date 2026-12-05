@@ -1,7 +1,8 @@
 // Contact shadows in the renderer (docs/adr/0073-reflection-and-irradiance-probes.md): the march towards the
 // light through the depth copy, for a point light without a shadow map and for the shadowed directional
 // light, the switches on the lights and in PostProcessSettings, no shadowing of a surface by itself, bound
-// and bindless alike. Every test checks that the validation layers report nothing.
+// and bindless alike; and frames drawn again at the same instant (RenderView::deltaSeconds 0) that stay the
+// same. Every test checks that the validation layers report nothing.
 
 #include <illusion/assets/Image.hpp>
 #include <illusion/assets/Mesh.hpp>
@@ -327,4 +328,45 @@ TEST_CASE("the shadowed directional light's contact shadows do not shadow flat o
         const std::vector<std::byte> off = fixture.image();
         CHECK(differingPixels(on, off, 2) <= 4u);
     }
+}
+
+TEST_CASE("frames drawn again at the same instant keep their film grain and reflections")
+{
+    Fixture fixture;
+    World world;
+    fixture.addBox(world, Vec3(-3.0f, -0.2f, -3.0f), Vec3(3.0f, 0.0f, 3.0f), fixture.glossy);
+    fixture.addBox(world, Vec3(-0.5f, 0.0f, -1.5f), Vec3(0.5f, 1.0f, -0.5f), fixture.matte);
+    Transform sun;
+    sun.rotation = glm::quatLookAt(glm::normalize(Vec3(0.3f, -1.0f, -0.4f)), Vec3(0, 1, 0));
+    world.create(sun, DirectionalLight{Vec3(1.0f), 1.0f});
+    PostEffects effects;
+    effects.autoExposure = false;
+    effects.grain = 1.0f;
+    world.create(Transform{}, effects);
+    SceneRendererDesc desc = description(false);
+    desc.post.reflections.enabled = true;
+    auto renderer = SceneRenderer::create(*fixture.device, *fixture.resources, desc);
+    REQUIRE(renderer != nullptr);
+    fixture.lookFrom(Vec3(0.0f, 1.0f, 3.0f), Vec3(0.0f, 0.2f, -1.0f));
+    for (int frame = 0; frame < 3; ++frame)
+    {
+        fixture.render(*renderer, world);
+    }
+
+    // A paused game whose capture waits for a load draws its last instant again, for as many frames as the
+    // load takes: the image may not depend on their number. Reflections read the previous frame, so the
+    // comparison starts at the first frame drawn again.
+    fixture.view.deltaSeconds = 0.0f;
+    fixture.render(*renderer, world);
+    const std::vector<std::byte> first = fixture.image();
+    for (int frame = 0; frame < 4; ++frame)
+    {
+        fixture.render(*renderer, world);
+    }
+    CHECK(differingPixels(fixture.image(), first, 0) == 0u);
+
+    // Time moving on moves the grain.
+    fixture.view.deltaSeconds = 1.0f / 60.0f;
+    fixture.render(*renderer, world);
+    CHECK(differingPixels(fixture.image(), first, 0) > kSize * kSize / 10);
 }
