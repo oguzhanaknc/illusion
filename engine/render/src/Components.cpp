@@ -11,6 +11,7 @@
 #include <illusion/render/LightAnimation.hpp>
 #include <illusion/render/PostProcess.hpp>
 #include <illusion/render/Shadows.hpp>
+#include <illusion/terrain/TerrainComponents.hpp>
 
 #include <format>
 #include <optional>
@@ -753,6 +754,12 @@ void reflectRenderComponents(ComponentRegistry& registry)
         {.displayName = "Render irradiance volume",
          .description = "Loaded baked data of an IrradianceVolume (runtime state)."},
         registry);
+    reflectRuntime<RenderTerrainTile>(
+        "illusion.RenderTerrainTile",
+        {.displayName = "Render terrain tile",
+         .description = "Loaded heights, height texture and material of a TerrainTile (runtime state)."},
+        registry);
+    registerTerrainComponents(registry);
     registerLightAnimationComponents(registry);
 }
 

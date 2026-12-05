@@ -8,8 +8,9 @@
 //   illusion_pack --cook <mount> <directory> <archive.illpak>
 //       Imports every image, glTF model, material's textures and baked probe file (compressed to BC6H) under
 //       <directory>, mounted as <mount> (the name the game uses, e.g. "game"), and packs the resulting import
-//       cache. Mount the archive as the game's cache mount (with source verification off) to load the cooked
-//       assets without shipping the sources.
+//       cache, after checking every terrain tile (.terrain files ship as they are). Mount the archive as the
+//       game's cache mount (with source verification off) to load the cooked assets without shipping the
+//       sources.
 //   illusion_pack --cook <mount> <directory> <list.txt> <archive.illpak>
 //       The same for only the files of <directory> that <list.txt> names (as for --files): what is not listed
 //       is neither cooked nor visible to the imports.
@@ -214,8 +215,9 @@ int cook(const ShaderTools& tools, std::string_view mount, std::filesystem::path
         std::fprintf(stderr, "illusion_pack: %s\n", error.c_str());
     }
     std::printf("cooked %u model(s), %u image(s), %u material(s), %u font(s), %u shader(s) and %u probe "
-                "file(s)\n",
-                result.models, result.images, result.materials, result.fonts, result.shaders, result.probes);
+                "file(s); checked %u terrain tile(s)\n",
+                result.models, result.images, result.materials, result.fonts, result.shaders, result.probes,
+                result.terrains);
     return result.errors.empty() ? pack(cache, archive) : 1;
 }
 

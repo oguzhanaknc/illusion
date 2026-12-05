@@ -5,6 +5,7 @@
 #include <illusion/assets/ImportSettings.hpp>
 #include <illusion/assets/MaterialAsset.hpp>
 #include <illusion/assets/ShaderCompiler.hpp>
+#include <illusion/assets/TerrainData.hpp>
 #include <illusion/core/AssetId.hpp>
 #include <illusion/core/Profiler.hpp>
 #include <illusion/platform/FileSystem.hpp>
@@ -68,6 +69,26 @@ std::optional<ShaderAsset> loadBuiltinShader(const ShaderCompiler& compiler, std
         return std::nullopt;
     }
     return std::move(compiled.shader);
+}
+
+// Checks a terrain tile: it ships as it is (ADR 0074), so a malformed file fails the cook instead of the
+// game.
+void checkTerrain(VirtualFileSystem& files, const std::string& path, CookResult& result)
+{
+    std::vector<std::byte> bytes;
+    if (const FileError error = files.readFile(path, bytes); error != FileError::None)
+    {
+        result.errors.push_back(std::format("{}: {}", path, fileErrorName(error)));
+        return;
+    }
+    const Expected<TerrainTileData, TerrainDataError> tile = decodeTerrainData(bytes);
+    if (!tile)
+    {
+        result.errors.push_back(
+            std::format("{}: not a terrain tile ({})", path, terrainDataErrorName(tile.error())));
+        return;
+    }
+    ++result.terrains;
 }
 
 // Checks a material file and cooks its textures with the settings the renderer loads them with.
@@ -248,6 +269,10 @@ void cookDirectory(VirtualFileSystem& files, AssetDatabase& database, const Shad
             {
                 result.errors.push_back(error);
             }
+        }
+        else if (extension == kTerrainDataExtension)
+        {
+            checkTerrain(files, path, result);
         }
         else if (isImage(extension))
         {

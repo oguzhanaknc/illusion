@@ -1,0 +1,60 @@
+{
+  "format": "illusion.material",
+  "version": 2,
+  "shader": "builtin:/shader/terrain",
+  "material": {
+    "name": "Meadow",
+    "baseColorFactor": [1.0, 1.0, 1.0, 1.0],
+    "metallicFactor": 1.0,
+    "roughnessFactor": 1.0,
+    "emissiveFactor": [0.0, 0.0, 0.0],
+    "normalScale": 1.0,
+    "occlusionStrength": 1.0,
+    "alphaCutoff": 0.5,
+    "alphaMode": "Opaque",
+    "doubleSided": false,
+    "windSway": 0.0,
+    "windFlutter": 0.0,
+    "diffuseTransmission": 0.0,
+    "diffuseTransmissionColor": [1.0, 1.0, 1.0],
+    "baseColorTexture": {
+      "image": -1,
+      "wrapU": "Repeat",
+      "wrapV": "Repeat"
+    },
+    "metallicRoughnessTexture": {
+      "image": -1,
+      "wrapU": "Repeat",
+      "wrapV": "Repeat"
+    },
+    "normalTexture": {
+      "image": -1,
+      "wrapU": "Repeat",
+      "wrapV": "Repeat"
+    },
+    "occlusionTexture": {
+      "image": -1,
+      "wrapU": "Repeat",
+      "wrapV": "Repeat"
+    },
+    "emissiveTexture": {
+      "image": -1,
+      "wrapU": "Repeat",
+      "wrapV": "Repeat"
+    }
+  },
+  "textures": {
+    "baseColor": "",
+    "metallicRoughness": "",
+    "normal": "",
+    "occlusion": "",
+    "emissive": ""
+  },
+  "parameters": {
+    "flatColor": [0.25, 0.42, 0.15],
+    "slopeColor": [0.45, 0.4, 0.33],
+    "slopeStart": 0.1,
+    "slopeEnd": 0.35,
+    "detailSize": 6
+  }
+}

@@ -79,6 +79,7 @@ Record (ADR) olarak kaydedilir. Her kayıt bağlamı, kararı ve sonuçlarını 
 | [0070](https://github.com/oguzhanaknc/illusion/blob/main/docs/adr/0070-fbx-import.md) | ufbx ile FBX içe aktarma, glTF ile aynı model verisine; rig map için eklem adları normalleştirilir |
 | [0072](https://github.com/oguzhanaknc/illusion/blob/main/docs/adr/0072-clustered-lights-reflections-and-sky-lighting.md) | 1024 point ve spot light için clustered forward aydınlatma, forward pass içinde screen-space yansımalar, sahne başına atmosferden ya da SkyLight'tan image-based ışık |
 | [0073](https://github.com/oguzhanaknc/illusion/blob/main/docs/adr/0073-reflection-and-irradiance-probes.md) | Scene renderer ile yakalanan bir cube map dizisinin box-projected slot'ları olarak yansıma probe'ları, görünürlüklü L2 SH ışınım hacimleri, temas gölgeleri, bake edilmiş `.probes` dosyaları |
+| [0074](https://github.com/oguzhanaknc/illusion/blob/main/docs/adr/0074-terrain.md) | `.terrain` tile'larında heightmap terrain: `[Terrain]` material Shader'ları üzerinden CDLOD ile çizim, Jolt height field'ları, boyanan katmanlar, delikler, streaming, octahedral impostor'lu bitki örtüsü, GPU çimi |
 
 Yeni bir karar önermek için `docs/adr/0000-template.md` dosyasını kopyalayın ve
 [katkıda bulunma rehberini](../contributing.md#architecture-decision-recordlar) izleyin.

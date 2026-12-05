@@ -145,6 +145,21 @@ inline constexpr u32 kShaderPassCount = 8;
     return pass == ShaderPass::DecalEmission && hasDecalChannel(decal, DecalChannels::Emission);
 }
 
+/// True if a shader with the decal channels @p decal and the terrain flag @p terrain has a variant for @p
+/// pass and @p mode. Terrain shaders (`[Terrain]`, ADR 0074) are drawn opaque in every surface pass.
+[[nodiscard]] constexpr bool shaderVariantExists(ShaderPass pass, AlphaMode mode, DecalChannels decal,
+                                                 bool terrain) noexcept
+{
+    if (terrain)
+    {
+        return decal == DecalChannels::None && mode == AlphaMode::Opaque && shaderVariantExists(pass, mode);
+    }
+    return shaderVariantExists(pass, mode, decal);
+}
+
+/// Name of the texture a terrain shader declares for the heights and normals of each tile (ADR 0074).
+inline constexpr std::string_view kTerrainHeightsTexture = "heights";
+
 /// The type of a material parameter.
 enum class ShaderParameterType : u8
 {
@@ -232,7 +247,10 @@ struct ShaderAsset
     DecalChannels decalChannels =
         DecalChannels::None;  ///< Channels of a decal shader (None: a surface shader).
     bool worldOffset = false; ///< The shader moves vertices (worldOffset()); never a decal shader.
-    u32 parameterBytes = 0;   ///< Size of the parameter block (at most 256).
+    /// A terrain shader (`[Terrain]` on its Parameters, ADR 0074): drawn on terrain nodes with the terrain
+    /// vertex stage, opaque only; never a decal shader and never with worldOffset().
+    bool terrain = false;
+    u32 parameterBytes = 0;                    ///< Size of the parameter block (at most 256).
     std::vector<ShaderParameter> parameters{}; ///< In field order.
     std::vector<ShaderTexture> textures{};     ///< In field order (slot order).
     std::vector<ShaderVariant> variants{};     ///< Ordered by pass, then alpha mode.
@@ -259,10 +277,10 @@ struct ShaderAsset
 /// Serializes @p shader as the payload of a cooked asset (AssetType::Shader).
 [[nodiscard]] std::vector<std::byte> serializeShader(const ShaderAsset& shader);
 
-/// Reads a shader written by serializeShader() in this or the previous format version (which had no decal
-/// channels); std::nullopt for invalid data (including parameters or textures outside the block, too many
-/// textures, a decal shader with worldOffset() or a shading model, or variants out of order or for passes
-/// they do not exist in).
+/// Reads a shader written by serializeShader() in this or an earlier format version (version 1 had no decal
+/// channels, version 2 no terrain flag); std::nullopt for invalid data (including parameters or textures
+/// outside the block, too many textures, a decal shader with worldOffset() or a shading model, a terrain
+/// shader that is a decal or has worldOffset(), or variants out of order or for passes they do not exist in).
 [[nodiscard]] std::optional<ShaderAsset> deserializeShader(std::span<const std::byte> bytes);
 
 } // namespace illusion

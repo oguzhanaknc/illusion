@@ -618,6 +618,26 @@ def write_volume(path, counts=(2, 2, 2)):
     write_probe_file(path, 1, (0.0, 2.0, 0.0), (16.0, 5.0, 12.0), 0.05, 0xFFFFFFFF, 16, 1, counts, payload)
 
 
+def write_terrain(path, resolution=33):
+    """The heightmap of the showcase's Meadow Tile (.terrain, docs/adr/0074): a low mound on a slope, 16-bit."""
+    heights = []
+    for z in range(resolution):
+        for x in range(resolution):
+            dx = (x - 16) / 10.0
+            dz = (z - 16) / 10.0
+            heights.append(0.05 * x + 3.0 * math.exp(-(dx * dx + dz * dz)))
+    low = min(heights)
+    high = max(heights)
+    samples = [round((h - low) / (high - low) * 65535.0) for h in heights]
+    data = bytearray(b"ILTERRAN")
+    data += struct.pack("<IIff", 1, resolution, low, high)
+    chunk = struct.pack(f"<{len(samples)}H", *samples)
+    data += b"HGHT" + struct.pack("<I", len(chunk)) + chunk + bytes((4 - len(chunk) % 4) % 4)
+    data += struct.pack("<Q", xxhash64(bytes(data)))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(bytes(data))
+
+
 if __name__ == "__main__":
     write_model(ROOT / "models" / "blocks.gltf")
     write_rigged(ROOT / "models" / "column.gltf")
@@ -635,3 +655,4 @@ if __name__ == "__main__":
     write_lens_dirt(ROOT / "textures" / "lens_dirt.png")
     write_probe(ROOT / "probes" / "hall.probes")
     write_volume(ROOT / "probes" / "hall_volume.probes")
+    write_terrain(ROOT / "terrain" / "meadow.terrain")

@@ -225,6 +225,13 @@ public:
     /// roughness, metallic and emission from textures and factors, with an atlas frame per Decal::variant.
     [[nodiscard]] ShaderHandle decalShader() const noexcept { return ShaderHandle{4}; }
 
+    /// The standard terrain shader (builtin:/shader/terrain, ADR 0074), which terrains without a material
+    /// draw with.
+    [[nodiscard]] ShaderHandle terrainShader() const noexcept { return ShaderHandle{5}; }
+
+    /// The patch every terrain node is drawn with (makeTerrainPatchMesh(), ADR 0074); it cannot be released.
+    [[nodiscard]] MeshHandle terrainPatch() const noexcept;
+
     /// The parameter layout and shading model of @p shader (without SPIR-V), or nullptr for an invalid or
     /// released handle.
     [[nodiscard]] const ShaderAsset* shaderLayout(ShaderHandle shader) const noexcept;

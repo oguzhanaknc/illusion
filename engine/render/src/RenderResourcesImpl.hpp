@@ -75,6 +75,7 @@ struct RenderResources::GpuMaterial
     // Its vertices move (wind, worldOffset()): it draws with its own material in shadow maps too.
     bool moves = false;
     bool receiveDecals = true; // MaterialDesc::receiveDecals
+    bool terrain = false;      // of a [Terrain] shader: draws only CDLOD nodes of TerrainTiles (ADR 0074)
 };
 
 // A material shader on the GPU: its layout and a vertex and fragment shader per variant that exists.

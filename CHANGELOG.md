@@ -10,6 +10,14 @@ version changes are in the contributor guide ("Versions and releases"). The vers
 
 ### Added
 
+- Terrain (TERRAIN-1, ADR 0074): the `illusion::terrain` library with the saved Components `Terrain`
+  (`illusion.Terrain`: tile size, resolution, material, level-of-detail distance and morph ratio, shadows, layers,
+  decal layers) and `TerrainTile` (`illusion.TerrainTile`: the tile's `.terrain` file), CDLOD node selection
+  (`selectTerrainNodes()`) and CPU height sampling (`terrainHeightAt()`, `terrainNormalAt()`); the `.terrain`
+  tile format (`encodeTerrainData()`, `decodeTerrainData()`, `AssetKind::Terrain`, checked by `cookAssets()`);
+  `[Terrain]` material shaders with a morphing vertex stage and `builtin:/shader/terrain`; terrain nodes drawn as
+  instances of one patch into the camera and shadow passes (`RenderTerrainTile`, `RenderStats::terrainNodes`);
+  `ColliderShape::HeightField` and `PhysicsWorld::createHeightField()`. Shader assets are version 3.
 - The shooter's facility is lit by three baked reflection probes and an irradiance volume (`assets/probes`, baked
   by `samples/shooter/bake.jsonl`); the shooter's scenes were built again with the contact shadow fields.
 - Probes in the editor and in game code (PROBE-5, ADR 0073): the Editor commands `probe.list`, `probe.bake`
