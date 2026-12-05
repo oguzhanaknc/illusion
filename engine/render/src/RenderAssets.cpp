@@ -148,6 +148,41 @@ struct EnvironmentEntry
     u32 references = 0;
 };
 
+// The baked data of reflection probes (a `.probes` file): its cooked BC6H version from the import cache on
+// devices with BC formats, else (or on a miss) the file as the editor wrote it.
+struct ProbeEntry
+{
+    Status status = Status::Loading;
+    Reload reload;
+    AssetId asset;
+    AssetHandle<CookedAsset> cooked; // the cooked lookup, until answered
+    AssetHandle<ProbeData> file;     // the file, until decoded
+    std::shared_ptr<const ProbeData> data;
+    u32 references = 0;
+};
+
+constexpr std::string_view kProbeDecoderName = "illusion.probes";
+
+AssetFileDecoder<ProbeData> probeDecoder()
+{
+    return [](std::vector<std::byte>&& bytes, std::string& error) -> std::optional<ProbeData> {
+        Expected<ProbeData, ProbeDataError> data = decodeProbeData(bytes);
+        if (!data)
+        {
+            error = std::format("not a valid .probes file ({})", probeDataErrorName(data.error()));
+            return std::nullopt;
+        }
+        return std::move(*data);
+    };
+}
+
+// Cache key of the probe file @p id.
+u64 probeKey(AssetId id) noexcept
+{
+    const u64 key = hashCombine(id.value, u64{2});
+    return key == 0 ? 1 : key;
+}
+
 // A bake compressed to BC6H on the Job System before it is stored.
 struct EnvironmentCompression
 {
@@ -329,6 +364,7 @@ struct RenderAssetCache::Impl
     std::unordered_map<u64, MaterialEntry> materials;
     std::unordered_map<u64, ShaderEntry> shaders;
     std::unordered_map<u64, EnvironmentEntry> environments;
+    std::unordered_map<u64, ProbeEntry> probes;  // by asset id
     std::unordered_map<u64, std::string> errors; // by asset id
     std::vector<u64> loadingModels;
     std::vector<u64> loadingTextures;
@@ -337,6 +373,7 @@ struct RenderAssetCache::Impl
     std::vector<u64> loadingShaders;
     std::vector<u64> loadingMaterials;
     std::vector<u64> loadingEnvironments;
+    std::vector<u64> loadingProbes;
     std::vector<std::pair<AssetId, AssetReloadMode>> reloads; // files reloaded since the last update()
     Subscription reloaded;
     std::string bakeKey; // import key of baked environments in the streamer's cache
@@ -1304,6 +1341,115 @@ struct RenderAssetCache::Impl
         return true;
     }
 
+    // Probes ---------------------------------------------------------------------------------------------
+
+    ProbeEntry& requestProbes(AssetId id)
+    {
+        const auto [found, inserted] = probes.try_emplace(probeKey(id));
+        ProbeEntry& entry = found->second;
+        if (!inserted)
+        {
+            return entry;
+        }
+        entry.asset = id;
+        const std::string_view path = AssetPathTable::instance().path(id);
+        const std::optional<AssetPathParts> parts = splitAssetPath(path);
+        if (!parts || isOnBuiltinMount(parts->file) || parts->fragment != AssetFragment::None ||
+            !endsWithIgnoreCase(path, kProbeDataExtension))
+        {
+            fail(entry.status, id, "not a .probes file");
+            return entry;
+        }
+        startProbeLoad(entry, AssetReloadMode::IfChanged);
+        loadingProbes.push_back(probeKey(id));
+        return entry;
+    }
+
+    void startProbeLoad(ProbeEntry& entry, AssetReloadMode mode)
+    {
+        const std::string_view path = AssetPathTable::instance().path(entry.asset);
+        if (resources->compressedTextures())
+        {
+            entry.cooked = streamer->loadCooked(path, kProbeDataCookKey, AssetType::Probes,
+                                                kProbeDataFormatVersion, mode);
+        }
+        else
+        {
+            entry.file = streamer->loadFile<ProbeData>(path, kProbeDecoderName, probeDecoder());
+        }
+    }
+
+    bool advanceProbes(u64 key)
+    {
+        ProbeEntry& entry = probes.at(key);
+        std::shared_ptr<const ProbeData> loaded;
+        if (entry.cooked)
+        {
+            if (entry.cooked.state() == AssetState::Loading)
+            {
+                return false;
+            }
+            if (entry.cooked.ready() && entry.cooked.value().file)
+            {
+                Expected<ProbeData, ProbeDataError> data =
+                    decodeProbeData(entry.cooked.value().file->payload);
+                if (data && data->format == ProbeFormat::BC6H)
+                {
+                    loaded = std::make_shared<const ProbeData>(std::move(*data));
+                }
+            }
+            entry.cooked = {};
+            if (!loaded)
+            {
+                entry.file = streamer->loadFile<ProbeData>(AssetPathTable::instance().path(entry.asset),
+                                                           kProbeDecoderName, probeDecoder());
+                return false;
+            }
+        }
+        else if (entry.file.state() == AssetState::Loading)
+        {
+            return false;
+        }
+        else if (entry.file.ready())
+        {
+            loaded = std::make_shared<const ProbeData>(entry.file.value());
+        }
+        const bool replacing = entry.reload.active && entry.status == Status::Ready;
+        if (loaded)
+        {
+            entry.data = std::move(loaded);
+            entry.status = Status::Ready;
+            errors.erase(entry.asset.value);
+        }
+        else
+        {
+            failReload(entry.status, replacing, entry.asset, entry.file.error());
+        }
+        entry.file = {};
+        if (entry.reload.active)
+        {
+            entry.reload.active = false;
+            ++reloadsDone;
+            ++epoch; // new data, or data that failed before
+            if (std::exchange(entry.reload.again, false))
+            {
+                reloads.emplace_back(entry.asset, AssetReloadMode::IfChanged);
+            }
+        }
+        return true;
+    }
+
+    void reloadProbes(u64 key, AssetReloadMode mode)
+    {
+        ProbeEntry& entry = probes.at(key);
+        if (!beginReload(entry))
+        {
+            return;
+        }
+        startProbeLoad(entry, mode);
+        loadingProbes.push_back(key);
+    }
+
     // Reloads -------------------------------------------------------------------------------------------
 
     // Starts loading @p entry's file again; returns false when a load is already running (it reloads once
@@ -1452,6 +1598,10 @@ struct RenderAssetCache::Impl
             {
                 reloadEnvironment(file.value, mode);
             }
+            if (probes.contains(probeKey(file)))
+            {
+                reloadProbes(probeKey(file), mode);
+            }
         }
     }
 
@@ -1565,6 +1715,15 @@ struct RenderAssetCache::Impl
             ++count;
             return true;
         });
+        std::erase_if(probes, [&](auto& item) {
+            const ProbeEntry& probe = item.second;
+            if (probe.references != 0 || busy(probe))
+            {
+                return false;
+            }
+            ++count;
+            return true;
+        });
         evicted += count;
         streamingDirty = streamingDirty || count > 0;
         // RenderMesh and RenderSky Components written by resolvers that are gone may hold freed handles.
@@ -1576,7 +1735,7 @@ struct RenderAssetCache::Impl
     {
         return static_cast<u32>(loadingModels.size() + loadingTextures.size() + loadingMeshes.size() +
                                 loadingShaders.size() + loadingMaterials.size() + loadingEnvironments.size() +
-                                reloads.size());
+                                loadingProbes.size() + reloads.size());
     }
 
     // Mip streaming --------------------------------------------------------------------------------------
@@ -1743,6 +1902,7 @@ struct RenderAssetCache::Impl
             advanceAll(loadingShaders, [this](u64 key) { return advanceShader(key); });
             advanceAll(loadingMaterials, [this](u64 key) { return advanceMaterial(key); });
             advanceAll(loadingEnvironments, [this](u64 key) { return advanceEnvironment(key); });
+            advanceAll(loadingProbes, [this](u64 key) { return advanceProbes(key); });
         }
         updateStreaming();
     }
@@ -1802,6 +1962,7 @@ RenderAssetCacheStatistics RenderAssetCache::statistics() const noexcept
     count(m_impl->shaders, statistics.shaders);
     count(m_impl->textures, statistics.textures);
     count(m_impl->environments, statistics.environments);
+    count(m_impl->probes, statistics.probes);
     statistics.loading = m_impl->loading();
     statistics.reloads = m_impl->reloadsDone;
     statistics.evicted = m_impl->evicted;
@@ -1832,6 +1993,10 @@ u32 RenderAssetCache::references(AssetId asset) const noexcept
     for (const auto& [key, environment] : m_impl->environments)
     {
         references += environment.asset == asset ? environment.references : 0;
+    }
+    if (const auto probe = m_impl->probes.find(probeKey(asset)); probe != m_impl->probes.end())
+    {
+        references += probe->second.references;
     }
     return references;
 }
@@ -1887,6 +2052,10 @@ struct RenderAssetResolver::Impl
         for (const u64 key : heldPoolMaterials)
         {
             --cache->materials.at(key).references;
+        }
+        for (const u64 key : heldProbes)
+        {
+            --cache->probes.at(key).references;
         }
     }
 
@@ -2170,6 +2339,63 @@ struct RenderAssetResolver::Impl
         }
     }
 
+    // Keeps the RenderReflectionProbe of probes with baked data in step with it, as updateSkies() does: data
+    // that failed to load (logged once by the cache) leaves the probe to be captured.
+    void updateProbes(World& world, bool everything)
+    {
+        scratch.clear();
+        world.query<const ReflectionProbe>().without<RenderReflectionProbe, Inactive>().each(
+            [this](Entity entity, const ReflectionProbe& probe) {
+                if (probe.data)
+                {
+                    scratch.push_back(entity);
+                }
+            });
+        for (const Entity entity : scratch)
+        {
+            world.emplace<RenderReflectionProbe>(entity, RenderReflectionProbe{});
+        }
+        scratch.clear();
+        world.query<const RenderReflectionProbe>().without<ReflectionProbe>().each(
+            [this](Entity entity, const RenderReflectionProbe& baked) {
+                if (baked.sourceKey != 0)
+                {
+                    scratch.push_back(entity);
+                }
+            });
+        world.query<const ReflectionProbe, RenderReflectionProbe>().without<Inactive>().each(
+            [this, everything](Entity entity, const ReflectionProbe& probe, RenderReflectionProbe& target) {
+                if (!probe.data)
+                {
+                    if (target.sourceKey != 0)
+                    {
+                        scratch.push_back(entity); // the data was cleared: the RenderReflectionProbe was ours
+                    }
+                    return;
+                }
+                const u64 key = probeKey(probe.data.id);
+                if (key == target.sourceKey && !everything)
+                {
+                    return;
+                }
+                ProbeEntry& entry = cache->requestProbes(probe.data.id);
+                hold(heldProbes, key, entry.references);
+                if (entry.status == Status::Loading)
+                {
+                    ++statistics.pending;
+                    return;
+                }
+                target.data = entry.status == Status::Ready ? entry.data : nullptr;
+                target.sourceKey = key;
+                ++statistics.resolved;
+                statistics.failures += entry.status == Status::Failed ? 1u : 0u;
+            });
+        for (const Entity entity : scratch)
+        {
+            world.remove<RenderReflectionProbe>(entity);
+        }
+    }
+
     // Brings @p target up to date with @p decal, as resolve() does for renderers: a material that failed or
     // whose shader is not a decal shader leaves the decal without a material, which draws nothing.
     void resolve(const Decal& decal, RenderDecal& target)
@@ -2342,6 +2568,13 @@ struct RenderAssetResolver::Impl
         });
         world.query<const Decal>().each(
             [&](Entity, const Decal& decal) { materialsInUse.insert(decal.material.id.value); });
+        std::unordered_set<u64> probesInUse;
+        world.query<const ReflectionProbe>().each([&](Entity, const ReflectionProbe& probe) {
+            if (probe.data)
+            {
+                probesInUse.insert(probeKey(probe.data.id));
+            }
+        });
         world.query<const SkyLight>().each([&](Entity entity, const SkyLight& sky) {
             if (sky.environment)
             {
@@ -2369,6 +2602,7 @@ struct RenderAssetResolver::Impl
         release(heldMaterials, materialsInUse, cache->materials);
         release(heldEnvironments, environmentsInUse, cache->environments);
         release(heldTextures, texturesInUse, cache->textures);
+        release(heldProbes, probesInUse, cache->probes);
         return released;
     }
 
@@ -2383,6 +2617,7 @@ struct RenderAssetResolver::Impl
     std::unordered_set<u64> heldMaterials;
     std::unordered_set<u64> heldEnvironments;
     std::unordered_set<u64> heldTextures;
+    std::unordered_set<u64> heldProbes;
     std::unordered_set<u64> heldPoolMaterials; // of resolveDecals(), never released by releaseUnused()
     std::vector<u64> poolWarned;               // per pool material: epoch + 1 of its last warning
 };
@@ -2414,6 +2649,7 @@ void RenderAssetResolver::update(World& world, JobSystem* jobs, std::span<const 
     impl.updateParticles(world, everything);
     impl.updateLensDirt(world, everything);
     impl.updateDecals(world, everything);
+    impl.updateProbes(world, everything);
     impl.reportDemand(world, jobs, views);
 }
 

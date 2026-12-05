@@ -188,6 +188,78 @@ std::optional<Font> AssetDatabase::loadFont(std::string_view virtualPath, std::s
     return font;
 }
 
+std::optional<ProbeData> AssetDatabase::loadProbes(std::string_view virtualPath, std::string* error)
+{
+    ILL_PROFILE_SCOPE();
+    const std::string cached = cachePath(virtualPath, kProbeDataCookKey);
+    if (std::optional<AssetFile> file = readCache(cached, AssetType::Probes, kProbeDataFormatVersion))
+    {
+        if (Expected<ProbeData, ProbeDataError> data = decodeProbeData(file->payload);
+            data && data->format == ProbeFormat::BC6H)
+        {
+            ++m_statistics.cacheHits;
+            return std::move(*data);
+        }
+    }
+
+    ++m_statistics.imports;
+    const std::optional<std::string> path = VirtualFileSystem::normalizePath(virtualPath);
+    if (!path)
+    {
+        if (error != nullptr)
+        {
+            *error = std::format("{}: invalid path", virtualPath);
+        }
+        return std::nullopt;
+    }
+    std::vector<std::byte> bytes;
+    if (const FileError result = m_files->readFile(*path, bytes); result != FileError::None)
+    {
+        if (error != nullptr)
+        {
+            *error = std::format("{}: {}", *path, fileErrorName(result));
+        }
+        return std::nullopt;
+    }
+    Expected<ProbeData, ProbeDataError> data = decodeProbeData(bytes);
+    if (!data)
+    {
+        if (error != nullptr)
+        {
+            *error =
+                std::format("{}: not a valid .probes file ({})", *path, probeDataErrorName(data.error()));
+        }
+        return std::nullopt;
+    }
+    std::optional<ProbeData> compressed;
+    if (data->format == ProbeFormat::BC6H)
+    {
+        compressed = std::move(*data);
+    }
+    else
+    {
+        compressed = compressProbeData(*data, TextureQuality::Normal, m_jobs);
+    }
+    if (!compressed)
+    {
+        if (error != nullptr)
+        {
+            *error = std::format("{}: cannot compress the probe data", *path);
+        }
+        return std::nullopt;
+    }
+    Expected<std::vector<std::byte>, ProbeDataError> payload = encodeProbeData(*compressed);
+    if (payload)
+    {
+        AssetFile cooked{.type = AssetType::Probes,
+                         .version = kProbeDataFormatVersion,
+                         .dependencies = {AssetDependency{*path, xxhash64(bytes)}},
+                         .payload = std::move(*payload)};
+        writeCache(cached, cooked);
+    }
+    return compressed;
+}
+
 std::optional<ShaderAsset> AssetDatabase::loadShader(std::string_view virtualPath,
                                                      const ShaderCompiler* compiler,
                                                      std::vector<ShaderDiagnostic>* diagnostics,

@@ -15,6 +15,7 @@ namespace illusion
 
 class JobSystem;
 struct BakedEnvironment;
+struct ProbeData;
 
 /// Block compression of a texture.
 enum class TextureCompression : u8
@@ -70,5 +71,16 @@ compressEnvironment(const BakedEnvironment& baked, TextureQuality quality = Text
 /// Decodes a compressed @p baked environment back to half-float texels. Returns std::nullopt if @p baked is
 /// invalid or not compressed.
 [[nodiscard]] std::optional<BakedEnvironment> decompressEnvironment(const BakedEnvironment& baked);
+
+/// Compresses the RGBA16F cube map of a reflection probe's @p data to BC6H (ProbeFormat::BC6H); negative and
+/// NaN texels become zero. The same bytes with any worker count of @p jobs. Returns std::nullopt if @p data
+/// is invalid or compressed already.
+[[nodiscard]] std::optional<ProbeData> compressProbeData(const ProbeData& data,
+                                                         TextureQuality quality = TextureQuality::Normal,
+                                                         JobSystem* jobs = nullptr);
+
+/// Decodes the BC6H cube map of @p data back to RGBA16F. Returns std::nullopt if @p data is invalid or not
+/// compressed.
+[[nodiscard]] std::optional<ProbeData> decompressProbeData(const ProbeData& data);
 
 } // namespace illusion

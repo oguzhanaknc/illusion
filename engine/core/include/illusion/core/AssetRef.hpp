@@ -75,6 +75,7 @@ enum class AssetKind : u8
     RagdollProfile, ///< A ragdoll profile file (`.ragdoll`).
     BehaviorTree,   ///< A behaviour tree file (`.behavior`).
     Shader,         ///< A material shader file (`.shader`).
+    Probes,         ///< Baked probe data (`.probes`).
 };
 
 /// English name of @p kind ("Mesh", "AudioClip", ...), for tools and schemas.

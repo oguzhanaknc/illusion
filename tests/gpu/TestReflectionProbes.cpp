@@ -7,10 +7,13 @@
 
 #include <illusion/assets/Image.hpp>
 #include <illusion/assets/Mesh.hpp>
+#include <illusion/assets/ProbeData.hpp>
+#include <illusion/assets/TextureCompression.hpp>
 #include <illusion/ecs/Hierarchy.hpp>
 #include <illusion/ecs/World.hpp>
 #include <illusion/platform/FileSystem.hpp>
 #include <illusion/render/Components.hpp>
+#include <illusion/render/ProbeBake.hpp>
 #include <illusion/render/ProbeComponents.hpp>
 #include <illusion/render/ReadbackRing.hpp>
 #include <illusion/render/RenderDevice.hpp>
@@ -18,8 +21,10 @@
 #include <illusion/render/SceneRenderer.hpp>
 
 #include <doctest/doctest.h>
+#include <glm/gtc/packing.hpp>
 
 #include <cstdlib>
+#include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <memory>
@@ -449,4 +454,136 @@ TEST_CASE("probes beyond the slots wait until a slot is free, and a renderer wit
     CHECK(plain->stats().reflectionProbeCaptures == 0);
     CHECK(plain->stats().reflectionProbes == 0);
     CHECK(fixture.at(fixture.image(), Vec3(3.0f, 0.0f, -1.0f)).g < 10.0f);
+}
+
+namespace
+{
+
+// The mean of red plus green over face @p face of mip 0 of RGBA16F probe data.
+f32 faceColor(const ProbeData& data, u32 face)
+{
+    const usize texels = static_cast<usize>(data.faceSize) * data.faceSize;
+    const std::byte* texel = data.payload.data() + face * texels * 8;
+    f32 sum = 0.0f;
+    for (usize i = 0; i < texels; ++i, texel += 8)
+    {
+        u64 bits = 0;
+        std::memcpy(&bits, texel, sizeof(bits));
+        const Vec4 color = glm::unpackHalf4x16(bits);
+        sum += color.r + color.g;
+    }
+    return sum / static_cast<f32>(texels);
+}
+
+} // namespace
+
+TEST_CASE("a probe read back and uploaded as baked data shades like its capture, without a capture")
+{
+    Fixture fixture;
+    World world;
+    fixture.addFloor(world);
+    fixture.addWalls(world);
+    const Entity probe = addProbe(world, Vec3(0.0f, 1.0f, 0.0f), roomProbe());
+    auto capturing = SceneRenderer::create(*fixture.device, *fixture.resources, description(false));
+    REQUIRE(capturing != nullptr);
+    CHECK_FALSE(capturing->readReflectionProbe(probe).has_value());
+    fixture.render(*capturing, world);
+    REQUIRE(capturing->stats().reflectionProbeCaptures == 1);
+    const std::vector<std::byte> captured = fixture.image();
+    std::optional<ProbeData> read = capturing->readReflectionProbe(probe);
+    REQUIRE(read.has_value());
+    CHECK_FALSE(capturing->readReflectionProbe(Entity{}).has_value());
+    CHECK(read->format == ProbeFormat::Rgba16F);
+    CHECK(read->faceSize == 32);
+    CHECK(read->mipCount == 6);
+    CHECK(read->position == Vec3(0.0f, 1.0f, 0.0f));
+    CHECK(read->size == roomProbe().size);
+    CHECK(read->captureLayers == (kRedLayer | kGreenLayer));
+    REQUIRE(isValidProbeData(*read));
+    // The capture looks at the walls in front (-z) and sees nothing behind (+z).
+    CHECK(faceColor(*read, 5) > 0.5f);
+    CHECK(faceColor(*read, 4) < 0.05f);
+
+    const auto data = std::make_shared<const ProbeData>(std::move(*read));
+    world.set(probe, RenderReflectionProbe{data, 1});
+    auto baked = SceneRenderer::create(*fixture.device, *fixture.resources, description(fixture.bindless()));
+    REQUIRE(baked != nullptr);
+    fixture.render(*baked, world);
+    CHECK(baked->stats().reflectionProbeUploads == 1);
+    CHECK(baked->stats().reflectionProbeCaptures == 0);
+    CHECK(baked->stats().reflectionProbes == 1);
+    fixture.render(*baked, world);
+    CHECK(baked->stats().reflectionProbeUploads == 0);
+    CHECK(baked->stats().reflectionProbeCaptures == 0);
+    CHECK(differingPixels(fixture.image(), captured) <= kSize * kSize / 100);
+
+    // BC6H data (decoded on the CPU on devices without BC formats) stays within the error of its encoder.
+    const std::optional<ProbeData> compressed = compressProbeData(*data);
+    REQUIRE(compressed.has_value());
+    world.get<RenderReflectionProbe>(probe).data = std::make_shared<const ProbeData>(*compressed);
+    fixture.render(*baked, world);
+    CHECK(baked->stats().reflectionProbeUploads == 1);
+    CHECK(baked->stats().reflectionProbeCaptures == 0);
+    // The single-region encoder (ADR 0054) softens the red-green edge of the walls: 4.3% of the pixels
+    // measured.
+    CHECK(differingPixels(fixture.image(), captured) <= kSize * kSize / 16);
+
+    // A refresh captures it again; without its data it is captured where it is.
+    baked->refreshReflectionProbes();
+    fixture.render(*baked, world);
+    CHECK(baked->stats().reflectionProbeCaptures == 1);
+    fixture.render(*baked, world);
+    CHECK(baked->stats().reflectionProbeCaptures == 0);
+    CHECK(baked->stats().reflectionProbeUploads == 0);
+    world.remove<RenderReflectionProbe>(probe);
+    fixture.render(*baked, world);
+    CHECK(baked->stats().reflectionProbeCaptures == 1);
+}
+
+TEST_CASE("bakeReflectionProbes captures every probe, and its second pass sees the probes of the first")
+{
+    Fixture fixture;
+    World world;
+    fixture.addFloor(world);
+    fixture.addWalls(world);
+    ReflectionProbe room = roomProbe();
+    room.captureLayers |= kFloorLayer;
+    const Entity probe = addProbe(world, Vec3(0.0f, 1.0f, 0.0f), room);
+    const Entity other = addProbe(world, Vec3(20.0f, 1.0f, 0.0f), room);
+    ReflectionProbe broken = room;
+    broken.intensity = std::numeric_limits<f32>::quiet_NaN();
+    addProbe(world, Vec3(0.0f), broken);
+
+    ReflectionProbeBakeDesc desc;
+    desc.renderer = description(fixture.bindless());
+    desc.bounces = 1;
+    const auto one = bakeReflectionProbes(*fixture.device, *fixture.resources, world, desc);
+    REQUIRE(one.hasValue());
+    REQUIRE(one->size() == 2);
+    CHECK((*one)[0].entity == probe);
+    CHECK((*one)[1].entity == other);
+    CHECK((*one)[0].data.faceSize == 32);
+    CHECK((*one)[1].data.position == Vec3(20.0f, 1.0f, 0.0f));
+    desc.bounces = 2;
+    const auto two = bakeReflectionProbes(*fixture.device, *fixture.resources, world, desc);
+    REQUIRE(two.hasValue());
+    REQUIRE(two->size() == 2);
+    // The mirror floor below the probe (-y) reflects the walls only once the probe has a capture to show.
+    const f32 first = faceColor((*one)[0].data, 3);
+    const f32 second = faceColor((*two)[0].data, 3);
+    INFO("first ", first, " second ", second);
+    CHECK(second > first + 0.05f);
+
+    // Baked data on a probe does not keep it from being baked again.
+    world.set(probe, RenderReflectionProbe{std::make_shared<const ProbeData>((*two)[0].data), 1});
+    const auto again = bakeReflectionProbes(*fixture.device, *fixture.resources, world, desc);
+    REQUIRE(again.hasValue());
+    CHECK(faceColor((*again)[0].data, 3) == doctest::Approx(second).epsilon(0.05));
+
+    World empty;
+    const auto none = bakeReflectionProbes(*fixture.device, *fixture.resources, empty, desc);
+    REQUIRE(none.hasValue());
+    CHECK(none->empty());
+    CHECK(reflectionProbeBakeErrorName(ReflectionProbeBakeError::TooManyProbes) == "TooManyProbes");
+    CHECK(reflectionProbeBakeErrorName(ReflectionProbeBakeError::Readback) == "Readback");
 }

@@ -41,9 +41,14 @@ void ReflectionProbeScheduler::configure(u32 slots, u32 capturesPerFrame)
     m_captures.reserve(m_capturesPerFrame);
     m_captureCandidates.clear();
     m_captureCandidates.reserve(m_capturesPerFrame);
+    m_uploads.clear();
+    m_uploads.reserve(kUploadsPerFrame);
+    m_uploadCandidates.clear();
+    m_uploadCandidates.reserve(kUploadsPerFrame);
     m_candidates.clear();
     m_order.clear();
     m_used = false;
+    m_refreshNew = false;
 }
 
 void ReflectionProbeScheduler::beginFrame()
@@ -52,6 +57,8 @@ void ReflectionProbeScheduler::beginFrame()
     m_candidates.clear();
     m_captures.clear();
     m_captureCandidates.clear();
+    m_uploads.clear();
+    m_uploadCandidates.clear();
     m_pending = 0;
     m_dropped = 0;
 }
@@ -79,12 +86,14 @@ u32 ReflectionProbeScheduler::findSlot(Entity entity) noexcept
     {
         m_slots[oldest] = Slot{};
         m_slots[oldest].entity = entity;
+        m_slots[oldest].refresh = m_refreshNew;
         m_used = true;
     }
     return oldest;
 }
 
-void ReflectionProbeScheduler::add(Entity entity, const Transform& transform, const ReflectionProbe& probe)
+void ReflectionProbeScheduler::add(Entity entity, const Transform& transform, const ReflectionProbe& probe,
+                                   const std::shared_ptr<const ProbeData>& data)
 {
     const Vec3 halfSize = glm::abs(probe.size * transform.scale) * 0.5f;
     if (!finite(transform.position) || !finite(halfSize) || !std::isfinite(probe.blendDistance) ||
@@ -108,6 +117,12 @@ void ReflectionProbeScheduler::add(Entity entity, const Transform& transform, co
         slot.hash = hash;
         slot.dirty = true;
     }
+    if (!data && slot.data)
+    {
+        // Its data is gone: the slot holds the upload, not a capture of where the probe is now.
+        slot.data.reset();
+        slot.dirty = true;
+    }
     slot.lastSeen = m_frame;
     const f32 length = glm::length(transform.rotation);
     m_candidates.push_back(Candidate{
@@ -123,37 +138,37 @@ void ReflectionProbeScheduler::add(Entity entity, const Transform& transform, co
         .layers = probe.captureLayers,
         .boxProjection = probe.boxProjection,
         .realtime = probe.mode == ReflectionProbeMode::Realtime,
+        .data = data,
     });
+}
+
+ReflectionProbeScheduler::Need ReflectionProbeScheduler::need(const Candidate& candidate) const noexcept
+{
+    const Slot& slot = m_slots[candidate.slot];
+    if (candidate.data && !slot.refresh)
+    {
+        if (!slot.valid || slot.data != candidate.data)
+        {
+            return Need::Upload;
+        }
+        return candidate.realtime ? Need::Realtime : Need::None;
+    }
+    if (!slot.valid)
+    {
+        return Need::FirstCapture;
+    }
+    if (slot.dirty || slot.refresh)
+    {
+        return Need::Capture;
+    }
+    return candidate.realtime ? Need::Realtime : Need::None;
 }
 
 void ReflectionProbeScheduler::schedule(Vec3 camera)
 {
-    // 0: never captured, 1: changed or asked for, 2: Realtime, 3: up to date.
-    const auto urgency = [&](const Candidate& candidate) -> u32 {
-        const Slot& slot = m_slots[candidate.slot];
-        return !slot.valid ? 0u : slot.dirty ? 1u : candidate.realtime ? 2u : 3u;
-    };
-    m_order.clear();
-    for (u32 i = 0; i < m_candidates.size(); ++i)
-    {
-        if (urgency(m_candidates[i]) < 3u)
-        {
-            m_order.push_back(i);
-        }
-    }
-    std::sort(m_order.begin(), m_order.end(), [&](u32 a, u32 b) {
+    const auto nearer = [&](u32 a, u32 b) {
         const Candidate& left = m_candidates[a];
         const Candidate& right = m_candidates[b];
-        const u32 leftUrgency = urgency(left);
-        const u32 rightUrgency = urgency(right);
-        if (leftUrgency != rightUrgency)
-        {
-            return leftUrgency < rightUrgency;
-        }
-        if (leftUrgency == 2u && m_slots[left.slot].capturedFrame != m_slots[right.slot].capturedFrame)
-        {
-            return m_slots[left.slot].capturedFrame < m_slots[right.slot].capturedFrame;
-        }
         const Vec3 toLeft = left.position - camera;
         const Vec3 toRight = right.position - camera;
         const f32 leftDistance = glm::dot(toLeft, toLeft);
@@ -163,6 +178,55 @@ void ReflectionProbeScheduler::schedule(Vec3 camera)
             return leftDistance < rightDistance;
         }
         return left.entity.index < right.entity.index;
+    };
+
+    m_order.clear();
+    for (u32 i = 0; i < m_candidates.size(); ++i)
+    {
+        if (need(m_candidates[i]) == Need::Upload)
+        {
+            m_order.push_back(i);
+        }
+    }
+    std::sort(m_order.begin(), m_order.end(), nearer);
+    for (usize i = 0; i < m_order.size(); ++i)
+    {
+        const Candidate& candidate = m_candidates[m_order[i]];
+        if (i < kUploadsPerFrame)
+        {
+            m_uploads.push_back(ReflectionProbeUpload{
+                .entity = candidate.entity, .slot = candidate.slot, .data = candidate.data.get()});
+            m_uploadCandidates.push_back(m_order[i]);
+        }
+        else
+        {
+            ++m_pending;
+        }
+    }
+
+    m_order.clear();
+    for (u32 i = 0; i < m_candidates.size(); ++i)
+    {
+        if (need(m_candidates[i]) < Need::None)
+        {
+            m_order.push_back(i);
+        }
+    }
+    std::sort(m_order.begin(), m_order.end(), [&](u32 a, u32 b) {
+        const Candidate& left = m_candidates[a];
+        const Candidate& right = m_candidates[b];
+        const Need leftNeed = need(left);
+        const Need rightNeed = need(right);
+        if (leftNeed != rightNeed)
+        {
+            return leftNeed < rightNeed;
+        }
+        if (leftNeed == Need::Realtime &&
+            m_slots[left.slot].capturedFrame != m_slots[right.slot].capturedFrame)
+        {
+            return m_slots[left.slot].capturedFrame < m_slots[right.slot].capturedFrame;
+        }
+        return nearer(a, b);
     });
     for (usize i = 0; i < m_order.size(); ++i)
     {
@@ -176,11 +240,12 @@ void ReflectionProbeScheduler::schedule(Vec3 camera)
                                                         .layers = candidate.layers});
             m_captureCandidates.push_back(m_order[i]);
         }
-        else if (urgency(candidate) < 2u)
+        else if (need(candidate) < Need::Realtime)
         {
             ++m_pending;
         }
     }
+    m_refreshNew = false;
 }
 
 void ReflectionProbeScheduler::markCaptured(usize index)
@@ -188,22 +253,35 @@ void ReflectionProbeScheduler::markCaptured(usize index)
     Slot& slot = m_slots[m_captures[index].slot];
     slot.valid = true;
     slot.dirty = false;
+    slot.refresh = false;
+    slot.capturedFrame = m_frame;
+    // A refreshed capture stands in for the probe's data until the data changes.
+    slot.data = m_candidates[m_captureCandidates[index]].data;
+}
+
+void ReflectionProbeScheduler::markUploaded(usize index)
+{
+    Slot& slot = m_slots[m_uploads[index].slot];
+    slot.valid = true;
+    slot.dirty = false;
+    slot.data = m_candidates[m_uploadCandidates[index]].data;
     slot.capturedFrame = m_frame;
 }
 
-u32 ReflectionProbeScheduler::buildRecords(const Frustum& frustum, std::span<GpuReflectionProbe> out)
+u32 ReflectionProbeScheduler::writeRecords(const Frustum& frustum, std::span<GpuReflectionProbe> out,
+                                           std::vector<u32>& order) const
 {
-    m_order.clear();
+    order.clear();
     for (u32 i = 0; i < m_candidates.size(); ++i)
     {
         const Candidate& candidate = m_candidates[i];
         if (m_slots[candidate.slot].valid &&
             frustum.intersects(Sphere{candidate.position, glm::length(candidate.halfSize)}))
         {
-            m_order.push_back(i);
+            order.push_back(i);
         }
     }
-    std::sort(m_order.begin(), m_order.end(), [&](u32 a, u32 b) {
+    std::sort(order.begin(), order.end(), [&](u32 a, u32 b) {
         const Candidate& left = m_candidates[a];
         const Candidate& right = m_candidates[b];
         if (left.priority != right.priority)
@@ -218,11 +296,10 @@ u32 ReflectionProbeScheduler::buildRecords(const Frustum& frustum, std::span<Gpu
         }
         return left.entity.index < right.entity.index;
     });
-    const auto count = static_cast<u32>(std::min(m_order.size(), out.size()));
-    m_dropped += static_cast<u32>(m_order.size()) - count;
+    const auto count = static_cast<u32>(std::min(order.size(), out.size()));
     for (u32 i = 0; i < count; ++i)
     {
-        const Candidate& candidate = m_candidates[m_order[i]];
+        const Candidate& candidate = m_candidates[order[i]];
         const Mat3 toBox = glm::transpose(glm::mat3_cast(candidate.rotation));
         GpuReflectionProbe& record = out[i];
         record.worldToBox = Mat4(toBox);
@@ -234,12 +311,20 @@ u32 ReflectionProbeScheduler::buildRecords(const Frustum& frustum, std::span<Gpu
     return count;
 }
 
+u32 ReflectionProbeScheduler::buildRecords(const Frustum& frustum, std::span<GpuReflectionProbe> out)
+{
+    const u32 count = writeRecords(frustum, out, m_order);
+    m_dropped += static_cast<u32>(m_order.size()) - count;
+    return count;
+}
+
 void ReflectionProbeScheduler::refreshAll() noexcept
 {
     for (Slot& slot : m_slots)
     {
-        slot.dirty = true;
+        slot.refresh = true;
     }
+    m_refreshNew = true;
 }
 
 void ReflectionProbeScheduler::refresh(Entity entity) noexcept
@@ -248,9 +333,26 @@ void ReflectionProbeScheduler::refresh(Entity entity) noexcept
     {
         if (slot.entity == entity)
         {
-            slot.dirty = true;
+            slot.refresh = true;
         }
     }
+}
+
+std::optional<ReflectionProbeState> ReflectionProbeScheduler::state(Entity entity) const noexcept
+{
+    for (const Candidate& candidate : m_candidates)
+    {
+        if (candidate.entity == entity && m_slots[candidate.slot].valid)
+        {
+            return ReflectionProbeState{.slot = candidate.slot,
+                                        .position = candidate.position,
+                                        .rotation = candidate.rotation,
+                                        .size = candidate.halfSize * 2.0f,
+                                        .nearPlane = candidate.nearPlane,
+                                        .layers = candidate.layers};
+        }
+    }
+    return std::nullopt;
 }
 
 } // namespace illusion

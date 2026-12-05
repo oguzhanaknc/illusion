@@ -28,6 +28,7 @@ enum class AssetType : u32
     Environment = 3, ///< serializeEnvironment() payload.
     Font = 4,        ///< serializeFont() payload (Font.hpp).
     Shader = 5,      ///< serializeShader() payload (ShaderAsset.hpp).
+    Probes = 6,      ///< A `.probes` file with BC6H texels (encodeProbeData(), ProbeData.hpp).
 };
 
 /// A source file an asset was imported from, with the hash of its content at import time.

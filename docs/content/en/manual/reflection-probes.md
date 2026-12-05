@@ -28,6 +28,7 @@ world.create(illusion::Transform{.position = {0.0f, 1.5f, 0.0f}},
 | `mode` | `Baked` | `Baked`: captured once, then only when it moves or is refreshed. `Realtime`: captured again continuously. |
 | `nearPlane` | 0.05 | Metres from the centre before which the capture sees nothing. |
 | `captureLayers` | all | `RenderMesh` layer bits its capture draws. |
+| `data` | none | Baked cube map (a `.probes` file) shown instead of a capture; see "Baked data". |
 
 Place a probe in the middle of each room, with its box fitted to the room's walls: box projection then makes
 the reflection of a wall meet the wall, wherever the shaded point is. For spaces that are not box-shaped, use
@@ -61,7 +62,43 @@ renderer->refreshReflectionProbes();         // the level changed
 `SceneRendererDesc::reflectionProbes` (`ReflectionProbeSettings`) sets the face size of every probe's cube map
 (`resolution`, 128 by default), how many probes stay on the GPU at once (`slots`, 32) and the captures per frame.
 The cube maps are created when the first probe is seen. `RenderStats` counts `reflectionProbes` (sampled in the
-view), `reflectionProbeCaptures`, `reflectionProbesPending` and `reflectionProbesDropped`.
+view), `reflectionProbeCaptures`, `reflectionProbeUploads`, `reflectionProbesPending` and
+`reflectionProbesDropped`.
 
-Probes see the sky's light but not the other probes' reflections. Baked probe files written by the editor,
-irradiance volumes for diffuse light and contact shadows follow in later versions (ROADMAP: PROBE).
+Captures see the sky's light but not the other probes' reflections, unless
+`ReflectionProbeSettings::capturesSeeProbes` is set: then they sample the probes captured before them, as a bake
+does.
+
+## Baked data
+
+A probe whose `data` names a `.probes` file shows that file's cube map and is never captured, unless it is
+`Realtime` or code refreshes it: a level with baked probes renders its first frame without a single capture.
+Each `.probes` file holds one probe's cube map with every roughness mip, its box and capture fields, and a
+checksum (`<illusion/assets/ProbeData.hpp>`: `encodeProbeData()`, `decodeProbeData()`, which names what is wrong
+with a damaged file as a `ProbeDataError`).
+
+`bakeReflectionProbes()` (`<illusion/render/ProbeBake.hpp>`) captures every active probe of a World and reads
+each back as `ProbeData`. It goes over the probes twice by default (`ReflectionProbeBakeDesc::bounces`): the
+second pass sees the probes of the first, so a mirror in one room shows the reflections of the next. It records
+its own command lists and waits for the GPU, so call it between frames.
+
+```cpp
+auto baked = illusion::bakeReflectionProbes(device, resources, world);
+if (baked)
+{
+    for (const illusion::BakedReflectionProbe& probe : *baked)
+    {
+        const auto bytes = illusion::encodeProbeData(probe.data);
+        // write bytes to a .probes file and set the probe's ReflectionProbe::data to its path
+    }
+}
+```
+
+`SceneRenderer::readReflectionProbe()` reads one probe's current cube map back in the same way. A bake stores
+RGBA16F texels; the asset cooker and `illusion_pack` compress them to BC6H (`compressProbeData()`), which the
+renderer uploads on devices with BC formats and decodes on the CPU elsewhere. The `RenderAssetResolver` loads the
+file into the runtime `RenderReflectionProbe` Component; a file that fails to load leaves the probe to be
+captured. A renderer uploads at most 8 probes per frame, nearest to the camera first; a probe whose cube map has
+a different face size is resampled for the renderer's `resolution`.
+
+Irradiance volumes for diffuse light and contact shadows follow in later versions (ROADMAP: PROBE).

@@ -3,7 +3,7 @@
 /// @file
 /// Resolving asset references for the renderer: MeshRenderer and SkyLight (SceneComponents.hpp) become
 /// RenderMesh and RenderSky (Components.hpp) once their meshes, materials, textures and environments are
-/// loaded and on the GPU.
+/// loaded and on the GPU; a ReflectionProbe's baked data becomes a RenderReflectionProbe once loaded.
 ///
 /// A RenderAssetCache owns the loaded assets and is shared by every World drawn with the same
 /// RenderResources; each World gets a RenderAssetResolver. Call both once per frame on the render thread,
@@ -112,6 +112,7 @@ struct RenderAssetCacheStatistics
     u32 shaders = 0;       ///< Material shaders ready (built-in ones named by material files included).
     u32 textures = 0;      ///< Textures of material files on the GPU.
     u32 environments = 0;  ///< Environments baked.
+    u32 probes = 0;        ///< Baked probe files (`.probes`) loaded.
     u32 loading = 0;       ///< Assets still loading (first loads, reloads and files waiting to reload).
     u32 failed = 0;        ///< Assets that failed to load (see RenderAssetCache::error()).
     u32 reloads = 0;       ///< Reloads finished since construction (see AssetStreamer::reload()).
@@ -181,8 +182,9 @@ struct RenderAssetResolverStatistics
     u32 failures = 0;   ///< Renderers and sky lights resolved with an asset that failed, since construction.
 };
 
-/// Keeps the RenderMesh, RenderSky, RenderParticles, RenderLensDirt and RenderDecal Components of one World
-/// in step with its MeshRenderer, SkyLight, ParticleEmitter, PostEffects and Decal Components. Every update()
+/// Keeps the RenderMesh, RenderSky, RenderParticles, RenderLensDirt, RenderDecal and RenderReflectionProbe
+/// Components of one World in step with its MeshRenderer, SkyLight, ParticleEmitter, PostEffects, Decal and
+/// ReflectionProbe Components. Every update()
 /// compares each MeshRenderer with the key its RenderMesh was resolved from (in parallel when given a Job
 /// System) and resolves only the ones that differ, so a World whose assets are all resolved costs a few
 /// nanoseconds per renderer and allocates nothing. Entities with the Inactive tag are skipped. Use on the
@@ -197,7 +199,9 @@ public:
     ~RenderAssetResolver();
 
     /// Adds RenderMesh to new MeshRenderers (RenderSky to new SkyLights with an environment,
-    /// RenderLensDirt to new PostEffects with a lens dirt texture, RenderDecal to new Decals), removes the
+    /// RenderLensDirt to new PostEffects with a lens dirt texture, RenderDecal to new Decals,
+    /// RenderReflectionProbe to new ReflectionProbes with baked data, its cooked BC6H version on devices
+    /// with BC formats), removes the
     /// ones whose source Component is gone, and re-resolves those whose source changed. A Decal whose
     /// material does not use a decal shader counts as a failure and draws nothing. Reports no texture
     /// demand: with a texture budget, the textures of materials not seen fall to their lowest levels.

@@ -19,6 +19,7 @@
 
 #include <array>
 #include <memory>
+#include <optional>
 #include <span>
 
 namespace illusion
@@ -154,7 +155,10 @@ struct RenderStats
     /// Captured ReflectionProbes whose box reaches into the view (at most kMaxVisibleReflectionProbes).
     u32 reflectionProbes = 0;
     u32 reflectionProbeCaptures = 0; ///< ReflectionProbes captured this frame (six views each).
-    u32 reflectionProbesPending = 0; ///< ReflectionProbes still waiting for a capture after this frame.
+    /// ReflectionProbes whose baked data (RenderReflectionProbe) was uploaded into their slot this frame.
+    u32 reflectionProbeUploads = 0;
+    /// ReflectionProbes still waiting for a capture or an upload of their baked data after this frame.
+    u32 reflectionProbesPending = 0;
     /// Active ReflectionProbes without a slot (beyond ReflectionProbeSettings::slots) or beyond
     /// kMaxVisibleReflectionProbes in the view.
     u32 reflectionProbesDropped = 0;
@@ -195,6 +199,9 @@ struct ReflectionProbeSettings
     /// Probes kept on the GPU at once, 1 to 128; when all are taken, the slot unseen for longest is reused.
     u32 slots = 32;
     u32 capturesPerFrame = 1; ///< Probes captured per render() at most (six views each), 1 to 16.
+    /// Captures sample the probes captured or uploaded before them, so light bounces between probes (the
+    /// second bounce of bakeReflectionProbes()); false captures see the sky's reflections only.
+    bool capturesSeeProbes = false;
 };
 
 /// Creation parameters for SceneRenderer.
@@ -226,9 +233,10 @@ struct SceneRendererDesc
 
 /// Renders World entities that have Transform + RenderMesh, lit by DirectionalLight, PointLight, SpotLight
 /// and SkyLight (+ RenderSky) entities, with the SkyLight's environment as background and reflections from
-/// the ReflectionProbes it captures, and projects the Decals with a RenderDecal onto them. A
-/// RenderAssetResolver turns the saved MeshRenderer, SkyLight and Decal Components into RenderMesh, RenderSky
-/// and RenderDecal. Use on the render thread.
+/// the ReflectionProbes it captures (or whose baked RenderReflectionProbe data it uploads), and projects the
+/// Decals with a RenderDecal onto them. A RenderAssetResolver turns the saved MeshRenderer, SkyLight, Decal
+/// and ReflectionProbe Components into RenderMesh, RenderSky, RenderDecal and RenderReflectionProbe. Use on
+/// the render thread.
 class SceneRenderer : NonCopyable
 {
 public:
@@ -268,6 +276,11 @@ public:
     void refreshReflectionProbes() noexcept;
     /// Captures the ReflectionProbe of @p entity again at the next opportunity; ignored for other entities.
     void refreshReflectionProbe(Entity entity);
+    /// Reads the cube map in the slot of the ReflectionProbe of @p entity back from the GPU (RGBA16F, every
+    /// mip), with the probe's box and capture fields of the last render(), for a bake. Submits its own copy
+    /// and waits for the GPU, so call it between frames, after the command lists of render() were executed.
+    /// std::nullopt when the probe has no capture or upload in a slot, or on a GPU failure.
+    [[nodiscard]] std::optional<ProbeData> readReflectionProbe(Entity entity);
 
     /// Changes the ambient radiance used without a SkyLight.
     void setAmbient(Vec3 ambient) noexcept;

@@ -256,3 +256,144 @@ TEST_CASE("probes outside the frustum have no record and non-finite probes are i
     CHECK(other.captures().empty());
     CHECK_FALSE(other.used());
 }
+
+namespace
+{
+
+std::shared_ptr<const ProbeData> bakedData()
+{
+    auto data = std::make_shared<ProbeData>();
+    data->faceSize = 1;
+    data->mipCount = 1;
+    data->payload.resize(probePayloadBytes(ProbeFormat::Rgba16F, 1, 1));
+    return data;
+}
+
+// One frame of @p probes that all carry @p data; marks every upload and capture done.
+void bakedFrame(ReflectionProbeScheduler& scheduler, std::span<const std::pair<Entity, Vec3>> probes,
+                const std::shared_ptr<const ProbeData>& data, const ReflectionProbe& probe = {})
+{
+    scheduler.beginFrame();
+    for (const auto& [entity, position] : probes)
+    {
+        scheduler.add(entity, at(position), probe, data);
+    }
+    scheduler.schedule(Vec3(0.0f));
+    for (usize i = 0; i < scheduler.uploads().size(); ++i)
+    {
+        scheduler.markUploaded(i);
+    }
+    for (usize i = 0; i < scheduler.captures().size(); ++i)
+    {
+        scheduler.markCaptured(i);
+    }
+}
+
+} // namespace
+
+TEST_CASE("probes with baked data are uploaded once, nearest first and within the per-frame budget")
+{
+    ReflectionProbeScheduler scheduler;
+    scheduler.configure(16, 4);
+    const std::shared_ptr<const ProbeData> data = bakedData();
+    std::vector<std::pair<Entity, Vec3>> probes;
+    for (u32 i = 0; i < ReflectionProbeScheduler::kUploadsPerFrame + 2; ++i)
+    {
+        probes.emplace_back(entityAt(i + 1), Vec3(static_cast<f32>(20 - i), 0.0f, 0.0f));
+    }
+    scheduler.beginFrame();
+    for (const auto& [entity, position] : probes)
+    {
+        scheduler.add(entity, at(position), ReflectionProbe{}, data);
+    }
+    scheduler.schedule(Vec3(0.0f));
+    CHECK(scheduler.captures().empty());
+    REQUIRE(scheduler.uploads().size() == ReflectionProbeScheduler::kUploadsPerFrame);
+    CHECK(scheduler.uploads()[0].entity == entityAt(10));
+    CHECK(scheduler.uploads()[0].data == data.get());
+    CHECK(scheduler.pending() == 2);
+    CHECK_FALSE(scheduler.state(entityAt(10)).has_value());
+    for (usize i = 0; i < scheduler.uploads().size(); ++i)
+    {
+        scheduler.markUploaded(i);
+    }
+    const std::optional<ReflectionProbeState> state = scheduler.state(entityAt(10));
+    REQUIRE(state.has_value());
+    CHECK(state->position == Vec3(11.0f, 0.0f, 0.0f));
+
+    bakedFrame(scheduler, probes, data);
+    bakedFrame(scheduler, probes, data);
+    CHECK(scheduler.uploads().empty());
+    CHECK(scheduler.captures().empty());
+    CHECK(scheduler.pending() == 0);
+    std::array<GpuReflectionProbe, 16> records{};
+    CHECK(scheduler.buildRecords(kEverywhere, records) == probes.size());
+
+    // Moving a baked probe does not capture it; new data is uploaded again.
+    const std::array moved{std::pair{entityAt(1), Vec3(3.0f, 3.0f, 3.0f)}};
+    bakedFrame(scheduler, moved, data);
+    CHECK(scheduler.captures().empty());
+    CHECK(scheduler.uploads().empty());
+    const std::shared_ptr<const ProbeData> newer = bakedData();
+    scheduler.beginFrame();
+    scheduler.add(entityAt(1), at(Vec3(3.0f)), ReflectionProbe{}, newer);
+    scheduler.schedule(Vec3(0.0f));
+    REQUIRE(scheduler.uploads().size() == 1);
+    CHECK(scheduler.uploads()[0].data == newer.get());
+}
+
+TEST_CASE("a refresh captures a probe with baked data, and a probe that loses its data is captured")
+{
+    ReflectionProbeScheduler scheduler;
+    scheduler.configure(4, 4);
+    const std::shared_ptr<const ProbeData> data = bakedData();
+    const std::array probes{std::pair{entityAt(1), Vec3(1.0f, 0.0f, 0.0f)}};
+    bakedFrame(scheduler, probes, data);
+
+    scheduler.refresh(entityAt(1));
+    scheduler.beginFrame();
+    scheduler.add(entityAt(1), at(Vec3(1.0f, 0.0f, 0.0f)), ReflectionProbe{}, data);
+    scheduler.schedule(Vec3(0.0f));
+    CHECK(scheduler.uploads().empty());
+    REQUIRE(scheduler.captures().size() == 1);
+    scheduler.markCaptured(0);
+    // The capture stands; the data is not uploaded over it.
+    bakedFrame(scheduler, probes, data);
+    CHECK(scheduler.uploads().empty());
+    CHECK(scheduler.captures().empty());
+
+    // Realtime probes with data still take turns.
+    ReflectionProbe realtime;
+    realtime.mode = ReflectionProbeMode::Realtime;
+    scheduler.beginFrame();
+    scheduler.add(entityAt(1), at(Vec3(1.0f, 0.0f, 0.0f)), realtime, data);
+    scheduler.schedule(Vec3(0.0f));
+    CHECK(scheduler.captures().size() == 1);
+
+    CHECK(frame(scheduler, probes) == 1);
+    CHECK(frame(scheduler, probes) == 0);
+}
+
+TEST_CASE("refreshing every probe also captures baked probes first given a slot in the next frame")
+{
+    ReflectionProbeScheduler scheduler;
+    scheduler.configure(4, 4);
+    const std::shared_ptr<const ProbeData> data = bakedData();
+    scheduler.refreshAll();
+    scheduler.beginFrame();
+    scheduler.add(entityAt(1), at(Vec3(0.0f)), ReflectionProbe{}, data);
+    scheduler.add(entityAt(2), at(Vec3(1.0f)), ReflectionProbe{}, data);
+    scheduler.schedule(Vec3(0.0f));
+    CHECK(scheduler.uploads().empty());
+    CHECK(scheduler.captures().size() == 2);
+    scheduler.markCaptured(0);
+    scheduler.markCaptured(1);
+
+    // Slots given out later are uploaded again.
+    const std::array later{std::pair{entityAt(1), Vec3(0.0f)}, std::pair{entityAt(2), Vec3(1.0f)},
+                           std::pair{entityAt(3), Vec3(2.0f)}};
+    bakedFrame(scheduler, later, data);
+    REQUIRE(scheduler.uploads().size() == 1);
+    CHECK(scheduler.uploads()[0].entity == entityAt(3));
+    CHECK(scheduler.captures().empty());
+}

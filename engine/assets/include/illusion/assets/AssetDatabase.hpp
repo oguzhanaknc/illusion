@@ -9,6 +9,7 @@
 #include <illusion/assets/Font.hpp>
 #include <illusion/assets/Image.hpp>
 #include <illusion/assets/Model.hpp>
+#include <illusion/assets/ProbeData.hpp>
 #include <illusion/assets/ShaderAsset.hpp>
 #include <illusion/assets/TextureCompression.hpp>
 #include <illusion/core/Base.hpp>
@@ -76,6 +77,11 @@ public:
                                                         const ShaderCompiler* compiler,
                                                         std::vector<ShaderDiagnostic>* diagnostics = nullptr,
                                                         std::string* error = nullptr);
+
+    /// Loads the baked probe data at @p virtualPath (`.probes`) with its cube map compressed to BC6H: from
+    /// the cache (kProbeDataCookKey) while the file is unchanged, otherwise decoded, compressed and cached.
+    [[nodiscard]] std::optional<ProbeData> loadProbes(std::string_view virtualPath,
+                                                      std::string* error = nullptr);
 
     /// Virtual path of the cached file for an import of @p virtualPath with @p importKey (importer name,
     /// version and settings). Exposed for tools and tests.

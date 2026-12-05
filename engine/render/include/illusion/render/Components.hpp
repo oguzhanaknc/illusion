@@ -4,11 +4,13 @@
 /// Runtime ECS Components read by the SceneRenderer (the saved ones are in SceneComponents.hpp), their
 /// reflection, and spawning models as entities. Combine them with illusion::Transform.
 
+#include <illusion/assets/ProbeData.hpp>
 #include <illusion/core/Math.hpp>
 #include <illusion/ecs/Component.hpp>
 #include <illusion/render/RenderResources.hpp>
 #include <illusion/render/SceneComponents.hpp>
 
+#include <memory>
 #include <string_view>
 #include <vector>
 
@@ -71,10 +73,21 @@ struct RenderParticles
     u64 sourceKey = 0;       ///< Key of the texture it was resolved from.
 };
 
+/// The loaded baked data of a ReflectionProbe (runtime state, reflected as "illusion.RenderReflectionProbe",
+/// TypeMeta::transient). A RenderAssetResolver writes it for a ReflectionProbe with `data`; the SceneRenderer
+/// uploads it into the probe's slot instead of capturing the probe. Code that bakes its own data adds it next
+/// to a ReflectionProbe without `data`.
+struct RenderReflectionProbe
+{
+    std::shared_ptr<const ProbeData> data; ///< The data (null: none, still loading or failed).
+    u64 sourceKey = 0;                     ///< Key of the file it was resolved from; 0 for code.
+};
+
 /// Reflects the render Components of SceneComponents.hpp (MeshRenderer, Camera, DirectionalLight,
-/// PointLight, SkyLight and ProceduralSky as "illusion.<Name>"), Decal (DecalComponents.hpp) and
-/// DepthOfField (CinematicEffects.hpp) with editor metadata, and RenderMesh, RenderSky, RenderParticles,
-/// RenderLensDirt and RenderDecal as runtime state (TypeMeta::transient). Also reflects the structs
+/// PointLight, SkyLight and ProceduralSky as "illusion.<Name>"), Decal (DecalComponents.hpp),
+/// ReflectionProbe (ProbeComponents.hpp) and DepthOfField (CinematicEffects.hpp) with editor metadata, and
+/// RenderMesh, RenderSky, RenderParticles, RenderLensDirt, RenderDecal and RenderReflectionProbe as runtime
+/// state (TypeMeta::transient). Also reflects the structs
 /// ShadowSettings, PostProcessSettings (with AmbientOcclusionSettings, BloomSettings,
 /// TemporalAntiAliasingSettings and PostQualitySettings) and EnvironmentDesc as "illusion.<Name>" in
 /// registry.structs().

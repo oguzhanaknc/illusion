@@ -1,6 +1,7 @@
 #include "Bc6hEncoder.hpp"
 
 #include <illusion/assets/Environment.hpp>
+#include <illusion/assets/ProbeData.hpp>
 #include <illusion/assets/TextureCompression.hpp>
 #include <illusion/core/Assert.hpp>
 #include <illusion/core/JobSystem.hpp>
@@ -561,6 +562,93 @@ std::optional<BakedEnvironment> decompressEnvironment(const BakedEnvironment& ba
     result.irradiance = baked.irradiance;
     result.background = decodeCube(baked.backgroundBlocks, baked.backgroundSize, baked.backgroundMips);
     result.specular = decodeCube(baked.specularBlocks, baked.specularSize, baked.specularMips);
+    return result;
+}
+
+std::optional<ProbeData> compressProbeData(const ProbeData& data, TextureQuality quality, JobSystem* jobs)
+{
+    ILL_PROFILE_SCOPE();
+    if (data.format != ProbeFormat::Rgba16F || !isValidProbeData(data))
+    {
+        return std::nullopt;
+    }
+    // Unsigned BC6H reads a negative half (sign bit set) as a huge value: such texels become zero, infinities
+    // the largest finite half and NaNs zero.
+    std::vector<u16> halves(data.payload.size() / sizeof(u16));
+    std::memcpy(halves.data(), data.payload.data(), data.payload.size());
+    for (u16& half : halves)
+    {
+        if ((half & 0x8000u) != 0 || ((half & 0x7C00u) == 0x7C00u && (half & 0x03FFu) != 0))
+        {
+            half = 0;
+        }
+        else if ((half & 0x7C00u) == 0x7C00u)
+        {
+            half = 0x7BFF;
+        }
+    }
+    ProbeData result = data;
+    result.format = ProbeFormat::BC6H;
+    result.payload.assign(probePayloadBytes(ProbeFormat::BC6H, data.faceSize, data.mipCount), std::byte{0});
+    std::vector<LevelTask> levels;
+    levels.reserve(static_cast<usize>(data.mipCount) * 6);
+    usize source = 0;
+    usize target = 0;
+    for (u32 mip = 0; mip < data.mipCount; ++mip)
+    {
+        const u32 width = std::max(data.faceSize >> mip, 1u);
+        for (u32 face = 0; face < 6; ++face)
+        {
+            LevelTask task;
+            task.kind = SourceKind::Half4;
+            task.pixels = reinterpret_cast<const std::byte*>(halves.data()) + source;
+            task.width = width;
+            task.height = width;
+            task.blocks = result.payload.data() + target;
+            levels.push_back(task);
+            source += probeFaceBytes(ProbeFormat::Rgba16F, data.faceSize, mip);
+            target += probeFaceBytes(ProbeFormat::BC6H, data.faceSize, mip);
+        }
+    }
+    encodeLevels(makeEncoder(ImageFormat::BC6H, quality), levels, jobs);
+    return result;
+}
+
+std::optional<ProbeData> decompressProbeData(const ProbeData& data)
+{
+    ILL_PROFILE_SCOPE();
+    if (data.format != ProbeFormat::BC6H || !isValidProbeData(data))
+    {
+        return std::nullopt;
+    }
+    ProbeData result = data;
+    result.format = ProbeFormat::Rgba16F;
+    result.payload.assign(probePayloadBytes(ProbeFormat::Rgba16F, data.faceSize, data.mipCount),
+                          std::byte{0});
+    std::vector<f32> face;
+    usize source = 0;
+    usize target = 0;
+    for (u32 mip = 0; mip < data.mipCount; ++mip)
+    {
+        const u32 width = std::max(data.faceSize >> mip, 1u);
+        const usize count = static_cast<usize>(width) * width;
+        face.resize(count * 4);
+        for (u32 f = 0; f < 6; ++f)
+        {
+            decodeLevel(ImageFormat::BC6H, data.payload.data() + source, width, width,
+                        reinterpret_cast<std::byte*>(face.data()));
+            for (usize i = 0; i < count; ++i)
+            {
+                const u64 texel = glm::packHalf1x16(face[i * 4]) |
+                                  (static_cast<u64>(glm::packHalf1x16(face[i * 4 + 1])) << 16) |
+                                  (static_cast<u64>(glm::packHalf1x16(face[i * 4 + 2])) << 32) |
+                                  (static_cast<u64>(kHalfOne) << 48);
+                std::memcpy(result.payload.data() + target + i * 8, &texel, 8);
+            }
+            source += probeFaceBytes(ProbeFormat::BC6H, data.faceSize, mip);
+            target += probeFaceBytes(ProbeFormat::Rgba16F, data.faceSize, mip);
+        }
+    }
     return result;
 }
 

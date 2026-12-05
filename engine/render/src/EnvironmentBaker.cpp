@@ -60,6 +60,7 @@ bool EnvironmentBaker::initialize(nvrhi::IDevice* device)
     m_prefilter = createPipeline(device, m_layout, shaders::iblPrefilter(), "IBL prefilter");
     m_brdfLut = createPipeline(device, m_layout, shaders::iblBrdfLut(), "IBL BRDF table");
     m_captureFace = createPipeline(device, m_layout, shaders::iblCaptureFace(), "Reflection probe face");
+    m_copyProbe = createPipeline(device, m_layout, shaders::iblCopyProbe(), "Reflection probe upload");
 
     nvrhi::BindingLayoutDesc atmosphereLayout;
     atmosphereLayout.visibility = nvrhi::ShaderType::Compute;
@@ -84,7 +85,7 @@ bool EnvironmentBaker::initialize(nvrhi::IDevice* device)
     dummy.enableAutomaticStateTracking(nvrhi::ResourceStates::ShaderResource);
     m_dummySource = device->createTexture(dummy);
     return m_sampler && m_equirectToCube && m_downsample && m_prefilter && m_brdfLut && m_captureFace &&
-           m_atmosphereCube && m_dummySource;
+           m_copyProbe && m_atmosphereCube && m_dummySource;
 }
 
 nvrhi::TextureHandle EnvironmentBaker::createCube(u32 size, u32 mips, const char* debugName) const
@@ -343,6 +344,40 @@ void EnvironmentBaker::prefilterCapture(nvrhi::ICommandList* commands,
             Params{std::max(targetSize >> mip, 1u), roughness, static_cast<f32>(sourceSize),
                    std::max(sampleCount, 1u)},
             6);
+    }
+}
+
+std::vector<nvrhi::BindingSetHandle> EnvironmentBaker::createProbeUploadSets(nvrhi::ITexture* source,
+                                                                             nvrhi::ITexture* target,
+                                                                             u32 firstLayer) const
+{
+    std::vector<nvrhi::BindingSetHandle> sets;
+    const u32 mips = target->getDesc().mipLevels;
+    for (u32 mip = 0; mip < mips; ++mip)
+    {
+        sets.push_back(passSet(
+            nvrhi::BindingSetItem::Texture_SRV(0, source, nvrhi::Format::UNKNOWN, nvrhi::AllSubresources,
+                                               nvrhi::TextureDimension::Texture2DArray),
+            nvrhi::BindingSetItem::Texture_UAV(0, target, nvrhi::Format::UNKNOWN,
+                                               nvrhi::TextureSubresourceSet(mip, 1, firstLayer, 6),
+                                               nvrhi::TextureDimension::Texture2DArray)));
+    }
+    return sets;
+}
+
+void EnvironmentBaker::uploadProbe(nvrhi::ICommandList* commands,
+                                   std::span<const nvrhi::BindingSetHandle> sets, u32 targetSize,
+                                   u32 sourceSize, u32 sourceMips)
+{
+    const auto mips = static_cast<u32>(sets.size());
+    for (u32 mip = 0; mip < mips; ++mip)
+    {
+        // The level of the same roughness: mip / (mips - 1) on both sides.
+        const f32 level =
+            mips > 1 ? static_cast<f32>(mip) * static_cast<f32>(sourceMips - 1) / static_cast<f32>(mips - 1)
+                     : 0.0f;
+        run(commands, m_copyProbe, sets[mip],
+            Params{std::max(targetSize >> mip, 1u), level, static_cast<f32>(sourceSize), 0}, 6);
     }
 }
 

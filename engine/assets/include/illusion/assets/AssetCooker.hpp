@@ -25,6 +25,7 @@ struct CookResult
     u32 materials = 0;                               ///< Material files checked (their textures are cooked).
     u32 fonts = 0;                                   ///< Fonts cooked (.ttf, .otf).
     u32 shaders = 0;                                 ///< Material shaders compiled (.shader).
+    u32 probes = 0;                                  ///< Baked probe files compressed to BC6H (.probes).
     std::vector<std::string> errors;                 ///< One message per file that failed.
     std::vector<ShaderDiagnostic> shaderDiagnostics; ///< What the shader compiler reported, in file order.
 };
@@ -39,7 +40,9 @@ struct CookResult
 /// files. Models are cooked with their images compressed by use (ModelImportSettings). Every import honours
 /// the asset's import settings sidecar (ImportSettings.hpp); an invalid sidecar fails its asset, and a
 /// sidecar whose asset does not exist or has no import settings is reported as an error. Material shaders
-/// (.shader) are compiled with @p shaderCompiler; without one each is an error. Files are visited in sorted
+/// (.shader) are compiled with @p shaderCompiler; without one each is an error. Baked probe files (.probes)
+/// are cooked with their cube maps compressed to BC6H (AssetDatabase::loadProbes()), which the renderer
+/// prefers on devices with BC formats; ship the files too. Files are visited in sorted
 /// order, so the result is deterministic. Image compression runs on @p jobs when given (the same bytes).
 [[nodiscard]] CookResult cookAssets(VirtualFileSystem& files, std::string_view directory,
                                     std::string_view cacheMount,

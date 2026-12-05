@@ -62,6 +62,14 @@ public:
                           u32 targetSize, u32 sampleCount);
     // The pipeline of captureFace().
     [[nodiscard]] nvrhi::IComputePipeline* captureFacePipeline() const noexcept { return m_captureFace; }
+    // Sets that copy baked probe data (`source`: a 2D array texture of six faces) into the cube at layers
+    // [firstLayer, firstLayer + 6) of the cube map array `target`, one per mip of `target`.
+    [[nodiscard]] std::vector<nvrhi::BindingSetHandle>
+    createProbeUploadSets(nvrhi::ITexture* source, nvrhi::ITexture* target, u32 firstLayer) const;
+    // Records that copy: each target mip reads the source mip of the same roughness (mip / (mips - 1)),
+    // resampled when the face sizes differ.
+    void uploadProbe(nvrhi::ICommandList* commands, std::span<const nvrhi::BindingSetHandle> sets,
+                     u32 targetSize, u32 sourceSize, u32 sourceMips);
 
     // A black 1x1 environment, cleared in `commands`.
     [[nodiscard]] RenderResources::GpuEnvironment makeBlack(nvrhi::ICommandList* commands);
@@ -92,6 +100,7 @@ private:
     nvrhi::ComputePipelineHandle m_prefilter;
     nvrhi::ComputePipelineHandle m_brdfLut;
     nvrhi::ComputePipelineHandle m_captureFace;
+    nvrhi::ComputePipelineHandle m_copyProbe;
     nvrhi::BindingLayoutHandle m_atmosphereLayout; // b0 sky constants, u0 output, push constants
     nvrhi::ComputePipelineHandle m_atmosphereCube;
     nvrhi::TextureHandle m_dummySource; // bound to t0 by passes without a source

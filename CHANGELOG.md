@@ -10,6 +10,13 @@ version changes are in the contributor guide ("Versions and releases"). The vers
 
 ### Added
 
+- Baked reflection probes (PROBE-2, ADR 0073): the `.probes` file (`ProbeData.hpp`: `encodeProbeData()`,
+  `decodeProbeData()` with `ProbeDataError`), `AssetKind::Probes`, BC6H cooking of probe files in the asset cooker
+  and `illusion_pack` (`compressProbeData()`, `decompressProbeData()`), the saved field `ReflectionProbe::data`
+  (a probe with data is uploaded into its slot and not captured unless `Realtime` or refreshed; resolved into
+  the runtime `RenderReflectionProbe`), `SceneRenderer::readReflectionProbe()`,
+  `ReflectionProbeSettings::capturesSeeProbes`, `RenderStats::reflectionProbeUploads` and the two-bounce bake
+  `bakeReflectionProbes()` (`ProbeBake.hpp`).
 - glTF `KHR_texture_transform`: the import bakes the transform into the UVs; a material whose textures
   disagree takes the base colour texture's transform, with a warning.
 - Cursor capture in the scripting API (SHOOTER-10): `InputService::setCursorCaptured()` and `isCursorCaptured()`

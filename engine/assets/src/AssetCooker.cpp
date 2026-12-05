@@ -238,6 +238,17 @@ void cookDirectory(VirtualFileSystem& files, AssetDatabase& database, const Shad
         {
             cookMaterial(files, database, compiler, path, result);
         }
+        else if (extension == kProbeDataExtension)
+        {
+            if (database.loadProbes(path, &error))
+            {
+                ++result.probes;
+            }
+            else
+            {
+                result.errors.push_back(error);
+            }
+        }
         else if (isImage(extension))
         {
             if (database.loadImage(path, standaloneImageImport(files, path), &error))
