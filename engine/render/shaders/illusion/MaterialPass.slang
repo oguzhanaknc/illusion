@@ -6,7 +6,9 @@
 //   ILLUSION_WORLD_OFFSET: the shader has worldOffset();
 //   ILLUSION_MATERIAL_PARAMETERS: Parameters has fields;
 //   ILLUSION_PARAMETER_PADDING: 32-bit words that pad Parameters to 256 bytes in a structured buffer;
-//   ILLUSION_SHADING_MODEL: the ShadingModel value (ShaderAsset.hpp).
+//   ILLUSION_SHADING_MODEL: the ShadingModel value (ShaderAsset.hpp);
+//   ILLUSION_TERRAIN: a terrain shader (ADR 0074): the vertex stage places CDLOD patch vertices on the tile's
+//   heightmap instead of transforming the mesh's.
 // Vertex input is the engine's Vertex plus the colour stream (MaterialVaryings.slang); the space-0 bindings are
 // those of ForwardBindings.slang or, for shadow casters, the shadow pass's. Material bindings: bound passes take
 // the parameter block at b0 and the textures at t0..t7 of space 1 with one sampler at s0; bindless passes read
@@ -78,6 +80,11 @@ float4 illusionSampleTextureLevel(uint material, Texture2DSlot texture, float2 u
         g_materialSamplers[NonUniformResourceIndex(samplerIndex)], uv, level);
 }
 
+float4 illusionLoadTexture(uint material, Texture2DSlot texture, int2 texel)
+{
+    return g_textures[NonUniformResourceIndex(texture)].Load(int3(texel, 0));
+}
+
 #else
 
 #if defined(ILLUSION_MATERIAL_PARAMETERS)
@@ -94,6 +101,11 @@ float4 illusionSampleTexture(uint material, Texture2DSlot texture, float2 uv)
 float4 illusionSampleTextureLevel(uint material, Texture2DSlot texture, float2 uv, float level)
 {
     return g_materialTextures[min(texture, kMaxMaterialTextures - 1)].SampleLevel(g_materialSampler, uv, level);
+}
+
+float4 illusionLoadTexture(uint material, Texture2DSlot texture, int2 texel)
+{
+    return g_materialTextures[min(texture, kMaxMaterialTextures - 1)].Load(int3(texel, 0));
 }
 
 #endif
@@ -125,6 +137,80 @@ float3 materialOffset(InstanceData instance, float3 origin, float3 world, float3
 }
 #endif
 
+#if defined(ILLUSION_TERRAIN)
+// Quads along the edge of the CDLOD patch (kTerrainPatchQuads in TerrainData.hpp).
+static const float kTerrainPatchQuads = 32.0;
+
+// Column @p c of the instance's normal matrix as SceneRenderer.cpp writes it for terrain nodes: 0 the tile's
+// corner and size, 1 the height minimum, range, resolution and level, 2 the morph start and end.
+float4 terrainColumn(InstanceData instance, uint c)
+{
+    return float4(instance.normalMatrix[0][c], instance.normalMatrix[1][c], instance.normalMatrix[2][c],
+                  instance.normalMatrix[3][c]);
+}
+
+// Height (0 to 1, from red and green as the high and low byte) and normal (blue and alpha as X and Z) of one
+// texel of a tile's height texture.
+float4 terrainTexel(uint material, Texture2DSlot heights, int2 texel)
+{
+    const float4 raw = illusionLoadTexture(material, heights, texel);
+    const float height = (round(raw.r * 255.0) * 256.0 + round(raw.g * 255.0)) / 65535.0;
+    const float2 xz = raw.ba * 2.0 - 1.0;
+    return float4(height, xz.x, sqrt(saturate(1.0 - dot(xz, xz))), xz.y);
+}
+
+// The bilinear height and normal of the tile at texel position @p position; the split height is never
+// filtered by the sampler.
+float4 terrainSample(uint material, Texture2DSlot heights, float2 position, float resolution)
+{
+    const float last = resolution - 1.0;
+    const float2 base = clamp(floor(position), 0.0, last - 1.0);
+    const float2 f = saturate(position - base);
+    const int2 texel = int2(base);
+    const float4 a = terrainTexel(material, heights, texel);
+    const float4 b = terrainTexel(material, heights, texel + int2(1, 0));
+    const float4 c = terrainTexel(material, heights, texel + int2(0, 1));
+    const float4 d = terrainTexel(material, heights, texel + int2(1, 1));
+    return lerp(lerp(a, b, f.x), lerp(c, d, f.x), f.y);
+}
+
+struct TerrainVertex
+{
+    float3 world;
+    float3 normal;
+    float2 uv;
+};
+
+// The terrain vertex stage (ADR 0074): the patch vertex at @p patch (X and Z in [0, 1]) of the node placed by
+// the instance's world matrix, morphed towards the next coarser grid by its distance to @p camera, on the
+// tile's heightmap.
+TerrainVertex terrainVertex(InstanceData instance, float3 patch, float3 camera)
+{
+    const float4 tile = terrainColumn(instance, 0);
+    const float4 range = terrainColumn(instance, 1);
+    const float4 morph = terrainColumn(instance, 2);
+    const float3 origin = mul(instance.world, float4(0.0, 0.0, 0.0, 1.0)).xyz;
+    const float size = length(mul(instance.world, float4(1.0, 0.0, 0.0, 0.0)).xyz);
+    const uint material = instance.extra.x;
+    const Texture2DSlot heights = illusionMaterialParameters(material).heights;
+    const float texelsPerMetre = (range.z - 1.0) / max(tile.w, 1e-6);
+    float2 grid = round(patch.xz * kTerrainPatchQuads);
+    float2 xz = origin.xz + grid * (size / kTerrainPatchQuads);
+    const float unmorphed = terrainSample(material, heights, (xz - tile.xz) * texelsPerMetre, range.z).x;
+    const float3 start = float3(xz.x, tile.y + range.x + unmorphed * range.y, xz.y);
+    const float k = saturate((distance(camera, start) - morph.x) / max(morph.y - morph.x, 1e-3));
+    // Odd grid vertices slide onto their even neighbours: fully morphed, the patch is the next level's grid.
+    grid -= frac(grid * 0.5) * 2.0 * k;
+    xz = origin.xz + grid * (size / kTerrainPatchQuads);
+    const float4 sample = terrainSample(material, heights, (xz - tile.xz) * texelsPerMetre, range.z);
+    TerrainVertex vertex;
+    vertex.world = float3(xz.x, tile.y + range.x + sample.x * range.y, xz.y);
+    vertex.normal = normalize(sample.yzw);
+    vertex.uv = (xz - tile.xz) / max(tile.w, 1e-6);
+    return vertex;
+}
+#endif
+
 [shader("vertex")]
 VertexOutput vertexMain(VertexInput input, uint vertexId: SV_VertexID, uint instanceId: SV_InstanceID,
                         uint firstInstance: SV_StartInstanceLocation)
@@ -141,9 +227,17 @@ VertexOutput vertexMain(VertexInput input, uint vertexId: SV_VertexID, uint inst
                                         ? g_previousPositions[g_push.previousVertex + vertexId].xyz
                                         : input.position;
 #endif
+#if defined(ILLUSION_TERRAIN)
+    // Terrain does not move: the previous position is the current one, and motion comes from the camera.
+    const TerrainVertex terrain = terrainVertex(instance, input.position, g_view.cameraPosition.xyz);
+    float4 world = float4(terrain.world, 1.0);
+    float4 previousWorld = world;
+    const float3 normal = terrain.normal;
+#else
     float4 world = mul(instance.world, float4(input.position, 1.0));
     float4 previousWorld = mul(instance.previousWorld, float4(previousPosition, 1.0));
     const float3 normal = mul((float3x3)instance.normalMatrix, input.normal);
+#endif
 #if defined(ILLUSION_WORLD_OFFSET)
     // Every pass moves the vertices alike, so depth, shadows and motion vectors agree with the colour.
     const float3 origin = mul(instance.world, float4(0.0, 0.0, 0.0, 1.0)).xyz;
@@ -168,10 +262,17 @@ VertexOutput vertexMain(VertexInput input, uint vertexId: SV_VertexID, uint inst
 #endif
     output.worldPosition = world.xyz;
     output.normal = normal;
+#if defined(ILLUSION_TERRAIN)
+    output.tangent = float4(normalize(float3(1.0, 0.0, 0.0) - normal * normal.x), 1.0);
+    output.uv = terrain.uv;
+    output.color = float4(1.0, 1.0, 1.0, 1.0);
+    output.customData = float4(0.0, 0.0, 0.0, 0.0);
+#else
     output.tangent = float4(mul((float3x3)instance.world, input.tangent.xyz), input.tangent.w);
     output.uv = input.uv;
     output.color = input.color;
     output.customData = instanceCustomData(instance);
+#endif
     output.material = instance.extra.x;
     output.entity = instance.extra.yz;
     output.lod = instance.extra.w;

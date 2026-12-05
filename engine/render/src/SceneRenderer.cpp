@@ -1446,7 +1446,7 @@ SceneRenderer::Impl::buildMaterialPipeline(const RenderResources::GpuShader& sha
     const AlphaMode mode = fragment == MaterialFragment::Mask    ? AlphaMode::Mask
                            : fragment == MaterialFragment::Blend ? AlphaMode::Blend
                                                                  : AlphaMode::Opaque;
-    if (!shaderVariantExists(pass, mode, shader.layout.decalChannels))
+    if (!shaderVariantExists(pass, mode, shader.layout.decalChannels, shader.layout.terrain))
     {
         return {};
     }

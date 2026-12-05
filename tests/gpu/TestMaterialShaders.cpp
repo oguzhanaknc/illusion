@@ -229,13 +229,14 @@ MaterialDesc shaded(ShaderHandle shader, std::vector<ShaderParameterValue> param
 
 } // namespace
 
-TEST_CASE("the standard, error, foliage and decal shaders are built in and the default material uses the "
-          "standard one")
+TEST_CASE("the standard, error, foliage, decal and terrain shaders are built in and the default material uses "
+          "the standard one")
 {
     Fixture fixture;
     RenderResources& resources = *fixture.resources;
-    CHECK(resources.shaderCount() == 4);
+    CHECK(resources.shaderCount() == 5);
     CHECK(resources.isValid(resources.standardShader()));
+    CHECK(resources.isValid(resources.terrainShader()));
     CHECK(resources.isValid(resources.errorShader()));
     CHECK(resources.isValid(resources.foliageShader()));
     CHECK(resources.isValid(resources.decalShader()));
@@ -287,13 +288,22 @@ TEST_CASE("the standard, error, foliage and decal shaders are built in and the d
     CHECK(decal->decalChannels ==
           (DecalChannels::BaseColor | DecalChannels::Normal | DecalChannels::ORM | DecalChannels::Emission));
 
+    const ShaderAsset* terrain = resources.shaderLayout(resources.terrainShader());
+    REQUIRE(terrain != nullptr);
+    CHECK(terrain->source == "builtin:/shader/terrain");
+    CHECK(terrain->terrain);
+    CHECK_FALSE(terrain->worldOffset);
+    REQUIRE(terrain->findTexture(kTerrainHeightsTexture) != nullptr);
+    CHECK(terrain->findTexture(kTerrainHeightsTexture)->usage == ShaderTextureUsage::Linear);
+
 #if ILL_ASSERTS_ENABLED
     test::ScopedAssertCatcher catcher;
     CHECK_THROWS_AS(resources.releaseShader(resources.standardShader()), test::AssertionFailure);
     CHECK_THROWS_AS(resources.releaseShader(resources.errorShader()), test::AssertionFailure);
     CHECK_THROWS_AS(resources.releaseShader(resources.foliageShader()), test::AssertionFailure);
     CHECK_THROWS_AS(resources.releaseShader(resources.decalShader()), test::AssertionFailure);
-    CHECK(resources.shaderCount() == 4);
+    CHECK_THROWS_AS(resources.releaseShader(resources.terrainShader()), test::AssertionFailure);
+    CHECK(resources.shaderCount() == 5);
 #endif
 }
 
@@ -303,7 +313,7 @@ TEST_CASE("a custom emissive shader renders its golden image in the bound and th
     RenderResources& resources = *fixture.resources;
     const ShaderHandle glow = resources.createShader(loadShader(test_shaders::glowShader()), "Glow");
     REQUIRE(resources.isValid(glow));
-    CHECK(resources.shaderCount() == 5);
+    CHECK(resources.shaderCount() == 6);
     const ShaderAsset* layout = resources.shaderLayout(glow);
     REQUIRE(layout != nullptr);
     CHECK(layout->source == "game:/shaders/glow.shader");

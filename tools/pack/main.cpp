@@ -214,8 +214,7 @@ int cook(const ShaderTools& tools, std::string_view mount, std::filesystem::path
         std::fprintf(stderr, "illusion_pack: %s\n", error.c_str());
     }
     std::printf("cooked %u model(s), %u image(s), %u material(s), %u font(s), %u shader(s) and %u probe "
-                "file(s); checked %u terrain tile(s)
-",
+                "file(s); checked %u terrain tile(s)\n",
                 result.models, result.images, result.materials, result.fonts, result.shaders, result.probes,
                 result.terrains);
     return result.errors.empty() ? pack(cache, archive) : 1;

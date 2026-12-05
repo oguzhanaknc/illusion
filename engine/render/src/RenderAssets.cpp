@@ -833,6 +833,10 @@ struct RenderAssetCache::Impl
             {
                 entry.handle = resources->decalShader();
             }
+            else if (path == "builtin:/shader/terrain")
+            {
+                entry.handle = resources->terrainShader();
+            }
             if (entry.handle.index != 0)
             {
                 entry.status = Status::Ready;
@@ -840,7 +844,7 @@ struct RenderAssetCache::Impl
             else
             {
                 fail(entry.status, id,
-                     "not a built-in shader (builtin:/shader/standard, foliage, error or decal)");
+                     "not a built-in shader (builtin:/shader/standard, foliage, error, decal or terrain)");
             }
         }
         else if (!endsWithIgnoreCase(path, kShaderAssetExtension))
