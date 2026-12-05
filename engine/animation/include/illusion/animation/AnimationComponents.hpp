@@ -30,6 +30,8 @@ struct Animator
     f32 time = 0.0f;     ///< Seconds into the clip.
     bool loop = true;    ///< Wrap at the clip's end; otherwise hold the last pose.
     bool playing = true; ///< Advance time while the game runs (Play mode and the player).
+    /// Hand the graph's root motion to the session; false keeps the character in place and drops it.
+    bool applyRootMotion = true;
 };
 
 /// The pose of an Animator, added and kept by AnimationWorld (runtime only, never saved).

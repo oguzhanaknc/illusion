@@ -40,7 +40,11 @@ void registerAnimationComponents(ComponentRegistry& registry)
                {.description = "Seconds into the clip.", .unit = Unit::Seconds, .min = 0.0})
         .field("loop", &Animator::loop,
                {.description = "Wrap at the clip's end; otherwise hold the last pose."})
-        .field("playing", &Animator::playing, {.description = "Advance the time while the game runs."});
+        .field("playing", &Animator::playing, {.description = "Advance the time while the game runs."})
+        .field("applyRootMotion", &Animator::applyRootMotion,
+               {.description =
+                    "Move the Entity by the graph's root motion; off, the motion is removed from the "
+                    "pose and dropped, for characters that game code moves."});
     reflect<BoneAttachment>("illusion.BoneAttachment", 1, registry)
         .meta({.displayName = "Bone attachment",
                .category = "Animation",

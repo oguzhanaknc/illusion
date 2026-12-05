@@ -352,7 +352,11 @@ ağırlıklandırılıp katmanlanarak (blend space'ler ve cross-fade'ler dahil) 
   controller'ındır, yani yerçekimi ve zıplamalar çalışmaya devam eder ve zıplama klipten değil fizikten gelir.
 - Diğer her Entity ötelemeyle hareket eder (bir parent altındaysa `LocalTransform`'u).
 - İkisi de yaw kadar döner.
-- Karakteri kendisi yönlendiren bir oyun `rootMotion`'ı grafından çıkarır.
+- Klipleri ileri giden ("in place" dışa aktarılmamış) bir karakteri kendisi yönlendiren bir oyun
+  `rootMotion`'ı grafta tutar ve `Animator::applyRootMotion`'ı false yapar: hareket yine pozdan çıkarılır,
+  böylece Mesh Entity'sinin üstünde kalır, ama `rootTranslation` ve `rootYaw` sıfır kalır ve oturum hiçbir
+  şeyi hareket ettirmez. `rootMotion` içermeyen bir graf bu klipleri Entity'den uzaklaştırır ve döngü başa
+  döndüğünde geri sıçratır.
 
 ### Eksiksiz bir örnek
 

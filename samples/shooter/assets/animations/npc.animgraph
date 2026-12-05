@@ -7,6 +7,7 @@
       "type": "Bool"
     }
   ],
+  "rootMotion": "hips",
   "layers": [
     {
       "name": "base",

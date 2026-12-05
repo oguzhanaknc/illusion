@@ -3954,7 +3954,8 @@
           "speed": 1.0,
           "time": 0.0,
           "loop": true,
-          "playing": true
+          "playing": true,
+          "applyRootMotion": false
         },
         "illusion.BehaviorAgent": {
           "tree": "assets:/ai/soldier.behavior",
@@ -4172,7 +4173,8 @@
           "speed": 1.0,
           "time": 0.0,
           "loop": true,
-          "playing": true
+          "playing": true,
+          "applyRootMotion": false
         },
         "illusion.BehaviorAgent": {
           "tree": "assets:/ai/soldier.behavior",
@@ -5110,7 +5112,8 @@
           "speed": 1.0,
           "time": 0.0,
           "loop": true,
-          "playing": true
+          "playing": true,
+          "applyRootMotion": true
         },
         "illusion.BehaviorAgent": {
           "tree": "assets:/ai/mech.behavior",
