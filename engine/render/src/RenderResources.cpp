@@ -7,6 +7,7 @@
 #include <illusion/core/Memory.hpp>
 #include <illusion/core/Profiler.hpp>
 #include <illusion/render/RenderDevice.hpp>
+#include <illusion/terrain/TerrainLod.hpp>
 
 #include <glm/gtc/packing.hpp>
 #include <nvrhi/utils.h>
@@ -209,6 +210,7 @@ struct RenderResources::Impl
     nvrhi::IDevice* device = nullptr;
     nvrhi::CommandListHandle uploads;
     nvrhi::BindingLayoutHandle materialLayout;
+    MeshHandle terrainPatch;
     std::array<nvrhi::SamplerHandle, 9> samplers{}; // [wrapU * 3 + wrapV]
 
     // Shared geometry pools (grown by copying), the material table and the bindless texture table.
@@ -1056,6 +1058,7 @@ RenderResources::RenderResources(RenderDevice& renderDevice)
     ILL_CHECK(terrainHandle == terrainShader(), "the terrain shader must be the fifth shader");
     const MaterialHandle defaultMaterial = createMaterial(MaterialDesc{});
     ILL_CHECK(defaultMaterial.index == 1, "default material must be the first material");
+    impl.terrainPatch = createMesh(makeTerrainPatchMesh(), "Terrain patch");
 
     ILL_CHECK(impl.baker.initialize(impl.device), "cannot create the image-based lighting pipelines");
     impl.uploads->open();
@@ -1691,6 +1694,11 @@ ReadbackStatus RenderResources::readEnvironment(u64 ticket, BakedEnvironment& ou
     return ReadbackStatus::Ready;
 }
 
+MeshHandle RenderResources::terrainPatch() const noexcept
+{
+    return m_impl->terrainPatch;
+}
+
 void RenderResources::releaseMesh(MeshHandle mesh)
 {
     if (mesh.index == 0)
@@ -1698,7 +1706,8 @@ void RenderResources::releaseMesh(MeshHandle mesh)
         return;
     }
     Impl& impl = *m_impl;
-    const bool valid = impl.meshSlots.valid(mesh.index, mesh.generation);
+    ILL_ASSERT(mesh != impl.terrainPatch, "releaseMesh: the terrain patch cannot be released");
+    const bool valid = impl.meshSlots.valid(mesh.index, mesh.generation) && mesh != impl.terrainPatch;
     ILL_ASSERT(valid, "releaseMesh: the mesh handle is invalid or already released");
     if (valid)
     {

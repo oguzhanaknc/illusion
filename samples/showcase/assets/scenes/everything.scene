@@ -62,6 +62,8 @@
     "illusion.SpotLight": 1,
     "illusion.SpringBone": 1,
     "illusion.Tags": 1,
+    "illusion.Terrain": 1,
+    "illusion.TerrainTile": 1,
     "illusion.Transform": 1,
     "illusion.TwoBoneIk": 1,
     "illusion.UiAnchor": 1,
@@ -3281,6 +3283,77 @@
         },
         "illusion.Name": {
           "value": "Walker Head"
+        }
+      }
+    },
+    {
+      "id": "0bf99fe6cbdde2d6",
+      "components": {
+        "illusion.Hierarchy": {
+          "parent": null,
+          "order": 19
+        },
+        "illusion.Name": {
+          "value": "Meadow"
+        },
+        "illusion.Terrain": {
+          "tileSize": 32.0,
+          "resolution": 33,
+          "material": "assets:/materials/meadow.material",
+          "lodDistance": 40.0,
+          "morphRatio": 0.3,
+          "castShadows": false,
+          "layers": 3,
+          "decalLayers": 5
+        },
+        "illusion.Transform": {
+          "position": [-80.0, -2.0, -80.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        }
+      }
+    },
+    {
+      "id": "a97450076ed129d2",
+      "components": {
+        "illusion.Collider": {
+          "shape": "HeightField",
+          "halfExtents": [0.5, 0.5, 0.5],
+          "radius": 0.5,
+          "halfHeight": 0.5,
+          "offset": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "mesh": "",
+          "meshIndex": 0,
+          "surface": ""
+        },
+        "illusion.Hierarchy": {
+          "parent": "0bf99fe6cbdde2d6",
+          "order": 0
+        },
+        "illusion.LocalTransform": {
+          "position": [0.0, 0.0, 0.0],
+          "rotation": [0.0, 0.0, 0.0, 1.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "illusion.Name": {
+          "value": "Meadow Tile"
+        },
+        "illusion.RigidBody": {
+          "motionType": "Static",
+          "mass": 0.0,
+          "friction": 0.5,
+          "restitution": 0.0,
+          "linearDamping": 0.05,
+          "angularDamping": 0.05,
+          "gravityFactor": 1.0,
+          "layer": 0,
+          "sensor": false,
+          "allowSleeping": true,
+          "continuousCollision": false
+        },
+        "illusion.TerrainTile": {
+          "data": "assets:/terrain/meadow.terrain"
         }
       }
     },

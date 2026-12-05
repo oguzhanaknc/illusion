@@ -41,7 +41,9 @@ smallest X and Z; the tile spans `tileSize` metres along +X and +Z from there, a
 the corner's Y. Rotation and scale are not used.
 
 Neighbouring tiles share their edge samples: the last column of one tile is the first column of the next, so
-the ground is continuous across the border. A tile whose file has another resolution than its `Terrain`, or
+the ground is continuous across the border. Quantise all tiles of a terrain over one height range
+(`makeTerrainTileData(resolution, heights, minHeight, maxHeight)`) so that those samples are bit-identical;
+tiles quantised over their own ranges can leave pixel-wide gaps along their borders. A tile whose file has another resolution than its `Terrain`, or
 that fails to load, is not drawn and has no collision; the renderer and the physics log a warning.
 
 ## Terrain files
@@ -106,7 +108,8 @@ quadtree of nodes; each node is one patch of 32 x 32 quads. A finest node spans 
 above doubles the node size and halves the detail. Near the camera the tree is split down to the finest
 level; far away a whole tile can be a single node.
 
-Level `L` is used up to `lodDistance * 2^L` metres from the camera. Over the last `morphRatio` part of that
+Level `L` is used up to `lodDistance * 2^L` metres from the camera, measured horizontally and combined with
+the camera's height above the highest point of the terrain (`terrainLodDistance()`). Over the last `morphRatio` part of that
 distance the vertices of a node slide onto the grid of the next level, so levels change without popping and
 neighbouring nodes of different levels meet without cracks. The finest distance is raised to at least
 `3 * finest node size / (1 - morphRatio)` so that this always holds.

@@ -67,6 +67,8 @@ f32 hills(f32 x, f32 z)
     return 3.0f + 3.0f * std::sin(x * 0.15f) * std::cos(z * 0.12f) + 0.05f * x;
 }
 
+// The tile at @p corner, quantised over the height range shared by all tiles, so that the edge samples of
+// neighbours are equal.
 std::vector<std::byte> tileFile(Vec2 corner)
 {
     std::vector<f32> heights(static_cast<usize>(kResolution) * kResolution);
@@ -80,7 +82,7 @@ std::vector<std::byte> tileFile(Vec2 corner)
         }
     }
     Expected<std::vector<std::byte>, TerrainDataError> bytes =
-        encodeTerrainData(makeTerrainTileData(kResolution, heights));
+        encodeTerrainData(makeTerrainTileData(kResolution, heights, -5.0f, 10.0f));
     REQUIRE(bytes);
     return std::move(*bytes);
 }
@@ -233,28 +235,39 @@ struct Fixture
         return result;
     }
 
-    // Points of the terrain's surface that fall on the image and show the clear colour: holes between nodes.
-    [[nodiscard]] u32 holes(const std::vector<std::byte>& pixels) const
+    // Pixels showing the clear colour between terrain pixels on both sides (left and right, or above and
+    // below): cracks between nodes. The silhouette against the sky is not one.
+    [[nodiscard]] static u32 holes(const std::vector<std::byte>& pixels)
     {
+        const auto ground = [&](u32 x, u32 y) {
+            const usize at = (static_cast<usize>(y) * kSize + x) * 4;
+            return pixels[at] != std::byte{0} || pixels[at + 1] != std::byte{0} ||
+                   pixels[at + 2] != std::byte{0};
+        };
         u32 count = 0;
-        for (f32 z = -30.0f; z <= 30.0f; z += 0.75f)
+        for (u32 y = 1; y + 1 < kSize; ++y)
         {
-            for (f32 x = -30.0f; x <= 30.0f; x += 0.75f)
+            for (u32 x = 1; x + 1 < kSize; ++x)
             {
-                const Vec4 clip = view.projection * view.view * Vec4(x, hills(x, z), z, 1.0f);
-                const Vec2 ndc = Vec2(clip) / clip.w;
-                if (clip.w <= 0.0f || std::abs(ndc.x) > 0.95f || std::abs(ndc.y) > 0.95f)
-                {
-                    continue;
-                }
-                const auto px = static_cast<u32>((ndc.x * 0.5f + 0.5f) * static_cast<f32>(kSize));
-                const auto py = static_cast<u32>((0.5f - ndc.y * 0.5f) * static_cast<f32>(kSize));
-                const usize at = (static_cast<usize>(py) * kSize + px) * 4;
-                count += pixels[at] == std::byte{0} && pixels[at + 1] == std::byte{0} &&
-                                 pixels[at + 2] == std::byte{0}
+                count += !ground(x, y) && ((ground(x - 1, y) && ground(x + 1, y)) ||
+                                           (ground(x, y - 1) && ground(x, y + 1)))
                              ? 1u
                              : 0u;
             }
+        }
+        return count;
+    }
+
+    // Pixels that show terrain.
+    [[nodiscard]] static u32 covered(const std::vector<std::byte>& pixels)
+    {
+        u32 count = 0;
+        for (usize at = 0; at < pixels.size(); at += 4)
+        {
+            count +=
+                pixels[at] != std::byte{0} || pixels[at + 1] != std::byte{0} || pixels[at + 2] != std::byte{0}
+                    ? 1u
+                    : 0u;
         }
         return count;
     }
@@ -277,6 +290,8 @@ TEST_CASE("terrain tiles resolve to height textures and draw as crack-free CDLOD
         CHECK(fixture.resources->materialShader(resolved->material) == fixture.resources->terrainShader());
     }
     CHECK(fixture.resolver->statistics().failures == 0);
+    CHECK(fixture.resources->isValid(fixture.resources->terrainPatch()));
+    CHECK(fixture.resources->submeshCount(fixture.resources->terrainPatch()) == 1);
 
     std::vector<std::byte> bound;
     for (const bool bindless : {false, true})
@@ -293,7 +308,8 @@ TEST_CASE("terrain tiles resolve to height textures and draw as crack-free CDLOD
         CHECK(renderer->stats().pipelinesBuilt == 0);
         CHECK(renderer->stats().terrainNodes == first.terrainNodes);
         const std::vector<std::byte> image = fixture.image();
-        CHECK(fixture.holes(image) == 0);
+        CHECK(Fixture::holes(image) == 0);
+        CHECK(Fixture::covered(image) > kSize * kSize / 2);
         if (!bindless)
         {
             golden("terrain", image);
@@ -322,7 +338,9 @@ TEST_CASE("terrain nodes stay closed from many viewpoints while the levels chang
         fixture.render(*renderer);
         fewest = std::min(fewest, renderer->stats().terrainNodes);
         most = std::max(most, renderer->stats().terrainNodes);
-        CHECK(fixture.holes(fixture.image()) == 0);
+        const std::vector<std::byte> image = fixture.image();
+        CHECK(Fixture::holes(image) == 0);
+        CHECK(Fixture::covered(image) > kSize * kSize / 8);
     }
     CHECK(fewest < most); // the levels differ between the views
 }
@@ -346,10 +364,11 @@ TEST_CASE(
     fixture.world.get<Terrain>(fixture.terrain).castShadows = true;
 
     // Layers the view does not draw.
+    fixture.view.layerMask = 1;
     fixture.world.get<Terrain>(fixture.terrain).layers = 2;
     fixture.render(*renderer);
     CHECK(renderer->stats().terrainNodes == 0);
-    CHECK(fixture.holes(fixture.image()) > 0);
+    CHECK(Fixture::covered(fixture.image()) == 0);
     fixture.world.get<Terrain>(fixture.terrain).layers = 1;
 
     // A mesh drawn with a terrain material is not drawn: terrain materials draw only nodes.

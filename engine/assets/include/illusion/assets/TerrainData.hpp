@@ -127,6 +127,12 @@ enum class TerrainDataError : u8
 /// resolution, a wrong count or a non-finite height gives an empty tile (resolution 0).
 [[nodiscard]] TerrainTileData makeTerrainTileData(u32 resolution, std::span<const f32> heights);
 
+/// makeTerrainTileData() over the given range: heights outside [@p minHeight, @p maxHeight] are clamped to
+/// it. Neighbouring tiles quantised over one range have bit-identical edge samples, so their border is
+/// watertight. An invalid range (not finite, or @p maxHeight below @p minHeight) gives an empty tile.
+[[nodiscard]] TerrainTileData makeTerrainTileData(u32 resolution, std::span<const f32> heights, f32 minHeight,
+                                                  f32 maxHeight);
+
 /// Fills @p data.nodeBounds from its heights (nothing for invalid data).
 void buildTerrainNodeBounds(TerrainTileData& data);
 

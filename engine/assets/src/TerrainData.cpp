@@ -106,15 +106,28 @@ TerrainTileData makeTerrainTileData(u32 resolution, std::span<const f32> heights
         minimum = i == 0 ? heights[i] : std::min(minimum, heights[i]);
         maximum = i == 0 ? heights[i] : std::max(maximum, heights[i]);
     }
+    return makeTerrainTileData(resolution, heights, minimum, maximum);
+}
+
+TerrainTileData makeTerrainTileData(u32 resolution, std::span<const f32> heights, f32 minHeight,
+                                    f32 maxHeight)
+{
+    TerrainTileData data;
+    if (!isValidTerrainResolution(resolution) ||
+        heights.size() != static_cast<usize>(resolution) * resolution || !validRange(minHeight, maxHeight) ||
+        !std::ranges::all_of(heights, [](f32 height) { return std::isfinite(height); }))
+    {
+        return data;
+    }
     data.resolution = resolution;
-    data.minHeight = minimum;
-    data.maxHeight = maximum;
+    data.minHeight = minHeight;
+    data.maxHeight = maxHeight;
     data.heights.resize(heights.size());
-    const f32 range = maximum - minimum;
+    const f32 range = maxHeight - minHeight;
     const f32 scale = range > 0.0f ? 65535.0f / range : 0.0f;
     for (usize i = 0; i < heights.size(); ++i)
     {
-        const f32 value = std::round((heights[i] - minimum) * scale);
+        const f32 value = std::round((heights[i] - minHeight) * scale);
         data.heights[i] = static_cast<u16>(std::clamp(value, 0.0f, 65535.0f));
     }
     buildTerrainNodeBounds(data);

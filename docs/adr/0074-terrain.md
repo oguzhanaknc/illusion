@@ -96,7 +96,9 @@ CDLOD selection, height sampling and later the brushes and `TerrainService`.
   unsigned 16-bit heights, row-major from the tile's corner, Z rows of X samples, mapped linearly onto the
   minimum and maximum height); TERRAIN-2 adds `SPLT` (layer weights), TERRAIN-3 `HOLE` (one bit per quad),
   TERRAIN-5 `VEGT` (vegetation instances), TERRAIN-6 `GRAS` (grass density). Unknown chunks are skipped, a
-  chunk listed twice or one that runs past the end is an error.
+  chunk listed twice or one that runs past the end is an error. The tiles of one terrain are written over one
+  height range (`makeTerrainTileData()` with a range; the editor's brushes keep the terrain's range), so the
+  samples two tiles share are bit-identical and their border is watertight without skirts.
 - Decoding also builds what every user needs once: the min/max height of every CDLOD node (a quadtree of
   `u16` pairs from the finest node of 32 quads up to the whole tile). Normals depend on the sample spacing,
   which is the terrain's (`tileSize`), so the resolver builds them with the height texture.
@@ -111,13 +113,16 @@ CDLOD selection, height sampling and later the brushes and `TerrainService`.
   height samples: a tile of `resolution` `2^k + 1` has `k - 4` levels, the coarsest being the whole tile.
 - Selection (`selectTerrainNodes()`, pure, deterministic and allocation-free into a caller's buffer): per
   tile, from its root, a node is dropped when its box (the node's area times its min/max height) is outside
-  the camera frustum and every shadow view that draws terrain; a node at level `L > 0` whose box intersects the
-  sphere of range `L - 1` around the camera is split into its four children, otherwise it is drawn at level
-  `L`. Ranges are `lodDistance * 2^L`, the same for every tile of a terrain, so neighbouring nodes differ by at
+  the camera frustum and every shadow view that draws terrain; a node at level `L > 0` nearer to the camera
+  than range `L - 1` is split into its four children, otherwise it is drawn at level `L`. Distances are
+  measured horizontally to the node's rectangle and combined with the camera's height above (or below) the
+  height range of all tiles (`terrainLodDistance()`), not to the 3D point: the shared edge samples of two
+  tiles differ by their 16-bit quantisation, and a distance that depended on them would morph the two sides of
+  a tile border differently and open cracks. Ranges are `lodDistance * 2^L`, the same for every tile of a terrain, so neighbouring nodes differ by at
   most one level and tile borders need nothing special. Each selected node carries its camera and shadow
   view bits (as a `DrawItem`'s passes) and its morph range: the vertex morphs from its own grid to the next
-  coarser one between `range(L) - morphRatio * (range(L) - range(L - 1))` and `range(L)`, by its 3D distance
-  to the camera of the view (shadow passes morph with the camera's position, so the shadows match the
+  coarser one between `range(L) - morphRatio * (range(L) - range(L - 1))` and `range(L)`, by the same distance
+  from the camera of the view (shadow passes morph with the camera's position, so the shadows match the
   geometry the camera sees).
 - The scene renderer runs the selection in its culling step for each view and appends one `DrawItem` per node:
   the patch mesh, the tile's material, a world matrix placing and scaling the patch (previous matrix equal:

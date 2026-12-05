@@ -20,6 +20,7 @@
 #include <illusion/core/Math.hpp>
 
 #include <array>
+#include <cmath>
 #include <span>
 
 namespace illusion
@@ -45,7 +46,8 @@ struct TerrainLodRanges
 {
     u32 levels = 0; ///< Levels of a tile (terrainLodLevels()); 0 for invalid settings.
     /// Distance from the camera within which level `L - 1` is used: a node at level `L` is split when its box
-    /// is nearer than `range[L - 1]`. `range[L]` = `lodDistance * 2^L` after the crack-free clamp.
+    /// is nearer than `range[L - 1]` (terrainLodDistance() to its rectangle). `range[L]` = `lodDistance *
+    /// 2^L` after the crack-free clamp.
     std::array<f32, kMaxTerrainLodLevels> range{};
     /// Distance at which vertices of level `L` start to morph towards level `L + 1` (they are fully morphed
     /// at `range[L]`).
@@ -85,6 +87,9 @@ struct TerrainNode
     u32 passes = 0;        ///< Bit 0: the camera; bit 1 + i: shadow view i.
     f32 morphStart = 0.0f; ///< Distance at which its vertices start to morph (3e38 at the coarsest level).
     f32 morphEnd = 0.0f;   ///< Distance at which they are fully morphed.
+    /// Height of the camera above (or below) the height range of all tiles, the same for every node of a
+    /// selection; levels and morphing measure terrainLodDistance() with it.
+    f32 morphHeight = 0.0f;
 
     /// The node's world box.
     [[nodiscard]] Aabb bounds() const noexcept
@@ -99,6 +104,16 @@ struct TerrainNode
 [[nodiscard]] u32 selectTerrainNodes(const TerrainLodSettings& settings,
                                      std::span<const TerrainSelectionTile> tiles,
                                      const TerrainSelectionView& view, std::span<TerrainNode> out) noexcept;
+
+/// The distance levels and morphing use between @p camera and the point at (@p x, @p z): the horizontal
+/// distance combined with TerrainNode::morphHeight. It ignores the point's own height, so tiles whose shared
+/// edge samples differ by quantisation still morph alike.
+[[nodiscard]] inline f32 terrainLodDistance(const Vec3& camera, f32 x, f32 z, f32 morphHeight) noexcept
+{
+    const f32 dx = camera.x - x;
+    const f32 dz = camera.z - z;
+    return std::sqrt(dx * dx + dz * dz + morphHeight * morphHeight);
+}
 
 /// Morph factor (0 to 1) of a vertex at @p distance from the camera in a node with @p morphStart and
 /// @p morphEnd, as the terrain vertex stage computes it.

@@ -136,6 +136,20 @@ TEST_CASE("makeTerrainTileData quantises heights over their range and builds the
     REQUIRE(isValidTerrainData(level));
     CHECK(terrainSampleHeight(level, 16, 16) == 2.5f);
 
+    // Over a given range, heights beyond it are clamped and equal heights give equal samples in any tile.
+    const TerrainTileData ranged = makeTerrainTileData(65, heights, -10.0f, 10.0f);
+    REQUIRE(isValidTerrainData(ranged));
+    CHECK(ranged.minHeight == -10.0f);
+    CHECK(ranged.maxHeight == 10.0f);
+    CHECK(std::abs(terrainSampleHeight(ranged, 7, 9) - heights[9u * 65u + 7u]) <= 20.0f / 65535.0f);
+    std::vector<f32> other(65u * 65u, 50.0f);
+    other[3] = heights[9u * 65u + 7u];
+    const TerrainTileData neighbour = makeTerrainTileData(65, other, -10.0f, 10.0f);
+    CHECK(neighbour.heights[3] == ranged.heights[9u * 65u + 7u]);
+    CHECK(neighbour.heights[0] == 65535);
+    CHECK(makeTerrainTileData(65, heights, 1.0f, 0.0f).resolution == 0);
+    CHECK(makeTerrainTileData(65, heights, 0.0f, std::numeric_limits<f32>::infinity()).resolution == 0);
+
     CHECK(makeTerrainTileData(64, std::vector<f32>(64u * 64u)).resolution == 0);
     CHECK(makeTerrainTileData(33, std::vector<f32>(10)).resolution == 0);
     std::vector<f32> broken(33u * 33u, 0.0f);

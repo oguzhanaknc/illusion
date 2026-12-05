@@ -730,7 +730,6 @@ struct SceneRenderer::Impl
     std::vector<TerrainDrawTile> terrainTiles;
     std::vector<TerrainSelectionTile> terrainSelection;
     std::vector<TerrainNode> terrainNodes;
-    MeshHandle terrainPatch; // made on the first frame with terrain
     // Appends the DrawItems of the terrain nodes the view draws from slot @p first; returns how many.
     u32 cullTerrain(World& world, const RenderView& view, const Frustum& frustum,
                     std::span<const Frustum, kShadowViews> shadowFrusta, u32 first);
@@ -860,10 +859,6 @@ struct SceneRenderer::Impl
         if (resources != nullptr && atmosphereEnvironment.index != 0)
         {
             resources->releaseEnvironment(atmosphereEnvironment);
-        }
-        if (resources != nullptr && terrainPatch.index != 0)
-        {
-            resources->releaseMesh(terrainPatch);
         }
     }
     // @p previousWindow: the window of previousWindows the set binds.
@@ -2325,11 +2320,7 @@ u32 SceneRenderer::Impl::cullTerrain(World& world, const RenderView& view, const
     {
         return 0;
     }
-    if (terrainPatch.index == 0)
-    {
-        terrainPatch = resources->createMesh(makeTerrainPatchMesh(), "Terrain patch");
-    }
-    const RenderResources::GpuMesh* patch = resources->mesh(terrainPatch);
+    const RenderResources::GpuMesh* patch = resources->mesh(resources->terrainPatch());
     // One selection per Terrain: its tiles side by side.
     std::sort(terrainTiles.begin(), terrainTiles.end(),
               [](const TerrainDrawTile& a, const TerrainDrawTile& b) {
@@ -2384,7 +2375,7 @@ u32 SceneRenderer::Impl::cullTerrain(World& world, const RenderView& view, const
             nodeData[0] = Vec4(tile.corner, terrain.tileSize);
             nodeData[1] = Vec4(tile.data->minHeight, tile.data->maxHeight - tile.data->minHeight,
                                static_cast<f32>(tile.data->resolution), static_cast<f32>(node.level));
-            nodeData[2] = Vec4(node.morphStart, node.morphEnd, 0.0f, 0.0f);
+            nodeData[2] = Vec4(node.morphStart, node.morphEnd, node.morphHeight, 0.0f);
             const u32 decalLayers =
                 desc.decals && material->receiveDecals && material->alphaMode != AlphaMode::Blend
                     ? (terrain.decalLayers & kAllDecalLayers) << kDecalLayerShift

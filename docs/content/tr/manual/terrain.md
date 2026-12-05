@@ -41,7 +41,9 @@ konumu, X ve Z'si en küçük köşesidir; tile oradan +X ve +Z boyunca `tileSiz
 köşenin Y'sine eklenir. Döndürme ve ölçek kullanılmaz.
 
 Komşu tile'lar kenar örneklerini paylaşır: bir tile'ın son sütunu sonrakinin ilk sütunudur, böylece zemin
-sınır boyunca kesintisizdir. Dosyası `Terrain`'inden farklı çözünürlükte olan ya da yüklenemeyen bir tile
+sınır boyunca kesintisizdir. Bu örneklerin bit düzeyinde aynı olması için bir arazinin tüm tile'larını tek
+bir yükseklik aralığı üzerinden nicemleyin (`makeTerrainTileData(resolution, heights, minHeight, maxHeight)`);
+kendi aralıklarıyla nicemlenen tile'lar sınırları boyunca piksel genişliğinde boşluklar bırakabilir. Dosyası `Terrain`'inden farklı çözünürlükte olan ya da yüklenemeyen bir tile
 çizilmez ve çarpışması olmaz; renderer ve fizik bir uyarı loglar.
 
 ## Terrain dosyaları {#terrain-dosyalari}
@@ -110,7 +112,8 @@ quadtree'sidir; her node 32 x 32 dörtgenlik tek bir patch'tir. En ince node 32 
 seviye node boyutunu ikiye katlar, ayrıntıyı yarıya indirir. Kameranın yakınında ağaç en ince seviyeye kadar
 bölünür; uzakta bütün bir tile tek bir node olabilir.
 
-`L` seviyesi kameradan `lodDistance * 2^L` metreye kadar kullanılır. Bu mesafenin son `morphRatio`
+`L` seviyesi kameradan `lodDistance * 2^L` metreye kadar kullanılır; mesafe yatay olarak ölçülür ve
+kameranın arazinin en yüksek noktasının üstündeki yüksekliğiyle birleştirilir (`terrainLodDistance()`). Bu mesafenin son `morphRatio`
 kısmında bir node'un vertex'leri sonraki seviyenin ızgarasına kayar; böylece seviyeler sıçramadan değişir ve
 farklı seviyedeki komşu node'lar çatlaksız birleşir. Bunun her zaman geçerli olması için en ince mesafe en az
 `3 * en ince node boyutu / (1 - morphRatio)` değerine yükseltilir.

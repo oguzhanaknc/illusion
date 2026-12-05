@@ -8,10 +8,11 @@ namespace illusion
 namespace
 {
 
-f32 distanceToBox(const Vec3& point, const Aabb& box) noexcept
+// terrainLodDistance() from @p camera to the nearest point of the box's rectangle in X and Z.
+f32 lodDistanceTo(const Vec3& camera, const Aabb& box, f32 morphHeight) noexcept
 {
-    const Vec3 nearest = glm::clamp(point, box.min, box.max);
-    return glm::length(point - nearest);
+    return terrainLodDistance(camera, std::clamp(camera.x, box.min.x, box.max.x),
+                              std::clamp(camera.z, box.min.z, box.max.z), morphHeight);
 }
 
 constexpr f32 kNoMorph = 3.0e38f;
@@ -76,11 +77,29 @@ u32 selectTerrainNodes(const TerrainLodSettings& settings, std::span<const Terra
     const u32 root = ranges.levels - 1u;
     const f32 finestSize =
         settings.tileSize * static_cast<f32>(kTerrainPatchQuads) / static_cast<f32>(resolution - 1u);
+    const auto usable = [resolution](const TerrainSelectionTile& tile) {
+        return tile.data != nullptr && tile.data->resolution == resolution &&
+               tile.data->nodeBounds.size() == terrainNodeCount(resolution);
+    };
+    f32 lowest = 0.0f;
+    f32 highest = 0.0f;
+    bool any = false;
+    for (const TerrainSelectionTile& tile : tiles)
+    {
+        if (usable(tile))
+        {
+            const f32 low = tile.corner.y + tile.data->minHeight;
+            const f32 high = tile.corner.y + tile.data->maxHeight;
+            lowest = any ? std::min(lowest, low) : low;
+            highest = any ? std::max(highest, high) : high;
+            any = true;
+        }
+    }
+    const f32 morphHeight = view.camera.y - std::clamp(view.camera.y, lowest, highest);
     u32 count = 0;
     for (const TerrainSelectionTile& tile : tiles)
     {
-        if (tile.data == nullptr || tile.data->resolution != resolution ||
-            tile.data->nodeBounds.size() != terrainNodeCount(resolution))
+        if (!usable(tile))
         {
             continue;
         }
@@ -118,7 +137,8 @@ u32 selectTerrainNodes(const TerrainLodSettings& settings, std::span<const Terra
             {
                 continue;
             }
-            if (node.level > 0 && distanceToBox(view.camera, box) < ranges.range[node.level - 1u])
+            if (node.level > 0 &&
+                lodDistanceTo(view.camera, box, morphHeight) < ranges.range[node.level - 1u])
             {
                 for (u32 c = 4; c-- > 0;)
                 {
@@ -130,6 +150,7 @@ u32 selectTerrainNodes(const TerrainLodSettings& settings, std::span<const Terra
             selected.tile = tile.id;
             selected.level = node.level;
             selected.passes = passes;
+            selected.morphHeight = morphHeight;
             // The coarsest level has nothing to morph towards; its neighbours are of the same level.
             const bool coarsest = node.level == root;
             selected.morphStart = coarsest ? kNoMorph : ranges.morphStart[node.level];

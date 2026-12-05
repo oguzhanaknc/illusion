@@ -8,6 +8,7 @@
 
 #include <doctest/doctest.h>
 
+#include <algorithm>
 #include <cmath>
 #include <vector>
 
@@ -182,7 +183,8 @@ TEST_CASE("terrain nodes cover every tile once, neighbours differ by at most one
                     {
                         const Vec3 point =
                             nx != x ? edge + Vec3(0.0f, 0.0f, along) : edge + Vec3(along, 0.0f, 0.0f);
-                        const f32 distance = glm::length(point - camera);
+                        const f32 distance = terrainLodDistance(camera, point.x, point.z, fine.morphHeight);
+                        CHECK(fine.morphHeight == coarse.morphHeight);
                         CHECK(terrainMorphFactor(distance, fine.morphStart, fine.morphEnd) == 1.0f);
                         CHECK(terrainMorphFactor(distance, coarse.morphStart, coarse.morphEnd) == 0.0f);
                     }
@@ -312,4 +314,28 @@ TEST_CASE("the terrain patch is a 32 x 32 quad grid over the unit square facing 
     CHECK(patch.indices[0] == 0);
     CHECK(patch.indices[2] == 34);
     CHECK(patch.indices[4] == 34);
+}
+
+TEST_CASE("terrain level distances are horizontal plus the camera's height above the terrain's height range")
+{
+    const Grid terrain = grid(2);
+    const Frustum frustum = everything();
+    f32 highest = 0.0f;
+    for (const TerrainSelectionTile& tile : terrain.tiles)
+    {
+        highest = std::max(highest, tile.corner.y + tile.data->maxHeight);
+    }
+    const std::vector<TerrainNode> above = select(
+        terrain, TerrainSelectionView{.camera = Vec3(10.0f, highest + 300.0f, 10.0f), .frustum = &frustum});
+    REQUIRE_FALSE(above.empty());
+    for (const TerrainNode& node : above)
+    {
+        CHECK(node.morphHeight == doctest::Approx(300.0f));
+        CHECK(node.level >= 1); // 300 m up: beyond the finest range of 160 m
+    }
+    const std::vector<TerrainNode> within =
+        select(terrain, TerrainSelectionView{.camera = Vec3(10.0f, 5.0f, 10.0f), .frustum = &frustum});
+    REQUIRE_FALSE(within.empty());
+    CHECK(within.front().morphHeight == 0.0f);
+    CHECK(terrainLodDistance(Vec3(3.0f, 100.0f, 4.0f), 0.0f, 0.0f, 12.0f) == doctest::Approx(13.0f));
 }

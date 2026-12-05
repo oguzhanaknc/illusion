@@ -142,7 +142,7 @@ float3 materialOffset(InstanceData instance, float3 origin, float3 world, float3
 static const float kTerrainPatchQuads = 32.0;
 
 // Column @p c of the instance's normal matrix as SceneRenderer.cpp writes it for terrain nodes: 0 the tile's
-// corner and size, 1 the height minimum, range, resolution and level, 2 the morph start and end.
+// corner and size, 1 the height minimum, range, resolution and level, 2 the morph start, end and height.
 float4 terrainColumn(InstanceData instance, uint c)
 {
     return float4(instance.normalMatrix[0][c], instance.normalMatrix[1][c], instance.normalMatrix[2][c],
@@ -160,17 +160,19 @@ float4 terrainTexel(uint material, Texture2DSlot heights, int2 texel)
 }
 
 // The bilinear height and normal of the tile at texel position @p position; the split height is never
-// filtered by the sampler.
+// filtered by the sampler. Whole texel positions read their texel unchanged, so that nodes sharing a vertex
+// agree to the bit.
 float4 terrainSample(uint material, Texture2DSlot heights, float2 position, float resolution)
 {
     const float last = resolution - 1.0;
-    const float2 base = clamp(floor(position), 0.0, last - 1.0);
+    const float2 base = clamp(floor(position), 0.0, last);
     const float2 f = saturate(position - base);
     const int2 texel = int2(base);
+    const int2 next = int2(min(base + 1.0, last));
     const float4 a = terrainTexel(material, heights, texel);
-    const float4 b = terrainTexel(material, heights, texel + int2(1, 0));
-    const float4 c = terrainTexel(material, heights, texel + int2(0, 1));
-    const float4 d = terrainTexel(material, heights, texel + int2(1, 1));
+    const float4 b = terrainTexel(material, heights, int2(next.x, texel.y));
+    const float4 c = terrainTexel(material, heights, int2(texel.x, next.y));
+    const float4 d = terrainTexel(material, heights, next);
     return lerp(lerp(a, b, f.x), lerp(c, d, f.x), f.y);
 }
 
@@ -183,7 +185,8 @@ struct TerrainVertex
 
 // The terrain vertex stage (ADR 0074): the patch vertex at @p patch (X and Z in [0, 1]) of the node placed by
 // the instance's world matrix, morphed towards the next coarser grid by its distance to @p camera, on the
-// tile's heightmap.
+// tile's heightmap. Vertices are placed by their texel position in the tile, so that a vertex shared by two
+// nodes (or a node and its fully morphed neighbour) lands on the same point.
 TerrainVertex terrainVertex(InstanceData instance, float3 patch, float3 camera)
 {
     const float4 tile = terrainColumn(instance, 0);
@@ -193,20 +196,24 @@ TerrainVertex terrainVertex(InstanceData instance, float3 patch, float3 camera)
     const float size = length(mul(instance.world, float4(1.0, 0.0, 0.0, 0.0)).xyz);
     const uint material = instance.extra.x;
     const Texture2DSlot heights = illusionMaterialParameters(material).heights;
-    const float texelsPerMetre = (range.z - 1.0) / max(tile.w, 1e-6);
+    const float last = range.z - 1.0;
+    const float spacing = max(tile.w, 1e-6) / last;
+    const float2 nodeTexel = round((origin.xz - tile.xz) / spacing);
+    const float step = round(size / spacing) / kTerrainPatchQuads;
     float2 grid = round(patch.xz * kTerrainPatchQuads);
-    float2 xz = origin.xz + grid * (size / kTerrainPatchQuads);
-    const float unmorphed = terrainSample(material, heights, (xz - tile.xz) * texelsPerMetre, range.z).x;
-    const float3 start = float3(xz.x, tile.y + range.x + unmorphed * range.y, xz.y);
-    const float k = saturate((distance(camera, start) - morph.x) / max(morph.y - morph.x, 1e-3));
+    float2 texel = nodeTexel + grid * step;
+    // terrainLodDistance() in TerrainLod.hpp: horizontal, with the camera's height above the terrain's range.
+    const float2 offset = camera.xz - (tile.xz + texel * spacing);
+    const float lodDistance = sqrt(dot(offset, offset) + morph.z * morph.z);
+    const float k = saturate((lodDistance - morph.x) / max(morph.y - morph.x, 1e-3));
     // Odd grid vertices slide onto their even neighbours: fully morphed, the patch is the next level's grid.
     grid -= frac(grid * 0.5) * 2.0 * k;
-    xz = origin.xz + grid * (size / kTerrainPatchQuads);
-    const float4 sample = terrainSample(material, heights, (xz - tile.xz) * texelsPerMetre, range.z);
+    texel = nodeTexel + grid * step;
+    const float4 sample = terrainSample(material, heights, texel, range.z);
     TerrainVertex vertex;
-    vertex.world = float3(xz.x, tile.y + range.x + sample.x * range.y, xz.y);
+    vertex.world = float3(tile.x + texel.x * spacing, tile.y + range.x + sample.x * range.y, tile.z + texel.y * spacing);
     vertex.normal = normalize(sample.yzw);
-    vertex.uv = (xz - tile.xz) / max(tile.w, 1e-6);
+    vertex.uv = texel / last;
     return vertex;
 }
 #endif
