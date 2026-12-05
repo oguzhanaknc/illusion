@@ -155,6 +155,8 @@ std::string_view assetKindName(AssetKind kind) noexcept
         return "Shader";
     case AssetKind::Probes:
         return "Probes";
+    case AssetKind::Terrain:
+        return "Terrain";
     }
     return "Unknown";
 }
