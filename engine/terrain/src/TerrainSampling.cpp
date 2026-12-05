@@ -19,8 +19,8 @@ struct Cell
 std::optional<Cell> cellAt(const TerrainTileData& data, f32 tileSize, f32 x, f32 z) noexcept
 {
     const f32 spacing = terrainSampleSpacing(tileSize, data.resolution);
-    if (!(spacing > 0.0f) || !isValidTerrainData(data) || !std::isfinite(x) || !std::isfinite(z) || x < 0.0f ||
-        z < 0.0f || x > tileSize || z > tileSize)
+    if (!(spacing > 0.0f) || !isValidTerrainData(data) || !std::isfinite(x) || !std::isfinite(z) ||
+        x < 0.0f || z < 0.0f || x > tileSize || z > tileSize)
     {
         return std::nullopt;
     }
@@ -109,7 +109,8 @@ std::vector<std::byte> makeTerrainHeightTexels(const TerrainTileData& data, f32 
     const u32 resolution = data.resolution;
     texels.resize(static_cast<usize>(resolution) * resolution * 4u);
     const auto unorm = [](f32 value) {
-        return static_cast<std::byte>(static_cast<u32>(std::lround(std::clamp(value * 0.5f + 0.5f, 0.0f, 1.0f) * 255.0f)));
+        return static_cast<std::byte>(
+            static_cast<u32>(std::lround(std::clamp(value * 0.5f + 0.5f, 0.0f, 1.0f) * 255.0f)));
     };
     for (u32 z = 0; z < resolution; ++z)
     {

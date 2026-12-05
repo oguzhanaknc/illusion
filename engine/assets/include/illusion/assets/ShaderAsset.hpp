@@ -145,8 +145,8 @@ inline constexpr u32 kShaderPassCount = 8;
     return pass == ShaderPass::DecalEmission && hasDecalChannel(decal, DecalChannels::Emission);
 }
 
-/// True if a shader with the decal channels @p decal and the terrain flag @p terrain has a variant for @p pass
-/// and @p mode. Terrain shaders (`[Terrain]`, ADR 0074) are drawn opaque in every surface pass.
+/// True if a shader with the decal channels @p decal and the terrain flag @p terrain has a variant for @p
+/// pass and @p mode. Terrain shaders (`[Terrain]`, ADR 0074) are drawn opaque in every surface pass.
 [[nodiscard]] constexpr bool shaderVariantExists(ShaderPass pass, AlphaMode mode, DecalChannels decal,
                                                  bool terrain) noexcept
 {
@@ -250,7 +250,7 @@ struct ShaderAsset
     /// A terrain shader (`[Terrain]` on its Parameters, ADR 0074): drawn on terrain nodes with the terrain
     /// vertex stage, opaque only; never a decal shader and never with worldOffset().
     bool terrain = false;
-    u32 parameterBytes = 0;   ///< Size of the parameter block (at most 256).
+    u32 parameterBytes = 0;                    ///< Size of the parameter block (at most 256).
     std::vector<ShaderParameter> parameters{}; ///< In field order.
     std::vector<ShaderTexture> textures{};     ///< In field order (slot order).
     std::vector<ShaderVariant> variants{};     ///< Ordered by pass, then alpha mode.

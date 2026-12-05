@@ -67,24 +67,24 @@ struct TerrainSelectionTile
 /// The view a selection is made for.
 struct TerrainSelectionView
 {
-    Vec3 camera{0.0f};                  ///< Camera position: levels and morphing depend on it.
-    const Frustum* frustum = nullptr;   ///< The camera's frustum (null: the camera draws no node).
+    Vec3 camera{0.0f};                      ///< Camera position: levels and morphing depend on it.
+    const Frustum* frustum = nullptr;       ///< The camera's frustum (null: the camera draws no node).
     std::span<const Frustum> shadowViews{}; ///< Shadow views, at most kMaxTerrainShadowViews.
-    u32 shadowMask = 0;                 ///< Bit i: shadowViews[i] draws terrain.
+    u32 shadowMask = 0;                     ///< Bit i: shadowViews[i] draws terrain.
 };
 
 /// A node to draw: one patch of kTerrainPatchQuads² quads scaled over its area.
 struct TerrainNode
 {
-    Vec3 origin{0.0f};      ///< World corner with the smallest X and Z, at the tile's height.
-    f32 size = 0.0f;        ///< Edge in metres.
-    f32 minY = 0.0f;        ///< Lowest world height of the node.
-    f32 maxY = 0.0f;        ///< Highest world height of the node.
-    u32 tile = 0;           ///< TerrainSelectionTile::id.
-    u32 level = 0;          ///< Level (0 the finest).
-    u32 passes = 0;         ///< Bit 0: the camera; bit 1 + i: shadow view i.
-    f32 morphStart = 0.0f;  ///< Distance at which its vertices start to morph (3e38 at the coarsest level).
-    f32 morphEnd = 0.0f;    ///< Distance at which they are fully morphed.
+    Vec3 origin{0.0f};     ///< World corner with the smallest X and Z, at the tile's height.
+    f32 size = 0.0f;       ///< Edge in metres.
+    f32 minY = 0.0f;       ///< Lowest world height of the node.
+    f32 maxY = 0.0f;       ///< Highest world height of the node.
+    u32 tile = 0;          ///< TerrainSelectionTile::id.
+    u32 level = 0;         ///< Level (0 the finest).
+    u32 passes = 0;        ///< Bit 0: the camera; bit 1 + i: shadow view i.
+    f32 morphStart = 0.0f; ///< Distance at which its vertices start to morph (3e38 at the coarsest level).
+    f32 morphEnd = 0.0f;   ///< Distance at which they are fully morphed.
 
     /// The node's world box.
     [[nodiscard]] Aabb bounds() const noexcept
@@ -96,7 +96,8 @@ struct TerrainNode
 /// Selects the nodes of @p tiles that @p view draws, in tile order then depth-first, and writes the first
 /// `out.size()` of them. Tiles without data or with another resolution are skipped. Returns the number of
 /// nodes selected, which may exceed `out.size()`: grow the buffer and call again.
-[[nodiscard]] u32 selectTerrainNodes(const TerrainLodSettings& settings, std::span<const TerrainSelectionTile> tiles,
+[[nodiscard]] u32 selectTerrainNodes(const TerrainLodSettings& settings,
+                                     std::span<const TerrainSelectionTile> tiles,
                                      const TerrainSelectionView& view, std::span<TerrainNode> out) noexcept;
 
 /// Morph factor (0 to 1) of a vertex at @p distance from the camera in a node with @p morphStart and

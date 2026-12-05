@@ -229,8 +229,9 @@ MaterialDesc shaded(ShaderHandle shader, std::vector<ShaderParameterValue> param
 
 } // namespace
 
-TEST_CASE("the standard, error, foliage, decal and terrain shaders are built in and the default material uses "
-          "the standard one")
+TEST_CASE(
+    "the standard, error, foliage, decal and terrain shaders are built in and the default material uses "
+    "the standard one")
 {
     Fixture fixture;
     RenderResources& resources = *fixture.resources;

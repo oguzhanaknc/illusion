@@ -1,0 +1,299 @@
+// The `.terrain` tile container (docs/adr/0074-terrain.md): resolutions and node layout, quantisation, node
+// bounds, round trips, every error on malformed bytes (also fuzzed) and the check in cookAssets().
+
+#include "AssetTestProject.hpp"
+
+#include <illusion/assets/AssetCooker.hpp>
+#include <illusion/assets/TerrainData.hpp>
+#include <illusion/core/Hash.hpp>
+
+#include <doctest/doctest.h>
+
+#include <cmath>
+#include <cstring>
+#include <limits>
+#include <random>
+#include <string>
+#include <vector>
+
+using namespace illusion;
+
+namespace
+{
+
+constexpr usize kHeaderBytes = 24; // magic, version, resolution, height range
+
+// Heights in metres of a tile of @p resolution samples: a gentle wave over a slope.
+std::vector<f32> waveHeights(u32 resolution)
+{
+    std::vector<f32> heights(static_cast<usize>(resolution) * resolution);
+    for (u32 z = 0; z < resolution; ++z)
+    {
+        for (u32 x = 0; x < resolution; ++x)
+        {
+            heights[static_cast<usize>(z) * resolution + x] =
+                0.1f * static_cast<f32>(x) + 4.0f * std::sin(static_cast<f32>(z) * 0.2f) - 3.0f;
+        }
+    }
+    return heights;
+}
+
+std::vector<std::byte> encoded(const TerrainTileData& data)
+{
+    Expected<std::vector<std::byte>, TerrainDataError> bytes = encodeTerrainData(data);
+    REQUIRE(bytes);
+    return std::move(*bytes);
+}
+
+// Rewrites the trailing checksum so that only the checks behind it can fail.
+void reseal(std::vector<std::byte>& bytes)
+{
+    const u64 checksum = xxhash64(std::span<const std::byte>(bytes).first(bytes.size() - sizeof(u64)));
+    std::memcpy(bytes.data() + bytes.size() - sizeof(u64), &checksum, sizeof(u64));
+}
+
+template <typename T>
+void poke(std::vector<std::byte>& bytes, usize offset, T value)
+{
+    std::memcpy(bytes.data() + offset, &value, sizeof(T));
+    reseal(bytes);
+}
+
+TerrainDataError decodeError(std::span<const std::byte> bytes)
+{
+    const Expected<TerrainTileData, TerrainDataError> data = decodeTerrainData(bytes);
+    REQUIRE_FALSE(data);
+    return data.error();
+}
+
+} // namespace
+
+TEST_CASE("terrain resolutions are 2^k + 1 samples and give one level per halving down to the patch")
+{
+    CHECK_FALSE(isValidTerrainResolution(0));
+    CHECK_FALSE(isValidTerrainResolution(17));
+    CHECK_FALSE(isValidTerrainResolution(32));
+    CHECK_FALSE(isValidTerrainResolution(256));
+    CHECK_FALSE(isValidTerrainResolution(8193));
+    CHECK(isValidTerrainResolution(kMinTerrainResolution));
+    CHECK(isValidTerrainResolution(257));
+    CHECK(isValidTerrainResolution(kMaxTerrainResolution));
+
+    CHECK(terrainLodLevels(33) == 1);
+    CHECK(terrainLodLevels(257) == 4);
+    CHECK(terrainLodLevels(4097) == 8);
+    CHECK(terrainLodLevels(100) == 0);
+
+    CHECK(terrainNodesPerEdge(257, 0) == 8);
+    CHECK(terrainNodesPerEdge(257, 3) == 1);
+    CHECK(terrainNodeBoundsOffset(257, 0) == 0);
+    CHECK(terrainNodeBoundsOffset(257, 1) == 64);
+    CHECK(terrainNodeBoundsOffset(257, 2) == 80);
+    CHECK(terrainNodeBoundsOffset(257, 3) == 84);
+    CHECK(terrainNodeCount(257) == 85);
+    CHECK(terrainNodeCount(33) == 1);
+}
+
+TEST_CASE("makeTerrainTileData quantises heights over their range and builds the node bounds")
+{
+    const std::vector<f32> heights = waveHeights(65);
+    const TerrainTileData data = makeTerrainTileData(65, heights);
+    REQUIRE(isValidTerrainData(data));
+    CHECK(data.minHeight == doctest::Approx(-7.0f).epsilon(0.01));
+    CHECK(data.maxHeight > data.minHeight);
+    const f32 step = (data.maxHeight - data.minHeight) / 65535.0f;
+    for (u32 z = 0; z < 65; z += 7)
+    {
+        for (u32 x = 0; x < 65; x += 5)
+        {
+            CHECK(std::abs(terrainSampleHeight(data, x, z) - heights[z * 65u + x]) <= step);
+        }
+    }
+    REQUIRE(data.nodeBounds.size() == terrainNodeCount(65));
+    // Every node covers its edge samples, and a parent bounds its children.
+    for (u32 node = 0; node < 4; ++node)
+    {
+        const u32 nx = node & 1u;
+        const u32 nz = node >> 1u;
+        u16 minimum = 0xFFFFu;
+        u16 maximum = 0;
+        for (u32 z = nz * 32u; z <= nz * 32u + 32u; ++z)
+        {
+            for (u32 x = nx * 32u; x <= nx * 32u + 32u; ++x)
+            {
+                minimum = std::min(minimum, data.heights[z * 65u + x]);
+                maximum = std::max(maximum, data.heights[z * 65u + x]);
+            }
+        }
+        CHECK(data.nodeBounds[node] == TerrainNodeBounds{minimum, maximum});
+    }
+    CHECK(data.nodeBounds[4].minimum == 0);
+    CHECK(data.nodeBounds[4].maximum == 65535);
+
+    // A flat tile has an empty range: every sample is 0.
+    const std::vector<f32> flat(33u * 33u, 2.5f);
+    const TerrainTileData level = makeTerrainTileData(33, flat);
+    REQUIRE(isValidTerrainData(level));
+    CHECK(terrainSampleHeight(level, 16, 16) == 2.5f);
+
+    CHECK(makeTerrainTileData(64, std::vector<f32>(64u * 64u)).resolution == 0);
+    CHECK(makeTerrainTileData(33, std::vector<f32>(10)).resolution == 0);
+    std::vector<f32> broken(33u * 33u, 0.0f);
+    broken[100] = std::numeric_limits<f32>::quiet_NaN();
+    CHECK(makeTerrainTileData(33, broken).resolution == 0);
+}
+
+TEST_CASE("terrain data round-trips through its file")
+{
+    const TerrainTileData data = makeTerrainTileData(129, waveHeights(129));
+    const std::vector<std::byte> bytes = encoded(data);
+    CHECK(bytes.size() ==
+          kHeaderBytes + 8u + 129u * 129u * 2u + 2u + sizeof(u64)); // the chunk is padded to 4
+    const Expected<TerrainTileData, TerrainDataError> decoded = decodeTerrainData(bytes);
+    REQUIRE(decoded);
+    CHECK(decoded->resolution == data.resolution);
+    CHECK(decoded->minHeight == data.minHeight);
+    CHECK(decoded->maxHeight == data.maxHeight);
+    CHECK(decoded->heights == data.heights);
+    CHECK(decoded->nodeBounds == data.nodeBounds);
+    CHECK(encoded(*decoded) == bytes);
+}
+
+TEST_CASE("encodeTerrainData rejects inconsistent data")
+{
+    TerrainTileData data = makeTerrainTileData(33, waveHeights(33));
+    TerrainTileData shortHeights = data;
+    shortHeights.heights.pop_back();
+    CHECK(encodeTerrainData(shortHeights).error() == TerrainDataError::Invalid);
+    TerrainTileData inverted = data;
+    inverted.maxHeight = inverted.minHeight - 1.0f;
+    CHECK(encodeTerrainData(inverted).error() == TerrainDataError::Invalid);
+    TerrainTileData infinite = data;
+    infinite.maxHeight = std::numeric_limits<f32>::infinity();
+    CHECK(encodeTerrainData(infinite).error() == TerrainDataError::Invalid);
+    CHECK(encodeTerrainData(TerrainTileData{}).error() == TerrainDataError::Invalid);
+}
+
+TEST_CASE("decodeTerrainData names what is wrong with malformed bytes")
+{
+    const std::vector<std::byte> good = encoded(makeTerrainTileData(33, waveHeights(33)));
+    CHECK(decodeError({}) == TerrainDataError::NotTerrain);
+    CHECK(decodeError(std::span(good).first(4)) == TerrainDataError::NotTerrain);
+    CHECK(decodeError(std::span(good).first(10)) == TerrainDataError::Truncated);
+    CHECK(decodeError(std::span(good).first(kHeaderBytes)) == TerrainDataError::Truncated);
+
+    std::vector<std::byte> version = good;
+    poke(version, 8, kTerrainDataFormatVersion + 1u);
+    CHECK(decodeError(version) == TerrainDataError::Version);
+
+    std::vector<std::byte> flipped = good;
+    flipped[kHeaderBytes + 20] ^= std::byte{1};
+    CHECK(decodeError(flipped) == TerrainDataError::Checksum);
+
+    std::vector<std::byte> resolution = good;
+    poke(resolution, 12, 32u);
+    CHECK(decodeError(resolution) == TerrainDataError::Invalid);
+
+    std::vector<std::byte> range = good;
+    poke(range, 16, 10.0f);
+    poke(range, 20, 5.0f);
+    CHECK(decodeError(range) == TerrainDataError::Invalid);
+
+    std::vector<std::byte> chunkSize = good;
+    poke(chunkSize, kHeaderBytes + 4, 12u);
+    CHECK(decodeError(chunkSize) == TerrainDataError::Invalid);
+
+    std::vector<std::byte> overrun = good;
+    poke(overrun, kHeaderBytes + 4, 0x10000000u);
+    CHECK(decodeError(overrun) == TerrainDataError::Truncated);
+
+    // Without the height chunk (renamed to an unknown one, which is skipped).
+    std::vector<std::byte> unknown = good;
+    std::memcpy(unknown.data() + kHeaderBytes, "XTRA", 4);
+    reseal(unknown);
+    CHECK(decodeError(unknown) == TerrainDataError::Invalid);
+
+    // An unknown chunk before the heights is skipped; a second height chunk is not accepted.
+    std::vector<std::byte> extra(good.begin(), good.begin() + kHeaderBytes);
+    for (const char c : {'X', 'T', 'R', 'A', '\x03', '\0', '\0', '\0', 'a', 'b', 'c', '\0'})
+    {
+        extra.push_back(static_cast<std::byte>(c));
+    }
+    extra.insert(extra.end(), good.begin() + kHeaderBytes, good.end());
+    reseal(extra);
+    REQUIRE(decodeTerrainData(extra).hasValue());
+    std::vector<std::byte> twice(good.begin(), good.end() - sizeof(u64));
+    twice.insert(twice.end(), good.begin() + kHeaderBytes, good.end());
+    reseal(twice);
+    CHECK(decodeError(twice) == TerrainDataError::Invalid);
+
+    CHECK(terrainDataErrorName(TerrainDataError::Checksum) == "Checksum");
+    CHECK(terrainDataErrorName(TerrainDataError::NotTerrain) == "NotTerrain");
+}
+
+TEST_CASE("decodeTerrainData survives random corruption and accepts only consistent data")
+{
+    const std::vector<std::byte> good = encoded(makeTerrainTileData(33, waveHeights(33)));
+    std::mt19937 random(0x7e44a1u);
+    for (int round = 0; round < 3000; ++round)
+    {
+        std::vector<std::byte> bytes = good;
+        const auto edits = 1 + random() % 4;
+        for (u32 edit = 0; edit < edits && !bytes.empty(); ++edit)
+        {
+            switch (random() % 3)
+            {
+            case 0:
+                bytes[random() % bytes.size()] = static_cast<std::byte>(random());
+                break;
+            case 1:
+                bytes.resize(random() % (bytes.size() + 1));
+                break;
+            default:
+                bytes.insert(bytes.begin() + static_cast<std::ptrdiff_t>(random() % (bytes.size() + 1)),
+                             static_cast<std::byte>(random()));
+                break;
+            }
+        }
+        if (round % 2 == 0 && bytes.size() >= sizeof(u64))
+        {
+            reseal(bytes);
+        }
+        const Expected<TerrainTileData, TerrainDataError> data = decodeTerrainData(bytes);
+        if (data)
+        {
+            CHECK(isValidTerrainData(*data));
+            CHECK(data->nodeBounds.size() == terrainNodeCount(data->resolution));
+        }
+    }
+}
+
+TEST_CASE("cookAssets checks terrain tiles and reports malformed ones")
+{
+    test::AssetProject project;
+    REQUIRE(project.files.writeFile("game:/terrain/a.terrain",
+                                    encoded(makeTerrainTileData(33, waveHeights(33)))) == FileError::None);
+    const auto terrainErrors = [](const CookResult& cook) {
+        std::vector<std::string> errors;
+        for (const std::string& error : cook.errors)
+        {
+            if (error.find(".terrain") != std::string::npos)
+            {
+                errors.push_back(error);
+            }
+        }
+        return errors;
+    };
+    CookResult result = cookAssets(project.files, "game:/", "cache");
+    CHECK(result.terrains == 1);
+    CHECK(terrainErrors(result).empty());
+
+    REQUIRE(project.files.writeFile("game:/terrain/b.terrain", std::vector<std::byte>(16)) ==
+            FileError::None);
+    result = cookAssets(project.files, "game:/", "cache");
+    CHECK(result.terrains == 1);
+    const std::vector<std::string> errors = terrainErrors(result);
+    REQUIRE(errors.size() == 1);
+    CHECK(errors[0].find("b.terrain") != std::string::npos);
+    CHECK(errors[0].find("NotTerrain") != std::string::npos);
+}

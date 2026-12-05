@@ -231,7 +231,8 @@ std::vector<std::byte> serializeShader(const ShaderAsset& shader)
     writer.writeString(shader.source);
     writer.write(static_cast<u8>(shader.shadingModel));
     writer.write(static_cast<u8>(shader.decalChannels));
-    writer.write(static_cast<u8>((shader.worldOffset ? kWorldOffsetFlag : 0) | (shader.terrain ? kTerrainFlag : 0)));
+    writer.write(
+        static_cast<u8>((shader.worldOffset ? kWorldOffsetFlag : 0) | (shader.terrain ? kTerrainFlag : 0)));
     writer.write(shader.parameterBytes);
     writer.write(shader.libraryHash);
     writer.writeString(shader.compilerVersion);
@@ -293,7 +294,8 @@ std::optional<ShaderAsset> deserializeShader(std::span<const std::byte> bytes)
     u32 parameterCount = 0;
     reader.read(parameterCount);
     const bool decal = decalChannels != 0;
-    const u8 flags = version == kVersion ? static_cast<u8>(kWorldOffsetFlag | kTerrainFlag) : kWorldOffsetFlag;
+    const u8 flags =
+        version == kVersion ? static_cast<u8>(kWorldOffsetFlag | kTerrainFlag) : kWorldOffsetFlag;
     const bool terrain = (worldOffset & kTerrainFlag) != 0;
     if (!reader.ok() || (worldOffset & ~flags) != 0 || decalChannels > static_cast<u8>(kAllDecalChannels) ||
         (decal && ((worldOffset & kWorldOffsetFlag) != 0 || shader.shadingModel != ShadingModel::Default)) ||

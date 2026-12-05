@@ -11,7 +11,7 @@ constexpr std::string_view kRequiresTransform[] = {"illusion.Transform"};
 std::string_view validateResolution(const void* value) noexcept
 {
     return isValidTerrainResolution(*static_cast<const u32*>(value)) ? std::string_view()
-                                                                      : "must be 2^k + 1 for k in 5 to 12";
+                                                                     : "must be 2^k + 1 for k in 5 to 12";
 }
 
 } // namespace
@@ -22,16 +22,21 @@ void registerTerrainComponents(ComponentRegistry& registry)
         .meta({.displayName = "Terrain",
                .category = "Terrain",
                .icon = "landscape",
-               .description = "Heightmap ground drawn in levels of detail; its tiles are the TerrainTile children.",
+               .description =
+                   "Heightmap ground drawn in levels of detail; its tiles are the TerrainTile children.",
                .docsAnchor = "manual/terrain.md#terrain",
                .requiredComponents = kRequiresTransform})
         .field("tileSize", &Terrain::tileSize,
-               {.description = "Edge of every tile along X and Z.", .unit = Unit::Meters, .min = 1.0, .max = 8192.0})
-        .field("resolution", &Terrain::resolution,
-               {.description = "Height samples along a tile's edge: 33, 65, 129, 257, 513, 1025, 2049 or 4097.",
-                .min = static_cast<f64>(kMinTerrainResolution),
-                .max = static_cast<f64>(kMaxTerrainResolution),
-                .validate = validateResolution})
+               {.description = "Edge of every tile along X and Z.",
+                .unit = Unit::Meters,
+                .min = 1.0,
+                .max = 8192.0})
+        .field(
+            "resolution", &Terrain::resolution,
+            {.description = "Height samples along a tile's edge: 33, 65, 129, 257, 513, 1025, 2049 or 4097.",
+             .min = static_cast<f64>(kMinTerrainResolution),
+             .max = static_cast<f64>(kMaxTerrainResolution),
+             .validate = validateResolution})
         .field("material", &Terrain::material,
                {.description = "A material of a [Terrain] shader; empty uses the built-in terrain material.",
                 .assetKind = AssetKind::Material})

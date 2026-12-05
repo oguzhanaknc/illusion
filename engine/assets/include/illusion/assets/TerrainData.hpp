@@ -1,11 +1,11 @@
 #pragma once
 
 /// @file
-/// The heightmap of one terrain tile and its `.terrain` file (docs/adr/0074-terrain.md): 16-bit heights over a
-/// square of `resolution²` samples mapped onto a height range in metres, stored in chunks so that later data
-/// (layer weights, holes, vegetation, grass) can be added without breaking older files. Decoding also builds
-/// the min/max heights of the tile's CDLOD nodes. Plain data and the container's encoder and decoder; no GPU
-/// code.
+/// The heightmap of one terrain tile and its `.terrain` file (docs/adr/0074-terrain.md): 16-bit heights over
+/// a square of `resolution²` samples mapped onto a height range in metres, stored in chunks so that later
+/// data (layer weights, holes, vegetation, grass) can be added without breaking older files. Decoding also
+/// builds the min/max heights of the tile's CDLOD nodes. Plain data and the container's encoder and decoder;
+/// no GPU code.
 ///
 /// @code
 /// const auto tile = illusion::decodeTerrainData(bytes);
@@ -93,8 +93,8 @@ enum class TerrainDataError : u8
     Version,    ///< Another container version.
     Truncated,  ///< The file ends early or a chunk runs past the end.
     Checksum,   ///< The checksum does not match.
-    Invalid,    ///< A value is out of range (resolution, heights, chunk sizes), a chunk is listed twice or the
-                ///< height chunk is missing.
+    Invalid, ///< A value is out of range (resolution, heights, chunk sizes), a chunk is listed twice or the
+             ///< height chunk is missing.
 };
 
 /// Stable name of @p error, e.g. "Checksum".
@@ -123,8 +123,8 @@ enum class TerrainDataError : u8
 [[nodiscard]] f32 terrainSampleHeight(const TerrainTileData& data, u32 x, u32 z) noexcept;
 
 /// A tile of @p resolution samples from heights in metres (`resolution²`, row-major as
-/// TerrainTileData::heights), quantised to 16 bits over their range; node bounds built. An invalid resolution,
-/// a wrong count or a non-finite height gives an empty tile (resolution 0).
+/// TerrainTileData::heights), quantised to 16 bits over their range; node bounds built. An invalid
+/// resolution, a wrong count or a non-finite height gives an empty tile (resolution 0).
 [[nodiscard]] TerrainTileData makeTerrainTileData(u32 resolution, std::span<const f32> heights);
 
 /// Fills @p data.nodeBounds from its heights (nothing for invalid data).
@@ -132,7 +132,8 @@ void buildTerrainNodeBounds(TerrainTileData& data);
 
 /// Writes @p data as a `.terrain` file: magic `ILTERRAN`, version, resolution, height range, the `HGHT` chunk
 /// and an xxhash64 checksum. Fails with TerrainDataError::Invalid when isValidTerrainData() is false.
-[[nodiscard]] Expected<std::vector<std::byte>, TerrainDataError> encodeTerrainData(const TerrainTileData& data);
+[[nodiscard]] Expected<std::vector<std::byte>, TerrainDataError>
+encodeTerrainData(const TerrainTileData& data);
 
 /// Reads a `.terrain` file written by encodeTerrainData() and builds its node bounds. Unknown chunks are
 /// skipped. Never asserts on malformed bytes.

@@ -2304,12 +2304,13 @@ u32 SceneRenderer::Impl::cullTerrain(World& world, const RenderView& view, const
     stats.terrainNodes = 0;
     terrainTiles.clear();
     world.query<const Transform, const RenderTerrainTile, const Hierarchy>().without<Inactive>().each(
-        [&](Entity entity, const Transform& transform, const RenderTerrainTile& tile, const Hierarchy& hierarchy) {
+        [&](Entity entity, const Transform& transform, const RenderTerrainTile& tile,
+            const Hierarchy& hierarchy) {
             const RenderResources::GpuMaterial* material =
                 tile.data != nullptr && resources->isValid(tile.material) ? resources->material(tile.material)
                                                                           : nullptr;
-            const Terrain* terrain = world.isAlive(hierarchy.parent) ? world.tryGet<Terrain>(hierarchy.parent)
-                                                                    : nullptr;
+            const Terrain* terrain =
+                world.isAlive(hierarchy.parent) ? world.tryGet<Terrain>(hierarchy.parent) : nullptr;
             if (material == nullptr || !material->terrain || terrain == nullptr || !surfaceWarm(*material) ||
                 (terrain->layers & view.layerMask) == 0 ||
                 (entity.index / 64u < view.hiddenEntities.size() &&
@@ -2317,8 +2318,8 @@ u32 SceneRenderer::Impl::cullTerrain(World& world, const RenderView& view, const
             {
                 return;
             }
-            terrainTiles.push_back(
-                TerrainDrawTile{hierarchy.parent, terrain, entity, transform.position, tile.data.get(), material});
+            terrainTiles.push_back(TerrainDrawTile{hierarchy.parent, terrain, entity, transform.position,
+                                                   tile.data.get(), material});
         });
     if (terrainTiles.empty())
     {
@@ -2330,10 +2331,11 @@ u32 SceneRenderer::Impl::cullTerrain(World& world, const RenderView& view, const
     }
     const RenderResources::GpuMesh* patch = resources->mesh(terrainPatch);
     // One selection per Terrain: its tiles side by side.
-    std::sort(terrainTiles.begin(), terrainTiles.end(), [](const TerrainDrawTile& a, const TerrainDrawTile& b) {
-        return a.terrainEntity.index < b.terrainEntity.index ||
-               (a.terrainEntity.index == b.terrainEntity.index && a.entity.index < b.entity.index);
-    });
+    std::sort(terrainTiles.begin(), terrainTiles.end(),
+              [](const TerrainDrawTile& a, const TerrainDrawTile& b) {
+                  return a.terrainEntity.index < b.terrainEntity.index ||
+                         (a.terrainEntity.index == b.terrainEntity.index && a.entity.index < b.entity.index);
+              });
     u32 shadowViews = 0;
     for (u32 shadowView = 0; shadowView < kShadowViews; ++shadowView)
     {
@@ -2343,7 +2345,8 @@ u32 SceneRenderer::Impl::cullTerrain(World& world, const RenderView& view, const
     for (usize begin = 0; begin < terrainTiles.size();)
     {
         usize end = begin + 1;
-        while (end < terrainTiles.size() && terrainTiles[end].terrainEntity == terrainTiles[begin].terrainEntity)
+        while (end < terrainTiles.size() &&
+               terrainTiles[end].terrainEntity == terrainTiles[begin].terrainEntity)
         {
             ++end;
         }
@@ -2373,17 +2376,19 @@ u32 SceneRenderer::Impl::cullTerrain(World& world, const RenderView& view, const
             const TerrainNode& node = terrainNodes[n];
             const TerrainDrawTile& tile = terrainTiles[node.tile];
             const RenderResources::GpuMaterial* material = tile.material;
-            const Mat4 matrix = glm::scale(glm::translate(Mat4(1.0f), node.origin), Vec3(node.size, 1.0f, node.size));
-            // The vertex stage reads the node's tile, heights and morph range from the normal matrix's columns
-            // (terrainColumn() in MaterialPass.slang).
+            const Mat4 matrix =
+                glm::scale(glm::translate(Mat4(1.0f), node.origin), Vec3(node.size, 1.0f, node.size));
+            // The vertex stage reads the node's tile, heights and morph range from the normal matrix's
+            // columns (terrainColumn() in MaterialPass.slang).
             Mat4 nodeData(0.0f);
             nodeData[0] = Vec4(tile.corner, terrain.tileSize);
             nodeData[1] = Vec4(tile.data->minHeight, tile.data->maxHeight - tile.data->minHeight,
                                static_cast<f32>(tile.data->resolution), static_cast<f32>(node.level));
             nodeData[2] = Vec4(node.morphStart, node.morphEnd, 0.0f, 0.0f);
-            const u32 decalLayers = desc.decals && material->receiveDecals && material->alphaMode != AlphaMode::Blend
-                                        ? (terrain.decalLayers & kAllDecalLayers) << kDecalLayerShift
-                                        : 0u;
+            const u32 decalLayers =
+                desc.decals && material->receiveDecals && material->alphaMode != AlphaMode::Blend
+                    ? (terrain.decalLayers & kAllDecalLayers) << kDecalLayerShift
+                    : 0u;
             const GpuInstance instance{matrix,
                                        nodeData,
                                        matrix,
@@ -2391,8 +2396,8 @@ u32 SceneRenderer::Impl::cullTerrain(World& world, const RenderView& view, const
                                         lodFadeCode(0, 1.0f, false, false) | decalLayers}};
             const Sphere bounds = Sphere::fromAabb(node.bounds());
             const Vec3 offset = bounds.center - view.position;
-            items[first + added] =
-                DrawItem{instance, patch, material, 0, 0, node.passes, glm::dot(offset, offset), bounds, kRigid};
+            items[first + added] = DrawItem{
+                instance, patch, material, 0, 0, node.passes, glm::dot(offset, offset), bounds, kRigid};
             ++added;
         }
         stats.terrainNodes += nodeCount;

@@ -71,7 +71,8 @@ std::optional<ShaderAsset> loadBuiltinShader(const ShaderCompiler& compiler, std
     return std::move(compiled.shader);
 }
 
-// Checks a terrain tile: it ships as it is (ADR 0074), so a malformed file fails the cook instead of the game.
+// Checks a terrain tile: it ships as it is (ADR 0074), so a malformed file fails the cook instead of the
+// game.
 void checkTerrain(VirtualFileSystem& files, const std::string& path, CookResult& result)
 {
     std::vector<std::byte> bytes;
@@ -83,7 +84,8 @@ void checkTerrain(VirtualFileSystem& files, const std::string& path, CookResult&
     const Expected<TerrainTileData, TerrainDataError> tile = decodeTerrainData(bytes);
     if (!tile)
     {
-        result.errors.push_back(std::format("{}: not a terrain tile ({})", path, terrainDataErrorName(tile.error())));
+        result.errors.push_back(
+            std::format("{}: not a terrain tile ({})", path, terrainDataErrorName(tile.error())));
         return;
     }
     ++result.terrains;

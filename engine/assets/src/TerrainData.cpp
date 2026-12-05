@@ -90,7 +90,8 @@ f32 terrainSampleHeight(const TerrainTileData& data, u32 x, u32 z) noexcept
 TerrainTileData makeTerrainTileData(u32 resolution, std::span<const f32> heights)
 {
     TerrainTileData data;
-    if (!isValidTerrainResolution(resolution) || heights.size() != static_cast<usize>(resolution) * resolution)
+    if (!isValidTerrainResolution(resolution) ||
+        heights.size() != static_cast<usize>(resolution) * resolution)
     {
         return data;
     }
@@ -164,7 +165,8 @@ void buildTerrainNodeBounds(TerrainTileData& data)
                 {
                     const u32 cx = nx * 2u + (c & 1u);
                     const u32 cz = nz * 2u + (c >> 1u);
-                    const TerrainNodeBounds& child = data.nodeBounds[childOffset + static_cast<usize>(cz) * childEdge + cx];
+                    const TerrainNodeBounds& child =
+                        data.nodeBounds[childOffset + static_cast<usize>(cz) * childEdge + cx];
                     bounds.minimum = std::min(bounds.minimum, child.minimum);
                     bounds.maximum = std::max(bounds.maximum, child.maximum);
                 }

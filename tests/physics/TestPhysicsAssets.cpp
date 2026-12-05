@@ -2,17 +2,22 @@
 #include "physics/PhysicsTestSupport.hpp"
 
 #include <illusion/assets/AssetStreamer.hpp>
+#include <illusion/assets/TerrainData.hpp>
 #include <illusion/core/AssetRef.hpp>
+#include <illusion/ecs/Hierarchy.hpp>
 #include <illusion/ecs/Reflection.hpp>
 #include <illusion/ecs/SceneSerializer.hpp>
 #include <illusion/physics/PhysicsAssetResolver.hpp>
 #include <illusion/physics/PhysicsComponents.hpp>
+#include <illusion/terrain/TerrainComponents.hpp>
 
 #include <doctest/doctest.h>
 
+#include <cmath>
 #include <numbers>
 #include <span>
 #include <string_view>
+#include <vector>
 
 using namespace illusion;
 using namespace illusion::test;
@@ -191,4 +196,92 @@ TEST_CASE("collision geometry is cooked again when its model file is reloaded")
     CHECK(colliders.statistics().failures == 1);
     CHECK(world.get<Collider>(ground).geometry == reloaded);
     CHECK(physics.bodyCount() == 2);
+}
+
+TEST_CASE("a height field holds bodies on its triangles with its first sample at the body's origin")
+{
+    PhysicsFixture fixture;
+    // 9 x 9 samples 2 m apart rising 0.25 m per metre along +X.
+    std::vector<f32> heights(81);
+    for (u32 z = 0; z < 9; ++z)
+    {
+        for (u32 x = 0; x < 9; ++x)
+        {
+            heights[z * 9u + x] = 0.5f * static_cast<f32>(x);
+        }
+    }
+    const PhysicsMeshHandle field = fixture.physics.createHeightField(heights, 9, 2.0f);
+    REQUIRE(field.valid());
+    Collider collider;
+    collider.shape = ColliderShape::HeightField;
+    collider.geometry = field;
+    fixture.world.create(at(Vec3(-8.0f, 1.0f, -8.0f)), body(MotionType::Static), collider);
+    const Entity crate =
+        fixture.world.create(at(Vec3(2.0f, 6.0f, 0.0f)), body(MotionType::Dynamic), box(Vec3(0.5f)));
+    simulate(fixture.physics, 2.0);
+    // The ground is 1 + 0.25 (x + 8) m high wherever the crate came to rest on the slope.
+    const Vec3 position = fixture.world.get<Transform>(crate).position;
+    const f32 ground = 1.0f + 0.25f * (position.x + 8.0f);
+    CHECK(position.x > -6.0f);
+    CHECK(position.x < 2.5f);
+    CHECK(position.y > ground);
+    CHECK(position.y < ground + 0.5f / std::cos(std::atan(0.25f)) + 0.2f);
+
+    CHECK_FALSE(fixture.physics.createHeightField(heights, 1, 2.0f).valid());
+    CHECK_FALSE(fixture.physics.createHeightField(heights, 8, 2.0f).valid());
+    CHECK_FALSE(fixture.physics.createHeightField(heights, 9, 0.0f).valid());
+}
+
+TEST_CASE("height field colliders of terrain tiles are cooked from their .terrain file")
+{
+    reflectCoreComponents();
+    reflectPhysicsComponents();
+    AssetProject project;
+    JobSystem jobs(JobSystemDesc{2, 256});
+    AssetStreamer streamer(project.files, jobs);
+    std::vector<f32> samples(33u * 33u);
+    for (u32 z = 0; z < 33; ++z)
+    {
+        for (u32 x = 0; x < 33; ++x)
+        {
+            samples[z * 33u + x] = 2.0f + 0.1f * static_cast<f32>(z);
+        }
+    }
+    const TerrainTileData tile = makeTerrainTileData(33, samples);
+    REQUIRE(project.files.writeFile("game:/terrain/a.terrain", *encodeTerrainData(tile)) == FileError::None);
+
+    World world;
+    const Entity terrain = world.create(Transform{}, Terrain{.tileSize = 32.0f, .resolution = 33});
+    Collider collider;
+    collider.shape = ColliderShape::HeightField;
+    const Entity tileEntity = world.create(at(Vec3(-16.0f, 0.0f, -16.0f)), body(MotionType::Static), collider,
+                                           TerrainTile{AssetRef("game:/terrain/a.terrain")});
+    REQUIRE(setParent(world, tileEntity, terrain).hasValue());
+    const Entity box =
+        world.create(at(Vec3(0.0f, 8.0f, 0.0f)), body(MotionType::Dynamic), illusion::test::box(Vec3(0.5f)));
+
+    PhysicsWorld physics(world, jobs);
+    PhysicsAssetResolver colliders(physics, streamer);
+    colliders.update();
+    physics.update(kStep);
+    colliders.waitIdle();
+    for (int step = 0; step < 180; ++step)
+    {
+        colliders.update();
+        physics.update(kStep);
+    }
+    CHECK(colliders.statistics().failures == 0);
+    CHECK(physics.bodyCount() == 2);
+    // At the centre the ground is 2 + 0.1 * 16 = 3.6 m high.
+    CHECK(world.get<Transform>(box).position.y == doctest::Approx(4.1f).epsilon(0.02));
+
+    // A tile whose resolution differs from its Terrain's fails and leaves the body without geometry.
+    world.get<Terrain>(terrain).resolution = 65;
+    for (int step = 0; step < 4; ++step)
+    {
+        colliders.update();
+        physics.update(kStep);
+        colliders.waitIdle();
+    }
+    CHECK(colliders.statistics().failures == 1);
 }

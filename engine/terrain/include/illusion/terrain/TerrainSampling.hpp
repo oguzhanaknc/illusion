@@ -22,11 +22,13 @@ namespace illusion
 
 /// Height in metres above the tile's corner at (@p x, @p z) metres from it, or std::nullopt outside the tile
 /// or for invalid data.
-[[nodiscard]] std::optional<f32> terrainHeightAt(const TerrainTileData& data, f32 tileSize, f32 x, f32 z) noexcept;
+[[nodiscard]] std::optional<f32> terrainHeightAt(const TerrainTileData& data, f32 tileSize, f32 x,
+                                                 f32 z) noexcept;
 
 /// Unit normal of the triangle under (@p x, @p z) metres from the tile's corner, or std::nullopt outside the
 /// tile or for invalid data.
-[[nodiscard]] std::optional<Vec3> terrainNormalAt(const TerrainTileData& data, f32 tileSize, f32 x, f32 z) noexcept;
+[[nodiscard]] std::optional<Vec3> terrainNormalAt(const TerrainTileData& data, f32 tileSize, f32 x,
+                                                  f32 z) noexcept;
 
 /// Smooth vertex normal of sample (@p x, @p z) from the central differences of its neighbours (one-sided at
 /// the edges), as the renderer stores it; @p spacing is terrainSampleSpacing().

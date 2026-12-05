@@ -204,7 +204,8 @@ bool attributeAt(std::string_view text, usize offset) noexcept
 // (illusion/Decal.slang). The reflection decides whether it is a decal shader.
 bool declaresAttribute(std::string_view source, std::string_view name) noexcept
 {
-    for (usize at = findWord(source, name, 0); at != std::string_view::npos; at = findWord(source, name, at + 1))
+    for (usize at = findWord(source, name, 0); at != std::string_view::npos;
+         at = findWord(source, name, at + 1))
     {
         if (attributeAt(source, at))
         {
@@ -654,7 +655,8 @@ void readReflection(std::string_view json, const SourceLocator& locator, ShaderA
         {
             if (shader.terrain)
             {
-                diagnostics.push_back(locator.attributeError("Terrain", "Parameters has two [Terrain] attributes"));
+                diagnostics.push_back(
+                    locator.attributeError("Terrain", "Parameters has two [Terrain] attributes"));
             }
             shader.terrain = true;
             continue;
@@ -692,9 +694,9 @@ void readReflection(std::string_view json, const SourceLocator& locator, ShaderA
     }
     if (decal && shader.terrain)
     {
-        diagnostics.push_back(
-            locator.attributeError("Terrain", "[Terrain] and [Decal] cannot be used together: a terrain shader "
-                                              "draws the ground, a decal shader lands on it"));
+        diagnostics.push_back(locator.attributeError(
+            "Terrain", "[Terrain] and [Decal] cannot be used together: a terrain shader "
+                       "draws the ground, a decal shader lands on it"));
     }
     if (decal && shadingModel)
     {
@@ -832,8 +834,8 @@ std::string wrapSource(std::string_view virtualPath, std::string_view source, st
 {
     const std::string decal = declaresDecal(source) ? std::format("#include \"{}\"\n", kDecalFile) : "";
     const std::string terrain = declaresTerrain(source) ? std::format("#include \"{}\"\n", kTerrainFile) : "";
-    return std::format("#include \"{}\"\n{}{}#line 1 \"{}\"\n{}\n#include \"{}\"\n", kSurfaceFile, decal, terrain,
-                       escapeLineName(virtualPath), source, tail);
+    return std::format("#include \"{}\"\n{}{}#line 1 \"{}\"\n{}\n#include \"{}\"\n", kSurfaceFile, decal,
+                       terrain, escapeLineName(virtualPath), source, tail);
 }
 
 // A directory of temporary files, removed with its contents.
@@ -1172,8 +1174,9 @@ ShaderCompileResult ShaderCompiler::compile(std::string_view virtualPath, std::s
         if (shader.worldOffset)
         {
             result.diagnostics.push_back(locator.wordError(
-                "worldOffset", "a terrain shader cannot have worldOffset(): the terrain vertex stage places its "
-                               "vertices on the heightmap"));
+                "worldOffset",
+                "a terrain shader cannot have worldOffset(): the terrain vertex stage places its "
+                "vertices on the heightmap"));
         }
         const ShaderTexture* heights = shader.findTexture(kTerrainHeightsTexture);
         if (heights == nullptr || heights->usage != ShaderTextureUsage::Linear)
@@ -1201,7 +1204,8 @@ ShaderCompileResult ShaderCompiler::compile(std::string_view virtualPath, std::s
     {
         for (const AlphaMode mode : {AlphaMode::Opaque, AlphaMode::Mask, AlphaMode::Blend})
         {
-            if (shaderVariantExists(static_cast<ShaderPass>(pass), mode, shader.decalChannels, shader.terrain))
+            if (shaderVariantExists(static_cast<ShaderPass>(pass), mode, shader.decalChannels,
+                                    shader.terrain))
             {
                 keys.push_back(VariantKey{.pass = static_cast<ShaderPass>(pass), .alphaMode = mode});
             }

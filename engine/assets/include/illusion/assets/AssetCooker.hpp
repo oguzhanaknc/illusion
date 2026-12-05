@@ -20,14 +20,14 @@ class VirtualFileSystem;
 /// Outcome of cookAssets().
 struct CookResult
 {
-    u32 images = 0;                                  ///< Images cooked (default import settings).
-    u32 models = 0;                                  ///< Models cooked (glTF, FBX; with their images).
-    u32 materials = 0;                               ///< Material files checked (their textures are cooked).
-    u32 fonts = 0;                                   ///< Fonts cooked (.ttf, .otf).
-    u32 shaders = 0;                                 ///< Material shaders compiled (.shader).
-    u32 probes = 0;                                  ///< Baked probe files compressed to BC6H (.probes).
-    u32 terrains = 0;                                ///< Terrain tiles checked (.terrain; shipped as they are).
-    std::vector<std::string> errors;                 ///< One message per file that failed.
+    u32 images = 0;                  ///< Images cooked (default import settings).
+    u32 models = 0;                  ///< Models cooked (glTF, FBX; with their images).
+    u32 materials = 0;               ///< Material files checked (their textures are cooked).
+    u32 fonts = 0;                   ///< Fonts cooked (.ttf, .otf).
+    u32 shaders = 0;                 ///< Material shaders compiled (.shader).
+    u32 probes = 0;                  ///< Baked probe files compressed to BC6H (.probes).
+    u32 terrains = 0;                ///< Terrain tiles checked (.terrain; shipped as they are).
+    std::vector<std::string> errors; ///< One message per file that failed.
     std::vector<ShaderDiagnostic> shaderDiagnostics; ///< What the shader compiler reported, in file order.
 };
 

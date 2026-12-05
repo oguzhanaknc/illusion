@@ -33,7 +33,8 @@ TerrainLodRanges terrainLodRanges(const TerrainLodSettings& settings) noexcept
     {
         return ranges;
     }
-    const f32 ratio = std::isfinite(settings.morphRatio) ? std::clamp(settings.morphRatio, 0.05f, 0.5f) : 0.35f;
+    const f32 ratio =
+        std::isfinite(settings.morphRatio) ? std::clamp(settings.morphRatio, 0.05f, 0.5f) : 0.35f;
     const f32 finestSize =
         settings.tileSize * static_cast<f32>(kTerrainPatchQuads) / static_cast<f32>(settings.resolution - 1u);
     // A node's parent reaches at most its diagonal (about 2.83 finest sizes, scaled by the level) beyond the
@@ -73,7 +74,8 @@ u32 selectTerrainNodes(const TerrainLodSettings& settings, std::span<const Terra
     const u32 resolution = settings.resolution;
     const u32 shadowViews = std::min(static_cast<u32>(view.shadowViews.size()), kMaxTerrainShadowViews);
     const u32 root = ranges.levels - 1u;
-    const f32 finestSize = settings.tileSize * static_cast<f32>(kTerrainPatchQuads) / static_cast<f32>(resolution - 1u);
+    const f32 finestSize =
+        settings.tileSize * static_cast<f32>(kTerrainPatchQuads) / static_cast<f32>(resolution - 1u);
     u32 count = 0;
     for (const TerrainSelectionTile& tile : tiles)
     {
@@ -84,8 +86,8 @@ u32 selectTerrainNodes(const TerrainLodSettings& settings, std::span<const Terra
         }
         const TerrainTileData& data = *tile.data;
         const f32 heightScale = (data.maxHeight - data.minHeight) * (1.0f / 65535.0f);
-        // Depth-first with children pushed in reverse, so nodes come out in quadrant order. Each level adds at
-        // most three pending siblings.
+        // Depth-first with children pushed in reverse, so nodes come out in quadrant order. Each level adds
+        // at most three pending siblings.
         std::array<PendingNode, 4 * kMaxTerrainLodLevels> stack{};
         u32 top = 0;
         stack[top++] = PendingNode{root, 0, 0};
@@ -94,7 +96,8 @@ u32 selectTerrainNodes(const TerrainLodSettings& settings, std::span<const Terra
             const PendingNode node = stack[--top];
             const u32 edge = terrainNodesPerEdge(resolution, node.level);
             const TerrainNodeBounds& heights =
-                data.nodeBounds[terrainNodeBoundsOffset(resolution, node.level) + static_cast<usize>(node.z) * edge + node.x];
+                data.nodeBounds[terrainNodeBoundsOffset(resolution, node.level) +
+                                static_cast<usize>(node.z) * edge + node.x];
             const f32 size = finestSize * static_cast<f32>(1u << node.level);
             TerrainNode selected;
             selected.origin = Vec3(tile.corner.x + static_cast<f32>(node.x) * size, tile.corner.y,
@@ -119,7 +122,8 @@ u32 selectTerrainNodes(const TerrainLodSettings& settings, std::span<const Terra
             {
                 for (u32 c = 4; c-- > 0;)
                 {
-                    stack[top++] = PendingNode{node.level - 1u, node.x * 2u + (c & 1u), node.z * 2u + (c >> 1u)};
+                    stack[top++] =
+                        PendingNode{node.level - 1u, node.x * 2u + (c & 1u), node.z * 2u + (c >> 1u)};
                 }
                 continue;
             }

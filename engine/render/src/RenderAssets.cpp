@@ -193,7 +193,8 @@ struct TerrainFileEntry
     std::shared_ptr<const TerrainTileData> data;
 };
 
-// The height texture and tile material made from one terrain file, terrain material, tile size and resolution.
+// The height texture and tile material made from one terrain file, terrain material, tile size and
+// resolution.
 struct TerrainTileEntry
 {
     TextureHandle heights;
@@ -2475,7 +2476,8 @@ struct RenderAssetResolver::Impl
             }
             else
             {
-                entry.load = cache->streamer->loadFile<TerrainTileData>(path, kTerrainDataDecoder, terrainDecoder());
+                entry.load =
+                    cache->streamer->loadFile<TerrainTileData>(path, kTerrainDataDecoder, terrainDecoder());
             }
         }
         if (entry.status == Status::Loading && entry.load.state() != AssetState::Loading)
@@ -2495,8 +2497,9 @@ struct RenderAssetResolver::Impl
         return entry;
     }
 
-    // The material description tiles of @p terrain copy (with their height texture), or std::nullopt while its
-    // material loads. A material that failed or is not of a [Terrain] shader gives the built-in terrain shader.
+    // The material description tiles of @p terrain copy (with their height texture), or std::nullopt while
+    // its material loads. A material that failed or is not of a [Terrain] shader gives the built-in terrain
+    // shader.
     std::optional<MaterialDesc> terrainMaterial(const Terrain& terrain, bool& failed)
     {
         MaterialDesc desc;
@@ -2511,25 +2514,29 @@ struct RenderAssetResolver::Impl
         {
             return std::nullopt;
         }
-        const ShaderAsset* layout = entry.status == Status::Ready
-                                        ? cache->resources->shaderLayout(cache->resources->materialShader(entry.handle))
-                                        : nullptr;
+        const ShaderAsset* layout =
+            entry.status == Status::Ready
+                ? cache->resources->shaderLayout(cache->resources->materialShader(entry.handle))
+                : nullptr;
         if (entry.fromFile && layout != nullptr && layout->terrain)
         {
             desc = entry.desc;
-            std::erase_if(desc.shaderTextures,
-                          [](const ShaderTextureValue& texture) { return texture.name == kTerrainHeightsTexture; });
+            std::erase_if(desc.shaderTextures, [](const ShaderTextureValue& texture) {
+                return texture.name == kTerrainHeightsTexture;
+            });
             return desc;
         }
         failed = true;
-        ILL_LOG_WARN("Render", "terrain material '{}' is not a .material file of a [Terrain] shader; the terrain "
-                               "draws with builtin:/shader/terrain",
+        ILL_LOG_WARN("Render",
+                     "terrain material '{}' is not a .material file of a [Terrain] shader; the terrain "
+                     "draws with builtin:/shader/terrain",
                      terrain.material.path());
         return desc;
     }
 
     // Brings @p target up to date with the TerrainTile of @p entity, as resolve() does for renderers.
-    void resolve(World& world, Entity entity, const TerrainTile& tile, RenderTerrainTile& target, bool everything)
+    void resolve(World& world, Entity entity, const TerrainTile& tile, RenderTerrainTile& target,
+                 bool everything)
     {
         const Hierarchy* hierarchy = world.tryGet<Hierarchy>(entity);
         const Terrain* terrain = hierarchy != nullptr && world.isAlive(hierarchy->parent)
@@ -2564,7 +2571,8 @@ struct RenderAssetResolver::Impl
         resolved.sourceKey = key;
         if (file.status == Status::Ready && file.data->resolution != terrain->resolution)
         {
-            ILL_LOG_WARN("Render", "terrain tile '{}' has {} samples per edge, its Terrain {}; it is not drawn",
+            ILL_LOG_WARN("Render",
+                         "terrain tile '{}' has {} samples per edge, its Terrain {}; it is not drawn",
                          tile.data.path(), file.data->resolution, terrain->resolution);
             failed = true;
         }
@@ -2586,7 +2594,8 @@ struct RenderAssetResolver::Impl
                 entry.terrainMaterial = terrain->material.id;
             }
             MaterialDesc desc = *material;
-            desc.shaderTextures.push_back(ShaderTextureValue{std::string(kTerrainHeightsTexture), entry.heights});
+            desc.shaderTextures.push_back(
+                ShaderTextureValue{std::string(kTerrainHeightsTexture), entry.heights});
             desc.receiveDecals = terrain->decalLayers != 0;
             if (entry.material.index == 0)
             {
@@ -2610,8 +2619,8 @@ struct RenderAssetResolver::Impl
         statistics.failures += failed ? 1u : 0u;
     }
 
-    // Keeps the RenderTerrainTile of every TerrainTile in step with it and frees the GPU resources of tiles no
-    // longer drawn.
+    // Keeps the RenderTerrainTile of every TerrainTile in step with it and frees the GPU resources of tiles
+    // no longer drawn.
     void updateTerrain(World& world, bool everything)
     {
         scratch.clear();
@@ -2946,6 +2955,8 @@ void RenderAssetResolver::waitIdle(World& world, JobSystem* jobs)
     while (m_impl->statistics.pending > 0)
     {
         m_impl->owner->waitIdle();
+        // Terrain files load for the resolver, not the cache.
+        m_impl->cache->streamer->waitIdle();
         update(world, jobs);
     }
 }

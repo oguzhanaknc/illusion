@@ -54,10 +54,10 @@ struct GeometryEntry
     u64 key = 0;
     u32 meshIndex = 0;
     ColliderShape shape = ColliderShape::ConvexHull; // ConvexHull, Mesh or HeightField
-    AssetHandle<ModelData> model;          // until cooked
-    AssetHandle<TerrainTileData> terrain;  // HeightField: until cooked
-    f32 tileSize = 0.0f;                   // HeightField: Terrain::tileSize
-    u32 resolution = 0;                    // HeightField: Terrain::resolution
+    AssetHandle<ModelData> model;                    // until cooked
+    AssetHandle<TerrainTileData> terrain;            // HeightField: until cooked
+    f32 tileSize = 0.0f;                             // HeightField: Terrain::tileSize
+    u32 resolution = 0;                              // HeightField: Terrain::resolution
     PhysicsMeshHandle geometry;
     u32 triangleCount = 0;  // triangles of `geometry` (Mesh shapes only)
     bool reloading = false; // `model` is a reload of a file that changed (AssetReloadedEvent)
@@ -487,7 +487,8 @@ struct PhysicsAssetResolver::Impl
         entry.reloading = true;
         if (entry.shape == ColliderShape::HeightField)
         {
-            entry.terrain = streamer->loadFile<TerrainTileData>(parts->file, kTerrainDataDecoder, decodeTerrain);
+            entry.terrain =
+                streamer->loadFile<TerrainTileData>(parts->file, kTerrainDataDecoder, decodeTerrain);
         }
         else
         {

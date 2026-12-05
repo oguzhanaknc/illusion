@@ -100,18 +100,18 @@ struct RenderIrradianceVolume
 struct RenderTerrainTile
 {
     std::shared_ptr<const TerrainTileData> data; ///< The heights and node bounds (null: none or failed).
-    TextureHandle heights;                       ///< Height texture (RGBA8: height high and low byte, normal X, Z).
-    MaterialHandle material;                     ///< The tile's material, of a `[Terrain]` shader.
-    u64 sourceKey = 0;                           ///< Key of what it was resolved from; 0 for code.
+    TextureHandle heights;   ///< Height texture (RGBA8: height high and low byte, normal X, Z).
+    MaterialHandle material; ///< The tile's material, of a `[Terrain]` shader.
+    u64 sourceKey = 0;       ///< Key of what it was resolved from; 0 for code.
 };
 
 /// Reflects the render Components of SceneComponents.hpp (MeshRenderer, Camera, DirectionalLight,
 /// PointLight, SkyLight and ProceduralSky as "illusion.<Name>"), Decal (DecalComponents.hpp),
 /// ReflectionProbe and IrradianceVolume (ProbeComponents.hpp) and DepthOfField (CinematicEffects.hpp) with
 /// editor metadata, and RenderMesh, RenderSky, RenderParticles, RenderLensDirt, RenderDecal,
-/// RenderReflectionProbe, RenderIrradianceVolume and RenderTerrainTile as runtime state (TypeMeta::transient),
-/// and the terrain Components (registerTerrainComponents()). Also reflects the
-/// structs ShadowSettings, PostProcessSettings (with AmbientOcclusionSettings, BloomSettings,
+/// RenderReflectionProbe, RenderIrradianceVolume and RenderTerrainTile as runtime state
+/// (TypeMeta::transient), and the terrain Components (registerTerrainComponents()). Also reflects the structs
+/// ShadowSettings, PostProcessSettings (with AmbientOcclusionSettings, BloomSettings,
 /// TemporalAntiAliasingSettings and PostQualitySettings) and EnvironmentDesc as "illusion.<Name>" in
 /// registry.structs().
 void reflectRenderComponents(ComponentRegistry& registry = ComponentRegistry::instance());
