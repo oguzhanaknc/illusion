@@ -5,6 +5,7 @@
 #include <illusion/assets/AssetStreamer.hpp>
 #include <illusion/assets/Environment.hpp>
 #include <illusion/assets/MaterialAsset.hpp>
+#include <illusion/assets/ProbeData.hpp>
 #include <illusion/assets/ShaderLoader.hpp>
 #include <illusion/assets/TextureCompression.hpp>
 #include <illusion/core/AssetRef.hpp>
@@ -15,6 +16,7 @@
 #include <illusion/particles/ParticleComponents.hpp>
 #include <illusion/render/Components.hpp>
 #include <illusion/render/DecalPool.hpp>
+#include <illusion/render/ProbeComponents.hpp>
 #include <illusion/render/RenderAssets.hpp>
 #include <illusion/render/RenderDevice.hpp>
 #include <illusion/render/RenderResources.hpp>
@@ -644,6 +646,55 @@ TEST_CASE("particle emitters resolve their sprite texture and release it when it
         CHECK_FALSE(world.has<RenderParticles>(textured));
         CHECK(resolver.releaseUnused(world) == 1);
         CHECK(cache.evictUnused() == 1); // the texture
+    }
+    device->waitIdle();
+    CHECK(device->validationErrorCount() == 0);
+}
+
+TEST_CASE("reflection probes resolve their baked data and release it when it is gone")
+{
+    reflectAll();
+    auto device = RenderDevice::create(headless());
+    REQUIRE(device != nullptr);
+    {
+        test::AssetProject project;
+        ProbeData data;
+        data.faceSize = 4;
+        data.mipCount = 3;
+        data.captureLayers = 3;
+        data.payload.resize(probePayloadBytes(ProbeFormat::Rgba16F, 4, 3));
+        const auto bytes = encodeProbeData(data);
+        REQUIRE(bytes.hasValue());
+        REQUIRE(project.files.writeFile("game:/probes/hall.probes", *bytes) == FileError::None);
+        JobSystem jobs(JobSystemDesc{2, 256});
+        AssetStreamer streamer(project.files, jobs);
+        RenderResources resources(*device);
+        RenderAssetCache cache(resources, streamer, smallBakes());
+        RenderAssetResolver resolver(cache);
+        World world;
+        ReflectionProbe probe;
+        probe.data = AssetRef("game:/probes/hall.probes");
+        const Entity baked = world.create(Transform{}, probe);
+        const Entity live = world.create(Transform{}, ReflectionProbe{});
+        probe.data = AssetRef("game:/probes/missing.probes");
+        const Entity missing = world.create(Transform{}, probe);
+        resolver.waitIdle(world);
+        REQUIRE(world.has<RenderReflectionProbe>(baked));
+        const std::shared_ptr<const ProbeData> loaded = world.get<RenderReflectionProbe>(baked).data;
+        REQUIRE(loaded != nullptr);
+        CHECK(loaded->faceSize == 4);
+        CHECK(loaded->captureLayers == 3);
+        CHECK_FALSE(world.has<RenderReflectionProbe>(live));
+        // Data that fails to load leaves the probe to be captured.
+        REQUIRE(world.has<RenderReflectionProbe>(missing));
+        CHECK(world.get<RenderReflectionProbe>(missing).data == nullptr);
+
+        CHECK(cache.evictUnused() == 0);
+        world.get<ReflectionProbe>(baked).data = AssetRef();
+        resolver.update(world);
+        CHECK_FALSE(world.has<RenderReflectionProbe>(baked));
+        CHECK(resolver.releaseUnused(world) >= 1);
+        CHECK(cache.evictUnused() >= 1);
     }
     device->waitIdle();
     CHECK(device->validationErrorCount() == 0);

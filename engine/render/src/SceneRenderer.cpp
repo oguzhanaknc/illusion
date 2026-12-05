@@ -9,6 +9,8 @@
 
 #include <illusion/animation/AnimationComponents.hpp>
 #include <illusion/animation/AnimationWorld.hpp>
+#include <illusion/assets/ProbeData.hpp>
+#include <illusion/assets/TextureCompression.hpp>
 #include <illusion/core/JobSystem.hpp>
 #include <illusion/core/Log.hpp>
 #include <illusion/core/Memory.hpp>
@@ -30,9 +32,12 @@
 #include <bit>
 #include <cmath>
 #include <cstddef>
+#include <cstring>
 #include <numbers>
 #include <numeric>
+#include <optional>
 #include <unordered_map>
+#include <utility>
 #include <vector>
 
 namespace illusion
@@ -620,8 +625,13 @@ struct SceneRenderer::Impl
     bool createCaptureRenderer();
     bool ensureProbeResources();
     void gatherReflectionProbes(World& world, const RenderView& view);
+    void uploadReflectionProbes(nvrhi::ICommandList* commandList);
     void captureReflectionProbes(nvrhi::ICommandList* commandList, World& world, const RenderView& view,
                                  JobSystem* jobs);
+    // With ReflectionProbeSettings::capturesSeeProbes, the owner whose probes a capture renderer samples.
+    const Impl* probeSource = nullptr;
+    std::vector<u32> probeOrder; // scratch of the records written from probeSource
+    bool probeUploadWarned = false;
 
     // Render-size targets: HDR colour and depth, with the forward and prepass framebuffers.
     nvrhi::TextureHandle hdr;
@@ -2741,6 +2751,16 @@ bool SceneRenderer::Impl::ensureProbeResources()
     captureDownsampleSets = probeBaker.createDownsampleSets(captureCube);
     probePrefilterSets.assign(slots, {});
     viewSets.clear();
+    if (desc.reflectionProbes.capturesSeeProbes)
+    {
+        // The capture views bind this array and take their records from this scheduler.
+        Impl& capture = *captureRenderer->m_impl;
+        capture.probeSource = this;
+        capture.probeCubes = probeCubes;
+        capture.probeMips = probeMips;
+        capture.probeOrder.reserve(slots);
+        capture.viewSets.clear();
+    }
     return true;
 }
 
@@ -2755,9 +2775,80 @@ void SceneRenderer::Impl::gatherReflectionProbes(World& world, const RenderView&
     }
     world.query<const Transform, const ReflectionProbe>().without<Inactive>().each(
         [&](Entity entity, const Transform& transform, const ReflectionProbe& probe) {
-            probeScheduler.add(entity, transform, probe);
+            const RenderReflectionProbe* baked = world.tryGet<RenderReflectionProbe>(entity);
+            probeScheduler.add(entity, transform, probe,
+                               baked != nullptr ? baked->data : std::shared_ptr<const ProbeData>{});
         });
     probeScheduler.schedule(view.position);
+}
+
+void SceneRenderer::Impl::uploadReflectionProbes(nvrhi::ICommandList* commandList)
+{
+    const std::span<const ReflectionProbeUpload> uploads = probeScheduler.uploads();
+    if (uploads.empty() || !ensureProbeResources())
+    {
+        return;
+    }
+    ILL_PROFILE_SCOPE();
+    commandList->beginMarker("Reflection probe uploads");
+    const u32 resolution = captureCube->getDesc().width;
+    for (usize i = 0; i < uploads.size(); ++i)
+    {
+        const ReflectionProbeUpload& upload = uploads[i];
+        const ProbeData* data = upload.data;
+        // Devices without BC formats get BC6H data (only code adds it there) decoded on the CPU.
+        std::optional<ProbeData> decoded;
+        if (data->format == ProbeFormat::BC6H && !resources->compressedTextures())
+        {
+            decoded = decompressProbeData(*data);
+            data = decoded ? &*decoded : nullptr;
+        }
+        nvrhi::TextureHandle source;
+        if (data != nullptr)
+        {
+            nvrhi::TextureDesc sourceDesc;
+            sourceDesc.dimension = nvrhi::TextureDimension::Texture2DArray;
+            sourceDesc.width = data->faceSize;
+            sourceDesc.height = data->faceSize;
+            sourceDesc.arraySize = 6;
+            sourceDesc.mipLevels = data->mipCount;
+            sourceDesc.format = data->format == ProbeFormat::BC6H ? nvrhi::Format::BC6H_UFLOAT : kHdrFormat;
+            sourceDesc.debugName = "Reflection probe upload";
+            sourceDesc.enableAutomaticStateTracking(nvrhi::ResourceStates::ShaderResource);
+            source = device->createTexture(sourceDesc);
+        }
+        const nvrhi::TextureSubresourceSet slotLayers(0, probeMips, upload.slot * 6, 6);
+        if (!source)
+        {
+            if (!std::exchange(probeUploadWarned, true))
+            {
+                ILL_LOG_WARN("Render", "SceneRenderer: cannot upload the baked data of a reflection probe");
+            }
+            commandList->clearTextureFloat(probeCubes, slotLayers, nvrhi::Color(0.0f));
+        }
+        else
+        {
+            usize offset = 0;
+            for (u32 mip = 0; mip < data->mipCount; ++mip)
+            {
+                const u32 width = std::max(data->faceSize >> mip, 1u);
+                const usize rowPitch = data->format == ProbeFormat::BC6H
+                                           ? static_cast<usize>((width + 3) / 4) * 16
+                                           : static_cast<usize>(width) * 8;
+                for (u32 face = 0; face < 6; ++face)
+                {
+                    commandList->writeTexture(source, face, mip, data->payload.data() + offset, rowPitch);
+                    offset += probeFaceBytes(data->format, data->faceSize, mip);
+                }
+            }
+            const std::vector<nvrhi::BindingSetHandle> sets =
+                probeBaker.createProbeUploadSets(source, probeCubes, upload.slot * 6);
+            probeBaker.uploadProbe(commandList, sets, resolution, data->faceSize, data->mipCount);
+        }
+        probeScheduler.markUploaded(i);
+        ++stats.reflectionProbeUploads;
+    }
+    commandList->endMarker();
 }
 
 void SceneRenderer::Impl::captureReflectionProbes(nvrhi::ICommandList* commandList, World& world,
@@ -2994,8 +3085,10 @@ void SceneRenderer::render(nvrhi::ICommandList* commandList, nvrhi::ITexture* co
         resetTemporalHistory();
         impl.motionWorld = &world;
     }
-    // Probe captures draw whole views of their own before this view starts.
+    // Probe uploads come first, so captures that sample probes see them; captures draw whole views of their
+    // own before this view starts.
     impl.gatherReflectionProbes(world, view);
+    impl.uploadReflectionProbes(commandList);
     impl.captureReflectionProbes(commandList, world, view, jobs);
     if (!impl.updateShadowResources())
     {
@@ -3286,6 +3379,11 @@ void SceneRenderer::render(nvrhi::ICommandList* commandList, nvrhi::ITexture* co
         impl.probeRecordCount = impl.probeScheduler.buildRecords(
             Frustum::fromViewProjection(view.projection * view.view), impl.probeRecords);
     }
+    else if (impl.probeSource != nullptr)
+    {
+        impl.probeRecordCount = impl.probeSource->probeScheduler.writeRecords(
+            Frustum::fromViewProjection(view.projection * view.view), impl.probeRecords, impl.probeOrder);
+    }
     constants.probes =
         Vec4(static_cast<f32>(impl.probeRecordCount), static_cast<f32>(impl.probeMips - 1), 0.0f, 0.0f);
     impl.stats.reflectionProbes = impl.probeRecordCount;
@@ -3386,7 +3484,7 @@ void SceneRenderer::render(nvrhi::ICommandList* commandList, nvrhi::ITexture* co
         }
     };
     commandList->beginMarker("SceneRenderer");
-    if (!impl.probeCubesCleared && !impl.captureCube)
+    if (!impl.probeCubesCleared && !impl.captureCube && impl.probeSource == nullptr)
     {
         commandList->clearTextureFloat(impl.probeCubes, nvrhi::AllSubresources, nvrhi::Color(0.0f));
         impl.probeCubesCleared = true;
@@ -3995,6 +4093,81 @@ void SceneRenderer::refreshReflectionProbes() noexcept
 void SceneRenderer::refreshReflectionProbe(Entity entity)
 {
     m_impl->probeScheduler.refresh(entity);
+}
+
+std::optional<ProbeData> SceneRenderer::readReflectionProbe(Entity entity)
+{
+    ILL_PROFILE_SCOPE();
+    Impl& impl = *m_impl;
+    const std::optional<ReflectionProbeState> state = impl.probeScheduler.state(entity);
+    if (!state || !impl.captureCube)
+    {
+        return std::nullopt;
+    }
+    const u32 resolution = impl.captureCube->getDesc().width;
+    nvrhi::TextureDesc stagingDesc;
+    stagingDesc.dimension = nvrhi::TextureDimension::Texture2DArray;
+    stagingDesc.width = resolution;
+    stagingDesc.height = resolution;
+    stagingDesc.arraySize = 6;
+    stagingDesc.mipLevels = impl.probeMips;
+    stagingDesc.format = kHdrFormat;
+    stagingDesc.debugName = "Reflection probe read-back";
+    const nvrhi::StagingTextureHandle staging =
+        impl.device->createStagingTexture(stagingDesc, nvrhi::CpuAccessMode::Read);
+    const nvrhi::CommandListHandle commands = impl.device->createCommandList();
+    if (!staging || !commands)
+    {
+        return std::nullopt;
+    }
+    commands->open();
+    for (u32 mip = 0; mip < impl.probeMips; ++mip)
+    {
+        for (u32 face = 0; face < 6; ++face)
+        {
+            commands->copyTexture(
+                staging, nvrhi::TextureSlice().setMipLevel(mip).setArraySlice(face), impl.probeCubes,
+                nvrhi::TextureSlice().setMipLevel(mip).setArraySlice(state->slot * 6 + face));
+        }
+    }
+    commands->close();
+    impl.device->executeCommandList(commands);
+    impl.device->waitForIdle();
+
+    ProbeData data;
+    data.position = state->position;
+    data.rotation = state->rotation;
+    data.size = state->size;
+    data.nearPlane = state->nearPlane;
+    data.captureLayers = state->layers;
+    data.faceSize = resolution;
+    data.mipCount = impl.probeMips;
+    data.format = ProbeFormat::Rgba16F;
+    data.payload.resize(probePayloadBytes(ProbeFormat::Rgba16F, resolution, impl.probeMips));
+    usize offset = 0;
+    for (u32 mip = 0; mip < impl.probeMips; ++mip)
+    {
+        const u32 width = std::max(resolution >> mip, 1u);
+        const usize rowBytes = static_cast<usize>(width) * 8;
+        for (u32 face = 0; face < 6; ++face)
+        {
+            usize rowPitch = 0;
+            const auto* texels = static_cast<const std::byte*>(impl.device->mapStagingTexture(
+                staging, nvrhi::TextureSlice().setMipLevel(mip).setArraySlice(face),
+                nvrhi::CpuAccessMode::Read, &rowPitch));
+            if (texels == nullptr)
+            {
+                return std::nullopt;
+            }
+            for (u32 row = 0; row < width; ++row)
+            {
+                std::memcpy(data.payload.data() + offset + row * rowBytes, texels + row * rowPitch, rowBytes);
+            }
+            impl.device->unmapStagingTexture(staging);
+            offset += rowBytes * width;
+        }
+    }
+    return data;
 }
 
 void SceneRenderer::setAmbient(Vec3 ambient) noexcept

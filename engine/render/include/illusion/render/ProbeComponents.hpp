@@ -10,6 +10,7 @@
 ///              illusion::ReflectionProbe{.size = {8.0f, 3.0f, 6.0f}, .blendDistance = 0.5f});
 /// @endcode
 
+#include <illusion/core/AssetRef.hpp>
 #include <illusion/core/Base.hpp>
 #include <illusion/core/Math.hpp>
 #include <illusion/ecs/Reflection.hpp>
@@ -45,6 +46,9 @@ struct ReflectionProbe
     ReflectionProbeMode mode = ReflectionProbeMode::Baked; ///< When it is captured again.
     f32 nearPlane = 0.05f;   ///< Metres from the centre before which the capture sees nothing.
     u32 captureLayers = ~0u; ///< RenderMesh layer bits its capture draws.
+    /// Baked data (a `.probes` file): once loaded it is uploaded in place of a capture, and the probe is
+    /// captured only in Realtime mode or when refreshed. Empty: the renderer captures the probe.
+    AssetRef data;
 };
 
 } // namespace illusion

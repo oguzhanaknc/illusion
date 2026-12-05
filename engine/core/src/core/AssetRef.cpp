@@ -153,6 +153,8 @@ std::string_view assetKindName(AssetKind kind) noexcept
         return "BehaviorTree";
     case AssetKind::Shader:
         return "Shader";
+    case AssetKind::Probes:
+        return "Probes";
     }
     return "Unknown";
 }

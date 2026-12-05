@@ -4,6 +4,7 @@
 #include <illusion/assets/Environment.hpp>
 #include <illusion/assets/Image.hpp>
 #include <illusion/assets/Mesh.hpp>
+#include <illusion/assets/ProbeData.hpp>
 #include <illusion/core/AssetRef.hpp>
 #include <illusion/core/Hash.hpp>
 #include <illusion/platform/Archive.hpp>
@@ -92,6 +93,20 @@ ILL_BENCHMARK("assets/environment-load", 20.0)
     bench.batch(texels).unit("texel").run("cached: verify + deserialize (512 + 256 cube maps)", [&] {
         const std::optional<AssetFile> file = readAssetFile(cooked);
         ankerl::nanobench::doNotOptimizeAway(deserializeEnvironment(file->payload));
+    });
+}
+
+ILL_BENCHMARK("assets/probe-decode", 2.0)
+{
+    // A cooked probe of the default resolution (128, 6 mips, BC6H) as a level load reads it.
+    ProbeData probe;
+    probe.faceSize = 128;
+    probe.mipCount = 6;
+    probe.format = ProbeFormat::BC6H;
+    probe.payload.assign(probePayloadBytes(ProbeFormat::BC6H, 128, 6), std::byte{0x5A});
+    const std::vector<std::byte> bytes = *encodeProbeData(probe);
+    bench.batch(bytes.size()).unit("byte").run("decodeProbeData (128, 6 mips, BC6H)", [&] {
+        ankerl::nanobench::doNotOptimizeAway(decodeProbeData(bytes));
     });
 }
 

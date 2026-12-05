@@ -200,7 +200,11 @@ void reflectRenderComponents(ComponentRegistry& registry)
                {.description = "Mesh layers its capture draws.",
                 .category = "Capture",
                 .hint = FieldHint::LayerMask,
-                .advanced = true});
+                .advanced = true})
+        .field(
+            "data", &ReflectionProbe::data,
+            {.description = "Baked .probes file uploaded in place of a capture; empty: captured at run time.",
+             .assetKind = AssetKind::Probes});
     reflect<Camera>("illusion.Camera", 4, registry)
         .meta({.displayName = "Camera",
                .category = "Rendering",
@@ -694,6 +698,11 @@ void reflectRenderComponents(ComponentRegistry& registry)
     reflectRuntime<RenderDecal>(
         "illusion.RenderDecal",
         {.displayName = "Render decal", .description = "GPU material of a Decal (runtime state)."}, registry);
+    reflectRuntime<RenderReflectionProbe>(
+        "illusion.RenderReflectionProbe",
+        {.displayName = "Render reflection probe",
+         .description = "Loaded baked data of a ReflectionProbe (runtime state)."},
+        registry);
     registerLightAnimationComponents(registry);
 }
 

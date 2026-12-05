@@ -3868,7 +3868,8 @@
           "priority": 2,
           "mode": "Realtime",
           "nearPlane": 0.1,
-          "captureLayers": 3
+          "captureLayers": 3,
+          "data": "assets:/probes/hall.probes"
         },
         "illusion.Transform": {
           "position": [0.0, 2.0, 0.0],

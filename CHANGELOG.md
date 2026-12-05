@@ -10,6 +10,13 @@ version changes are in the contributor guide ("Versions and releases"). The vers
 
 ### Added
 
+- Baked reflection probes (PROBE-2, ADR 0073): the `.probes` file (`ProbeData.hpp`: `encodeProbeData()`,
+  `decodeProbeData()` with `ProbeDataError`), `AssetKind::Probes`, BC6H cooking of probe files in the asset cooker
+  and `illusion_pack` (`compressProbeData()`, `decompressProbeData()`), the saved field `ReflectionProbe::data`
+  (a probe with data is uploaded into its slot and not captured unless `Realtime` or refreshed; resolved into
+  the runtime `RenderReflectionProbe`), `SceneRenderer::readReflectionProbe()`,
+  `ReflectionProbeSettings::capturesSeeProbes`, `RenderStats::reflectionProbeUploads` and the two-bounce bake
+  `bakeReflectionProbes()` (`ProbeBake.hpp`).
 - `Animator::applyRootMotion` (saved, default true): off, a graph's root motion is removed from the pose but
   not applied, for characters that game code moves with clips that are not "in place".
 - glTF `KHR_texture_transform`: the import bakes the transform into the UVs; a material whose textures

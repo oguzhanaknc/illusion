@@ -523,6 +523,75 @@ def write_pulse_shader(path):
     path.write_text(SHOWCASE_SHADER, encoding="utf-8", newline="\n")
 
 
+def xxhash64(data, seed=0):
+    """XXH64 of bytes, as illusion::xxhash64() computes it."""
+    p1, p2, p3, p4, p5 = (0x9E3779B185EBCA87, 0xC2B2AE3D27D4EB4F, 0x165667B19E3779F9, 0x85EBCA77C2B2AE63,
+                          0x27D4EB2F165667C5)
+    mask = (1 << 64) - 1
+
+    def rotl(x, r):
+        return ((x << r) | (x >> (64 - r))) & mask
+
+    def round_(acc, lane):
+        return (rotl((acc + lane * p2) & mask, 31) * p1) & mask
+
+    def merge(acc, value):
+        return ((acc ^ round_(0, value)) * p1 + p4) & mask
+
+    length = len(data)
+    offset = 0
+    if length >= 32:
+        v = [(seed + p1 + p2) & mask, (seed + p2) & mask, seed, (seed - p1) & mask]
+        while offset + 32 <= length:
+            for i in range(4):
+                v[i] = round_(v[i], struct.unpack_from("<Q", data, offset + i * 8)[0])
+            offset += 32
+        h = (rotl(v[0], 1) + rotl(v[1], 7) + rotl(v[2], 12) + rotl(v[3], 18)) & mask
+        for lane in v:
+            h = merge(h, lane)
+    else:
+        h = (seed + p5) & mask
+    h = (h + length) & mask
+    while offset + 8 <= length:
+        h = (rotl(h ^ round_(0, struct.unpack_from("<Q", data, offset)[0]), 27) * p1 + p4) & mask
+        offset += 8
+    if offset + 4 <= length:
+        h = (rotl(h ^ (struct.unpack_from("<I", data, offset)[0] * p1 & mask), 23) * p2 + p3) & mask
+        offset += 4
+    while offset < length:
+        h = (rotl(h ^ (data[offset] * p5 & mask), 11) * p1) & mask
+        offset += 1
+    h = ((h ^ (h >> 33)) * p2) & mask
+    h = ((h ^ (h >> 29)) * p3) & mask
+    return h ^ (h >> 32)
+
+
+def write_probe(path, size=16, mips=5):
+    """Baked data of the showcase's Hall Probe (.probes, docs/adr/0073): a warm sky above a dark floor, RGBA16F."""
+    payload = bytearray()
+    for mip in range(mips):
+        width = max(size >> mip, 1)
+        for face in range(6):  # +x, -x, +y, -y, +z, -z
+            for y in range(width):
+                for x in range(width):
+                    if face == 2:
+                        color = (1.6, 1.3, 0.9)
+                    elif face == 3:
+                        color = (0.08, 0.07, 0.06)
+                    else:
+                        t = (y + 0.5) / width  # rows run from the top of the face
+                        color = (1.2 - t, 1.0 - 0.8 * t, 0.9 - 0.8 * t)
+                    payload += struct.pack("<4e", *color, 1.0)
+    data = bytearray(b"ILPROBES")
+    data += struct.pack("<IBBH", 1, 0, 0, 0)
+    data += struct.pack("<3f4f3ff", 0.0, 2.0, 0.0, 0.0, 0.0, 0.0, 1.0, 16.0, 5.0, 12.0, 0.1)
+    data += struct.pack("<IIIQ", 3, size, mips, len(payload))
+    data += payload
+    data += struct.pack("<Q", xxhash64(bytes(data)))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(bytes(data))
+
+
 if __name__ == "__main__":
     write_model(ROOT / "models" / "blocks.gltf")
     write_rigged(ROOT / "models" / "column.gltf")
@@ -538,3 +607,4 @@ if __name__ == "__main__":
     write_smoke(ROOT / "textures" / "smoke.png")
     write_panel(ROOT / "textures" / "panel.png")
     write_lens_dirt(ROOT / "textures" / "lens_dirt.png")
+    write_probe(ROOT / "probes" / "hall.probes")

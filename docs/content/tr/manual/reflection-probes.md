@@ -28,6 +28,7 @@ world.create(illusion::Transform{.position = {0.0f, 1.5f, 0.0f}},
 | `mode` | `Baked` | `Baked`: bir kez, sonra yalnızca hareket ettiğinde ya da yenilendiğinde yakalanır. `Realtime`: sürekli yeniden yakalanır. |
 | `nearPlane` | 0.05 | Yakalamanın hiçbir şey görmediği, merkezden itibaren metre. |
 | `captureLayers` | hepsi | Yakalamanın çizdiği `RenderMesh` layer bit'leri. |
+| `data` | yok | Yakalama yerine gösterilen bake edilmiş cube map (bir `.probes` dosyası); bkz. "Bake edilmiş veri". |
 
 Her odanın ortasına, kutusu odanın duvarlarına oturan bir probe yerleştirin: box projection, gölgelenen nokta
 nerede olursa olsun bir duvarın yansımasını duvarla buluşturur. Kutu biçiminde olmayan alanlar için örtüşen
@@ -61,7 +62,42 @@ renderer->refreshReflectionProbes();         // the level changed
 `SceneRendererDesc::reflectionProbes` (`ReflectionProbeSettings`), her probe'un cube map'inin yüz boyutunu
 (`resolution`, varsayılan 128), aynı anda GPU'da kalan probe sayısını (`slots`, 32) ve karedeki yakalama sayısını
 belirler. Cube map'ler ilk probe görüldüğünde oluşturulur. `RenderStats`, `reflectionProbes` (görüntüde
-örneklenen), `reflectionProbeCaptures`, `reflectionProbesPending` ve `reflectionProbesDropped` sayaçlarını tutar.
+örneklenen), `reflectionProbeCaptures`, `reflectionProbeUploads`, `reflectionProbesPending` ve
+`reflectionProbesDropped` sayaçlarını tutar.
 
-Probe'lar gökyüzünün ışığını görür, diğer probe'ların yansımalarını görmez. Editor'ün yazdığı bake edilmiş probe
-dosyaları, dağınık ışık için ışınım hacimleri ve temas gölgeleri sonraki sürümlerde gelecek (ROADMAP: PROBE).
+Yakalamalar gökyüzünün ışığını görür, diğer probe'ların yansımalarını görmez; `ReflectionProbeSettings::capturesSeeProbes`
+açıksa bir bake'te olduğu gibi kendilerinden önce yakalanan probe'ları örnekler.
+
+## Bake edilmiş veri
+
+`data`'sı bir `.probes` dosyasını gösteren probe o dosyanın cube map'ini gösterir ve `Realtime` değilse ya da kod
+onu yenilemedikçe hiç yakalanmaz: bake edilmiş probe'ları olan bir seviye ilk karesini tek bir yakalama yapmadan
+çizer. Her `.probes` dosyası bir probe'un bütün roughness mip'leriyle cube map'ini, kutusunu ve yakalama
+alanlarını ve bir sağlama toplamını tutar (`<illusion/assets/ProbeData.hpp>`: `encodeProbeData()`,
+`decodeProbeData()`; bozuk bir dosyada neyin yanlış olduğunu bir `ProbeDataError` olarak söyler).
+
+`bakeReflectionProbes()` (`<illusion/render/ProbeBake.hpp>`) bir World'ün etkin her probe'unu yakalar ve her
+birini `ProbeData` olarak geri okur. Varsayılan olarak probe'ların üzerinden iki kez geçer
+(`ReflectionProbeBakeDesc::bounces`): ikinci geçiş birincinin probe'larını görür, böylece bir odadaki ayna yan
+odanın yansımalarını gösterir. Kendi command list'lerini kaydeder ve GPU'yu bekler; kareler arasında çağırın.
+
+```cpp
+auto baked = illusion::bakeReflectionProbes(device, resources, world);
+if (baked)
+{
+    for (const illusion::BakedReflectionProbe& probe : *baked)
+    {
+        const auto bytes = illusion::encodeProbeData(probe.data);
+        // write bytes to a .probes file and set the probe's ReflectionProbe::data to its path
+    }
+}
+```
+
+`SceneRenderer::readReflectionProbe()` bir probe'un o anki cube map'ini aynı şekilde geri okur. Bir bake RGBA16F
+texel'ler saklar; asset cooker ve `illusion_pack` onları BC6H'ye sıkıştırır (`compressProbeData()`); renderer
+bunu BC formatları olan cihazlarda yükler, diğerlerinde CPU'da çözer. `RenderAssetResolver` dosyayı runtime
+`RenderReflectionProbe` Component'ine yükler; yüklenemeyen bir dosya probe'u yakalanmaya bırakır. Bir renderer
+karede en fazla 8 probe yükler, kameraya en yakın olandan başlayarak; cube map'inin yüz boyutu farklı olan bir
+probe renderer'ın `resolution`'ına göre yeniden örneklenir.
+
+Dağınık ışık için ışınım hacimleri ve temas gölgeleri sonraki sürümlerde gelecek (ROADMAP: PROBE).

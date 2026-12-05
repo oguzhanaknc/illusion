@@ -123,6 +123,7 @@ TEST_CASE("skin and animation fragments normalize like mesh and node fragments")
     CHECK(assetKindName(AssetKind::RagdollProfile) == "RagdollProfile");
     CHECK(assetKindName(AssetKind::BehaviorTree) == "BehaviorTree");
     CHECK(assetKindName(AssetKind::Shader) == "Shader");
+    CHECK(assetKindName(AssetKind::Probes) == "Probes");
 }
 
 TEST_CASE("asset ids hash the normalized path")
