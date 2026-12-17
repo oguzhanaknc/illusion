@@ -1,11 +1,12 @@
 // Terrain in the renderer (docs/adr/0074-terrain.md): TerrainTiles resolved into height textures and tile
 // materials, CDLOD nodes drawn without cracks into the camera and shadow passes in the bound and bindless
-// paths, layers, and the GPU resources released with the tiles. Every test checks that the validation layers
-// report nothing.
+// paths, layers, painted surface layers blended by height and projected triplanar on slopes, and the GPU
+// resources released with the tiles. Every test checks that the validation layers report nothing.
 
 #include "TestSupport.hpp"
 #include "assets/AssetTestProject.hpp"
 
+#include <illusion/assets/AssetReflection.hpp>
 #include <illusion/assets/AssetStreamer.hpp>
 #include <illusion/assets/Image.hpp>
 #include <illusion/assets/Mesh.hpp>
@@ -26,6 +27,7 @@
 #include <doctest/doctest.h>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdlib>
 #include <filesystem>
@@ -61,30 +63,114 @@ SceneRendererDesc description(bool bindless)
     return desc;
 }
 
+// What the fixture's terrain looks like.
+enum class Ground : u8
+{
+    Hills,        // rolling hills, unpainted
+    PaintedHills, // the hills with four painted layers
+    Ramp,         // a 60-degree ramp across the terrain's middle, one layer
+};
+
 // Rolling hills, continuous across tiles so that neighbours share their edge samples.
 f32 hills(f32 x, f32 z)
 {
     return 3.0f + 3.0f * std::sin(x * 0.15f) * std::cos(z * 0.12f) + 0.05f * x;
 }
 
+// tan(60 degrees): the ramp rises this many metres per metre along +Z.
+constexpr f32 kRampRise = 1.7320508f;
+
+// Flat ground that rises at 60 degrees from z = -16 to z = 16.
+f32 ramp(f32, f32 z)
+{
+    return std::clamp(z + 16.0f, 0.0f, 32.0f) * kRampRise;
+}
+
+// Weights (0 to 255) of the four painted layers at (@p x, @p z): grass everywhere, a band of earth along X,
+// rock on the hilltops and sand in a disc, continuous across tiles.
+std::array<f32, 4> paint(f32 x, f32 z)
+{
+    const f32 band = std::clamp(1.0f - std::abs(x - 4.0f) / 6.0f, 0.0f, 1.0f);
+    const f32 rock = std::clamp((hills(x, z) - 4.5f) / 1.5f, 0.0f, 1.0f);
+    const f32 sand = std::clamp(1.0f - std::hypot(x + 14.0f, z + 10.0f) / 9.0f, 0.0f, 1.0f);
+    return {80.0f, 255.0f * band, 255.0f * rock, 255.0f * sand};
+}
+
 // The tile at @p corner, quantised over the height range shared by all tiles, so that the edge samples of
 // neighbours are equal.
-std::vector<std::byte> tileFile(Vec2 corner)
+std::vector<std::byte> tileFile(Vec2 corner, Ground ground)
 {
     std::vector<f32> heights(static_cast<usize>(kResolution) * kResolution);
     const f32 spacing = kTileSize / static_cast<f32>(kResolution - 1u);
+    std::vector<u8> weights;
+    if (ground == Ground::PaintedHills)
+    {
+        weights.assign(terrainLayerWeightBytes(kResolution), 0);
+    }
     for (u32 z = 0; z < kResolution; ++z)
     {
         for (u32 x = 0; x < kResolution; ++x)
         {
-            heights[static_cast<usize>(z) * kResolution + x] =
-                hills(corner.x + static_cast<f32>(x) * spacing, corner.y + static_cast<f32>(z) * spacing);
+            const f32 wx = corner.x + static_cast<f32>(x) * spacing;
+            const f32 wz = corner.y + static_cast<f32>(z) * spacing;
+            const usize texel = static_cast<usize>(z) * kResolution + x;
+            heights[texel] = ground == Ground::Ramp ? ramp(wx, wz) : hills(wx, wz);
+            if (!weights.empty())
+            {
+                const std::array<f32, 4> layers = paint(wx, wz);
+                for (u32 layer = 0; layer < 4; ++layer)
+                {
+                    weights[texel * 4 + layer] = static_cast<u8>(std::lround(layers[layer]));
+                }
+            }
         }
     }
-    Expected<std::vector<std::byte>, TerrainDataError> bytes =
-        encodeTerrainData(makeTerrainTileData(kResolution, heights, -5.0f, 10.0f));
+    TerrainTileData data = ground == Ground::Ramp ? makeTerrainTileData(kResolution, heights, -5.0f, 60.0f)
+                                                  : makeTerrainTileData(kResolution, heights, -5.0f, 10.0f);
+    data.layerWeights = std::move(weights);
+    Expected<std::vector<std::byte>, TerrainDataError> bytes = encodeTerrainData(data);
     REQUIRE(bytes);
     return std::move(*bytes);
+}
+
+// A PNG of @p size pixels: checks of @p checks per edge in @p a and @p b, with a soft speckle of @p noise.
+std::vector<std::byte> checkerPng(u32 size, u32 checks, Vec3 a, Vec3 b, f32 noise)
+{
+    Image image = makeSolidImage(size, size, Vec4(1.0f), ImageFormat::RGBA8Srgb);
+    for (u32 y = 0; y < size; ++y)
+    {
+        for (u32 x = 0; x < size; ++x)
+        {
+            const bool odd = ((x * checks / size) + (y * checks / size)) % 2u == 1u;
+            const f32 speckle = 1.0f - noise * static_cast<f32>((x * 7u + y * 13u) % 5u) / 4.0f;
+            const Vec3 color = (odd ? b : a) * speckle;
+            std::byte* texel = image.data.data() + (static_cast<usize>(y) * size + x) * 4;
+            for (u32 c = 0; c < 3; ++c)
+            {
+                texel[c] = static_cast<std::byte>(
+                    std::lround(std::clamp(color[static_cast<int>(c)], 0.0f, 1.0f) * 255.0f));
+            }
+        }
+    }
+    return encodePng(image);
+}
+
+// A PNG normal map of @p size pixels with bumps of @p bumps per edge.
+std::vector<std::byte> bumpsPng(u32 size, u32 bumps)
+{
+    Image image = makeSolidImage(size, size, Vec4(1.0f), ImageFormat::RGBA8);
+    for (u32 y = 0; y < size; ++y)
+    {
+        for (u32 x = 0; x < size; ++x)
+        {
+            const f32 u = static_cast<f32>(x * bumps) / static_cast<f32>(size) * 6.2831853f;
+            const f32 v = static_cast<f32>(y * bumps) / static_cast<f32>(size) * 6.2831853f;
+            std::byte* texel = image.data.data() + (static_cast<usize>(y) * size + x) * 4;
+            texel[0] = static_cast<std::byte>(std::lround(127.5f + 90.0f * std::sin(u)));
+            texel[1] = static_cast<std::byte>(std::lround(127.5f + 90.0f * std::sin(v)));
+        }
+    }
+    return encodePng(image);
 }
 
 // Pixels whose RGB differs by more than 12 in a channel.
@@ -153,13 +239,15 @@ struct Fixture
     nvrhi::TextureHandle target;
     RenderView view;
     World world;
+    Entity sunLight;
     Entity terrain;
     std::vector<Entity> tiles;
 
-    Fixture()
+    explicit Fixture(Ground ground = Ground::Hills)
     {
         reflectCoreComponents();
         reflectRenderComponents();
+        reflectAssetStructs();
         REQUIRE(device != nullptr);
         streamer = std::make_unique<AssetStreamer>(project.files, jobs);
         resources = std::make_unique<RenderResources>(*device);
@@ -182,16 +270,42 @@ struct Fixture
         sun.rotation = glm::quatLookAt(glm::normalize(Vec3(-1.0f, -0.6f, -0.4f)), Vec3(0, 1, 0));
         DirectionalLight light{Vec3(1.0f), 3.0f};
         light.castShadows = true;
-        world.create(sun, light);
+        sunLight = world.create(sun, light);
 
         terrain = world.create(
             Transform{}, Terrain{.tileSize = kTileSize, .resolution = kResolution, .lodDistance = 20.0f});
+        if (ground == Ground::PaintedHills)
+        {
+            writeLayer(0, checkerPng(64, 8, Vec3(0.20f, 0.42f, 0.12f), Vec3(0.28f, 0.50f, 0.16f), 0.3f), {});
+            writeLayer(1, checkerPng(32, 2, Vec3(0.45f, 0.30f, 0.18f), Vec3(0.30f, 0.20f, 0.12f), 0.2f),
+                       bumpsPng(32, 4));
+            writeLayer(2, checkerPng(128, 4, Vec3(0.55f, 0.55f, 0.55f), Vec3(0.35f, 0.35f, 0.38f), 0.4f), {});
+            writeLayer(3, checkerPng(64, 16, Vec3(0.85f, 0.78f, 0.55f), Vec3(0.75f, 0.68f, 0.45f), 0.1f), {});
+            Terrain& settings = world.get<Terrain>(terrain);
+            for (u32 i = 0; i < 4; ++i)
+            {
+                settings.surfaceLayers.push_back(
+                    TerrainLayer{.material = AssetRef(std::format("game:/terrain/layer{}.material", i)),
+                                 .tiling = 3.0f + static_cast<f32>(i) * 2.0f,
+                                 .triplanarSlope = 0.5f,
+                                 .surface = {}});
+            }
+        }
+        else if (ground == Ground::Ramp)
+        {
+            writeLayer(0, checkerPng(64, 4, Vec3(0.95f), Vec3(0.05f), 0.0f), {});
+            world.get<Terrain>(terrain).surfaceLayers.push_back(
+                TerrainLayer{.material = AssetRef("game:/terrain/layer0.material"),
+                             .tiling = 8.0f,
+                             .triplanarSlope = 0.5f,
+                             .surface = {}});
+        }
         for (u32 i = 0; i < 4; ++i)
         {
             const Vec2 corner(static_cast<f32>(i % 2u) * kTileSize - kTileSize,
                               static_cast<f32>(i / 2u) * kTileSize - kTileSize);
             const std::string path = std::format("game:/terrain/tile{}.terrain", i);
-            REQUIRE(project.files.writeFile(path, tileFile(corner)) == FileError::None);
+            REQUIRE(project.files.writeFile(path, tileFile(corner, ground)) == FileError::None);
             Transform transform;
             transform.position = Vec3(corner.x, 0.0f, corner.y);
             const Entity tile = world.create(transform, TerrainTile{AssetRef(path)});
@@ -208,6 +322,26 @@ struct Fixture
 
     Fixture(const Fixture&) = delete;
     Fixture& operator=(const Fixture&) = delete;
+
+    // Writes game:/terrain/layer<index>.material with the base colour @p color and, if given, the normal map
+    // @p normal.
+    void writeLayer(u32 index, const std::vector<std::byte>& color, const std::vector<std::byte>& normal)
+    {
+        const std::string base = std::format("game:/terrain/layer{}", index);
+        REQUIRE(project.files.writeFile(base + ".png", color) == FileError::None);
+        std::string textures = std::format(R"("baseColor": "{}.png")", base);
+        if (!normal.empty())
+        {
+            REQUIRE(project.files.writeFile(base + "_n.png", normal) == FileError::None);
+            textures += std::format(R"(, "normal": "{}_n.png")", base);
+        }
+        const std::string json = std::format(
+            R"({{"format": "illusion.material", "version": 1, "material": {{"roughnessFactor": 0.8, "metallicFactor": 0}}, "textures": {{{}}}}})",
+            textures);
+        REQUIRE(
+            project.files.writeFile(base + ".material", std::as_bytes(std::span(json.data(), json.size()))) ==
+            FileError::None);
+    }
 
     void lookFrom(Vec3 position, Vec3 at = Vec3(0.0f, 3.0f, 0.0f))
     {
@@ -399,4 +533,165 @@ TEST_CASE(
     CHECK(fixture.resolver->statistics().failures == failures + 3);
     fixture.render(*renderer);
     CHECK(renderer->stats().terrainNodes == 0);
+}
+
+TEST_CASE("texture arrays upload layers of one layout and reject the others")
+{
+    std::unique_ptr<RenderDevice> device =
+        RenderDevice::create({.validation = ValidationMode::Enabled, .headless = true});
+    REQUIRE(device != nullptr);
+    {
+        RenderResources resources(*device);
+        const std::array<Image, 3> layers{
+            makeSolidImage(8, 8, Vec4(1.0f, 0.0f, 0.0f, 1.0f), ImageFormat::RGBA8),
+            makeSolidImage(8, 8, Vec4(0.0f, 1.0f, 0.0f, 1.0f), ImageFormat::RGBA8),
+            makeSolidImage(8, 8, Vec4(0.0f, 0.0f, 1.0f, 1.0f), ImageFormat::RGBA8)};
+        const u32 textures = resources.textureCount();
+        const u64 bytes = resources.statistics().textureBytes;
+        const TextureHandle array = resources.createTextureArray(layers);
+        REQUIRE(resources.isValid(array));
+        CHECK(resources.textureLayerCount(array) == 3);
+        CHECK(resources.textureCount() == textures + 1);
+        CHECK(resources.statistics().textureBytes == bytes + 3u * 8u * 8u * 4u);
+        CHECK_FALSE(resources.setTextureMips(array, 0));
+        const TextureHandle plain = resources.createTexture(layers[0]);
+        CHECK(resources.textureLayerCount(plain) == 0);
+
+        const std::array<Image, 2> mixed{layers[0], makeSolidImage(4, 4, Vec4(1.0f), ImageFormat::RGBA8)};
+        CHECK(resources.createTextureArray(mixed).index == 0);
+        CHECK(resources.createTextureArray({}).index == 0);
+
+        // A 2D field given an array, or an array field given a 2D texture, samples its fallback.
+        MaterialDesc desc;
+        desc.shader = resources.terrainShader();
+        desc.shaderTextures = {ShaderTextureValue{"layerBaseColor", plain},
+                               ShaderTextureValue{"heights", array}};
+        const MaterialHandle material = resources.createMaterial(desc);
+        CHECK(resources.isValid(material));
+        resources.releaseMaterial(material);
+        resources.releaseTexture(array);
+        resources.releaseTexture(plain);
+        CHECK(resources.textureLayerCount(array) == 0);
+        device->waitIdle();
+        resources.collect();
+    }
+    device->waitIdle();
+    CHECK(device->validationErrorCount() == 0);
+}
+
+TEST_CASE("a four-layer terrain blends its painted layers alike in the bound and bindless paths")
+{
+    Fixture fixture(Ground::PaintedHills);
+    fixture.resolver->waitIdle(fixture.world);
+    CHECK(fixture.resolver->statistics().failures == 0);
+    for (const Entity tile : fixture.tiles)
+    {
+        const RenderTerrainTile& resolved = fixture.world.get<RenderTerrainTile>(tile);
+        REQUIRE(resolved.data != nullptr);
+        CHECK(resolved.data->layerWeights.size() == terrainLayerWeightBytes(kResolution));
+    }
+
+    std::vector<std::byte> bound;
+    for (const bool bindless : {false, true})
+    {
+        CAPTURE(bindless);
+        auto renderer = SceneRenderer::create(*fixture.device, *fixture.resources, description(bindless));
+        REQUIRE(renderer != nullptr);
+        fixture.render(*renderer);
+        fixture.render(*renderer);
+        CHECK(renderer->stats().pipelinesBuilt == 0);
+        const std::vector<std::byte> image = fixture.image();
+        CHECK(Fixture::holes(image) == 0);
+        CHECK(Fixture::covered(image) > kSize * kSize / 2);
+        if (!bindless)
+        {
+            bound = image;
+        }
+        else if (renderer->usesBindless())
+        {
+            CHECK(differingPixels(image, bound) <= kSize * kSize / 100);
+        }
+    }
+
+    // Without its layers the terrain draws its unpainted look, which differs.
+    fixture.world.get<Terrain>(fixture.terrain).surfaceLayers.clear();
+    fixture.resolver->waitIdle(fixture.world);
+    auto renderer = SceneRenderer::create(*fixture.device, *fixture.resources, description(false));
+    REQUIRE(renderer != nullptr);
+    fixture.render(*renderer);
+    CHECK(differingPixels(fixture.image(), bound) > kSize * kSize / 10);
+    golden("terrain-layers", bound);
+}
+
+namespace
+{
+
+// Brightness changes across the middle half of @p pixels (kSize x kSize), summed over its rows (@p rows) or
+// its columns: a checker texture stretched along one screen axis changes less often along it.
+u32 transitions(const std::vector<std::byte>& pixels, bool rows)
+{
+    const auto luma = [&](u32 x, u32 y) {
+        const usize at = (static_cast<usize>(y) * kSize + x) * 4;
+        return std::to_integer<u32>(pixels[at]) + std::to_integer<u32>(pixels[at + 1]) +
+               std::to_integer<u32>(pixels[at + 2]);
+    };
+    const u32 begin = kSize / 4;
+    const u32 end = kSize - kSize / 4;
+    u32 low = ~0u;
+    u32 high = 0;
+    for (u32 y = begin; y < end; ++y)
+    {
+        for (u32 x = begin; x < end; ++x)
+        {
+            low = std::min(low, luma(x, y));
+            high = std::max(high, luma(x, y));
+        }
+    }
+    const u32 middle = (low + high) / 2;
+    u32 count = 0;
+    for (u32 line = begin; line < end; ++line)
+    {
+        bool previous = false;
+        for (u32 step = begin; step < end; ++step)
+        {
+            const bool bright = rows ? luma(step, line) > middle : luma(line, step) > middle;
+            count += step > begin && bright != previous ? 1u : 0u;
+            previous = bright;
+        }
+    }
+    return count;
+}
+
+} // namespace
+
+TEST_CASE("triplanar projection removes the stretching of a planar one on a 60-degree slope")
+{
+    Fixture fixture(Ground::Ramp);
+    fixture.world.get<Transform>(fixture.sunLight).rotation =
+        glm::quatLookAt(glm::normalize(Vec3(0.2f, -0.6f, 0.77f)), Vec3(0, 1, 0));
+    // Straight at the slope, whose normal is (0, 1/2, -sqrt(3)/2), from 30 m.
+    const Vec3 centre(0.0f, 16.0f * kRampRise, 0.0f);
+    fixture.lookFrom(centre + Vec3(0.0f, 0.5f, -0.8660254f) * 30.0f, centre);
+    auto renderer = SceneRenderer::create(*fixture.device, *fixture.resources, description(false));
+    REQUIRE(renderer != nullptr);
+    std::array<f32, 2> ratios{};
+    for (const bool triplanar : {false, true})
+    {
+        CAPTURE(triplanar);
+        fixture.world.get<Terrain>(fixture.terrain).surfaceLayers[0].triplanarSlope =
+            triplanar ? 0.5f : 1.5707964f;
+        fixture.resolver->waitIdle(fixture.world);
+        fixture.render(*renderer);
+        const std::vector<std::byte> image = fixture.image();
+        CHECK(Fixture::covered(image) > kSize * kSize * 9 / 10);
+        // Columns run up the slope, rows across it.
+        const u32 along = transitions(image, false);
+        const u32 across = transitions(image, true);
+        REQUIRE(across > 0);
+        ratios[triplanar ? 1 : 0] = static_cast<f32>(along) / static_cast<f32>(across);
+    }
+    // Seen face-on, a planar projection from above stretches the checks twice along the slope (1 / cos 60);
+    // the side projection of the triplanar one keeps them nearly square.
+    CHECK(ratios[0] < 0.65f);
+    CHECK(ratios[1] > 0.75f);
 }

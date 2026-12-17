@@ -79,6 +79,7 @@ add_executable(illusion_tests
     assets/TestShaderCompiler.cpp
     assets/TestShaderLoader.cpp
     assets/TestTerrainData.cpp
+    assets/TestTerrainLayerPack.cpp
     assets/TestTextureCompression.cpp
     animation/TestAim.cpp
     animation/TestAnimationGraph.cpp

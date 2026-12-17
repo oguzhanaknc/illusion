@@ -15,15 +15,37 @@
 /// illusion::setParent(world, tile, terrain); // then place it at (x * tileSize, 0, z * tileSize)
 /// @endcode
 
+#include <illusion/assets/TerrainData.hpp>
 #include <illusion/core/AssetRef.hpp>
 #include <illusion/core/Base.hpp>
 #include <illusion/ecs/Reflection.hpp>
+
+#include <string>
+#include <vector>
 
 namespace illusion
 {
 
 /// Default decal layers a Terrain receives on (every layer, as MeshRenderer).
 inline constexpr u32 kTerrainDefaultDecalLayers = 0xFFu;
+
+/// One painted layer of a Terrain (reflected as "illusion.TerrainLayer"): a material of the standard shader
+/// repeated over the ground where the tiles' `SPLT` weights paint it.
+struct TerrainLayer
+{
+    /// A `.material` file of the standard shader: its base colour, normal, occlusion and metallic-roughness
+    /// textures and factors; the base colour's luminance is the layer's height for height-based blending.
+    AssetRef material{};
+    f32 tiling = 4.0f; ///< Metres covered by one repeat of the textures.
+    /// Steepness, in radians from the horizontal, above which the layer is projected along all three axes
+    /// (triplanar) instead of from above; pi/2 or more never.
+    f32 triplanarSlope = 0.7853982f;
+    std::string
+        surface{}; ///< Surface type (ADR 0068) where the layer is the heaviest; empty: the material's.
+
+    /// Layers compare by every field.
+    friend bool operator==(const TerrainLayer&, const TerrainLayer&) = default;
+};
 
 /// The settings shared by the tiles of one terrain (reflected as "illusion.Terrain"). The tiles are the
 /// TerrainTile children of its Entity; all have the same size and resolution.
@@ -44,6 +66,10 @@ struct Terrain
     bool castShadows = true; ///< Drawn into shadow maps.
     u32 layers = 1;          ///< Render layer bits, as MeshRenderer::layers.
     u32 decalLayers = kTerrainDefaultDecalLayers; ///< Decal layers it receives on (bits 0 to 7).
+    /// Painted layers (the first kMaxTerrainLayers are drawn), blended by the tiles' weights; drawn by
+    /// builtin:/shader/terrain and [Terrain] shaders that declare the layer parameters. None: the material's
+    /// own look.
+    std::vector<TerrainLayer> surfaceLayers{};
 };
 
 /// One tile of the Terrain of its parent Entity (reflected as "illusion.TerrainTile"). The Entity's world
@@ -53,7 +79,8 @@ struct TerrainTile
     AssetRef data{}; ///< The tile's `.terrain` heightmap.
 };
 
-/// Reflects Terrain ("illusion.Terrain") and TerrainTile ("illusion.TerrainTile") with editor metadata.
+/// Reflects TerrainLayer ("illusion.TerrainLayer"), Terrain ("illusion.Terrain") and TerrainTile
+/// ("illusion.TerrainTile") with editor metadata.
 void registerTerrainComponents(ComponentRegistry& registry = ComponentRegistry::instance());
 
 } // namespace illusion

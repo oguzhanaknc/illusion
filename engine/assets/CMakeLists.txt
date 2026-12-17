@@ -26,6 +26,7 @@ add_library(illusion_assets STATIC
     src/ShaderCompiler.cpp
     src/ShaderLoader.cpp
     src/TerrainData.cpp
+    src/TerrainLayerPack.cpp
     src/TextureCompression.cpp
     src/ThirdPartyImpl.cpp)
 add_library(illusion::assets ALIAS illusion_assets)

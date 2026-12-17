@@ -1,4 +1,5 @@
 #include <illusion/assets/TerrainData.hpp>
+#include <illusion/ecs/StructRegistry.hpp>
 #include <illusion/terrain/TerrainComponents.hpp>
 
 namespace illusion
@@ -18,6 +19,24 @@ std::string_view validateResolution(const void* value) noexcept
 
 void registerTerrainComponents(ComponentRegistry& registry)
 {
+    reflectStruct<TerrainLayer>("illusion.TerrainLayer", 1, registry.structs())
+        .meta({.displayName = "Terrain layer", .docsAnchor = "manual/terrain.md#painted-layers"})
+        .field("material", &TerrainLayer::material,
+               {.description = "A material of the standard shader: textures and factors of the layer.",
+                .assetKind = AssetKind::Material})
+        .field("tiling", &TerrainLayer::tiling,
+               {.description = "Metres covered by one repeat of the textures.",
+                .unit = Unit::Meters,
+                .min = 0.01})
+        .field("triplanarSlope", &TerrainLayer::triplanarSlope,
+               {.description = "Steepness above which the layer is projected from the sides as well.",
+                .unit = Unit::Radians,
+                .displayUnit = Unit::Degrees,
+                .min = 0.0,
+                .max = 1.5707964,
+                .hint = FieldHint::Angle})
+        .field("surface", &TerrainLayer::surface,
+               {.description = "Surface type where the layer is the heaviest; empty takes the material's."});
     reflect<Terrain>("illusion.Terrain", 1, registry)
         .meta({.displayName = "Terrain",
                .category = "Terrain",
@@ -58,7 +77,11 @@ void registerTerrainComponents(ComponentRegistry& registry)
                 .min = 0.0,
                 .max = 255.0,
                 .hint = FieldHint::LayerMask,
-                .advanced = true});
+                .advanced = true})
+        .field(
+            "surfaceLayers", &Terrain::surfaceLayers,
+            {.description =
+                 "Painted layers, blended by the weights painted on the tiles; only the first 8 are drawn."});
 
     reflect<TerrainTile>("illusion.TerrainTile", 1, registry)
         .meta({.displayName = "Terrain tile",

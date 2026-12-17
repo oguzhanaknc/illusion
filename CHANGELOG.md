@@ -10,6 +10,15 @@ version changes are in the contributor guide ("Versions and releases"). The vers
 
 ### Added
 
+- Painted terrain layers (TERRAIN-2, ADR 0074): `Terrain::surfaceLayers` (`illusion.TerrainLayer`: material,
+  tiling, triplanar slope, surface type), the `SPLT` chunk of `.terrain` files with two RGBA8 weight maps
+  (`TerrainTileData::layerWeights`, `normalizeTerrainLayerWeights()`, `terrainLayerWeight()`), layer packing into
+  texture arrays on a background Job (`packTerrainLayers()`, `TerrainLayerPack.hpp`), and `builtin:/shader/terrain`
+  blending the four heaviest layers by height with triplanar projection on steep ground (`heightBlend`).
+  Material shaders gain texture arrays (`Texture2DArraySlot`, `[TextureArray]`, `sampleTextureArray()`; bound
+  at `t8` to `t11`, bindless through a second table in space 2) and `RenderResources::createTextureArray()`;
+  bindless rendering now needs twice `kBindlessTextureCapacity` sampled images. Shader assets are version 4.
+  Benchmark `render/terrain-1080p`.
 - Terrain (TERRAIN-1, ADR 0074): the `illusion::terrain` library with the saved Components `Terrain`
   (`illusion.Terrain`: tile size, resolution, material, level-of-detail distance and morph ratio, shadows, layers,
   decal layers) and `TerrainTile` (`illusion.TerrainTile`: the tile's `.terrain` file), CDLOD node selection

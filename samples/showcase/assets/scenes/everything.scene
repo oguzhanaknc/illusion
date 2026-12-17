@@ -3304,7 +3304,15 @@
           "morphRatio": 0.3,
           "castShadows": false,
           "layers": 3,
-          "decalLayers": 5
+          "decalLayers": 5,
+          "surfaceLayers": [
+            {
+              "material": "assets:/materials/ground.material",
+              "tiling": 6.0,
+              "triplanarSlope": 0.6,
+              "surface": "dirt"
+            }
+          ]
         },
         "illusion.Transform": {
           "position": [-80.0, -2.0, -80.0],

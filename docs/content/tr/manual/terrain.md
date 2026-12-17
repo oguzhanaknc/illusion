@@ -32,6 +32,7 @@ const illusion::Entity tile = world.create(
 | `castShadows` | true | Gölge haritalarına çizilir. |
 | `layers` | 1 | Render katmanı bitleri, `MeshRenderer::layers` gibi. |
 | `decalLayers` | hepsi (`0xFF`) | Decal aldığı decal katmanları; 0 hiç almaz. |
+| `surfaceLayers` | yok | Boyanmış katmanlar; ilk sekizi çizilir (bkz. [Boyanmış katmanlar](#painted-layers)). |
 
 ## Tile'lar {#tiles}
 
@@ -61,6 +62,13 @@ const illusion::TerrainTileData tile = illusion::makeTerrainTileData(257, height
 const auto bytes = illusion::encodeTerrainData(tile);
 ```
 
+Bir dosya tile'ın boyanmış katman ağırlıklarını da tutabilir (`SPLT` chunk'ı): yükseklik çözünürlüğünde iki
+RGBA8 harita, ilkinde 0 ile 3, ikincisinde 4 ile 7 arası katmanlar; `TerrainTileData::layerWeights` içinde.
+`encodeTerrainData()` her örneğin sekiz ağırlığını toplamı 255 olacak şekilde normalleştirir
+(`normalizeTerrainLayerWeights()`; ağırlığı olmayan bir örnek ilk katmanı alır) ve
+`terrainLayerWeight(tile, x, z, layer)` birini okur. Bu chunk'ı olmayan bir tile her yerde ilk katmanını
+gösterir. Daha önce yazılmış, chunk'ı olmayan dosyalar okunmaya devam eder.
+
 `terrainHeightAt()` ve `terrainNormalAt()`, bir tile'ın bir noktasındaki zemini CPU'da, collider'ın
 kullandığı üçgenlerin tam aynısı üzerinde okur: her dörtgen (x, z)'den (x + 1, z + 1)'e giden köşegeni
 boyunca bölünür.
@@ -71,8 +79,9 @@ olanları hata olarak bildirir; export onları değiştirmeden gönderir.
 ## Terrain Material'leri {#terrain-materialleri}
 
 Bir arazi, Shader'ı `[Terrain]` ile işaretlenmiş bir Material ile çizilir. `builtin:/shader/terrain`
-standart olandır: zeminin dikliğine göre karıştırılan bir düz renk ve bir eğim rengi, zemin üzerinde
-tekrarlanan bir ayrıntı Texture'ı ile çarpılır.
+standart olandır: [boyanmış katmanlar](#painted-layers) varsa onları karıştırır; yoksa zeminin dikliğine göre
+karıştırılan bir düz renk ve bir eğim rengi çizer, zemin üzerinde tekrarlanan bir ayrıntı Texture'ı ile
+çarpılır.
 
 | Parametre | Varsayılan | Anlamı |
 | --- | --- | --- |
@@ -83,6 +92,7 @@ tekrarlanan bir ayrıntı Texture'ı ile çarpılır.
 | `roughness` | 0.9 | Zeminin pürüzlülüğü. |
 | `detailSize` | 4 | Ayrıntı Texture'ının bir tekrarının kapsadığı metre. |
 | `detailTexture` | beyaz | Yukarıdan yansıtılıp renkle çarpılan bir renk Texture'ı. |
+| `heightBlend` | 0.2 | Boyanmış katmanlarda: başka bir katmanın en yüksek katmanın ne kadar altına kadar (yüksekliğin 0 ile 1'i) hâlâ karıştığı. |
 
 ```json
 {
@@ -104,6 +114,51 @@ karıştırılmış (blend) bir varyantı yoktur.
 `[Terrain]` Shader'ının bir Material'i yalnızca arazi çizer: bir `MeshRenderer` üzerinde hiçbir şey çizmez.
 Material'i `[Terrain]` Shader'ı olmayan bir `Terrain`, `builtin:/shader/terrain` ile çizilir ve bir uyarı
 loglar.
+
+## Boyanmış katmanlar {#painted-layers}
+
+`Terrain::surfaceLayers` `TerrainLayer`'ları listeler, ilk sekizi çizilir (`illusion.TerrainLayer` olarak yansıtılır).
+Her biri standart Shader'ın bir `.material` dosyasıdır; base colour, normal, occlusion ve metallic-roughness
+Texture'ları ile çarpanları katmanın görünüşüdür; tile'ların ağırlıkları nerede göründüğünü söyler.
+
+| Alan | Varsayılan | Anlamı |
+| --- | --- | --- |
+| `material` | yok | Standart Shader'ın bir `.material` dosyası; boşsa beyaz boyar. |
+| `tiling` | 4 | Katmanın Texture'larının bir tekrarının kapsadığı metre. |
+| `triplanarSlope` | 45 derece | Katmanın yanlardan da yansıtıldığı diklik eşiği; 90 derece hiçbir zaman. |
+| `surface` | boş | Katmanın en ağır olduğu yerdeki yüzey türü (ayak sesleri, çarpmalar); boşsa Material'inkini alır. |
+
+```cpp
+illusion::Terrain& settings = world.get<illusion::Terrain>(terrain);
+settings.surfaceLayers.push_back({.material = illusion::AssetRef("game:/terrain/grass.material"),
+                                  .tiling = 3.0f,
+                                  .triplanarSlope = 0.79f,
+                                  .surface = "grass"});
+settings.surfaceLayers.push_back({.material = illusion::AssetRef("game:/terrain/rock.material"),
+                                  .tiling = 8.0f,
+                                  .triplanarSlope = 0.6f,
+                                  .surface = "rock"});
+```
+
+Renderer, katmanların Texture'larını katman Material'lerinin her kümesi için üç Texture dizisine (texture array)
+paketler, her `TerrainLayer` için bir katman: çarpanıyla base colour (BC7 sRGB), normal haritası (BC5) ve
+çarpanlarıyla occlusion, roughness ve metallic artı katmanın yüksekliği (BC7). Hepsi, herhangi bir katmanın en
+büyük Texture'ına, ikinin kuvvetine yuvarlanıp en fazla 2048 olacak şekilde, arka planda bir Job üzerinde yeniden
+örneklenir; diziler hazır olunca tile'lar çizilir. Yükseklik, katmanın base colour Texture'ının
+parlaklığıdır: daha parlak texel'ler daha yüksekte durur.
+
+`builtin:/shader/terrain` her piksel için en ağır dört katmanı alır ve onları yüksekliğe göre karıştırır: iki
+ağırlık yakın olduğunda yüksek olan katman görünür, böylece taşlar kumun içinde silinmek yerine kumdan dışarı
+çıkar (`heightBlend`, 0.2, bir katmanın en yüksek olanın ne kadar altına kadar hâlâ karıştığıdır). Bir
+katmanın `triplanarSlope` değerinden dik zeminde o katman yalnızca yukarıdan değil üç eksen boyunca yansıtılır;
+böylece yamaçlar Texture'ı eğim boyunca uzatmak yerine oranlarını korur; iki yansıtma dar bir bantta karışır.
+
+Diğer `[Terrain]` Shader'ları da motorun doldurduğu alanları bildirerek katmanları alır: `float resolution;`,
+`int layerCount;`, `float4 layer0` ile `layer7` (tiling, triplanar eğiminin kosinüsü, normal ölçeği),
+`layerWeights0` ve `layerWeights1` Texture'ları (`[Texture("black", "linear")]`) ve `layerBaseColor`,
+`layerNormal` ve `layerOrm` Texture dizileri (`[TextureArray("color")]`, `"normal"`, `"linear"`).
+`illusion/Terrain.slang` dosyasının `terrainSampleUv()`, `terrainProjectionWeights()`, `terrainLayer()`,
+`terrainHeightBlend()` ve `terrainTangentNormal()` yardımcıları yerleşik Shader'ın yaptığını yapar.
 
 ## Ayrıntı seviyeleri {#ayrinti-seviyeleri}
 
@@ -141,13 +196,16 @@ bake etmez.
 
 ## Henüz olmayanlar {#henuz-olmayanlar}
 
-Boyanmış yüzey katmanları, delikler, tile'ların mesafeye göre stream edilmesi, bitki örtüsü, çimen,
-şekillendirme fırçaları ve editör araçları yol haritasının sonraki adımlarında gelecek (TERRAIN-2 ile
-TERRAIN-9). O zamana kadar yükseklikler kod veya araçlarla yazılan `.terrain` dosyalarından gelir.
+Delikler, tile'ların mesafeye göre stream edilmesi, bitki örtüsü, çimen, şekillendirme ve boyama fırçaları ve
+editör araçları yol haritasının sonraki adımlarında gelecek (TERRAIN-3 ile TERRAIN-9). O zamana kadar
+yükseklikler ve katman ağırlıkları kod veya araçlarla yazılan `.terrain` dosyalarından gelir.
 
 ## Performans {#performans}
 
 Seçim allocation yapmaz ve render thread'inde görünüm başına bir kez çalışır: `terrain/select-64-tiles`
 Benchmark'ı, 257 örneklik 64 tile'ın node'larını bir kamera ve dört gölge cascade'i için seçer. Bir tile'ın
 yükseklik Texture'ı örnek başına 4 bayt tutar (257 örneklik bir tile 264 KB'tır). Bir tile'ı çözmek ve node
-sınırlarını kurmak `assets/terrain-decode` ile ölçülür.
+sınırlarını kurmak `assets/terrain-decode` ile ölçülür. Boyanmış ağırlıkları olan her tile, örnek başına 4
+baytlık iki RGBA8 Texture ekler; katman dizileri boyanmış katman başına bir BC7, bir BC5 ve bir BC7 katmanı tutar
+(2048'de mip'lerle katman başına yaklaşık 16 MB). `render/terrain-1080p` Benchmark'ı 2 x 2 tile'lık, dört
+katmanlı bir araziyi 1080p'de çizer.

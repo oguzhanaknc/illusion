@@ -15,6 +15,7 @@ namespace
 
 constexpr std::array<char, 8> kMagic{'I', 'L', 'T', 'E', 'R', 'R', 'A', 'N'};
 constexpr std::array<char, 4> kHeightChunk{'H', 'G', 'H', 'T'};
+constexpr std::array<char, 4> kLayerChunk{'S', 'P', 'L', 'T'};
 constexpr usize kChecksumSize = sizeof(u64);
 constexpr usize kHeaderSize = kMagic.size() + 4 * sizeof(u32);
 constexpr usize kChunkHeaderSize = 8;
@@ -78,7 +79,75 @@ bool isValidTerrainData(const TerrainTileData& data) noexcept
 {
     return isValidTerrainResolution(data.resolution) &&
            data.heights.size() == static_cast<usize>(data.resolution) * data.resolution &&
-           validRange(data.minHeight, data.maxHeight);
+           validRange(data.minHeight, data.maxHeight) &&
+           (data.layerWeights.empty() ||
+            data.layerWeights.size() == terrainLayerWeightBytes(data.resolution));
+}
+
+u8 terrainLayerWeight(const TerrainTileData& data, u32 x, u32 z, u32 layer) noexcept
+{
+    if (data.layerWeights.empty())
+    {
+        return layer == 0 ? u8{255} : u8{0};
+    }
+    const usize texels = static_cast<usize>(data.resolution) * data.resolution;
+    const usize texel = static_cast<usize>(z) * data.resolution + x;
+    return data.layerWeights[(layer / 4u) * texels * 4u + texel * 4u + layer % 4u];
+}
+
+void normalizeTerrainLayerWeights(u32 resolution, std::span<u8> weights) noexcept
+{
+    if (weights.size() != terrainLayerWeightBytes(resolution))
+    {
+        return;
+    }
+    const usize texels = static_cast<usize>(resolution) * resolution;
+    const auto at = [&](usize texel, u32 layer) -> u8& {
+        return weights[(layer / 4u) * texels * 4u + texel * 4u + layer % 4u];
+    };
+    for (usize texel = 0; texel < texels; ++texel)
+    {
+        u32 total = 0;
+        for (u32 layer = 0; layer < kMaxTerrainLayers; ++layer)
+        {
+            total += at(texel, layer);
+        }
+        if (total == 255u)
+        {
+            continue;
+        }
+        if (total == 0u)
+        {
+            at(texel, 0) = 255;
+            continue;
+        }
+        // Largest remainder: floor every share, then give the missing units to the largest remainders (lower
+        // layers first on ties).
+        std::array<u32, kMaxTerrainLayers> share{};
+        std::array<u32, kMaxTerrainLayers> remainder{};
+        u32 assigned = 0;
+        for (u32 layer = 0; layer < kMaxTerrainLayers; ++layer)
+        {
+            const u32 scaled = static_cast<u32>(at(texel, layer)) * 255u;
+            share[layer] = scaled / total;
+            remainder[layer] = scaled % total;
+            assigned += share[layer];
+        }
+        for (; assigned < 255u; ++assigned)
+        {
+            u32 best = 0;
+            for (u32 layer = 1; layer < kMaxTerrainLayers; ++layer)
+            {
+                best = remainder[layer] > remainder[best] ? layer : best;
+            }
+            ++share[best];
+            remainder[best] = 0;
+        }
+        for (u32 layer = 0; layer < kMaxTerrainLayers; ++layer)
+        {
+            at(texel, layer) = static_cast<u8>(share[layer]);
+        }
+    }
 }
 
 f32 terrainSampleHeight(const TerrainTileData& data, u32 x, u32 z) noexcept
@@ -196,8 +265,9 @@ Expected<std::vector<std::byte>, TerrainDataError> encodeTerrainData(const Terra
         return unexpected(TerrainDataError::Invalid);
     }
     const usize heightBytes = data.heights.size() * sizeof(u16);
+    const usize layerBytes = data.layerWeights.size();
     std::vector<std::byte> bytes;
-    bytes.reserve(kHeaderSize + kChunkHeaderSize + paddedSize(heightBytes) + kChecksumSize);
+    bytes.reserve(kHeaderSize + 2 * kChunkHeaderSize + paddedSize(heightBytes) + layerBytes + kChecksumSize);
     BinaryWriter writer(bytes);
     writer.writeBytes(std::as_bytes(std::span(kMagic)));
     writer.write(kTerrainDataFormatVersion);
@@ -213,6 +283,14 @@ Expected<std::vector<std::byte>, TerrainDataError> encodeTerrainData(const Terra
     for (usize pad = heightBytes; pad < paddedSize(heightBytes); ++pad)
     {
         writer.write(u8{0});
+    }
+    if (layerBytes != 0)
+    {
+        std::vector<u8> weights = data.layerWeights;
+        normalizeTerrainLayerWeights(data.resolution, weights);
+        writer.writeBytes(std::as_bytes(std::span(kLayerChunk)));
+        writer.write(static_cast<u32>(layerBytes));
+        writer.writeBytes(std::as_bytes(std::span(weights)));
     }
     writer.write(xxhash64(bytes));
     return bytes;
@@ -269,6 +347,16 @@ Expected<TerrainTileData, TerrainDataError> decodeTerrainData(std::span<const st
             return unexpected(TerrainDataError::Truncated);
         }
         const std::span<const std::byte> payload = reader.view(paddedSize(size)).first(size);
+        if (code == kLayerChunk)
+        {
+            if (!data.layerWeights.empty() || size != terrainLayerWeightBytes(data.resolution))
+            {
+                return unexpected(TerrainDataError::Invalid);
+            }
+            data.layerWeights.resize(size);
+            std::memcpy(data.layerWeights.data(), payload.data(), size);
+            continue;
+        }
         if (code != kHeightChunk)
         {
             continue;

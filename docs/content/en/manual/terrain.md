@@ -32,6 +32,7 @@ const illusion::Entity tile = world.create(
 | `castShadows` | true | Drawn into shadow maps. |
 | `layers` | 1 | Render layer bits, as `MeshRenderer::layers`. |
 | `decalLayers` | all (`0xFF`) | The decal layers it receives decals on; 0 receives none. |
+| `surfaceLayers` | none | Painted layers; the first eight are drawn (see [Painted layers](#painted-layers)). |
 
 ## Tiles
 
@@ -60,6 +61,13 @@ const illusion::TerrainTileData tile = illusion::makeTerrainTileData(257, height
 const auto bytes = illusion::encodeTerrainData(tile);
 ```
 
+A file may also hold the painted layer weights of the tile (the `SPLT` chunk): two RGBA8 maps at the height
+resolution, layers 0 to 3 in the first and 4 to 7 in the second, in `TerrainTileData::layerWeights`.
+`encodeTerrainData()` normalises the eight weights of each sample to sum to 255
+(`normalizeTerrainLayerWeights()`; a sample without weight gets the first layer), and
+`terrainLayerWeight(tile, x, z, layer)` reads one. A tile without the chunk shows its first layer everywhere.
+Files without it, written before, still read.
+
 `terrainHeightAt()` and `terrainNormalAt()` read the ground at a point of a tile on the CPU, on exactly the
 triangles the collider uses: each quad is split along its diagonal from (x, z) to (x + 1, z + 1).
 
@@ -69,8 +77,8 @@ ones as errors, and the export ships them unchanged.
 ## Terrain materials
 
 A terrain draws with a material whose shader is marked `[Terrain]`. `builtin:/shader/terrain` is the
-standard one: a flat colour and a slope colour blended by the steepness of the ground, times a detail texture
-repeated over the ground.
+standard one: with [painted layers](#painted-layers) it blends them; without, it draws a flat colour and a slope
+colour blended by the steepness of the ground, times a detail texture repeated over the ground.
 
 | Parameter | Default | Meaning |
 | --- | --- | --- |
@@ -81,6 +89,7 @@ repeated over the ground.
 | `roughness` | 0.9 | Roughness of the ground. |
 | `detailSize` | 4 | Metres one repeat of the detail texture covers. |
 | `detailTexture` | white | A colour texture projected from above and multiplied with the colour. |
+| `heightBlend` | 0.2 | With painted layers: how far below the highest layer (0 to 1 of height) another still blends in. |
 
 ```json
 {
@@ -100,6 +109,50 @@ projected from above; `input.uv` runs from 0 to 1 over the tile. A terrain shade
 
 A material of a `[Terrain]` shader draws only terrain: on a `MeshRenderer` it draws nothing. A `Terrain`
 whose material is not of a `[Terrain]` shader draws with `builtin:/shader/terrain` and logs a warning.
+
+## Painted layers
+
+`Terrain::surfaceLayers` lists the `TerrainLayer`s, of which the first eight are drawn (reflected as `illusion.TerrainLayer`). Each is a
+`.material` file of the standard shader whose base colour, normal, occlusion and metallic-roughness textures
+and factors are the look of the layer; the tiles' weights say where it shows.
+
+| Field | Default | Meaning |
+| --- | --- | --- |
+| `material` | none | A `.material` file of the standard shader; empty paints white. |
+| `tiling` | 4 | Metres covered by one repeat of the layer's textures. |
+| `triplanarSlope` | 45 degrees | Steepness above which the layer is projected from the sides too; 90 degrees never. |
+| `surface` | empty | Surface type (footsteps, impacts) where the layer is the heaviest; empty takes the material's. |
+
+```cpp
+illusion::Terrain& settings = world.get<illusion::Terrain>(terrain);
+settings.surfaceLayers.push_back({.material = illusion::AssetRef("game:/terrain/grass.material"),
+                                  .tiling = 3.0f,
+                                  .triplanarSlope = 0.79f,
+                                  .surface = "grass"});
+settings.surfaceLayers.push_back({.material = illusion::AssetRef("game:/terrain/rock.material"),
+                                  .tiling = 8.0f,
+                                  .triplanarSlope = 0.6f,
+                                  .surface = "rock"});
+```
+
+The renderer packs the layers' textures into three texture arrays per set of layer materials, one layer per
+`TerrainLayer`: base colour times its factor (BC7 sRGB), normal map (BC5), and occlusion, roughness and metallic
+with their factors plus the layer's height (BC7). All are resampled to the largest texture of any layer, rounded
+up to a power of two and at most 2048, on a background Job; the tiles draw once the arrays are ready. The height
+is the luminance of the layer's base colour texture: brighter texels stand higher.
+
+For each pixel `builtin:/shader/terrain` takes the four heaviest layers and blends them by height: where two
+weights are close, the higher layer shows through, so stones poke out of the sand instead of fading into it
+(`heightBlend`, 0.2, is how far below the highest a layer still blends in). On ground steeper than a layer's
+`triplanarSlope` that layer is projected along all three axes instead of only from above, so cliffs keep the
+texture's proportions instead of stretching it down the slope; the two projections blend over a narrow band.
+
+Other `[Terrain]` shaders get the layers too by declaring the fields the engine fills: `float resolution;`,
+`int layerCount;`, `float4 layer0` to `layer7` (tiling, cosine of the triplanar slope, normal scale), the
+textures `layerWeights0` and `layerWeights1` (`[Texture("black", "linear")]`) and the texture arrays
+`layerBaseColor`, `layerNormal` and `layerOrm` (`[TextureArray("color")]`, `"normal"`, `"linear"`). The helpers
+`terrainSampleUv()`, `terrainProjectionWeights()`, `terrainLayer()`, `terrainHeightBlend()` and
+`terrainTangentNormal()` of `illusion/Terrain.slang` do what the built-in shader does.
 
 ## Levels of detail
 
@@ -136,13 +189,16 @@ directly. Height fields are for static and kinematic bodies only. Navigation doe
 
 ## Not yet
 
-Painted surface layers, holes, streaming of tiles by distance, vegetation, grass, sculpting brushes and the
-editor tools follow in later steps of the roadmap (TERRAIN-2 to TERRAIN-9). Until then the heights come from
-`.terrain` files written by code or tools.
+Holes, streaming of tiles by distance, vegetation, grass, sculpting and painting brushes and the editor tools
+follow in later steps of the roadmap (TERRAIN-3 to TERRAIN-9). Until then the heights and layer weights come
+from `.terrain` files written by code or tools.
 
 ## Performance
 
 The selection is allocation-free and runs once per view on the render thread: the benchmark
 `terrain/select-64-tiles` selects the nodes of 64 tiles of 257 samples for a camera and four shadow
 cascades. A tile's height texture holds 4 bytes per sample (a 257-sample tile is 264 KB). Decoding a tile and
-building its node bounds is measured by `assets/terrain-decode`.
+building its node bounds is measured by `assets/terrain-decode`. Each tile with painted weights adds two RGBA8
+textures of 4 bytes per sample each; the layer arrays take one BC7, one BC5 and one BC7 layer per painted layer
+(at 2048, about 16 MB per layer with mips). The benchmark `render/terrain-1080p` draws a four-layer terrain of
+2 x 2 tiles at 1080p.
