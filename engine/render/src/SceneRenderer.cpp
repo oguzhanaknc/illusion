@@ -2301,6 +2301,7 @@ u32 SceneRenderer::Impl::cullTerrain(World& world, const RenderView& view, const
 {
     ILL_PROFILE_SCOPE_N("SceneRenderer::cullTerrain");
     stats.terrainNodes = 0;
+    stats.terrainMaskedNodes = 0;
     terrainTiles.clear();
     world.query<const Transform, const RenderTerrainTile, const Hierarchy>().without<Inactive>().each(
         [&](Entity entity, const Transform& transform, const RenderTerrainTile& tile,
@@ -2394,6 +2395,7 @@ u32 SceneRenderer::Impl::cullTerrain(World& world, const RenderView& view, const
             items[first + added] = DrawItem{
                 instance, patch, material, 0, 0, node.passes, glm::dot(offset, offset), bounds, kRigid};
             ++added;
+            stats.terrainMaskedNodes += material->alphaMode == AlphaMode::Mask ? 1u : 0u;
         }
         stats.terrainNodes += nodeCount;
         begin = end;

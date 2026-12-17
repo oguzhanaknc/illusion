@@ -296,6 +296,8 @@ TEST_CASE(
     CHECK_FALSE(terrain->worldOffset);
     REQUIRE(terrain->findTexture(kTerrainHeightsTexture) != nullptr);
     CHECK(terrain->findTexture(kTerrainHeightsTexture)->usage == ShaderTextureUsage::Linear);
+    REQUIRE(terrain->findTexture(kTerrainHolesTexture) != nullptr);
+    CHECK(terrain->findTexture(kTerrainHolesTexture)->usage == ShaderTextureUsage::Linear);
 
 #if ILL_ASSERTS_ENABLED
     test::ScopedAssertCatcher catcher;

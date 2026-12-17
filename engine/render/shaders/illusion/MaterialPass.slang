@@ -8,7 +8,7 @@
 //   ILLUSION_PARAMETER_PADDING: 32-bit words that pad Parameters to 256 bytes in a structured buffer;
 //   ILLUSION_SHADING_MODEL: the ShadingModel value (ShaderAsset.hpp);
 //   ILLUSION_TERRAIN: a terrain shader (ADR 0074): the vertex stage places CDLOD patch vertices on the tile's
-//   heightmap instead of transforming the mesh's.
+//   heightmap instead of transforming the mesh's; its masked variants cut the tile's holes.
 // Vertex input is the engine's Vertex plus the colour stream (MaterialVaryings.slang); the space-0 bindings are
 // those of ForwardBindings.slang or, for shadow casters, the shadow pass's. Material bindings: bound passes take
 // the parameter block at b0, the textures at t0..t7 and the texture arrays at t8..t11 of space 1 with one sampler
@@ -88,6 +88,13 @@ float4 illusionLoadTexture(uint material, Texture2DSlot texture, int2 texel)
     return g_textures[NonUniformResourceIndex(texture)].Load(int3(texel, 0));
 }
 
+uint2 illusionTextureSize(uint material, Texture2DSlot texture)
+{
+    uint2 size;
+    g_textures[NonUniformResourceIndex(texture)].GetDimensions(size.x, size.y);
+    return size;
+}
+
 float4 illusionSampleTextureArray(uint material, Texture2DArraySlot texture, float3 uv)
 {
     const uint samplerIndex = g_materialTable[material].header.x;
@@ -124,6 +131,13 @@ float4 illusionSampleTextureLevel(uint material, Texture2DSlot texture, float2 u
 float4 illusionLoadTexture(uint material, Texture2DSlot texture, int2 texel)
 {
     return g_materialTextures[min(texture, kMaxMaterialTextures - 1)].Load(int3(texel, 0));
+}
+
+uint2 illusionTextureSize(uint material, Texture2DSlot texture)
+{
+    uint2 size;
+    g_materialTextures[min(texture, kMaxMaterialTextures - 1)].GetDimensions(size.x, size.y);
+    return size;
 }
 
 float4 illusionSampleTextureArray(uint material, Texture2DArraySlot texture, float3 uv)
@@ -245,6 +259,18 @@ TerrainVertex terrainVertex(InstanceData instance, float3 patch, float3 camera)
     vertex.uv = texel / last;
     return vertex;
 }
+
+#if defined(ILLUSION_ALPHA_MASK)
+// True if tile UV @p uv lies on a hole: the holes texture has one texel per quad, black at holes. The UV is the
+// texel position over the quads per edge, so the quad is its whole part at the texture's size.
+bool terrainHole(uint material, float2 uv)
+{
+    const Texture2DSlot holes = illusionMaterialParameters(material).holes;
+    const float2 size = float2(illusionTextureSize(material, holes));
+    const int2 quad = int2(clamp(floor(uv * size), 0.0, size - 1.0));
+    return illusionLoadTexture(material, holes, quad).r < 0.5;
+}
+#endif
 #endif
 
 [shader("vertex")]
@@ -363,16 +389,32 @@ SurfaceInput surfaceInput(VertexOutput input, bool frontFace)
     return surface;
 }
 
-// True if the pixel is not drawn: cut by the alpha mask, or left to the other level of a cross-fade.
+// True if the pixel is not drawn: cut by the alpha mask (on terrain: on a hole of its tile, whatever the
+// opacity), or left to the other level of a cross-fade.
 bool discarded(VertexOutput input, SurfaceOutput surface)
 {
-#if defined(ILLUSION_ALPHA_MASK)
+#if defined(ILLUSION_ALPHA_MASK) && defined(ILLUSION_TERRAIN)
+    if (terrainHole(input.material, input.uv))
+    {
+        return true;
+    }
+#elif defined(ILLUSION_ALPHA_MASK)
     if (surface.opacity < surface.opacityMask)
     {
         return true;
     }
 #endif
     return lodFadeDiscard(input.lod, input.position.xy);
+}
+
+// discarded() in the passes that do not shade: terrain cuts its holes without running surface().
+bool prepassDiscarded(VertexOutput input, bool frontFace)
+{
+#if defined(ILLUSION_TERRAIN)
+    return discarded(input, defaultSurface());
+#else
+    return discarded(input, surface(surfaceInput(input, frontFace)));
+#endif
 }
 
 #if defined(ILLUSION_PASS_FORWARD) || defined(ILLUSION_PASS_FORWARD_BINDLESS)
@@ -630,7 +672,7 @@ float4 fragmentMain(VertexOutput input, bool frontFace: SV_IsFrontFace) : SV_Tar
 void fragmentMain(VertexOutput input, bool frontFace: SV_IsFrontFace)
 {
 #if defined(ILLUSION_ALPHA_MASK)
-    if (discarded(input, surface(surfaceInput(input, frontFace))))
+    if (prepassDiscarded(input, frontFace))
     {
         discard;
     }
@@ -654,7 +696,7 @@ struct PrepassMotion
 PrepassMotion fragmentMain(VertexOutput input, bool frontFace: SV_IsFrontFace)
 {
 #if defined(ILLUSION_ALPHA_MASK)
-    if (discarded(input, surface(surfaceInput(input, frontFace))))
+    if (prepassDiscarded(input, frontFace))
     {
         discard;
     }
@@ -696,7 +738,7 @@ struct PrepassIds
 PrepassIds fragmentMain(VertexOutput input, bool frontFace: SV_IsFrontFace)
 {
 #if defined(ILLUSION_ALPHA_MASK)
-    if (discarded(input, surface(surfaceInput(input, frontFace))))
+    if (prepassDiscarded(input, frontFace))
     {
         discard;
     }

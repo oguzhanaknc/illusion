@@ -24,6 +24,7 @@ struct Parameters
     float4 layer6;
     float4 layer7;
     [Texture("black", "linear")] Texture2DSlot heights;
+    [Texture("white", "linear")] Texture2DSlot holes;
     [Texture("white", "color")] Texture2DSlot detailTexture;
     [Texture("black", "linear")] Texture2DSlot layerWeights0;
     [Texture("black", "linear")] Texture2DSlot layerWeights1;

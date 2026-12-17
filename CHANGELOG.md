@@ -10,6 +10,12 @@ version changes are in the contributor guide ("Versions and releases"). The vers
 
 ### Added
 
+- Terrain holes (TERRAIN-3, ADR 0074): the `HOLE` chunk of `.terrain` files with one bit per quad
+  (`TerrainTileData::holes`, `setTerrainHole()`, `terrainQuadIsHole()`, `terrainHasHoles()`,
+  `terrainSampleIsHole()`, `makeTerrainHoleTexels()`); tiles with holes draw through the masked variants of their
+  terrain shader, which discard the pixels over a hole in every pass, while tiles without holes keep the opaque
+  pipelines (`RenderStats::terrainMaskedNodes`); height field colliders leave out the triangles at hole samples
+  (`kHeightFieldHole`). `[Terrain]` shaders must now declare `[Texture("white", "linear")] Texture2DSlot holes;`.
 - Painted terrain layers (TERRAIN-2, ADR 0074): `Terrain::surfaceLayers` (`illusion.TerrainLayer`: material,
   tiling, triplanar slope, surface type), the `SPLT` chunk of `.terrain` files with two RGBA8 weight maps
   (`TerrainTileData::layerWeights`, `normalizeTerrainLayerWeights()`, `terrainLayerWeight()`), layer packing into

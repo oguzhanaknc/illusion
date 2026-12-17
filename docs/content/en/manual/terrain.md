@@ -101,11 +101,12 @@ colour blended by the steepness of the ground, times a detail texture repeated o
 }
 ```
 
-To write your own, mark the `Parameters` struct of a `.shader` with `[Terrain]`. The struct must declare a
-linear texture field named `heights`: the renderer fills it with the tile's height texture. In the surface
+To write your own, mark the `Parameters` struct of a `.shader` with `[Terrain]`. The struct must declare the
+linear texture fields `heights` (`[Texture("black", "linear")]`) and `holes` (`[Texture("white", "linear")]`):
+the renderer fills them with the tile's height texture and its [hole](#holes) mask. In the surface
 function, `terrainSlope(input)` gives the steepness and `terrainPlanar(input, texture, size)` samples a texture
 projected from above; `input.uv` runs from 0 to 1 over the tile. A terrain shader cannot move its vertices
-(`worldOffset()`), and it has no masked or blended variant.
+(`worldOffset()`), and it has no blended variant; its masked variant cuts the holes.
 
 A material of a `[Terrain]` shader draws only terrain: on a `MeshRenderer` it draws nothing. A `Terrain`
 whose material is not of a `[Terrain]` shader draws with `builtin:/shader/terrain` and logs a warning.
@@ -154,6 +155,36 @@ textures `layerWeights0` and `layerWeights1` (`[Texture("black", "linear")]`) an
 `terrainSampleUv()`, `terrainProjectionWeights()`, `terrainLayer()`, `terrainHeightBlend()` and
 `terrainTangentNormal()` of `illusion/Terrain.slang` do what the built-in shader does.
 
+## Holes
+
+A tile can leave out ground quad by quad, for cave mouths, wells and tunnels. The `HOLE` chunk of its file holds
+one bit per quad (`TerrainTileData::holes`, rows along +Z); `setTerrainHole(tile, x, z, true)` cuts quad
+(x, z), between samples x and x + 1, z and z + 1, and `terrainQuadIsHole()` reads it back. A tile without holes
+writes no chunk, and files written before still read.
+
+```cpp
+illusion::TerrainTileData tile = illusion::makeTerrainTileData(257, heights, -20.0f, 80.0f);
+for (illusion::u32 z = 100; z < 110; ++z)
+{
+    for (illusion::u32 x = 40; x < 48; ++x)
+    {
+        illusion::setTerrainHole(tile, x, z, true); // a cave mouth of 8 x 10 quads
+    }
+}
+const auto bytes = illusion::encodeTerrainData(tile);
+```
+
+A tile with holes draws through the masked variant of its terrain shader: every pass (camera, shadow maps, depth
+prepass, motion vectors, Entity ids) discards the pixels over a hole quad, whatever opacity `surface()`
+returns. Tiles without holes keep the opaque pipelines and their early depth test, so holes cost nothing where
+there are none. `RenderStats::terrainMaskedNodes` counts the nodes drawn masked.
+
+The tile's collider has no collision at a sample when every quad of the tile around it is a hole
+(`terrainSampleIsHole()`), and leaves out the triangles that touch such a sample. Characters and bodies fall
+through a hole wider than they are and stand on the ground at its edge. The collider keeps a triangle in two
+corner quads of a hole, and a hole of a single quad is drawn but still collides. Holes at a tile border work
+the same way: each tile counts only its own quads.
+
 ## Levels of detail
 
 The renderer draws a terrain with continuous distance-dependent levels of detail (CDLOD). Every tile is a
@@ -189,8 +220,8 @@ directly. Height fields are for static and kinematic bodies only. Navigation doe
 
 ## Not yet
 
-Holes, streaming of tiles by distance, vegetation, grass, sculpting and painting brushes and the editor tools
-follow in later steps of the roadmap (TERRAIN-3 to TERRAIN-9). Until then the heights and layer weights come
+Streaming of tiles by distance, vegetation, grass, sculpting and painting brushes and the editor tools follow
+in later steps of the roadmap (TERRAIN-4 to TERRAIN-9). Until then the heights, layer weights and holes come
 from `.terrain` files written by code or tools.
 
 ## Performance

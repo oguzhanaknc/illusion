@@ -16,6 +16,7 @@ namespace
 constexpr std::array<char, 8> kMagic{'I', 'L', 'T', 'E', 'R', 'R', 'A', 'N'};
 constexpr std::array<char, 4> kHeightChunk{'H', 'G', 'H', 'T'};
 constexpr std::array<char, 4> kLayerChunk{'S', 'P', 'L', 'T'};
+constexpr std::array<char, 4> kHoleChunk{'H', 'O', 'L', 'E'};
 constexpr usize kChecksumSize = sizeof(u64);
 constexpr usize kHeaderSize = kMagic.size() + 4 * sizeof(u32);
 constexpr usize kChunkHeaderSize = 8;
@@ -81,7 +82,81 @@ bool isValidTerrainData(const TerrainTileData& data) noexcept
            data.heights.size() == static_cast<usize>(data.resolution) * data.resolution &&
            validRange(data.minHeight, data.maxHeight) &&
            (data.layerWeights.empty() ||
-            data.layerWeights.size() == terrainLayerWeightBytes(data.resolution));
+            data.layerWeights.size() == terrainLayerWeightBytes(data.resolution)) &&
+           (data.holes.empty() || data.holes.size() == terrainHoleBytes(data.resolution));
+}
+
+bool terrainQuadIsHole(const TerrainTileData& data, u32 x, u32 z) noexcept
+{
+    if (data.holes.empty())
+    {
+        return false;
+    }
+    const usize quad = static_cast<usize>(z) * (data.resolution - 1u) + x;
+    return (data.holes[quad / 8u] & (1u << (quad % 8u))) != 0;
+}
+
+void setTerrainHole(TerrainTileData& data, u32 x, u32 z, bool hole)
+{
+    if (data.holes.empty())
+    {
+        if (!hole)
+        {
+            return;
+        }
+        data.holes.assign(terrainHoleBytes(data.resolution), 0);
+    }
+    const usize quad = static_cast<usize>(z) * (data.resolution - 1u) + x;
+    const auto bit = static_cast<u8>(1u << (quad % 8u));
+    data.holes[quad / 8u] =
+        static_cast<u8>(hole ? data.holes[quad / 8u] | bit : data.holes[quad / 8u] & ~bit);
+}
+
+bool terrainHasHoles(const TerrainTileData& data) noexcept
+{
+    return std::ranges::any_of(data.holes, [](u8 bits) { return bits != 0; });
+}
+
+bool terrainSampleIsHole(const TerrainTileData& data, u32 x, u32 z) noexcept
+{
+    if (data.holes.empty())
+    {
+        return false;
+    }
+    const u32 last = data.resolution - 1u;
+    for (u32 qz = z == 0 ? 0 : z - 1u; qz <= std::min(z, last - 1u); ++qz)
+    {
+        for (u32 qx = x == 0 ? 0 : x - 1u; qx <= std::min(x, last - 1u); ++qx)
+        {
+            if (!terrainQuadIsHole(data, qx, qz))
+            {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
+std::vector<std::byte> makeTerrainHoleTexels(const TerrainTileData& data)
+{
+    std::vector<std::byte> texels;
+    if (!terrainHasHoles(data))
+    {
+        return texels;
+    }
+    const u32 quads = data.resolution - 1u;
+    texels.resize(static_cast<usize>(quads) * quads * 4u);
+    for (u32 z = 0; z < quads; ++z)
+    {
+        for (u32 x = 0; x < quads; ++x)
+        {
+            const std::byte value = terrainQuadIsHole(data, x, z) ? std::byte{0} : std::byte{255};
+            std::fill_n(texels.begin() +
+                            static_cast<std::ptrdiff_t>((static_cast<usize>(z) * quads + x) * 4u),
+                        4, value);
+        }
+    }
+    return texels;
 }
 
 u8 terrainLayerWeight(const TerrainTileData& data, u32 x, u32 z, u32 layer) noexcept
@@ -266,8 +341,10 @@ Expected<std::vector<std::byte>, TerrainDataError> encodeTerrainData(const Terra
     }
     const usize heightBytes = data.heights.size() * sizeof(u16);
     const usize layerBytes = data.layerWeights.size();
+    const usize holeBytes = terrainHasHoles(data) ? data.holes.size() : 0u;
     std::vector<std::byte> bytes;
-    bytes.reserve(kHeaderSize + 2 * kChunkHeaderSize + paddedSize(heightBytes) + layerBytes + kChecksumSize);
+    bytes.reserve(kHeaderSize + 3 * kChunkHeaderSize + paddedSize(heightBytes) + layerBytes +
+                  paddedSize(holeBytes) + kChecksumSize);
     BinaryWriter writer(bytes);
     writer.writeBytes(std::as_bytes(std::span(kMagic)));
     writer.write(kTerrainDataFormatVersion);
@@ -291,6 +368,16 @@ Expected<std::vector<std::byte>, TerrainDataError> encodeTerrainData(const Terra
         writer.writeBytes(std::as_bytes(std::span(kLayerChunk)));
         writer.write(static_cast<u32>(layerBytes));
         writer.writeBytes(std::as_bytes(std::span(weights)));
+    }
+    if (holeBytes != 0)
+    {
+        writer.writeBytes(std::as_bytes(std::span(kHoleChunk)));
+        writer.write(static_cast<u32>(holeBytes));
+        writer.writeBytes(std::as_bytes(std::span(data.holes)));
+        for (usize pad = holeBytes; pad < paddedSize(holeBytes); ++pad)
+        {
+            writer.write(u8{0});
+        }
     }
     writer.write(xxhash64(bytes));
     return bytes;
@@ -355,6 +442,16 @@ Expected<TerrainTileData, TerrainDataError> decodeTerrainData(std::span<const st
             }
             data.layerWeights.resize(size);
             std::memcpy(data.layerWeights.data(), payload.data(), size);
+            continue;
+        }
+        if (code == kHoleChunk)
+        {
+            if (!data.holes.empty() || size != terrainHoleBytes(data.resolution))
+            {
+                return unexpected(TerrainDataError::Invalid);
+            }
+            data.holes.resize(size);
+            std::memcpy(data.holes.data(), payload.data(), size);
             continue;
         }
         if (code != kHeightChunk)

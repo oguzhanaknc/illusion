@@ -200,6 +200,7 @@ struct TerrainFileEntry
 struct TerrainTileEntry
 {
     TextureHandle heights;
+    TextureHandle holes;                                          // empty for a tile without holes
     std::array<TextureHandle, kTerrainLayerWeightMaps> weights{}; // empty for a tile without weights
     MaterialHandle material;
     AssetId file;
@@ -2173,6 +2174,7 @@ struct RenderAssetResolver::Impl
     {
         cache->resources->releaseMaterial(tile.material);
         cache->resources->releaseTexture(tile.heights);
+        cache->resources->releaseTexture(tile.holes);
         for (const TextureHandle weights : tile.weights)
         {
             cache->resources->releaseTexture(weights);
@@ -2597,7 +2599,7 @@ struct RenderAssetResolver::Impl
         {
             desc = entry.desc;
             std::erase_if(desc.shaderTextures, [](const ShaderTextureValue& texture) {
-                return texture.name == kTerrainHeightsTexture ||
+                return texture.name == kTerrainHeightsTexture || texture.name == kTerrainHolesTexture ||
                        std::ranges::find(kTerrainLayerWeightTextures, texture.name) !=
                            kTerrainLayerWeightTextures.end() ||
                        std::ranges::find(kTerrainLayerTextureArrays, texture.name) !=
@@ -2831,6 +2833,16 @@ struct RenderAssetResolver::Impl
                 entry.heights = cache->resources->createTexture(image, "Terrain heights");
                 entry.file = tile.data.id;
                 entry.terrainMaterial = terrain->material.id;
+                if (terrainHasHoles(*file.data))
+                {
+                    const u32 quads = file.data->resolution - 1u;
+                    Image holes;
+                    holes.format = ImageFormat::RGBA8;
+                    holes.data = makeTerrainHoleTexels(*file.data);
+                    holes.mips.push_back(
+                        ImageMip{.width = quads, .height = quads, .offset = 0, .size = holes.data.size()});
+                    entry.holes = cache->resources->createTexture(holes, "Terrain holes");
+                }
                 const usize mapBytes = file.data->layerWeights.size() / kTerrainLayerWeightMaps;
                 for (usize map = 0; map < kTerrainLayerWeightMaps && mapBytes != 0; ++map)
                 {
@@ -2847,8 +2859,16 @@ struct RenderAssetResolver::Impl
                 }
             }
             MaterialDesc desc = *material;
+            // Only tiles with holes take the masked pipelines; the others keep the opaque ones and early
+            // depth.
+            desc.parameters.alphaMode = entry.holes.index != 0 ? AlphaMode::Mask : AlphaMode::Opaque;
             desc.shaderTextures.push_back(
                 ShaderTextureValue{std::string(kTerrainHeightsTexture), entry.heights});
+            if (entry.holes.index != 0)
+            {
+                desc.shaderTextures.push_back(
+                    ShaderTextureValue{std::string(kTerrainHolesTexture), entry.holes});
+            }
             for (usize map = 0; map < kTerrainLayerWeightMaps; ++map)
             {
                 desc.shaderTextures.push_back(

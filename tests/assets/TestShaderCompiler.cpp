@@ -951,3 +951,35 @@ TEST_CASE("cooked decal shaders load with their channels, and malformed ones nev
     CHECK(scorch->decalChannels == (DecalChannels::BaseColor | DecalChannels::ORM | DecalChannels::Emission));
     CHECK(scorch->variants.size() == 2);
 }
+
+TEST_CASE("the terrain shader compiles opaque and masked surface variants and needs its holes texture")
+{
+    const std::filesystem::path path = utf8Path(ILLUSION_TEST_SHADER_LIBRARY) / "illusion" / "Terrain.shader";
+    std::ifstream file(path, std::ios::binary);
+    REQUIRE(file.good());
+    std::ostringstream text;
+    text << file.rdbuf();
+    const ShaderCompileResult result = sharedCompiler().compile("builtin:/shader/terrain", text.str());
+    INFO(describe(result));
+    REQUIRE(result.succeeded());
+    const ShaderAsset& shader = *result.shader;
+    CHECK(shader.terrain);
+    REQUIRE(shader.findTexture(kTerrainHolesTexture) != nullptr);
+    CHECK(shader.findTexture(kTerrainHolesTexture)->fallback == ShaderTextureFallback::White);
+    for (u32 pass = 0; pass < kShaderPassCount; ++pass)
+    {
+        const auto shaderPass = static_cast<ShaderPass>(pass);
+        CAPTURE(shaderPassName(shaderPass));
+        for (const AlphaMode mode : {AlphaMode::Opaque, AlphaMode::Mask})
+        {
+            CHECK((shader.variant(shaderPass, mode) != nullptr) == shaderVariantExists(shaderPass, mode));
+        }
+        CHECK(shader.variant(shaderPass, AlphaMode::Blend) == nullptr);
+    }
+    CHECK(shader.variant(ShaderPass::ShadowCaster, AlphaMode::Mask) != nullptr);
+
+    checkError(
+        "[Terrain]\nstruct Parameters\n{\n    [Texture(\"black\", \"linear\")] Texture2DSlot heights;\n};\n\n"
+        "SurfaceOutput surface(SurfaceInput input)\n{\n    return defaultSurface();\n}\n",
+        1, 2, "Texture2DSlot holes;");
+}

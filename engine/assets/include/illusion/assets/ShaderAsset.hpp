@@ -149,19 +149,24 @@ inline constexpr u32 kShaderPassCount = 8;
 }
 
 /// True if a shader with the decal channels @p decal and the terrain flag @p terrain has a variant for @p
-/// pass and @p mode. Terrain shaders (`[Terrain]`, ADR 0074) are drawn opaque in every surface pass.
+/// pass and @p mode. Terrain shaders (`[Terrain]`, ADR 0074) are drawn opaque in every surface pass, and
+/// masked (cutting the tile's holes) for tiles with holes.
 [[nodiscard]] constexpr bool shaderVariantExists(ShaderPass pass, AlphaMode mode, DecalChannels decal,
                                                  bool terrain) noexcept
 {
     if (terrain)
     {
-        return decal == DecalChannels::None && mode == AlphaMode::Opaque && shaderVariantExists(pass, mode);
+        return decal == DecalChannels::None && mode != AlphaMode::Blend && shaderVariantExists(pass, mode);
     }
     return shaderVariantExists(pass, mode, decal);
 }
 
 /// Name of the texture a terrain shader declares for the heights and normals of each tile (ADR 0074).
 inline constexpr std::string_view kTerrainHeightsTexture = "heights";
+
+/// Name of the texture a terrain shader declares for the hole mask of each tile, one texel per quad, black at
+/// holes (`[Texture("white", "linear")]`; the engine sets it, ADR 0074).
+inline constexpr std::string_view kTerrainHolesTexture = "holes";
 
 /// Names of the textures a terrain shader declares for the painted layer weights of each tile: layers 0 to 3,
 /// then 4 to 7 (`[Texture("black", "linear")]`; the engine sets them, ADR 0074).

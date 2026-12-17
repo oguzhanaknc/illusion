@@ -2712,7 +2712,7 @@ covered with grass and trees, queried by game code.
   `builtin:/shader/terrain`. Done: a four-layer terrain matches its golden `terrain-layers`; bound and bindless
   agree; triplanar removes stretching on a 60-degree slope (test against the planar image); layer packing and
   weight normalisation tested on the CPU; benchmark `render/terrain-1080p` within the budget's terrain share.
-- TERRAIN-3 (`implementer`): Holes. The `HOLE` chunk, the masked variant of terrain shaders for tiles with holes,
+- ✅ TERRAIN-3 (`implementer`): Holes. The `HOLE` chunk, the masked variant of terrain shaders for tiles with holes,
   no-collision samples in the height field. Done: a character falls through a hole and walks around its edge;
   golden `terrain-holes`; tiles without holes keep the opaque pipelines (tested).
 - TERRAIN-4 (`implementer`): Streaming. `Terrain::streamingDistance`, loads ordered by distance, release after a

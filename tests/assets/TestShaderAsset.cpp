@@ -277,6 +277,22 @@ TEST_CASE("blended materials have variants only in the forward passes and for En
     CHECK_FALSE(shaderVariantExists(ShaderPass::MotionVectors, AlphaMode::Blend));
 }
 
+TEST_CASE("terrain shaders have opaque and masked variants in every surface pass and no blended ones")
+{
+    for (u32 pass = 0; pass < kShaderPassCount; ++pass)
+    {
+        const auto shaderPass = static_cast<ShaderPass>(pass);
+        CAPTURE(shaderPassName(shaderPass));
+        CHECK(shaderVariantExists(shaderPass, AlphaMode::Opaque, DecalChannels::None, true) ==
+              shaderVariantExists(shaderPass, AlphaMode::Opaque));
+        CHECK(shaderVariantExists(shaderPass, AlphaMode::Mask, DecalChannels::None, true) ==
+              shaderVariantExists(shaderPass, AlphaMode::Mask));
+        CHECK_FALSE(shaderVariantExists(shaderPass, AlphaMode::Blend, DecalChannels::None, true));
+    }
+    CHECK(shaderVariantExists(ShaderPass::ShadowCaster, AlphaMode::Mask, DecalChannels::None, true));
+    CHECK_FALSE(shaderVariantExists(ShaderPass::Forward, AlphaMode::Mask, DecalChannels::BaseColor, true));
+}
+
 TEST_CASE("shader enumerations have stable names")
 {
     CHECK(shadingModelName(ShadingModel::TwoSidedFoliage) == "TwoSidedFoliage");

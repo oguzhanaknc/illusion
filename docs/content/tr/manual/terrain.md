@@ -105,11 +105,12 @@ karıştırılan bir düz renk ve bir eğim rengi çizer, zemin üzerinde tekrar
 ```
 
 Kendinizinkini yazmak için bir `.shader` dosyasının `Parameters` struct'ını `[Terrain]` ile işaretleyin.
-Struct, `heights` adlı doğrusal (linear) bir Texture alanı bildirmelidir: renderer onu tile'ın yükseklik
-Texture'ı ile doldurur. Surface fonksiyonunda `terrainSlope(input)` dikliği verir,
+Struct, doğrusal (linear) `heights` (`[Texture("black", "linear")]`) ve `holes`
+(`[Texture("white", "linear")]`) Texture alanlarını bildirmelidir: renderer onları tile'ın yükseklik Texture'ı ve
+[delik](#holes) maskesiyle doldurur. Surface fonksiyonunda `terrainSlope(input)` dikliği verir,
 `terrainPlanar(input, texture, size)` yukarıdan yansıtılan bir Texture'ı örnekler; `input.uv` tile boyunca 0'dan
-1'e gider. Bir terrain Shader'ı vertex'lerini hareket ettiremez (`worldOffset()`) ve maskeli ya da
-karıştırılmış (blend) bir varyantı yoktur.
+1'e gider. Bir terrain Shader'ı vertex'lerini hareket ettiremez (`worldOffset()`) ve karıştırılmış (blend) bir
+varyantı yoktur; maskeli varyantı delikleri keser.
 
 `[Terrain]` Shader'ının bir Material'i yalnızca arazi çizer: bir `MeshRenderer` üzerinde hiçbir şey çizmez.
 Material'i `[Terrain]` Shader'ı olmayan bir `Terrain`, `builtin:/shader/terrain` ile çizilir ve bir uyarı
@@ -160,6 +161,38 @@ Diğer `[Terrain]` Shader'ları da motorun doldurduğu alanları bildirerek katm
 `illusion/Terrain.slang` dosyasının `terrainSampleUv()`, `terrainProjectionWeights()`, `terrainLayer()`,
 `terrainHeightBlend()` ve `terrainTangentNormal()` yardımcıları yerleşik Shader'ın yaptığını yapar.
 
+## Delikler {#holes}
+
+Bir tile, mağara ağızları, kuyular ve tüneller için zemini dörtgen dörtgen dışarıda bırakabilir. Dosyasının
+`HOLE` chunk'ı her dörtgen için bir bit tutar (`TerrainTileData::holes`, satırlar +Z boyunca);
+`setTerrainHole(tile, x, z, true)` x ile x + 1, z ile z + 1 örnekleri arasındaki (x, z) dörtgenini keser,
+`terrainQuadIsHole()` onu geri okur. Deliği olmayan bir tile chunk yazmaz; daha önce yazılmış dosyalar
+okunmaya devam eder.
+
+```cpp
+illusion::TerrainTileData tile = illusion::makeTerrainTileData(257, heights, -20.0f, 80.0f);
+for (illusion::u32 z = 100; z < 110; ++z)
+{
+    for (illusion::u32 x = 40; x < 48; ++x)
+    {
+        illusion::setTerrainHole(tile, x, z, true); // a cave mouth of 8 x 10 quads
+    }
+}
+const auto bytes = illusion::encodeTerrainData(tile);
+```
+
+Deliği olan bir tile, terrain Shader'ının maskeli varyantıyla çizilir: her geçiş (kamera, gölge haritaları,
+depth prepass, hareket vektörleri, Entity kimlikleri), `surface()` hangi opaklığı döndürürse döndürsün, delikli
+bir dörtgenin üzerindeki pikselleri atar (discard). Deliği olmayan tile'lar opak Pipeline'larını ve erken
+derinlik testlerini korur; böylece delik olmayan yerde delikler hiçbir şeye mal olmaz.
+`RenderStats::terrainMaskedNodes` maskeli çizilen node'ları sayar.
+
+Tile'ın collider'ı, bir örneğin çevresindeki tile dörtgenlerinin hepsi delikse o örnekte çarpışmaz
+(`terrainSampleIsHole()`) ve böyle bir örneğe değen üçgenleri dışarıda bırakır. Karakterler ve gövdeler
+kendilerinden geniş bir delikten düşer ve kenarındaki zeminde durur. Collider bir deliğin iki köşe dörtgeninde
+birer üçgen tutar; tek dörtgenlik bir delik çizilir ama çarpışmaya devam eder. Tile sınırındaki delikler de
+aynı şekilde çalışır: her tile yalnızca kendi dörtgenlerini sayar.
+
 ## Ayrıntı seviyeleri {#ayrinti-seviyeleri}
 
 Renderer bir araziyi mesafeye bağlı sürekli ayrıntı seviyeleri (CDLOD) ile çizer. Her tile bir node
@@ -196,9 +229,9 @@ bake etmez.
 
 ## Henüz olmayanlar {#henuz-olmayanlar}
 
-Delikler, tile'ların mesafeye göre stream edilmesi, bitki örtüsü, çimen, şekillendirme ve boyama fırçaları ve
-editör araçları yol haritasının sonraki adımlarında gelecek (TERRAIN-3 ile TERRAIN-9). O zamana kadar
-yükseklikler ve katman ağırlıkları kod veya araçlarla yazılan `.terrain` dosyalarından gelir.
+Tile'ların mesafeye göre stream edilmesi, bitki örtüsü, çimen, şekillendirme ve boyama fırçaları ve editör
+araçları yol haritasının sonraki adımlarında gelecek (TERRAIN-4 ile TERRAIN-9). O zamana kadar yükseklikler,
+katman ağırlıkları ve delikler kod veya araçlarla yazılan `.terrain` dosyalarından gelir.
 
 ## Performans {#performans}
 
