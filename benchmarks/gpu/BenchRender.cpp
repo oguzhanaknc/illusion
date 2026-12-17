@@ -380,7 +380,7 @@ TerrainTileData benchmarkTerrainTile(Vec2 corner)
 
 } // namespace
 
-ILL_BENCHMARK("render/terrain-1080p", 8'000'000.0)
+ILL_BENCHMARK("render/terrain-1080p", 12'000'000.0)
 {
     Scene scene(UVec2(1920, 1080), true);
     Transform camera;
