@@ -2689,7 +2689,7 @@ covered with grass and trees, queried by game code.
   painted vegetation with octahedral impostors; GPU grass from density maps; budget: terrain and grass at most
   2 ms of GPU time for a 2 x 2 km world at 1080p on an RTX 4070 SUPER, the shooter at 120 fps or more). Nine
   work packages, one PR each:
-- TERRAIN-1 (`implementer`): Terrain core. The `illusion::terrain` library with `Terrain` and `TerrainTile`
+- ✅ TERRAIN-1 (`implementer`): Terrain core. The `illusion::terrain` library with `Terrain` and `TerrainTile`
   (`TerrainComponents.hpp`, "illusion.Terrain", "illusion.TerrainTile"), `selectTerrainNodes()` (`TerrainLod.hpp`)
   and height sampling (`TerrainSampling.hpp`); the `.terrain` format (`TerrainData.hpp`: `encodeTerrainData()`,
   `decodeTerrainData()`, `TerrainDataError`, chunk `HGHT`, node min/max tree on decode),
@@ -2706,7 +2706,7 @@ covered with grass and trees, queried by game code.
   `render-captures`); a body dropped on a tile rests on the height field at the sampled height; benchmarks
   `terrain/select-64-tiles` and `assets/terrain-decode`; the showcase's `build.jsonl` sets every `Terrain` and
   `TerrainTile` field; manual page `manual/terrain.md` (EN/TR).
-- TERRAIN-2 (`implementer`): Painted layers. `Terrain::surfaceLayers` (`TerrainLayer`), the `SPLT` chunk, texture
+- ✅ TERRAIN-2 (`implementer`): Painted layers. `Terrain::surfaceLayers` (`TerrainLayer`), the `SPLT` chunk, texture
   array parameters in ADR 0063 (`Texture2DArraySlot`, bound and bindless), the layer arrays packed by the
   resolver, height-based blending of the four heaviest layers and triplanar sampling on slopes in
   `builtin:/shader/terrain`. Done: a four-layer terrain matches its golden `terrain-layers`; bound and bindless
