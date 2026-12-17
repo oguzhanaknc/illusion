@@ -73,6 +73,7 @@ plugins:
             Decals: Decal'ler
             Reflection probes: Yansıma probe'ları
             Irradiance volumes: Işınım hacimleri
+            Terrain: Arazi
             Animation: Animasyon
             Material shaders: Material Shader'ları
             Navigation: Navigasyon
@@ -164,6 +165,7 @@ nav:
       - Decals: manual/decals.md
       - Reflection probes: manual/reflection-probes.md
       - Irradiance volumes: manual/irradiance-volumes.md
+      - Terrain: manual/terrain.md
       - Animation: manual/animation.md
       - Material shaders: manual/material-shaders.md
       - Cameras: manual/cameras.md

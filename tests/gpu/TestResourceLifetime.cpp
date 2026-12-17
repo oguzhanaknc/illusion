@@ -154,6 +154,7 @@ TEST_CASE("released resources are freed once the GPU is done, and 100 cycles kee
         const u32 textures = resources.textureCount();
         const u32 materials = resources.materialCount();
         const u32 environments = resources.environmentCount();
+        const usize vertices = resources.statistics().vertices; // the built-in terrain patch
         const MeshData cube = makeCube();
         const MeshData sphere = makeSphere(0.5f, 16, 8);
         const Image image = makeSolidImage(8, 8, Vec4(1.0f, 0.5f, 0.0f, 1.0f), ImageFormat::RGBA8);
@@ -198,7 +199,7 @@ TEST_CASE("released resources are freed once the GPU is done, and 100 cycles kee
             }
         }
         CHECK(sameStatistics(resources.statistics(), steady));
-        CHECK(resources.statistics().vertices == sphere.vertices.size());
+        CHECK(resources.statistics().vertices == vertices + sphere.vertices.size());
         CHECK(resources.statistics().freeRanges == 0);
         CHECK(resources.meshCount() == meshes + 1);
         CHECK(resources.textureCount() == textures);

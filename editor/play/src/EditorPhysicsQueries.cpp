@@ -170,9 +170,10 @@ void EditorPhysicsQueries::dropDistances(World& world, WorldPoseFunction pose,
         for (const Entity member : query.members)
         {
             const Collider* collider = world.tryGet<Collider>(member);
-            if (collider == nullptr || collider->shape == ColliderShape::Mesh || !isActive(world, member))
+            if (collider == nullptr || collider->shape == ColliderShape::Mesh ||
+                collider->shape == ColliderShape::HeightField || !isActive(world, member))
             {
-                continue; // triangle meshes cannot be swept
+                continue; // triangle meshes and height fields cannot be swept
             }
             Collider shape = *collider;
             if (collider->shape == ColliderShape::ConvexHull)

@@ -758,6 +758,7 @@ struct NavWorld::Impl
         }
         case ColliderShape::ConvexHull:
         case ColliderShape::Mesh:
+        case ColliderShape::HeightField:
             break;
         }
         if (!collider.mesh)

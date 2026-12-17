@@ -76,6 +76,7 @@ enum class AssetKind : u8
     BehaviorTree,   ///< A behaviour tree file (`.behavior`).
     Shader,         ///< A material shader file (`.shader`).
     Probes,         ///< Baked probe data (`.probes`).
+    Terrain,        ///< A terrain tile (`.terrain`).
 };
 
 /// English name of @p kind ("Mesh", "AudioClip", ...), for tools and schemas.

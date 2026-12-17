@@ -75,7 +75,7 @@ struct NavGeometry
     std::vector<NavVolumeData> volumes; ///< NavArea volumes and carving obstacles, in Entity order.
     std::vector<NavLinkData> links; ///< Links whose agentTypeMask has the surface's type, in Entity order.
     u32 missingMeshes = 0;          ///< Mesh colliders skipped because findMesh had no mesh for them.
-    u32 skippedColliders = 0;       ///< Colliders with code-made geometry only, skipped.
+    u32 skippedColliders = 0;       ///< Colliders with code-made geometry only or height fields, skipped.
 };
 
 /// Finds the mesh of a ConvexHull or Mesh Collider (Collider::mesh and Collider::meshIndex); null when it has

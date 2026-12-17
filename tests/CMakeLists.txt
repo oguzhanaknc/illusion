@@ -78,6 +78,7 @@ add_executable(illusion_tests
     assets/TestShaderAsset.cpp
     assets/TestShaderCompiler.cpp
     assets/TestShaderLoader.cpp
+    assets/TestTerrainData.cpp
     assets/TestTextureCompression.cpp
     animation/TestAim.cpp
     animation/TestAnimationGraph.cpp
@@ -101,6 +102,8 @@ add_executable(illusion_tests
     camera/TestCameraRig.cpp
     camera/TestCameraService.cpp
     camera/TestCameraWorld.cpp
+    terrain/TestTerrainLod.cpp
+    terrain/TestTerrainSampling.cpp
     audio/TestAudioEffects.cpp
     audio/TestAudioMusic.cpp
     audio/TestAudioWorld.cpp
@@ -174,7 +177,7 @@ target_include_directories(illusion_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}
     ${PROJECT_SOURCE_DIR}/engine/render/src ${PROJECT_SOURCE_DIR}/engine/player/src)
 target_link_libraries(illusion_tests PRIVATE
     illusion::core illusion::platform illusion::input illusion::assets illusion::animation illusion::camera illusion::audio
-    illusion::physics illusion::particles illusion::render illusion::modules illusion::runtime illusion::player illusion::store
+    illusion::terrain illusion::physics illusion::particles illusion::render illusion::modules illusion::runtime illusion::player illusion::store
     illusion::save illusion::text illusion_text_tools illusion::ui illusion::nav illusion::ai illusion::doctest)
 illusion_require_dependency(test_font)
 target_compile_definitions(illusion_tests PRIVATE ILLUSION_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data"
@@ -421,6 +424,7 @@ add_executable(illusion_gpu_tests
     gpu/TestMotionBlur.cpp
     gpu/TestRenderAssets.cpp
     gpu/TestReflectionProbes.cpp
+    gpu/TestTerrain.cpp
     gpu/TestRenderDevice.cpp
     gpu/TestFramePacer.cpp
     gpu/TestSceneRenderer.cpp

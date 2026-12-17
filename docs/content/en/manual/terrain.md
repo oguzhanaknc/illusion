@@ -1,0 +1,148 @@
+# Terrain
+
+A terrain is ground made from heightmaps: hills, valleys and plains of any size, drawn with fewer triangles
+far from the camera and walkable through a height field collider (ADR 0074). A terrain is split into square
+tiles of the same size; each tile is a `.terrain` file and a child Entity of the terrain.
+
+Headers: `<illusion/terrain/TerrainComponents.hpp>`, `<illusion/terrain/TerrainLod.hpp>`,
+`<illusion/terrain/TerrainSampling.hpp>`, `<illusion/assets/TerrainData.hpp>`
+
+## The Terrain Component
+
+`Terrain` is a saved Component, reflected as `illusion.Terrain`. It holds the settings every tile of the
+terrain shares. The terrain's own `Transform` is not used for drawing: each tile is placed by its own
+`Transform`.
+
+```cpp
+const illusion::Entity terrain =
+    world.create(illusion::Transform{}, illusion::Terrain{.tileSize = 256.0f, .resolution = 257});
+const illusion::Entity tile = world.create(
+    illusion::Transform{.position = {-256.0f, 0.0f, -256.0f}},
+    illusion::TerrainTile{.data = illusion::AssetRef("game:/terrain/valley_0_0.terrain")});
+(void)illusion::setParent(world, tile, terrain);
+```
+
+| Field | Default | Meaning |
+| --- | --- | --- |
+| `tileSize` | 256 | Edge of every tile along X and Z, in metres. |
+| `resolution` | 257 | Height samples along a tile's edge: 33, 65, 129, 257, 513, 1025, 2049 or 4097. Every tile file must have it. |
+| `material` | none | A `.material` file of a `[Terrain]` shader; empty draws with `builtin:/shader/terrain`. |
+| `lodDistance` | 160 | Distance in metres covered by the finest level of detail; each next level covers twice as far. |
+| `morphRatio` | 0.35 | Part of each level's distance over which its vertices blend into the next level, 0.05 to 0.5. |
+| `castShadows` | true | Drawn into shadow maps. |
+| `layers` | 1 | Render layer bits, as `MeshRenderer::layers`. |
+| `decalLayers` | all (`0xFF`) | The decal layers it receives decals on; 0 receives none. |
+
+## Tiles
+
+`TerrainTile` is a saved Component, reflected as `illusion.TerrainTile`, on a child Entity of the terrain. Its
+`data` names the tile's `.terrain` file. The tile's world `Transform` position is its corner with the
+smallest X and Z; the tile spans `tileSize` metres along +X and +Z from there, and its heights are added to
+the corner's Y. Rotation and scale are not used.
+
+Neighbouring tiles share their edge samples: the last column of one tile is the first column of the next, so
+the ground is continuous across the border. Quantise all tiles of a terrain over one height range
+(`makeTerrainTileData(resolution, heights, minHeight, maxHeight)`) so that those samples are bit-identical;
+tiles quantised over their own ranges can leave pixel-wide gaps along their borders. A tile whose file has another resolution than its `Terrain`, or
+that fails to load, is not drawn and has no collision; the renderer and the physics log a warning.
+
+## Terrain files
+
+A `.terrain` file holds the heights of one tile as 16-bit samples, `resolution²` of them, rows along +Z, and
+the height of sample value 0 and 65535 in metres. `makeTerrainTileData()` quantises heights in metres,
+`encodeTerrainData()` writes a file and `decodeTerrainData()` reads one; a malformed file gives a
+`TerrainDataError` (`NotTerrain`, `Version`, `Truncated`, `Checksum`, `Invalid`), never a crash.
+
+```cpp
+std::vector<illusion::f32> heights(257 * 257, 0.0f);
+// ... fill heights in metres, row by row ...
+const illusion::TerrainTileData tile = illusion::makeTerrainTileData(257, heights);
+const auto bytes = illusion::encodeTerrainData(tile);
+```
+
+`terrainHeightAt()` and `terrainNormalAt()` read the ground at a point of a tile on the CPU, on exactly the
+triangles the collider uses: each quad is split along its diagonal from (x, z) to (x + 1, z + 1).
+
+Terrain files are assets of kind `Terrain`. `cookAssets()` checks every `.terrain` file and reports malformed
+ones as errors, and the export ships them unchanged.
+
+## Terrain materials
+
+A terrain draws with a material whose shader is marked `[Terrain]`. `builtin:/shader/terrain` is the
+standard one: a flat colour and a slope colour blended by the steepness of the ground, times a detail texture
+repeated over the ground.
+
+| Parameter | Default | Meaning |
+| --- | --- | --- |
+| `flatColor` | 0.30, 0.38, 0.17 | Colour of level ground. |
+| `slopeColor` | 0.40, 0.36, 0.31 | Colour of steep ground. |
+| `slopeStart` | 0.12 | Steepness (0 level, 1 vertical) where the slope colour starts. |
+| `slopeEnd` | 0.30 | Steepness where only the slope colour remains. |
+| `roughness` | 0.9 | Roughness of the ground. |
+| `detailSize` | 4 | Metres one repeat of the detail texture covers. |
+| `detailTexture` | white | A colour texture projected from above and multiplied with the colour. |
+
+```json
+{
+  "format": "illusion.material",
+  "version": 2,
+  "shader": "builtin:/shader/terrain",
+  "material": {"name": "Meadow"},
+  "parameters": {"flatColor": [0.25, 0.42, 0.15], "slopeColor": [0.45, 0.4, 0.33], "slopeEnd": 0.35}
+}
+```
+
+To write your own, mark the `Parameters` struct of a `.shader` with `[Terrain]`. The struct must declare a
+linear texture field named `heights`: the renderer fills it with the tile's height texture. In the surface
+function, `terrainSlope(input)` gives the steepness and `terrainPlanar(input, texture, size)` samples a texture
+projected from above; `input.uv` runs from 0 to 1 over the tile. A terrain shader cannot move its vertices
+(`worldOffset()`), and it has no masked or blended variant.
+
+A material of a `[Terrain]` shader draws only terrain: on a `MeshRenderer` it draws nothing. A `Terrain`
+whose material is not of a `[Terrain]` shader draws with `builtin:/shader/terrain` and logs a warning.
+
+## Levels of detail
+
+The renderer draws a terrain with continuous distance-dependent levels of detail (CDLOD). Every tile is a
+quadtree of nodes; each node is one patch of 32 x 32 quads. A finest node spans 32 samples, and each level
+above doubles the node size and halves the detail. Near the camera the tree is split down to the finest
+level; far away a whole tile can be a single node.
+
+Level `L` is used up to `lodDistance * 2^L` metres from the camera, measured horizontally and combined with
+the camera's height above the highest point of the terrain (`terrainLodDistance()`). Over the last `morphRatio` part of that
+distance the vertices of a node slide onto the grid of the next level, so levels change without popping and
+neighbouring nodes of different levels meet without cracks. The finest distance is raised to at least
+`3 * finest node size / (1 - morphRatio)` so that this always holds.
+
+Nodes are culled against the camera and every shadow view, and drawn as instances of one shared patch, a
+batch per tile. `RenderStats::terrainNodes` counts the nodes drawn in a frame. `selectTerrainNodes()` makes
+the same selection on the CPU, for tools and tests.
+
+## Collision
+
+A tile collides when its Entity also has a static `RigidBody` and a `Collider` with the shape `HeightField`.
+The `PhysicsAssetResolver` loads the tile's file and builds the height field; until then the body is not
+created. Characters, ray casts and bodies use the same triangles as the CPU sampling.
+
+```cpp
+world.create(illusion::Transform{.position = {-256.0f, 0.0f, -256.0f}},
+             illusion::TerrainTile{.data = illusion::AssetRef("game:/terrain/valley_0_0.terrain")},
+             illusion::RigidBody{.motionType = illusion::MotionType::Static},
+             illusion::Collider{.shape = illusion::ColliderShape::HeightField});
+```
+
+`PhysicsWorld::createHeightField()` builds a height field from code, for a `Collider` whose `geometry` is set
+directly. Height fields are for static and kinematic bodies only. Navigation does not bake height fields yet.
+
+## Not yet
+
+Painted surface layers, holes, streaming of tiles by distance, vegetation, grass, sculpting brushes and the
+editor tools follow in later steps of the roadmap (TERRAIN-2 to TERRAIN-9). Until then the heights come from
+`.terrain` files written by code or tools.
+
+## Performance
+
+The selection is allocation-free and runs once per view on the render thread: the benchmark
+`terrain/select-64-tiles` selects the nodes of 64 tiles of 257 samples for a camera and four shadow
+cascades. A tile's height texture holds 4 bytes per sample (a 257-sample tile is 264 KB). Decoding a tile and
+building its node bounds is measured by `assets/terrain-decode`.

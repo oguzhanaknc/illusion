@@ -42,7 +42,7 @@ target_include_directories(illusion_render PUBLIC
 illusion_require_dependency(nvrhi)
 illusion_require_dependency(glfw)
 target_link_libraries(illusion_render
-    PUBLIC illusion::core illusion::platform illusion::assets illusion::animation illusion::particles illusion::ui nvrhi
+    PUBLIC illusion::core illusion::platform illusion::assets illusion::animation illusion::particles illusion::ui illusion::terrain nvrhi
     PRIVATE nvrhi_vk Vulkan::Headers glfw)
 
 if(UNIX AND NOT APPLE)
@@ -120,7 +120,8 @@ illusion_add_material_shaders(illusion_render
         standardShader shaders/illusion/Standard.shader builtin:/shader/standard
         errorShader shaders/illusion/Error.shader builtin:/shader/error
         foliageShader shaders/illusion/Foliage.shader builtin:/shader/foliage
-        decalShader shaders/illusion/Decal.shader builtin:/shader/decal)
+        decalShader shaders/illusion/Decal.shader builtin:/shader/decal
+        terrainShader shaders/illusion/Terrain.shader builtin:/shader/terrain)
 
 illusion_configure_target(illusion_render)
 

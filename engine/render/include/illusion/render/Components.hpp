@@ -5,6 +5,7 @@
 /// reflection, and spawning models as entities. Combine them with illusion::Transform.
 
 #include <illusion/assets/ProbeData.hpp>
+#include <illusion/assets/TerrainData.hpp>
 #include <illusion/core/Math.hpp>
 #include <illusion/ecs/Component.hpp>
 #include <illusion/render/RenderResources.hpp>
@@ -93,12 +94,24 @@ struct RenderIrradianceVolume
     u64 sourceKey = 0;                     ///< Key of the file it was resolved from; 0 for code.
 };
 
+/// What the SceneRenderer draws for a TerrainTile (runtime state, reflected as "illusion.RenderTerrainTile",
+/// TypeMeta::transient; ADR 0074): its loaded heights, their height texture and the tile's material (the
+/// Terrain's material with the texture). A RenderAssetResolver writes it and owns the GPU resources.
+struct RenderTerrainTile
+{
+    std::shared_ptr<const TerrainTileData> data; ///< The heights and node bounds (null: none or failed).
+    TextureHandle heights;   ///< Height texture (RGBA8: height high and low byte, normal X, Z).
+    MaterialHandle material; ///< The tile's material, of a `[Terrain]` shader.
+    u64 sourceKey = 0;       ///< Key of what it was resolved from; 0 for code.
+};
+
 /// Reflects the render Components of SceneComponents.hpp (MeshRenderer, Camera, DirectionalLight,
 /// PointLight, SkyLight and ProceduralSky as "illusion.<Name>"), Decal (DecalComponents.hpp),
 /// ReflectionProbe and IrradianceVolume (ProbeComponents.hpp) and DepthOfField (CinematicEffects.hpp) with
 /// editor metadata, and RenderMesh, RenderSky, RenderParticles, RenderLensDirt, RenderDecal,
-/// RenderReflectionProbe and RenderIrradianceVolume as runtime state (TypeMeta::transient). Also reflects the
-/// structs ShadowSettings, PostProcessSettings (with AmbientOcclusionSettings, BloomSettings,
+/// RenderReflectionProbe, RenderIrradianceVolume and RenderTerrainTile as runtime state
+/// (TypeMeta::transient), and the terrain Components (registerTerrainComponents()). Also reflects the structs
+/// ShadowSettings, PostProcessSettings (with AmbientOcclusionSettings, BloomSettings,
 /// TemporalAntiAliasingSettings and PostQualitySettings) and EnvironmentDesc as "illusion.<Name>" in
 /// registry.structs().
 void reflectRenderComponents(ComponentRegistry& registry = ComponentRegistry::instance());

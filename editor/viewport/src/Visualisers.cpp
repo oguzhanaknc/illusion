@@ -393,6 +393,7 @@ void recordCollider(Recorder& out, const Transform& transform, const Collider& c
         break;
     case ColliderShape::ConvexHull:
     case ColliderShape::Mesh:
+    case ColliderShape::HeightField:
         // The geometry lives in the PhysicsWorld: mark the shape's origin.
         out.cross(transformPoint(matrix, Vec3(0.0f)), kAnchorSize * 2.0f, color);
         break;

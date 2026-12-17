@@ -153,6 +153,13 @@ public:
     /// all on one plane.
     PhysicsMeshHandle createConvexHull(std::span<const Vec3> points);
 
+    /// Creates a height field for Collider::geometry with ColliderShape::HeightField: @p sampleCount² heights
+    /// in metres (row-major, rows along +Z), @p spacing metres apart, the first sample at the body's origin.
+    /// Each quad is split along its diagonal from (x, z) to (x + 1, z + 1). Static and kinematic bodies only.
+    /// Returns an invalid handle (and logs a warning) for fewer than two samples per side, a wrong count or a
+    /// non-positive spacing.
+    PhysicsMeshHandle createHeightField(std::span<const f32> heights, u32 sampleCount, f32 spacing);
+
     /// Releases geometry. Bodies already using it keep it until they are rebuilt or removed.
     void destroyMesh(PhysicsMeshHandle mesh);
 

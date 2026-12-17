@@ -20,13 +20,14 @@ class VirtualFileSystem;
 /// Outcome of cookAssets().
 struct CookResult
 {
-    u32 images = 0;                                  ///< Images cooked (default import settings).
-    u32 models = 0;                                  ///< Models cooked (glTF, FBX; with their images).
-    u32 materials = 0;                               ///< Material files checked (their textures are cooked).
-    u32 fonts = 0;                                   ///< Fonts cooked (.ttf, .otf).
-    u32 shaders = 0;                                 ///< Material shaders compiled (.shader).
-    u32 probes = 0;                                  ///< Baked probe files compressed to BC6H (.probes).
-    std::vector<std::string> errors;                 ///< One message per file that failed.
+    u32 images = 0;                  ///< Images cooked (default import settings).
+    u32 models = 0;                  ///< Models cooked (glTF, FBX; with their images).
+    u32 materials = 0;               ///< Material files checked (their textures are cooked).
+    u32 fonts = 0;                   ///< Fonts cooked (.ttf, .otf).
+    u32 shaders = 0;                 ///< Material shaders compiled (.shader).
+    u32 probes = 0;                  ///< Baked probe files compressed to BC6H (.probes).
+    u32 terrains = 0;                ///< Terrain tiles checked (.terrain; shipped as they are).
+    std::vector<std::string> errors; ///< One message per file that failed.
     std::vector<ShaderDiagnostic> shaderDiagnostics; ///< What the shader compiler reported, in file order.
 };
 
@@ -42,7 +43,8 @@ struct CookResult
 /// sidecar whose asset does not exist or has no import settings is reported as an error. Material shaders
 /// (.shader) are compiled with @p shaderCompiler; without one each is an error. Baked probe files (.probes)
 /// are cooked with their cube maps compressed to BC6H (AssetDatabase::loadProbes()), which the renderer
-/// prefers on devices with BC formats; ship the files too. Files are visited in sorted
+/// prefers on devices with BC formats; ship the files too. Terrain tiles (.terrain) are only checked: they
+/// ship as they are. Files are visited in sorted
 /// order, so the result is deterministic. Image compression runs on @p jobs when given (the same bytes).
 [[nodiscard]] CookResult cookAssets(VirtualFileSystem& files, std::string_view directory,
                                     std::string_view cacheMount,
