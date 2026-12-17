@@ -3,7 +3,7 @@
 /// @file
 /// The heightmap of one terrain tile and its `.terrain` file (docs/adr/0074-terrain.md): 16-bit heights over
 /// a square of `resolution²` samples mapped onto a height range in metres, stored in chunks so that later
-/// data (layer weights, holes, vegetation, grass) can be added without breaking older files. Decoding also
+/// data (layer weights, holes, vegetation, grass) is added without breaking older files. Decoding also
 /// builds the min/max heights of the tile's CDLOD nodes. Plain data and the container's encoder and decoder;
 /// no GPU code.
 ///
@@ -44,6 +44,12 @@ inline constexpr u32 kMinTerrainResolution = kTerrainPatchQuads + 1;
 /// Most height samples along a tile's edge.
 inline constexpr u32 kMaxTerrainResolution = 4097;
 
+/// Most painted layers of a terrain (Terrain::surfaceLayers); the `SPLT` chunk holds a weight for each.
+inline constexpr u32 kMaxTerrainLayers = 8;
+
+/// Weight maps of the `SPLT` chunk: RGBA8, four layers each.
+inline constexpr u32 kTerrainLayerWeightMaps = 2;
+
 /// True if @p resolution is `2^k + 1` for k in 5 to 12.
 [[nodiscard]] bool isValidTerrainResolution(u32 resolution) noexcept;
 
@@ -80,6 +86,10 @@ struct TerrainTileData
     f32 minHeight = 0.0f;     ///< Height of sample value 0, in metres.
     f32 maxHeight = 0.0f;     ///< Height of sample value 65535, in metres (at least minHeight).
     std::vector<u16> heights; ///< `resolution²` samples.
+    /// The painted layer weights (the `SPLT` chunk), empty for none (the first layer everywhere): two RGBA8
+    /// maps of `resolution²` texels one after the other, the first with layers 0 to 3, the second with 4 to 7
+    /// (terrainLayerWeight()); the eight weights of a texel sum to 255 (normalizeTerrainLayerWeights()).
+    std::vector<u8> layerWeights;
     /// Derived, not stored: the bounds of every CDLOD node, level 0 (finest) first, each level row-major
     /// (terrainNodeBoundsOffset(), terrainNodesPerEdge()); a node covers its edge samples. Filled by
     /// decodeTerrainData() and buildTerrainNodeBounds().
@@ -116,8 +126,24 @@ enum class TerrainDataError : u8
     return "Invalid";
 }
 
-/// True when @p data has a valid resolution, `resolution²` heights and a finite height range.
+/// True when @p data has a valid resolution, `resolution²` heights, a finite height range and either no layer
+/// weights or terrainLayerWeightBytes() of them.
 [[nodiscard]] bool isValidTerrainData(const TerrainTileData& data) noexcept;
+
+/// Bytes of the layer weights of a tile of @p resolution samples (both maps).
+[[nodiscard]] constexpr usize terrainLayerWeightBytes(u32 resolution) noexcept
+{
+    return static_cast<usize>(resolution) * resolution * 4u * kTerrainLayerWeightMaps;
+}
+
+/// Weight (0 to 255) of @p layer at sample (@p x, @p z): 255 for layer 0 and 0 for the others in a tile
+/// without weights. The coordinates must be below the resolution and @p layer below kMaxTerrainLayers.
+[[nodiscard]] u8 terrainLayerWeight(const TerrainTileData& data, u32 x, u32 z, u32 layer) noexcept;
+
+/// Scales the eight weights of each texel of @p weights (laid out as TerrainTileData::layerWeights for
+/// @p resolution samples) to sum to 255, rounding so that the largest remainders round up; a texel without
+/// weight gets 255 on layer 0. Does nothing when the size is not terrainLayerWeightBytes(@p resolution).
+void normalizeTerrainLayerWeights(u32 resolution, std::span<u8> weights) noexcept;
 
 /// Height of sample (@p x, @p z) in metres; both must be below the resolution.
 [[nodiscard]] f32 terrainSampleHeight(const TerrainTileData& data, u32 x, u32 z) noexcept;
@@ -136,13 +162,16 @@ enum class TerrainDataError : u8
 /// Fills @p data.nodeBounds from its heights (nothing for invalid data).
 void buildTerrainNodeBounds(TerrainTileData& data);
 
-/// Writes @p data as a `.terrain` file: magic `ILTERRAN`, version, resolution, height range, the `HGHT` chunk
-/// and an xxhash64 checksum. Fails with TerrainDataError::Invalid when isValidTerrainData() is false.
+/// Writes @p data as a `.terrain` file: magic `ILTERRAN`, version, resolution, height range, the `HGHT`
+/// chunk, the `SPLT` chunk of its layer weights (normalised as normalizeTerrainLayerWeights() does; left out
+/// when there are none) and an xxhash64 checksum. Fails with TerrainDataError::Invalid when
+/// isValidTerrainData() is false.
 [[nodiscard]] Expected<std::vector<std::byte>, TerrainDataError>
 encodeTerrainData(const TerrainTileData& data);
 
 /// Reads a `.terrain` file written by encodeTerrainData() and builds its node bounds. Unknown chunks are
-/// skipped. Never asserts on malformed bytes.
+/// skipped; layer weights are kept as stored (a `SPLT` chunk of the wrong size is TerrainDataError::Invalid).
+/// Never asserts on malformed bytes.
 [[nodiscard]] Expected<TerrainTileData, TerrainDataError> decodeTerrainData(std::span<const std::byte> bytes);
 
 } // namespace illusion

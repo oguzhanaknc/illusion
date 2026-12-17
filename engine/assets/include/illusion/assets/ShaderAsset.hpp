@@ -28,6 +28,9 @@ inline constexpr u32 kMaxShaderParameterBytes = 256;
 /// Most textures a material shader declares.
 inline constexpr u32 kMaxShaderTextures = 8;
 
+/// Most texture arrays a material shader declares (`[TextureArray]`, bound at t8 to t11 of space 1).
+inline constexpr u32 kMaxShaderTextureArrays = 4;
+
 /// Name of the vertex entry point in every variant's SPIR-V.
 inline constexpr std::string_view kShaderVertexEntry = "vertexMain";
 
@@ -160,6 +163,29 @@ inline constexpr u32 kShaderPassCount = 8;
 /// Name of the texture a terrain shader declares for the heights and normals of each tile (ADR 0074).
 inline constexpr std::string_view kTerrainHeightsTexture = "heights";
 
+/// Names of the textures a terrain shader declares for the painted layer weights of each tile: layers 0 to 3,
+/// then 4 to 7 (`[Texture("black", "linear")]`; the engine sets them, ADR 0074).
+inline constexpr std::array<std::string_view, 2> kTerrainLayerWeightTextures = {"layerWeights0",
+                                                                                "layerWeights1"};
+
+/// Names of the texture arrays a terrain shader declares for its painted layers, filled by the engine with
+/// one layer per Terrain layer: base colour (`[TextureArray("color")]`), normal (`"normal"`) and occlusion,
+/// roughness, metallic and height in red, green, blue and alpha (`"linear"`).
+inline constexpr std::array<std::string_view, 3> kTerrainLayerTextureArrays = {"layerBaseColor",
+                                                                               "layerNormal", "layerOrm"};
+
+/// Name of the `float` parameter of a terrain shader that the engine sets to the height samples per tile
+/// edge.
+inline constexpr std::string_view kTerrainResolutionParameter = "resolution";
+
+/// Name of the `int` parameter of a terrain shader that the engine sets to the number of painted layers.
+inline constexpr std::string_view kTerrainLayerCountParameter = "layerCount";
+
+/// Names of the `float4` parameters of a terrain shader that the engine sets per painted layer: tiling in
+/// metres, the cosine of the triplanar slope, the normal scale and 0.
+inline constexpr std::array<std::string_view, 8> kTerrainLayerParameters = {
+    "layer0", "layer1", "layer2", "layer3", "layer4", "layer5", "layer6", "layer7"};
+
 /// The type of a material parameter.
 enum class ShaderParameterType : u8
 {
@@ -213,13 +239,14 @@ enum class ShaderTextureFallback : u8
     FlatNormal, ///< (0.5, 0.5, 1, 1): the geometric normal.
 };
 
-/// A texture parameter of a material shader.
+/// A texture parameter of a material shader: a `Texture2DSlot` with `[Texture]`, or a `Texture2DArraySlot`
+/// with `[TextureArray]` (ShaderAsset::textureArrays).
 struct ShaderTexture
 {
-    std::string name{};                                   ///< Field name in Parameters.
-    u32 offset = 0;                                       ///< Byte offset of its Texture2DSlot.
-    u32 slot = 0;                                         ///< Index among the textures, in field order.
-    ShaderTextureUsage usage = ShaderTextureUsage::Color; ///< Import settings of its images.
+    std::string name{}; ///< Field name in Parameters.
+    u32 offset = 0;     ///< Byte offset of its Texture2DSlot.
+    u32 slot = 0;       ///< Index among the textures (or among the texture arrays), in field order.
+    ShaderTextureUsage usage = ShaderTextureUsage::Color;          ///< Import settings of its images.
     ShaderTextureFallback fallback = ShaderTextureFallback::White; ///< Used without an image.
     std::string defaultTexture{}; ///< Asset path of the default image ("" for the fallback).
 
@@ -253,9 +280,12 @@ struct ShaderAsset
     u32 parameterBytes = 0;                    ///< Size of the parameter block (at most 256).
     std::vector<ShaderParameter> parameters{}; ///< In field order.
     std::vector<ShaderTexture> textures{};     ///< In field order (slot order).
-    std::vector<ShaderVariant> variants{};     ///< Ordered by pass, then alpha mode.
-    u64 libraryHash = 0;           ///< Hash of the engine's shader library it was compiled against.
-    std::string compilerVersion{}; ///< Version of the slangc that compiled it.
+    /// Texture arrays (`[TextureArray("usage")] Texture2DArraySlot`), in field order; the engine fills them
+    /// (the terrain's layers, ADR 0074), material files do not.
+    std::vector<ShaderTexture> textureArrays{};
+    std::vector<ShaderVariant> variants{}; ///< Ordered by pass, then alpha mode.
+    u64 libraryHash = 0;                   ///< Hash of the engine's shader library it was compiled against.
+    std::string compilerVersion{};         ///< Version of the slangc that compiled it.
 
     /// The variant of @p pass and @p mode, or nullptr if it was not compiled.
     [[nodiscard]] const ShaderVariant* variant(ShaderPass pass, AlphaMode mode) const noexcept;
@@ -266,21 +296,25 @@ struct ShaderAsset
     /// The texture named @p name, or nullptr.
     [[nodiscard]] const ShaderTexture* findTexture(std::string_view name) const noexcept;
 
+    /// The texture array named @p name, or nullptr.
+    [[nodiscard]] const ShaderTexture* findTextureArray(std::string_view name) const noexcept;
+
     /// Shaders compare by every field.
     friend bool operator==(const ShaderAsset&, const ShaderAsset&) = default;
 };
 
 /// The parameter block of @p shader with every default: floats as f32, ints as i32, bools as u32 0 or 1, and
-/// each texture's slot (the index that bound passes sample).
+/// each texture's and texture array's slot (the index that bound passes sample).
 [[nodiscard]] std::vector<std::byte> defaultParameterBlock(const ShaderAsset& shader);
 
 /// Serializes @p shader as the payload of a cooked asset (AssetType::Shader).
 [[nodiscard]] std::vector<std::byte> serializeShader(const ShaderAsset& shader);
 
 /// Reads a shader written by serializeShader() in this or an earlier format version (version 1 had no decal
-/// channels, version 2 no terrain flag); std::nullopt for invalid data (including parameters or textures
-/// outside the block, too many textures, a decal shader with worldOffset() or a shading model, a terrain
-/// shader that is a decal or has worldOffset(), or variants out of order or for passes they do not exist in).
+/// channels, version 2 no terrain flag, version 3 no texture arrays); std::nullopt for invalid data
+/// (including parameters or textures outside the block, too many textures or texture arrays, a decal shader
+/// with worldOffset() or a shading model, a terrain shader that is a decal or has worldOffset(), or variants
+/// out of order or for passes they do not exist in).
 [[nodiscard]] std::optional<ShaderAsset> deserializeShader(std::span<const std::byte> bytes);
 
 } // namespace illusion

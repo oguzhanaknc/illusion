@@ -12,7 +12,8 @@ namespace
 
 constexpr u32 kMagic = 0x44485349; // "ISHD"
 // Version 2 added the decal channels (ADR 0066); version 1 shaders read as surface shaders.
-constexpr u32 kVersion = 3;
+constexpr u32 kVersion = 4;
+constexpr u32 kNoTextureArraysVersion = 3;
 constexpr u32 kNoTerrainVersion = 2;
 constexpr u32 kSurfaceOnlyVersion = 1;
 constexpr u8 kWorldOffsetFlag = 1;
@@ -189,6 +190,13 @@ const ShaderTexture* ShaderAsset::findTexture(std::string_view name) const noexc
     return found == textures.end() ? nullptr : &*found;
 }
 
+const ShaderTexture* ShaderAsset::findTextureArray(std::string_view name) const noexcept
+{
+    const auto found = std::find_if(textureArrays.begin(), textureArrays.end(),
+                                    [&](const ShaderTexture& texture) { return texture.name == name; });
+    return found == textureArrays.end() ? nullptr : &*found;
+}
+
 std::vector<std::byte> defaultParameterBlock(const ShaderAsset& shader)
 {
     std::vector<std::byte> block(shader.parameterBytes);
@@ -209,6 +217,10 @@ std::vector<std::byte> defaultParameterBlock(const ShaderAsset& shader)
         }
     }
     for (const ShaderTexture& texture : shader.textures)
+    {
+        writeValue(block, texture.offset, texture.slot);
+    }
+    for (const ShaderTexture& texture : shader.textureArrays)
     {
         writeValue(block, texture.offset, texture.slot);
     }
@@ -248,15 +260,18 @@ std::vector<std::byte> serializeShader(const ShaderAsset& shader)
         writer.write(parameter.minimum);
         writer.write(parameter.maximum);
     }
-    writer.write(static_cast<u32>(shader.textures.size()));
-    for (const ShaderTexture& texture : shader.textures)
+    for (const std::vector<ShaderTexture>* list : {&shader.textures, &shader.textureArrays})
     {
-        writer.writeString(texture.name);
-        writer.write(texture.offset);
-        writer.write(texture.slot);
-        writer.write(static_cast<u8>(texture.usage));
-        writer.write(static_cast<u8>(texture.fallback));
-        writer.writeString(texture.defaultTexture);
+        writer.write(static_cast<u32>(list->size()));
+        for (const ShaderTexture& texture : *list)
+        {
+            writer.writeString(texture.name);
+            writer.write(texture.offset);
+            writer.write(texture.slot);
+            writer.write(static_cast<u8>(texture.usage));
+            writer.write(static_cast<u8>(texture.fallback));
+            writer.writeString(texture.defaultTexture);
+        }
     }
     writer.write(static_cast<u32>(shader.variants.size()));
     for (const ShaderVariant& variant : shader.variants)
@@ -274,7 +289,8 @@ std::optional<ShaderAsset> deserializeShader(std::span<const std::byte> bytes)
     u32 magic = 0;
     u32 version = 0;
     if (!reader.read(magic) || magic != kMagic || !reader.read(version) ||
-        (version != kVersion && version != kNoTerrainVersion && version != kSurfaceOnlyVersion))
+        (version != kVersion && version != kNoTextureArraysVersion && version != kNoTerrainVersion &&
+         version != kSurfaceOnlyVersion))
     {
         return std::nullopt;
     }
@@ -294,8 +310,8 @@ std::optional<ShaderAsset> deserializeShader(std::span<const std::byte> bytes)
     u32 parameterCount = 0;
     reader.read(parameterCount);
     const bool decal = decalChannels != 0;
-    const u8 flags =
-        version == kVersion ? static_cast<u8>(kWorldOffsetFlag | kTerrainFlag) : kWorldOffsetFlag;
+    const u8 flags = version >= kNoTextureArraysVersion ? static_cast<u8>(kWorldOffsetFlag | kTerrainFlag)
+                                                        : kWorldOffsetFlag;
     const bool terrain = (worldOffset & kTerrainFlag) != 0;
     if (!reader.ok() || (worldOffset & ~flags) != 0 || decalChannels > static_cast<u8>(kAllDecalChannels) ||
         (decal && ((worldOffset & kWorldOffsetFlag) != 0 || shader.shadingModel != ShadingModel::Default)) ||
@@ -331,26 +347,34 @@ std::optional<ShaderAsset> deserializeShader(std::span<const std::byte> bytes)
         parameter.color = color != 0;
         parameter.hasRange = hasRange != 0;
     }
-    u32 textureCount = 0;
-    if (!reader.read(textureCount) || textureCount > kMaxShaderTextures)
+    const auto readTextures = [&](std::vector<ShaderTexture>& list, u32 most) {
+        u32 count = 0;
+        if (!reader.read(count) || count > most)
+        {
+            return false;
+        }
+        list.resize(count);
+        for (u32 slot = 0; slot < count; ++slot)
+        {
+            ShaderTexture& texture = list[slot];
+            readName(reader, texture.name);
+            reader.read(texture.offset);
+            reader.read(texture.slot);
+            readEnum(reader, texture.usage, 4);
+            readEnum(reader, texture.fallback, 3);
+            reader.readString(texture.defaultTexture);
+            if (!reader.ok() || texture.slot != slot || texture.offset % 4 != 0 ||
+                texture.offset + 4 > shader.parameterBytes)
+            {
+                return false;
+            }
+        }
+        return true;
+    };
+    if (!readTextures(shader.textures, kMaxShaderTextures) ||
+        (version == kVersion && !readTextures(shader.textureArrays, kMaxShaderTextureArrays)))
     {
         return std::nullopt;
-    }
-    shader.textures.resize(textureCount);
-    for (u32 slot = 0; slot < textureCount; ++slot)
-    {
-        ShaderTexture& texture = shader.textures[slot];
-        readName(reader, texture.name);
-        reader.read(texture.offset);
-        reader.read(texture.slot);
-        readEnum(reader, texture.usage, 4);
-        readEnum(reader, texture.fallback, 3);
-        reader.readString(texture.defaultTexture);
-        if (!reader.ok() || texture.slot != slot || texture.offset % 4 != 0 ||
-            texture.offset + 4 > shader.parameterBytes)
-        {
-            return std::nullopt;
-        }
     }
     u32 variantCount = 0;
     if (!reader.read(variantCount) || variantCount > kShaderPassCount * 3)

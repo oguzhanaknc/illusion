@@ -7,8 +7,11 @@
 #include <illusion/assets/Mesh.hpp>
 #include <illusion/assets/ProbeData.hpp>
 #include <illusion/assets/ShaderAsset.hpp>
+#include <illusion/assets/TerrainData.hpp>
+#include <illusion/assets/TerrainLayerPack.hpp>
 #include <illusion/core/Assert.hpp>
 #include <illusion/core/JobSystem.hpp>
+#include <illusion/ecs/Hierarchy.hpp>
 #include <illusion/ecs/World.hpp>
 #include <illusion/particles/ParticleComponents.hpp>
 #include <illusion/particles/ParticleWorld.hpp>
@@ -19,10 +22,13 @@
 #include <illusion/render/RenderDevice.hpp>
 #include <illusion/render/RenderResources.hpp>
 #include <illusion/render/SceneRenderer.hpp>
+#include <illusion/terrain/TerrainComponents.hpp>
+#include <illusion/terrain/TerrainSampling.hpp>
 
 #include <glm/gtc/packing.hpp>
 
 #include <array>
+#include <cmath>
 #include <cstdio>
 #include <cstring>
 #include <memory>
@@ -310,6 +316,162 @@ ILL_BENCHMARK("render/irradiance-volume-1080p", 8'000'000.0)
             "%.3f ms on the GPU\n",
             static_cast<double>(withProbes), static_cast<double>(withoutProbes),
             static_cast<double>(withProbes - withoutProbes));
+    }
+}
+
+namespace
+{
+
+constexpr u32 kTerrainResolution = 257;
+constexpr f32 kTerrainTileSize = 128.0f;
+constexpr u32 kTerrainLayerSize = 512;
+
+// A noisy RGBA8 image of @p size squared around @p color, the texture of one benchmark layer.
+Image terrainLayerImage(Vec3 color, u32 seed, ImageFormat format)
+{
+    Image image;
+    image.format = format;
+    image.data.resize(static_cast<usize>(kTerrainLayerSize) * kTerrainLayerSize * 4);
+    u32 state = seed * 747796405u + 2891336453u;
+    for (usize i = 0; i < image.data.size(); i += 4)
+    {
+        state = state * 1664525u + 1013904223u;
+        const f32 noise = 0.6f + 0.4f * static_cast<f32>(state >> 24) / 255.0f;
+        for (usize c = 0; c < 3; ++c)
+        {
+            image.data[i + c] =
+                static_cast<std::byte>(static_cast<u32>(color[static_cast<i32>(c)] * noise * 255.0f));
+        }
+        image.data[i + 3] = std::byte{255};
+    }
+    image.mips.push_back(ImageMip{
+        .width = kTerrainLayerSize, .height = kTerrainLayerSize, .offset = 0, .size = image.data.size()});
+    return image;
+}
+
+// Rolling hills over a tile at @p corner, continuous across tiles, with four layers painted in bands that
+// overlap, so that most pixels blend two to four layers.
+TerrainTileData benchmarkTerrainTile(Vec2 corner)
+{
+    std::vector<f32> heights(static_cast<usize>(kTerrainResolution) * kTerrainResolution);
+    std::vector<u8> weights(terrainLayerWeightBytes(kTerrainResolution), 0);
+    const f32 step = kTerrainTileSize / static_cast<f32>(kTerrainResolution - 1);
+    for (u32 z = 0; z < kTerrainResolution; ++z)
+    {
+        for (u32 x = 0; x < kTerrainResolution; ++x)
+        {
+            const f32 wx = corner.x + static_cast<f32>(x) * step;
+            const f32 wz = corner.y + static_cast<f32>(z) * step;
+            const usize sample = static_cast<usize>(z) * kTerrainResolution + x;
+            heights[sample] =
+                6.0f * std::sin(wx * 0.05f) * std::cos(wz * 0.04f) + 2.0f * std::sin(wx * 0.17f + wz * 0.11f);
+            for (u32 layer = 0; layer < 4; ++layer)
+            {
+                const f32 band = std::sin(wx * 0.03f + wz * 0.02f + static_cast<f32>(layer) * 1.5708f);
+                weights[sample * 4 + layer] = static_cast<u8>(std::clamp(band, 0.0f, 1.0f) * 255.0f);
+            }
+        }
+    }
+    TerrainTileData tile = makeTerrainTileData(kTerrainResolution, heights, -10.0f, 10.0f);
+    tile.layerWeights = std::move(weights);
+    normalizeTerrainLayerWeights(kTerrainResolution, tile.layerWeights);
+    return tile;
+}
+
+} // namespace
+
+ILL_BENCHMARK("render/terrain-1080p", 12'000'000.0)
+{
+    Scene scene(UVec2(1920, 1080), true);
+    Transform camera;
+    camera.position = Vec3(0.0f, 20.0f, 40.0f);
+    camera.rotation = glm::quatLookAt(glm::normalize(Vec3(0.0f, -20.0f, -100.0f)), Vec3(0.0f, 1.0f, 0.0f));
+    scene.view = RenderView::fromCamera(camera, Camera{}, 1920.0f / 1080.0f);
+    RenderResources& resources = *scene.resources;
+    const std::array<Vec3, 4> colors{Vec3(0.3f, 0.45f, 0.2f), Vec3(0.5f, 0.45f, 0.35f),
+                                     Vec3(0.55f, 0.55f, 0.5f), Vec3(0.4f, 0.3f, 0.2f)};
+    std::vector<Image> images;
+    images.reserve(8);
+    for (u32 layer = 0; layer < 4; ++layer)
+    {
+        images.push_back(terrainLayerImage(colors[layer], layer, ImageFormat::RGBA8Srgb));
+        images.push_back(terrainLayerImage(Vec3(0.5f, 0.5f, 1.0f), layer + 4, ImageFormat::RGBA8));
+    }
+    std::array<TerrainLayerSource, 4> sources{};
+    for (u32 layer = 0; layer < 4; ++layer)
+    {
+        sources[layer] =
+            TerrainLayerSource{.baseColor = &images[layer * 2], .normal = &images[layer * 2 + 1]};
+    }
+    const TerrainLayerArrays packed = packTerrainLayers(sources, kTerrainLayerMaxSize, true, &scene.jobs);
+    const std::array<TextureHandle, 3> arrays{
+        resources.createTextureArray(packed.baseColor, "Layer base colour"),
+        resources.createTextureArray(packed.normal, "Layer normals"),
+        resources.createTextureArray(packed.orm, "Layer ORM")};
+
+    Terrain settings{.tileSize = kTerrainTileSize, .resolution = kTerrainResolution};
+    settings.surfaceLayers.resize(4);
+    const Entity terrain = scene.world.create(Transform{}, settings);
+    for (u32 i = 0; i < 4; ++i)
+    {
+        const Vec2 corner(static_cast<f32>(i % 2) * kTerrainTileSize - kTerrainTileSize,
+                          static_cast<f32>(i / 2) * kTerrainTileSize - 2.0f * kTerrainTileSize + 32.0f);
+        auto data = std::make_shared<const TerrainTileData>(benchmarkTerrainTile(corner));
+        Image heights;
+        heights.format = ImageFormat::RGBA8;
+        heights.data = makeTerrainHeightTexels(*data, kTerrainTileSize);
+        heights.mips.push_back(ImageMip{.width = kTerrainResolution,
+                                        .height = kTerrainResolution,
+                                        .offset = 0,
+                                        .size = heights.data.size()});
+        MaterialDesc desc;
+        desc.shader = resources.terrainShader();
+        desc.shaderTextures.push_back(
+            {std::string(kTerrainHeightsTexture), resources.createTexture(heights, "Heights")});
+        const usize mapBytes = data->layerWeights.size() / kTerrainLayerWeightMaps;
+        for (usize map = 0; map < kTerrainLayerWeightMaps; ++map)
+        {
+            Image weights;
+            weights.format = ImageFormat::RGBA8;
+            weights.data.resize(mapBytes);
+            std::memcpy(weights.data.data(), data->layerWeights.data() + map * mapBytes, mapBytes);
+            weights.mips.push_back(ImageMip{
+                .width = kTerrainResolution, .height = kTerrainResolution, .offset = 0, .size = mapBytes});
+            desc.shaderTextures.push_back(
+                {std::string(kTerrainLayerWeightTextures[map]), resources.createTexture(weights, "Weights")});
+        }
+        for (usize array = 0; array < arrays.size(); ++array)
+        {
+            desc.shaderTextures.push_back({std::string(kTerrainLayerTextureArrays[array]), arrays[array]});
+        }
+        desc.shaderParameters.push_back(
+            {std::string(kTerrainResolutionParameter), {static_cast<f32>(kTerrainResolution)}});
+        desc.shaderParameters.push_back({std::string(kTerrainLayerCountParameter), {4.0f}});
+        for (u32 layer = 0; layer < 4; ++layer)
+        {
+            desc.shaderParameters.push_back(
+                {std::string(kTerrainLayerParameters[layer]), {4.0f, 0.7071f, 1.0f, 0.0f}});
+        }
+        Transform at;
+        at.position = Vec3(corner.x, 0.0f, corner.y);
+        const Entity tile = scene.world.create(
+            at, RenderTerrainTile{
+                    .data = data, .heights = {}, .material = resources.createMaterial(desc), .sourceKey = 0});
+        (void)setParent(scene.world, tile, terrain);
+    }
+    for (u32 frame = 0; frame < 1000 && scene.renderer->stats().terrainNodes == 0; ++frame)
+    {
+        scene.frame();
+    }
+    ILL_CHECK(scene.renderer->stats().terrainNodes > 0, "the benchmark terrain must be drawn");
+    bench.batch(1).unit("frame").run("2 x 2 tiles of 257 samples with four painted layers, 1920x1080",
+                                     [&] { scene.frame(); });
+    if (scene.renderer->gpuTimings().valid)
+    {
+        std::printf("render/terrain-1080p: depth %.3f ms, shading %.3f ms, shadows %.3f ms on the GPU\n",
+                    static_cast<double>(scene.renderer->gpuTimings().depth),
+                    static_cast<double>(scene.renderer->gpuTimings().shading),
+                    static_cast<double>(scene.renderer->gpuTimings().shadows));
     }
 }
 

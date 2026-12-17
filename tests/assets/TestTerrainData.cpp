@@ -9,6 +9,7 @@
 
 #include <doctest/doctest.h>
 
+#include <algorithm>
 #include <cmath>
 #include <cstring>
 #include <limits>
@@ -310,4 +311,84 @@ TEST_CASE("cookAssets checks terrain tiles and reports malformed ones")
     REQUIRE(errors.size() == 1);
     CHECK(errors[0].find("b.terrain") != std::string::npos);
     CHECK(errors[0].find("NotTerrain") != std::string::npos);
+}
+
+TEST_CASE("layer weights round-trip through the SPLT chunk and are normalised on write")
+{
+    TerrainTileData data = makeTerrainTileData(33, waveHeights(33));
+    const usize texels = 33u * 33u;
+    data.layerWeights.assign(terrainLayerWeightBytes(33), 0);
+    CHECK(data.layerWeights.size() == texels * 8u);
+    // Texel 0: layers 1 and 6 at 1:2; texel 1: nothing (layer 0 then); texel 2: already 255.
+    data.layerWeights[0 * 4 + 1] = 10;
+    data.layerWeights[texels * 4 + 0 * 4 + 2] = 20;
+    data.layerWeights[2 * 4 + 3] = 255;
+    // Every other texel: all eight layers at 1, which does not divide 255 evenly.
+    for (usize texel = 3; texel < texels; ++texel)
+    {
+        for (u32 layer = 0; layer < kMaxTerrainLayers; ++layer)
+        {
+            data.layerWeights[(layer / 4u) * texels * 4u + texel * 4u + layer % 4u] = 1;
+        }
+    }
+    const std::vector<std::byte> bytes = encoded(data);
+    CHECK(bytes.size() == kHeaderBytes + 8u + 33u * 33u * 2u + 2u + 8u + texels * 8u + sizeof(u64));
+    const Expected<TerrainTileData, TerrainDataError> decoded = decodeTerrainData(bytes);
+    REQUIRE(decoded);
+    REQUIRE(decoded->layerWeights.size() == texels * 8u);
+    CHECK(terrainLayerWeight(*decoded, 0, 0, 1) == 85);
+    CHECK(terrainLayerWeight(*decoded, 0, 0, 6) == 170);
+    CHECK(terrainLayerWeight(*decoded, 1, 0, 0) == 255);
+    CHECK(terrainLayerWeight(*decoded, 2, 0, 3) == 255);
+    for (u32 z = 0; z < 33; ++z)
+    {
+        for (u32 x = 0; x < 33; ++x)
+        {
+            u32 total = 0;
+            for (u32 layer = 0; layer < kMaxTerrainLayers; ++layer)
+            {
+                total += terrainLayerWeight(*decoded, x, z, layer);
+            }
+            CHECK(total == 255u);
+        }
+    }
+    // 255 / 8 = 31 remainder 7: the first seven layers round up.
+    CHECK(terrainLayerWeight(*decoded, 3, 0, 0) == 32);
+    CHECK(terrainLayerWeight(*decoded, 3, 0, 6) == 32);
+    CHECK(terrainLayerWeight(*decoded, 3, 0, 7) == 31);
+    CHECK(encoded(*decoded) == bytes);
+
+    // A tile without weights paints its first layer.
+    const TerrainTileData plain = makeTerrainTileData(33, waveHeights(33));
+    CHECK(terrainLayerWeight(plain, 5, 7, 0) == 255);
+    CHECK(terrainLayerWeight(plain, 5, 7, 3) == 0);
+}
+
+TEST_CASE("normalizeTerrainLayerWeights ignores a buffer of the wrong size")
+{
+    std::vector<u8> weights(terrainLayerWeightBytes(33) - 1, 7);
+    normalizeTerrainLayerWeights(33, weights);
+    CHECK(std::all_of(weights.begin(), weights.end(), [](u8 weight) { return weight == 7; }));
+}
+
+TEST_CASE("decodeTerrainData rejects layer weights of the wrong size or listed twice")
+{
+    TerrainTileData data = makeTerrainTileData(33, waveHeights(33));
+    data.layerWeights.assign(terrainLayerWeightBytes(33), 0);
+    const std::vector<std::byte> good = encoded(data);
+    const usize layerChunk = kHeaderBytes + 8u + 33u * 33u * 2u + 2u;
+    REQUIRE(std::memcmp(good.data() + layerChunk, "SPLT", 4) == 0);
+
+    std::vector<std::byte> size = good;
+    poke(size, layerChunk + 4, static_cast<u32>(terrainLayerWeightBytes(33) - 4));
+    CHECK(decodeError(size) == TerrainDataError::Invalid);
+
+    std::vector<std::byte> twice(good.begin(), good.end() - sizeof(u64));
+    twice.insert(twice.end(), good.begin() + static_cast<std::ptrdiff_t>(layerChunk), good.end());
+    reseal(twice);
+    CHECK(decodeError(twice) == TerrainDataError::Invalid);
+
+    TerrainTileData wrong = data;
+    wrong.layerWeights.pop_back();
+    CHECK(encodeTerrainData(wrong).error() == TerrainDataError::Invalid);
 }

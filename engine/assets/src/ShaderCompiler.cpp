@@ -439,6 +439,29 @@ void readTextureAttribute(const SourceLocator& locator, std::string_view field, 
     texture.usage = found->second;
 }
 
+// Reads the attribute `[TextureArray(usage)]` of @p field into @p texture: "color" (white fallback),
+// "linear" (white) or "normal" (flat normals).
+void readTextureArrayAttribute(const SourceLocator& locator, std::string_view field, JsonValue arguments,
+                               ShaderTexture& texture, std::vector<ShaderDiagnostic>& diagnostics)
+{
+    const std::string_view usage = arguments[0].asString().value_or("");
+    if (usage == "color" || usage == "linear")
+    {
+        texture.usage = usage == "color" ? ShaderTextureUsage::Color : ShaderTextureUsage::Linear;
+        texture.fallback = ShaderTextureFallback::White;
+        return;
+    }
+    if (usage == "normal")
+    {
+        texture.usage = ShaderTextureUsage::Normal;
+        texture.fallback = ShaderTextureFallback::FlatNormal;
+        return;
+    }
+    diagnostics.push_back(locator.fieldError(
+        field, std::format("texture array '{}': the usage '{}' is not \"color\", \"linear\" or \"normal\"",
+                           field, usage)));
+}
+
 // Reads one reflected field of Parameters into @p shader.
 void readField(const SourceLocator& locator, JsonValue field, ShaderAsset& shader,
                std::vector<ShaderDiagnostic>& diagnostics)
@@ -450,8 +473,42 @@ void readField(const SourceLocator& locator, JsonValue field, ShaderAsset& shade
     const bool isTexture = std::any_of(attributes.begin(), attributes.end(), [](const Attribute& attribute) {
         return attribute.name == "Texture";
     });
+    const bool isTextureArray =
+        std::any_of(attributes.begin(), attributes.end(),
+                    [](const Attribute& attribute) { return attribute.name == "TextureArray"; });
     bool unsignedScalar = false;
     const std::optional<ShaderParameterType> parameter = parameterType(type, unsignedScalar);
+    if (isTextureArray)
+    {
+        if (!unsignedScalar || isTexture)
+        {
+            diagnostics.push_back(locator.fieldError(
+                name, std::format("parameter '{}': [TextureArray] needs the type Texture2DArraySlot, not {}",
+                                  name, isTexture ? std::string("a [Texture]") : typeText(type))));
+            return;
+        }
+        ShaderTexture texture{.name = name,
+                              .offset = offset,
+                              .slot = static_cast<u32>(shader.textureArrays.size()),
+                              .usage = ShaderTextureUsage::Color,
+                              .fallback = ShaderTextureFallback::White,
+                              .defaultTexture = {}};
+        for (const Attribute& attribute : attributes)
+        {
+            if (attribute.name == "TextureArray")
+            {
+                readTextureArrayAttribute(locator, name, attribute.arguments, texture, diagnostics);
+            }
+            else
+            {
+                diagnostics.push_back(locator.fieldError(
+                    name, std::format("texture array '{}': [{}] applies to parameters, not texture arrays",
+                                      name, attribute.name)));
+            }
+        }
+        shader.textureArrays.push_back(std::move(texture));
+        return;
+    }
     if (isTexture)
     {
         if (!unsignedScalar)
@@ -488,7 +545,7 @@ void readField(const SourceLocator& locator, JsonValue field, ShaderAsset& shade
         diagnostics.push_back(locator.fieldError(
             name,
             std::format("parameter '{}' has the type {}; parameters are float, float2, float3, float4, int, "
-                        "bool or Texture2DSlot with [Texture]",
+                        "bool, Texture2DSlot with [Texture] or Texture2DArraySlot with [TextureArray]",
                         name, typeText(type))));
         return;
     }
@@ -728,6 +785,12 @@ void readReflection(std::string_view json, const SourceLocator& locator, ShaderA
             locator.structError(std::format("Parameters declare {} textures; at most {} are allowed",
                                             shader.textures.size(), kMaxShaderTextures)));
     }
+    if (shader.textureArrays.size() > kMaxShaderTextureArrays)
+    {
+        diagnostics.push_back(
+            locator.structError(std::format("Parameters declare {} texture arrays; at most {} are allowed",
+                                            shader.textureArrays.size(), kMaxShaderTextureArrays)));
+    }
 }
 
 // One run of slangc: started, then finished with its output.
@@ -898,9 +961,12 @@ u32 structuredParameterBytes(const ShaderAsset& shader) noexcept
         end = std::max(end, parameter.offset + 4 * components);
         alignment = std::max(alignment, components == 1 ? 4u : (components == 2 ? 8u : 16u));
     }
-    for (const ShaderTexture& texture : shader.textures)
+    for (const std::vector<ShaderTexture>* textures : {&shader.textures, &shader.textureArrays})
     {
-        end = std::max(end, texture.offset + 4);
+        for (const ShaderTexture& texture : *textures)
+        {
+            end = std::max(end, texture.offset + 4);
+        }
     }
     return (end + alignment - 1) / alignment * alignment;
 }

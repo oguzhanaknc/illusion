@@ -110,6 +110,21 @@ usize decalChannelsOffset(std::string_view source)
     return 4 + 4 + 4 + source.size() + 1; // magic, version, source length and text, shading model
 }
 
+// serializeShader() of @p shader without the count of its texture arrays (which must be none): the layout of
+// format version 3.
+std::vector<std::byte> withoutTextureArrayCount(const ShaderAsset& shader)
+{
+    REQUIRE(shader.textureArrays.empty());
+    ShaderAsset head = shader;
+    head.variants.clear();
+    const usize count =
+        serializeShader(head).size() - 2 * sizeof(u32); // the arrays' count, then the variants'
+    std::vector<std::byte> bytes = serializeShader(shader);
+    bytes.erase(bytes.begin() + static_cast<std::ptrdiff_t>(count),
+                bytes.begin() + static_cast<std::ptrdiff_t>(count + sizeof(u32)));
+    return bytes;
+}
+
 template <class T>
 T readAt(const std::vector<std::byte>& block, u32 offset)
 {
@@ -422,7 +437,7 @@ TEST_CASE("decal shader data that breaks the decal rules is rejected")
 TEST_CASE("shaders of the first format version read as surface shaders")
 {
     const ShaderAsset shader = sampleShader();
-    std::vector<std::byte> bytes = serializeShader(shader);
+    std::vector<std::byte> bytes = withoutTextureArrayCount(shader);
     const usize channels = decalChannelsOffset(shader.source);
     REQUIRE(bytes[channels] == std::byte{0});
     bytes.erase(bytes.begin() + static_cast<std::ptrdiff_t>(channels));
@@ -433,7 +448,51 @@ TEST_CASE("shaders of the first format version read as surface shaders")
     CHECK(*read == shader);
     CHECK(read->decalChannels == DecalChannels::None);
 
-    const u32 future = 3;
+    const u32 future = 5;
     std::memcpy(bytes.data() + 4, &future, sizeof(future));
     CHECK_FALSE(deserializeShader(bytes).has_value());
+}
+
+TEST_CASE("texture arrays read back equal and are found by name, and version 3 shaders have none")
+{
+    ShaderAsset shader = sampleShader();
+    shader.textureArrays = {ShaderTexture{.name = "layers",
+                                          .offset = 36,
+                                          .slot = 0,
+                                          .usage = ShaderTextureUsage::Normal,
+                                          .fallback = ShaderTextureFallback::FlatNormal,
+                                          .defaultTexture = {}}};
+    const std::optional<ShaderAsset> read = deserializeShader(serializeShader(shader));
+    REQUIRE(read.has_value());
+    CHECK(*read == shader);
+    REQUIRE(read->findTextureArray("layers") != nullptr);
+    CHECK(read->findTextureArray("layers")->usage == ShaderTextureUsage::Normal);
+    CHECK(read->findTextureArray("mask") == nullptr);
+    CHECK(read->findTexture("layers") == nullptr);
+    const std::vector<std::byte> block = defaultParameterBlock(shader);
+    CHECK(readAt<u32>(block, 36) == 0u);
+
+    ShaderAsset many = shader;
+    many.textureArrays.clear();
+    for (u32 slot = 0; slot <= kMaxShaderTextureArrays; ++slot)
+    {
+        many.textureArrays.push_back(ShaderTexture{.name = "a" + std::to_string(slot),
+                                                   .offset = 36,
+                                                   .slot = slot,
+                                                   .usage = ShaderTextureUsage::Color,
+                                                   .fallback = ShaderTextureFallback::White,
+                                                   .defaultTexture = {}});
+    }
+    CHECK_FALSE(deserializeShader(serializeShader(many)).has_value());
+    ShaderAsset outside = shader;
+    outside.textureArrays[0].offset = 48;
+    CHECK_FALSE(deserializeShader(serializeShader(outside)).has_value());
+
+    const ShaderAsset plain = sampleShader();
+    std::vector<std::byte> bytes = withoutTextureArrayCount(plain);
+    const u32 version = 3;
+    std::memcpy(bytes.data() + 4, &version, sizeof(version));
+    const std::optional<ShaderAsset> old = deserializeShader(bytes);
+    REQUIRE(old.has_value());
+    CHECK(*old == plain);
 }

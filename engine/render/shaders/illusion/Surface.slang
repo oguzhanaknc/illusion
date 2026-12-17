@@ -8,6 +8,7 @@
 //         [Default(2)] [Range(0, 10)] float intensity;      // float, int or bool
 //         [Default2(0.5, 0)] float2 scroll;                 // Default2/3/4 for float2/3/4
 //         [Texture("white", "color")] Texture2DSlot mask;   // at most 8 textures
+//         [TextureArray("color")] Texture2DArraySlot layers; // at most 4 arrays, filled by the engine
 //     };
 //
 //     SurfaceOutput surface(SurfaceInput input);          // required
@@ -15,7 +16,9 @@
 //
 // Parameters without an attribute default to zero. A texture's default is "white", "black", "normal" (a flat
 // normal map) or an asset path; its usage ("color", "linear", "normal" or "mask") picks how the image is
-// imported. Read the parameters with parameters(input) and sample textures with sampleTexture().
+// imported. Read the parameters with parameters(input) and sample textures with sampleTexture(). Texture arrays
+// ("color", "linear" or "normal") are filled by the engine, such as the terrain's layers (ADR 0074), and read with
+// sampleTextureArray().
 
 #pragma once
 
@@ -81,8 +84,17 @@ struct TextureAttribute
     string usage;
 };
 
+[__AttributeUsage(_AttributeTargets.Var)]
+struct TextureArrayAttribute
+{
+    string usage;
+};
+
 // A texture of the material: its slot (bound passes) or its descriptor index (bindless passes).
 typealias Texture2DSlot = uint;
+
+// A texture array of the material: its slot (bound passes) or its descriptor index (bindless passes).
+typealias Texture2DArraySlot = uint;
 
 // What the surface function knows about the pixel it shades.
 struct SurfaceInput
@@ -179,6 +191,19 @@ float4 sampleTexture(SurfaceInput input, Texture2DSlot texture, float2 uv)
 float4 sampleTextureLevel(uint material, Texture2DSlot texture, float2 uv, float level)
 {
     return illusionSampleTextureLevel(material, texture, uv, level);
+}
+
+// Samples layer @p layer of a texture array of the material (with derivatives: only in surface()).
+float4 sampleTextureArray(SurfaceInput input, Texture2DArraySlot texture, float2 uv, float layer)
+{
+    return illusionSampleTextureArray(input.material, texture, float3(uv, layer));
+}
+
+// Samples layer @p layer of a texture array with explicit derivatives of @p uv (in surface()).
+float4 sampleTextureArrayGrad(SurfaceInput input, Texture2DArraySlot texture, float2 uv, float layer, float2 dx,
+                              float2 dy)
+{
+    return illusionSampleTextureArrayGrad(input.material, texture, float3(uv, layer), dx, dy);
 }
 
 // A tangent-space normal from a normal map texel (red and green; z rebuilt), with the strength @p scale.

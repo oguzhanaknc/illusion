@@ -101,6 +101,8 @@ offset'i (motion vector'ler için) önceki karenin zamanıyla aynı fonksiyondur
 | `parameters(input)` | Çizilen Material'ın `Parameters`'ı. |
 | `sampleTexture(input, slot, uv)` | Bir texture parametresini örnekler (yalnız `surface()` içinde). |
 | `sampleTextureLevel(material, slot, uv, level)` | Verilen mip seviyesini örnekler (`worldOffset()` içinde de). |
+| `sampleTextureArray(input, slot, uv, layer)` | Bir texture dizisi parametresinin tek bir katmanını örnekler (yalnızca `surface()` içinde). |
+| `sampleTextureArrayGrad(input, slot, uv, layer, dx, dy)` | Aynısı, `uv`'nin ekran türevleri verilerek. |
 | `unpackNormal(texel, scale)` | Bir normal map texel'inden tangent uzayı normali. |
 | `triplanar(input, slot, scale, sharpness)` | Üç dünya ekseni boyunca yansıtılmış bir texture. |
 | `valueNoise(p)`, `fractalNoise(p, octaves)` | `float2` veya `float3` noktalar için [0, 1] aralığında yumuşak gürültü. |
@@ -120,11 +122,19 @@ bildiğini belirler:
 | `[Default(3)]` ile `int` | bir tam sayı |
 | `[Default(1)]` ile `bool` | `true` veya `false` |
 | `[Texture("white", "mask")]` ile `Texture2DSlot` | bir asset yolu (`""`: görüntü yok) |
+| `[TextureArray("color")]` ile `Texture2DArraySlot` | yok: motor doldurur |
 
 Attribute'suz bir alanın varsayılanı sıfırdır. Bir texture'ın ilk argümanı varsayılanıdır: `"white"`, `"black"`,
 `"normal"` (düz bir normal map) ya da bir görüntünün yolu; ikincisi kullanımıdır ve görüntünün nasıl import
 edileceğini belirler: `"color"` (sRGB, BC7), `"linear"` (BC7), `"normal"` (BC5) veya `"mask"` (tek kanal, BC4).
 `Parameters` en çok 256 bayttır ve bir shader'ın en çok sekiz texture'ı olur.
+
+Bir texture dizisi (texture array), aynı boyutta birçok görüntüyü tutar ve katman indeksiyle örneklenir. Bir
+shader'ın en çok dört tane olur; tek argümanları kullanımdır, `"color"`, `"linear"` veya `"normal"`, ve dizi
+yoksa beyaz örneklerler (`"normal"` için düz bir normal). Material dosyaları onları ayarlayamaz: motor doldurur,
+tıpkı bir [arazinin](terrain.md#painted-layers) boyanmış katmanlarını doldurduğu gibi. Bound geçişler onları
+space 1'in `t8` ile `t11` arasına bağlar; bindless geçişler aynı texture yuvasıyla ikinci bir descriptor
+dizisini (space 2) indeksler.
 
 ## Shading modelleri
 

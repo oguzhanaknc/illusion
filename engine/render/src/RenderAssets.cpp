@@ -5,6 +5,7 @@
 #include <illusion/assets/MaterialAsset.hpp>
 #include <illusion/assets/Mesh.hpp>
 #include <illusion/assets/ShaderLoader.hpp>
+#include <illusion/assets/TerrainLayerPack.hpp>
 #include <illusion/assets/TextureCompression.hpp>
 #include <illusion/core/AssetRef.hpp>
 #include <illusion/core/EventBus.hpp>
@@ -29,6 +30,7 @@
 #include <atomic>
 #include <bit>
 #include <cmath>
+#include <cstring>
 #include <format>
 #include <memory>
 #include <optional>
@@ -193,16 +195,63 @@ struct TerrainFileEntry
     std::shared_ptr<const TerrainTileData> data;
 };
 
-// The height texture and tile material made from one terrain file, terrain material, tile size and
-// resolution.
+// The height texture, layer weight textures and tile material made from one terrain file, terrain material,
+// tile size, resolution and painted layers.
 struct TerrainTileEntry
 {
     TextureHandle heights;
+    std::array<TextureHandle, kTerrainLayerWeightMaps> weights{}; // empty for a tile without weights
     MaterialHandle material;
     AssetId file;
     AssetId terrainMaterial;
     bool used = false; // by a tile in the last update()
 };
+
+// The images of one painted layer's material while they load, and what packTerrainLayers() reads.
+struct TerrainLayerLoad
+{
+    AssetHandle<MaterialAsset> file; // until read
+    MaterialAsset material;
+    std::array<AssetHandle<Image>, 4> images{}; // base colour, normal, metallic-roughness, occlusion
+};
+
+// The layer arrays packed on a background Job.
+struct TerrainLayerPacking
+{
+    std::vector<TerrainLayerSource> sources;
+    TerrainLayerArrays arrays;
+    JobCounter done;
+};
+
+// The texture arrays made from one ordered list of layer materials (TerrainLayerSet keys), shared by the
+// terrains that paint with them (ADR 0074).
+struct TerrainLayerSet
+{
+    Status status = Status::Loading;
+    std::vector<TerrainLayerLoad> layers;
+    bool imagesRequested = false;
+    std::unique_ptr<TerrainLayerPacking> packing;
+    std::array<TextureHandle, 3> arrays{}; // kTerrainLayerTextureArrays order
+    std::array<f32, kMaxTerrainLayers> normalScale{};
+    bool used = false;
+};
+
+constexpr f32 kHalfPi = 1.5707964f;
+
+// Key of the layer arrays of @p layers (0 for none).
+u64 terrainLayerSetKey(std::span<const TerrainLayer> layers) noexcept
+{
+    if (layers.empty())
+    {
+        return 0;
+    }
+    u64 key = layers.size();
+    for (const TerrainLayer& layer : layers)
+    {
+        key = hashCombine(key, layer.material.id.value);
+    }
+    return key == 0 ? 1 : key;
+}
 
 AssetFileDecoder<TerrainTileData> terrainDecoder()
 {
@@ -223,6 +272,12 @@ u64 terrainTileKey(AssetId file, AssetId material, const Terrain& terrain) noexc
     u64 key = hashCombine(file.value, material.value);
     key = hashCombine(key, std::bit_cast<u32>(terrain.tileSize));
     key = hashCombine(key, terrain.resolution);
+    key = hashCombine(key, terrainLayerSetKey(terrain.surfaceLayers));
+    for (const TerrainLayer& layer : terrain.surfaceLayers)
+    {
+        key = hashCombine(key, std::bit_cast<u32>(layer.tiling));
+        key = hashCombine(key, std::bit_cast<u32>(layer.triplanarSlope));
+    }
     return key == 0 ? 1 : key;
 }
 
@@ -2108,12 +2163,32 @@ struct RenderAssetResolver::Impl
         {
             releaseTerrainTile(tile);
         }
+        for (auto& [key, set] : terrainLayerSets)
+        {
+            releaseTerrainLayerSet(set);
+        }
     }
 
     void releaseTerrainTile(const TerrainTileEntry& tile) const
     {
         cache->resources->releaseMaterial(tile.material);
         cache->resources->releaseTexture(tile.heights);
+        for (const TextureHandle weights : tile.weights)
+        {
+            cache->resources->releaseTexture(weights);
+        }
+    }
+
+    void releaseTerrainLayerSet(TerrainLayerSet& set) const
+    {
+        if (set.packing)
+        {
+            cache->streamer->jobs().wait(set.packing->done);
+        }
+        for (const TextureHandle array : set.arrays)
+        {
+            cache->resources->releaseTexture(array);
+        }
     }
 
     Impl(const Impl&) = delete;
@@ -2522,7 +2597,17 @@ struct RenderAssetResolver::Impl
         {
             desc = entry.desc;
             std::erase_if(desc.shaderTextures, [](const ShaderTextureValue& texture) {
-                return texture.name == kTerrainHeightsTexture;
+                return texture.name == kTerrainHeightsTexture ||
+                       std::ranges::find(kTerrainLayerWeightTextures, texture.name) !=
+                           kTerrainLayerWeightTextures.end() ||
+                       std::ranges::find(kTerrainLayerTextureArrays, texture.name) !=
+                           kTerrainLayerTextureArrays.end();
+            });
+            std::erase_if(desc.shaderParameters, [](const ShaderParameterValue& parameter) {
+                return parameter.name == kTerrainLayerCountParameter ||
+                       parameter.name == kTerrainResolutionParameter ||
+                       std::ranges::find(kTerrainLayerParameters, parameter.name) !=
+                           kTerrainLayerParameters.end();
             });
             return desc;
         }
@@ -2532,6 +2617,154 @@ struct RenderAssetResolver::Impl
                      "draws with builtin:/shader/terrain",
                      terrain.material.path());
         return desc;
+    }
+
+    // The layer arrays of @p terrain, loaded and packed over the calls that follow the first: their
+    // materials, then their images, then a background Job packs them. nullptr for a terrain without layers.
+    TerrainLayerSet* requestTerrainLayers(const Terrain& terrain)
+    {
+        const u64 key = terrainLayerSetKey(terrain.surfaceLayers);
+        if (key == 0)
+        {
+            return nullptr;
+        }
+        const auto [found, inserted] = terrainLayerSets.try_emplace(key);
+        TerrainLayerSet& set = found->second;
+        set.used = true;
+        const usize count = std::min<usize>(terrain.surfaceLayers.size(), kMaxTerrainLayers);
+        if (inserted)
+        {
+            set.layers.resize(count);
+            for (usize i = 0; i < count; ++i)
+            {
+                const AssetRef& material = terrain.surfaceLayers[i].material;
+                if (material && material.path().ends_with(kMaterialAssetExtension))
+                {
+                    set.layers[i].file = cache->streamer->loadFile<MaterialAsset>(
+                        material.path(), kMaterialDecoderName, materialAssetDecoder());
+                }
+                else if (material)
+                {
+                    ILL_LOG_WARN("Render", "terrain layer '{}' is not a .material file; it draws white",
+                                 material.path());
+                }
+            }
+        }
+        if (set.status != Status::Loading)
+        {
+            return &set;
+        }
+        if (!set.imagesRequested)
+        {
+            for (usize i = 0; i < count; ++i)
+            {
+                TerrainLayerLoad& layer = set.layers[i];
+                if (layer.file.state() == AssetState::Loading)
+                {
+                    return &set;
+                }
+            }
+            for (usize i = 0; i < count; ++i)
+            {
+                TerrainLayerLoad& layer = set.layers[i];
+                if (const MaterialAsset* asset = layer.file.get())
+                {
+                    layer.material = *asset;
+                    if (layer.material.shader)
+                    {
+                        ILL_LOG_WARN("Render",
+                                     "terrain layer '{}' names a shader; layers take only the textures and "
+                                     "factors of the standard shader",
+                                     terrain.surfaceLayers[i].material.path());
+                    }
+                }
+                else if (terrain.surfaceLayers[i].material.path().ends_with(kMaterialAssetExtension))
+                {
+                    ILL_LOG_WARN("Render", "terrain layer '{}' cannot be read: {}",
+                                 terrain.surfaceLayers[i].material.path(), layer.file.error());
+                }
+                layer.file = {};
+                const std::array<MaterialTextureUse, 5> uses = materialTextureUses(layer.material.textures);
+                // baseColor, metallicRoughness, normal, occlusion (materialTextureUses() order) as the packer
+                // reads them, uncompressed so that they are compressed once.
+                constexpr std::array<usize, 4> kUse = {0, 2, 1, 3};
+                for (usize image = 0; image < kUse.size(); ++image)
+                {
+                    const MaterialTextureUse& use = uses[kUse[image]];
+                    if (use.texture)
+                    {
+                        layer.images[image] = cache->streamer->loadImage(
+                            use.texture.path(), {.srgb = use.srgb, .compression = TextureCompression::None});
+                    }
+                }
+            }
+            set.imagesRequested = true;
+        }
+        if (!set.packing)
+        {
+            for (const TerrainLayerLoad& layer : set.layers)
+            {
+                for (const AssetHandle<Image>& image : layer.images)
+                {
+                    if (image.state() == AssetState::Loading)
+                    {
+                        return &set;
+                    }
+                }
+            }
+            set.packing = std::make_unique<TerrainLayerPacking>();
+            for (usize i = 0; i < count; ++i)
+            {
+                const TerrainLayerLoad& layer = set.layers[i];
+                const MaterialData& data = layer.material.material;
+                set.packing->sources.push_back(
+                    TerrainLayerSource{.baseColor = layer.images[0].get(),
+                                       .normal = layer.images[1].get(),
+                                       .metallicRoughness = layer.images[2].get(),
+                                       .occlusion = layer.images[3].get(),
+                                       .baseColorFactor = data.baseColorFactor,
+                                       .metallicFactor = data.metallicFactor,
+                                       .roughnessFactor = data.roughnessFactor,
+                                       .occlusionStrength = data.occlusionStrength});
+                set.normalScale[i] = data.normalScale;
+            }
+            TerrainLayerPacking* work = set.packing.get();
+            JobSystem& jobs = cache->streamer->jobs();
+            jobs.submitBackground(
+                [work, pool = &jobs] {
+                    work->arrays = packTerrainLayers(work->sources, kTerrainLayerMaxSize, true, pool);
+                },
+                &work->done);
+        }
+        if (!set.packing->done.isDone())
+        {
+            return &set;
+        }
+        const TerrainLayerArrays& arrays = set.packing->arrays;
+        set.arrays = {cache->resources->createTextureArray(arrays.baseColor, "Terrain layers (base colour)"),
+                      cache->resources->createTextureArray(arrays.normal, "Terrain layers (normal)"),
+                      cache->resources->createTextureArray(arrays.orm, "Terrain layers (ORM)")};
+        set.status = std::ranges::all_of(set.arrays, [](TextureHandle array) { return array.index != 0; })
+                         ? Status::Ready
+                         : Status::Failed;
+        set.packing.reset();
+        for (TerrainLayerLoad& layer : set.layers)
+        {
+            layer.images = {};
+        }
+        return &set;
+    }
+
+    // Waits for the layer arrays being packed (waitIdle()).
+    void waitTerrainLayers()
+    {
+        for (auto& [key, set] : terrainLayerSets)
+        {
+            if (set.packing)
+            {
+                cache->streamer->jobs().wait(set.packing->done);
+            }
+        }
     }
 
     // Brings @p target up to date with the TerrainTile of @p entity, as resolve() does for renderers.
@@ -2562,10 +2795,16 @@ struct RenderAssetResolver::Impl
         TerrainFileEntry& file = requestTerrainFile(tile.data);
         bool failed = false;
         const std::optional<MaterialDesc> material = terrainMaterial(*terrain, failed);
-        if (file.status == Status::Loading || !material)
+        const TerrainLayerSet* layers = requestTerrainLayers(*terrain);
+        if (file.status == Status::Loading || !material ||
+            (layers != nullptr && layers->status == Status::Loading))
         {
             ++statistics.pending;
             return;
+        }
+        if (layers != nullptr && layers->status == Status::Failed)
+        {
+            failed = true;
         }
         RenderTerrainTile resolved;
         resolved.sourceKey = key;
@@ -2592,10 +2831,50 @@ struct RenderAssetResolver::Impl
                 entry.heights = cache->resources->createTexture(image, "Terrain heights");
                 entry.file = tile.data.id;
                 entry.terrainMaterial = terrain->material.id;
+                const usize mapBytes = file.data->layerWeights.size() / kTerrainLayerWeightMaps;
+                for (usize map = 0; map < kTerrainLayerWeightMaps && mapBytes != 0; ++map)
+                {
+                    Image weights;
+                    weights.format = ImageFormat::RGBA8;
+                    weights.data.resize(mapBytes);
+                    std::memcpy(weights.data.data(), file.data->layerWeights.data() + map * mapBytes,
+                                mapBytes);
+                    weights.mips.push_back(ImageMip{.width = file.data->resolution,
+                                                    .height = file.data->resolution,
+                                                    .offset = 0,
+                                                    .size = mapBytes});
+                    entry.weights[map] = cache->resources->createTexture(weights, "Terrain layer weights");
+                }
             }
             MaterialDesc desc = *material;
             desc.shaderTextures.push_back(
                 ShaderTextureValue{std::string(kTerrainHeightsTexture), entry.heights});
+            for (usize map = 0; map < kTerrainLayerWeightMaps; ++map)
+            {
+                desc.shaderTextures.push_back(
+                    ShaderTextureValue{std::string(kTerrainLayerWeightTextures[map]), entry.weights[map]});
+            }
+            const bool painted = layers != nullptr && layers->status == Status::Ready;
+            const usize layerCount =
+                painted ? std::min<usize>(terrain->surfaceLayers.size(), kMaxTerrainLayers) : 0;
+            desc.shaderParameters.push_back(ShaderParameterValue{std::string(kTerrainResolutionParameter),
+                                                                 {static_cast<f32>(file.data->resolution)}});
+            desc.shaderParameters.push_back(ShaderParameterValue{std::string(kTerrainLayerCountParameter),
+                                                                 {static_cast<f32>(layerCount)}});
+            for (usize i = 0; i < layerCount; ++i)
+            {
+                const TerrainLayer& layer = terrain->surfaceLayers[i];
+                const f32 slope = std::clamp(layer.triplanarSlope, 0.0f, kHalfPi);
+                desc.shaderParameters.push_back(ShaderParameterValue{
+                    std::string(kTerrainLayerParameters[i]),
+                    {std::max(layer.tiling, 0.01f), slope >= kHalfPi ? -1.0f : std::cos(slope),
+                     layers->normalScale[i], 0.0f}});
+            }
+            for (usize array = 0; array < kTerrainLayerTextureArrays.size() && painted; ++array)
+            {
+                desc.shaderTextures.push_back(ShaderTextureValue{
+                    std::string(kTerrainLayerTextureArrays[array]), layers->arrays[array]});
+            }
             desc.receiveDecals = terrain->decalLayers != 0;
             if (entry.material.index == 0)
             {
@@ -2666,6 +2945,25 @@ struct RenderAssetResolver::Impl
                 return false;
             }
             releaseTerrainTile(item.second);
+            return true;
+        });
+        for (auto& [key, set] : terrainLayerSets)
+        {
+            set.used = false;
+        }
+        world.query<const Terrain>().without<Inactive>().each([&](Entity, const Terrain& terrain) {
+            if (const auto found = terrainLayerSets.find(terrainLayerSetKey(terrain.surfaceLayers));
+                found != terrainLayerSets.end())
+            {
+                found->second.used = true;
+            }
+        });
+        std::erase_if(terrainLayerSets, [this](auto& item) {
+            if (item.second.used)
+            {
+                return false;
+            }
+            releaseTerrainLayerSet(item.second);
             return true;
         });
     }
@@ -2908,8 +3206,9 @@ struct RenderAssetResolver::Impl
     std::unordered_set<u64> heldProbes;
     std::unordered_set<u64> heldPoolMaterials; // of resolveDecals(), never released by releaseUnused()
     std::vector<u64> poolWarned;               // per pool material: epoch + 1 of its last warning
-    std::unordered_map<u64, TerrainFileEntry> terrainFiles; // by the file's AssetId
-    std::unordered_map<u64, TerrainTileEntry> terrainTiles; // by terrainTileKey()
+    std::unordered_map<u64, TerrainFileEntry> terrainFiles;    // by the file's AssetId
+    std::unordered_map<u64, TerrainTileEntry> terrainTiles;    // by terrainTileKey()
+    std::unordered_map<u64, TerrainLayerSet> terrainLayerSets; // by terrainLayerSetKey()
 };
 
 RenderAssetResolver::RenderAssetResolver(RenderAssetCache& cache)
@@ -2955,8 +3254,9 @@ void RenderAssetResolver::waitIdle(World& world, JobSystem* jobs)
     while (m_impl->statistics.pending > 0)
     {
         m_impl->owner->waitIdle();
-        // Terrain files load for the resolver, not the cache.
+        // Terrain files and layers load for the resolver, not the cache.
         m_impl->cache->streamer->waitIdle();
+        m_impl->waitTerrainLayers();
         update(world, jobs);
     }
 }

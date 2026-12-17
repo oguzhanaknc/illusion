@@ -416,6 +416,65 @@ TEST_CASE("parameter checks name the field's line and column")
     }
 }
 
+TEST_CASE("texture arrays compile with their usage and slot and are sampled by layer")
+{
+    const std::string source =
+        "struct Parameters\n{\n"
+        "    [Texture(\"white\", \"color\")] Texture2DSlot mask;\n"
+        "    [TextureArray(\"color\")] Texture2DArraySlot albedo;\n"
+        "    [TextureArray(\"normal\")] Texture2DArraySlot normals;\n"
+        "    [TextureArray(\"linear\")] Texture2DArraySlot data;\n"
+        "};\n\nSurfaceOutput surface(SurfaceInput input)\n{\n"
+        "    const Parameters p = parameters(input);\n"
+        "    SurfaceOutput output = defaultSurface();\n"
+        "    output.baseColor = sampleTextureArray(input, p.albedo, input.uv, 1.0).rgb *\n"
+        "                       sampleTextureArrayGrad(input, p.data, input.uv, 0.0,\n"
+        "                                              ddx(input.uv), ddy(input.uv)).r;\n"
+        "    output.normal = unpackNormal(sampleTextureArray(input, p.normals, input.uv, 2.0),"
+        " 1.0);\n"
+        "    return output;\n}\n";
+    const ShaderCompileResult result = sharedCompiler().compile("game:/arrays.shader", source);
+    INFO(describe(result));
+    REQUIRE(result.succeeded());
+    const ShaderAsset& shader = *result.shader;
+    REQUIRE(shader.textures.size() == 1);
+    REQUIRE(shader.textureArrays.size() == 3);
+    CHECK(shader.textureArrays[0].name == "albedo");
+    CHECK(shader.textureArrays[0].slot == 0);
+    CHECK(shader.textureArrays[0].offset == 4);
+    CHECK(shader.textureArrays[0].usage == ShaderTextureUsage::Color);
+    CHECK(shader.textureArrays[0].fallback == ShaderTextureFallback::White);
+    CHECK(shader.textureArrays[1].slot == 1);
+    CHECK(shader.textureArrays[1].usage == ShaderTextureUsage::Normal);
+    CHECK(shader.textureArrays[1].fallback == ShaderTextureFallback::FlatNormal);
+    CHECK(shader.textureArrays[2].usage == ShaderTextureUsage::Linear);
+    CHECK(shader.textureArrays[2].offset == 12);
+    CHECK(shader.variants.size() == 15);
+}
+
+TEST_CASE("texture array attributes name the field's line and column")
+{
+    SUBCASE("a texture array attribute on a float")
+    {
+        checkError(withParameters("    [TextureArray(\"color\")] float layers;\n"), 3, 35,
+                   "Texture2DArraySlot");
+    }
+    SUBCASE("an unknown usage")
+    {
+        checkError(withParameters("    [TextureArray(\"mask\")] Texture2DArraySlot layers;\n"), 3, 47,
+                   "'mask'");
+    }
+    SUBCASE("too many texture arrays")
+    {
+        std::string fields;
+        for (u32 i = 0; i < 5; ++i)
+        {
+            fields += "    [TextureArray(\"color\")] Texture2DArraySlot array" + std::to_string(i) + ";\n";
+        }
+        checkError(withParameters(fields), 1, 8, "at most 4");
+    }
+}
+
 TEST_CASE("Parameters larger than 256 bytes, with more than eight textures or an unknown shading model fail")
 {
     SUBCASE("too many bytes")
