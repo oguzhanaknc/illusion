@@ -9,6 +9,7 @@
 ConstantBuffer<ViewConstants> g_view : register(b0, space0);
 ConstantBuffer<Parameters> illusionParameters : register(b0, space1);
 Texture2D g_materialTextures[8] : register(t0, space1);
+Texture2DArray g_materialTextureArrays[4] : register(t8, space1);
 SamplerState g_materialSampler : register(s0, space1);
 
 Parameters illusionMaterialParameters(uint material)
@@ -24,6 +25,16 @@ float4 illusionSampleTexture(uint material, Texture2DSlot texture, float2 uv)
 float4 illusionSampleTextureLevel(uint material, Texture2DSlot texture, float2 uv, float level)
 {
     return g_materialTextures[min(texture, 7u)].SampleLevel(g_materialSampler, uv, level);
+}
+
+float4 illusionSampleTextureArray(uint material, Texture2DArraySlot texture, float3 uv)
+{
+    return g_materialTextureArrays[min(texture, 3u)].Sample(g_materialSampler, uv);
+}
+
+float4 illusionSampleTextureArrayGrad(uint material, Texture2DArraySlot texture, float3 uv, float2 dx, float2 dy)
+{
+    return g_materialTextureArrays[min(texture, 3u)].SampleGrad(g_materialSampler, uv, dx, dy);
 }
 
 [shader("fragment")]

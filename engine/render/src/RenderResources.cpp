@@ -41,6 +41,8 @@ namespace
 
 // Slot of builtin:/shader/foliage (RenderResources::foliageShader()).
 constexpr u32 kFoliageShaderSlot = 3;
+// First register (t8 of space 1) of the texture arrays of bound passes (MaterialPass.slang).
+constexpr u32 kTextureArrayRegister = kMaxShaderTextures;
 
 // A factor of a hand-edited material file in [0, 1], with NaN read as 0.
 f32 unitFactor(f32 value) noexcept
@@ -227,6 +229,10 @@ struct RenderResources::Impl
     bool bindless = false;
     nvrhi::BindingLayoutHandle bindlessLayout;
     nvrhi::DescriptorTableHandle bindlessTextures;
+    // Texture arrays by texture slot (space 2 of bindless passes): a slot of a 2D texture holds an array
+    // fallback, a slot of an array the white 2D texture in `bindlessTextures`.
+    nvrhi::BindingLayoutHandle bindlessArrayLayout;
+    nvrhi::DescriptorTableHandle bindlessTextureArrays;
     u32 generation = 0;
 
     // Slot 0 of each vector is unused so that handle index 0 means "none".
@@ -248,6 +254,8 @@ struct RenderResources::Impl
         u32 height = 0;
         u32 mipCount = 0;
         u32 firstMip = 0;
+        u32 layers = 1;
+        bool array = false; // made by createTextureArray()
 
         [[nodiscard]] bool matches(const Image& image) const noexcept
         {
@@ -315,6 +323,8 @@ struct RenderResources::Impl
     TextureHandle white;
     TextureHandle black;
     TextureHandle flatNormal;
+    // One-layer arrays that texture array fields without an array bind, by ShaderTextureFallback.
+    std::array<nvrhi::TextureHandle, 3> fallbackArrays{};
 
     bool compressedTextures = false; // the device samples BC formats
     bool warnedDecode = false;
@@ -470,6 +480,10 @@ struct RenderResources::Impl
                 // Freed slots point at a live texture, so the table never holds a destroyed view.
                 device->writeDescriptorTable(bindlessTextures, nvrhi::BindingSetItem::Texture_SRV(
                                                                    release.index, textures[white.index]));
+                device->writeDescriptorTable(
+                    bindlessTextureArrays,
+                    nvrhi::BindingSetItem::Texture_SRV(release.index, fallbackArrays[0])
+                        .setDimension(nvrhi::TextureDimension::Texture2DArray));
             }
             textures[release.index] = nullptr;
             textureBytes -= textureSizes[release.index].gpu;
@@ -629,14 +643,14 @@ struct RenderResources::Impl
         {
             const u32 width = std::max(info.width >> level, 1u);
             const u32 height = std::max(info.height >> level, 1u);
-            const u64 gpu = imageLevelSize(info.gpuFormat, width, height);
+            const u64 gpu = imageLevelSize(info.gpuFormat, width, height) * info.layers;
             if (level < firstMip)
             {
                 bytes.saved += gpu;
                 continue;
             }
             bytes.gpu += gpu;
-            bytes.uncompressed += imageLevelSize(uncompressed, width, height);
+            bytes.uncompressed += imageLevelSize(uncompressed, width, height) * info.layers;
         }
         return bytes;
     }
@@ -648,39 +662,68 @@ struct RenderResources::Impl
         desc.width = std::max(info.width >> firstMip, 1u);
         desc.height = std::max(info.height >> firstMip, 1u);
         desc.mipLevels = info.mipCount - firstMip;
+        desc.arraySize = info.layers;
+        desc.dimension =
+            info.array ? nvrhi::TextureDimension::Texture2DArray : nvrhi::TextureDimension::Texture2D;
         desc.format = formatOf(info.gpuFormat);
         desc.debugName = debugName;
         desc.enableAutomaticStateTracking(nvrhi::ResourceStates::ShaderResource);
         return device->createTexture(desc);
     }
 
-    // Records the upload of levels [begin, end) of @p pixels into @p texture, whose first level is @p
-    // firstMip.
-    void writeLevels(nvrhi::ITexture* texture, const Image& pixels, u32 firstMip, u32 begin, u32 end)
+    // Records the upload of levels [begin, end) of @p pixels into layer @p layer of @p texture, whose first
+    // level is @p firstMip.
+    void writeLevels(nvrhi::ITexture* texture, const Image& pixels, u32 firstMip, u32 begin, u32 end,
+                     u32 layer = 0)
     {
         for (u32 level = begin; level < end; ++level)
         {
             const ImageMip& mip = pixels.mips[level];
-            uploads->writeTexture(texture, 0, level - firstMip, pixels.data.data() + mip.offset,
+            uploads->writeTexture(texture, layer, level - firstMip, pixels.data.data() + mip.offset,
                                   imageRowPitch(pixels.format, mip.width));
         }
     }
 
-    // Points the bindless slot @p index at @p texture, growing the table when needed.
-    void bindTexture(u32 index, nvrhi::ITexture* texture)
+    // The one-layer array that array fields bind for the 2D texture in slot @p index: the matching fallback
+    // for the default textures, white for the others.
+    [[nodiscard]] nvrhi::ITexture* fallbackArray(u32 index) const noexcept
+    {
+        if (index == black.index)
+        {
+            return fallbackArrays[static_cast<usize>(ShaderTextureFallback::Black)];
+        }
+        if (index == flatNormal.index)
+        {
+            return fallbackArrays[static_cast<usize>(ShaderTextureFallback::FlatNormal)];
+        }
+        return fallbackArrays[static_cast<usize>(ShaderTextureFallback::White)];
+    }
+
+    // Points the bindless slot @p index at @p texture (an array when @p array), growing the tables when
+    // needed. The other table gets the slot's fallback, so both hold live views of the right dimension.
+    void bindTexture(u32 index, nvrhi::ITexture* texture, bool array = false)
     {
         if (!bindless)
         {
             return;
         }
         ILL_CHECK(index < kBindlessTextureCapacity, "too many textures for the bindless table");
-        if (bindlessTextures->getCapacity() <= index)
+        for (nvrhi::IDescriptorTable* table : {bindlessTextures.Get(), bindlessTextureArrays.Get()})
         {
-            device->resizeDescriptorTable(
-                bindlessTextures,
-                std::min(std::max(index + 1, bindlessTextures->getCapacity() * 2), kBindlessTextureCapacity));
+            if (table->getCapacity() <= index)
+            {
+                device->resizeDescriptorTable(
+                    table, std::min(std::max(index + 1, table->getCapacity() * 2), kBindlessTextureCapacity));
+            }
         }
-        device->writeDescriptorTable(bindlessTextures, nvrhi::BindingSetItem::Texture_SRV(index, texture));
+        device->writeDescriptorTable(
+            bindlessTextures,
+            nvrhi::BindingSetItem::Texture_SRV(index, array ? textures[white.index].Get() : texture)
+                .setDimension(nvrhi::TextureDimension::Texture2D));
+        device->writeDescriptorTable(
+            bindlessTextureArrays,
+            nvrhi::BindingSetItem::Texture_SRV(index, array ? texture : fallbackArray(index))
+                .setDimension(nvrhi::TextureDimension::Texture2DArray));
     }
 
     // Makes the binding sets of the live materials that use texture slot @p index bind @p texture instead of
@@ -790,7 +833,8 @@ struct RenderResources::Impl
         std::array<std::byte, kMaxShaderParameterBytes> block{};
         u32 blockBytes = 16; // size of the constant buffer
         GpuMaterialRecord record{};
-        std::array<u32, kMaxShaderTextures> textures{}; // texture slots, by texture field
+        std::array<u32, kMaxShaderTextures> textures{};           // texture slots, by texture field
+        std::array<u32, kMaxShaderTextureArrays> textureArrays{}; // texture slots, by texture array field
         nvrhi::BindingSetDesc set;
         bool moves = false;
         bool terrain = false;
@@ -811,6 +855,11 @@ struct RenderResources::Impl
         {
             parts.textures[texture.slot] = fallbackSlot(texture.fallback);
         }
+        parts.textureArrays.fill(white.index);
+        for (const ShaderTexture& texture : layout.textureArrays)
+        {
+            parts.textureArrays[texture.slot] = fallbackSlot(texture.fallback);
+        }
         const auto setParameter = [&](std::string_view name, const std::array<f32, 4>& value) {
             if (const ShaderParameter* parameter = layout.findParameter(name))
             {
@@ -820,8 +869,14 @@ struct RenderResources::Impl
         const auto setTexture = [&](std::string_view name, TextureHandle texture) {
             if (const ShaderTexture* field = layout.findTexture(name))
             {
-                parts.textures[field->slot] =
-                    textureSlot(texture, TextureHandle{fallbackSlot(field->fallback)});
+                const u32 slot = textureSlot(texture, TextureHandle{fallbackSlot(field->fallback)});
+                parts.textures[field->slot] = textureInfos[slot].array ? fallbackSlot(field->fallback) : slot;
+            }
+            else if (const ShaderTexture* arrayField = layout.findTextureArray(name))
+            {
+                const u32 slot = textureSlot(texture, TextureHandle{fallbackSlot(arrayField->fallback)});
+                parts.textureArrays[arrayField->slot] =
+                    textureInfos[slot].array ? slot : fallbackSlot(arrayField->fallback);
             }
         };
         const MaterialData& p = desc.parameters;
@@ -875,12 +930,25 @@ struct RenderResources::Impl
             std::memcpy(parts.record.parameters.data() + texture.offset, &parts.textures[texture.slot],
                         sizeof(u32));
         }
+        for (const ShaderTexture& texture : layout.textureArrays)
+        {
+            std::memcpy(parts.record.parameters.data() + texture.offset, &parts.textureArrays[texture.slot],
+                        sizeof(u32));
+        }
         parts.set.bindings = {nvrhi::BindingSetItem::ConstantBuffer(0, nullptr),
                               nvrhi::BindingSetItem::Sampler(0, samplers[sampler])};
         for (u32 i = 0; i < kMaxShaderTextures; ++i)
         {
             parts.set.bindings.push_back(
                 nvrhi::BindingSetItem::Texture_SRV(0, textures[parts.textures[i]]).setArrayElement(i));
+        }
+        for (u32 i = 0; i < kMaxShaderTextureArrays; ++i)
+        {
+            const u32 slot = parts.textureArrays[i];
+            nvrhi::ITexture* array = textureInfos[slot].array ? textures[slot].Get() : fallbackArray(slot);
+            parts.set.bindings.push_back(nvrhi::BindingSetItem::Texture_SRV(kTextureArrayRegister, array)
+                                             .setArrayElement(i)
+                                             .setDimension(nvrhi::TextureDimension::Texture2DArray));
         }
         return parts;
     }
@@ -978,6 +1046,7 @@ struct RenderResources::Impl
         gpu.layout.parameterBytes = asset.parameterBytes;
         gpu.layout.parameters = asset.parameters;
         gpu.layout.textures = asset.textures;
+        gpu.layout.textureArrays = asset.textureArrays;
         gpu.layout.libraryHash = asset.libraryHash;
         gpu.layout.compilerVersion = asset.compilerVersion;
         return true;
@@ -1016,7 +1085,11 @@ RenderResources::RenderResources(RenderDevice& renderDevice)
         impl.bindlessLayout = impl.device->createBindlessLayout(bindlessDesc);
         impl.bindlessTextures =
             impl.bindlessLayout ? impl.device->createDescriptorTable(impl.bindlessLayout) : nullptr;
-        impl.bindless = impl.bindlessTextures != nullptr;
+        bindlessDesc.registerSpaces = {nvrhi::BindingLayoutItem::Texture_SRV(2)};
+        impl.bindlessArrayLayout = impl.device->createBindlessLayout(bindlessDesc);
+        impl.bindlessTextureArrays =
+            impl.bindlessArrayLayout ? impl.device->createDescriptorTable(impl.bindlessArrayLayout) : nullptr;
+        impl.bindless = impl.bindlessTextures != nullptr && impl.bindlessTextureArrays != nullptr;
     }
 
     nvrhi::BindingLayoutDesc layout;
@@ -1028,14 +1101,38 @@ RenderResources::RenderResources(RenderDevice& renderDevice)
         nvrhi::BindingLayoutItem::ConstantBuffer(0),
         nvrhi::BindingLayoutItem::Sampler(0),
         nvrhi::BindingLayoutItem::Texture_SRV(0).setSize(kMaxShaderTextures),
+        nvrhi::BindingLayoutItem::Texture_SRV(kTextureArrayRegister).setSize(kMaxShaderTextureArrays),
     };
     impl.materialLayout = impl.device->createBindingLayout(layout);
+
+    impl.uploads->open();
+    for (const ShaderTextureFallback fallback :
+         {ShaderTextureFallback::White, ShaderTextureFallback::Black, ShaderTextureFallback::FlatNormal})
+    {
+        const Vec4 color = fallback == ShaderTextureFallback::Black        ? Vec4(0.0f, 0.0f, 0.0f, 1.0f)
+                           : fallback == ShaderTextureFallback::FlatNormal ? Vec4(0.5f, 0.5f, 1.0f, 1.0f)
+                                                                           : Vec4(1.0f);
+        const Image pixel = makeSolidImage(1, 1, color, ImageFormat::RGBA8);
+        Impl::TextureInfo info;
+        info.width = 1;
+        info.height = 1;
+        info.mipCount = 1;
+        info.array = true;
+        nvrhi::TextureHandle texture = impl.makeTexture(info, 0, "Default texture array");
+        impl.writeLevels(texture, pixel, 0, 0, 1);
+        impl.fallbackArrays[static_cast<usize>(fallback)] = texture;
+    }
+    impl.uploads->close();
+    impl.device->executeCommandList(impl.uploads);
 
     impl.white = createTexture(makeSolidImage(1, 1, Vec4(1.0f), ImageFormat::RGBA8), "Default white");
     impl.black = createTexture(makeSolidImage(1, 1, Vec4(0.0f, 0.0f, 0.0f, 1.0f), ImageFormat::RGBA8),
                                "Default black");
     impl.flatNormal = createTexture(makeSolidImage(1, 1, Vec4(0.5f, 0.5f, 1.0f, 1.0f), ImageFormat::RGBA8),
                                     "Default normal");
+    // Array fields of bindless passes read the defaults' slots as their fallback arrays.
+    impl.bindTexture(impl.black.index, impl.textures[impl.black.index]);
+    impl.bindTexture(impl.flatNormal.index, impl.textures[impl.flatNormal.index]);
     const std::optional<ShaderAsset> standard = deserializeShader(shaders::standardShader());
     ILL_CHECK(standard.has_value(), "the embedded standard shader is invalid");
     const ShaderHandle standardHandle = createShader(*standard, "Standard shader");
@@ -1189,12 +1286,89 @@ TextureHandle RenderResources::createTexture(const Image& image, u32 firstMip, c
     return TextureHandle{index, impl.textureSlots.slots[index].generation};
 }
 
+TextureHandle RenderResources::createTextureArray(std::span<const Image> layers, const char* debugName)
+{
+    ILL_PROFILE_SCOPE();
+    Impl& impl = *m_impl;
+    const bool sameLayout = !layers.empty() && layers.size() <= kMaxTextureArrayLayers &&
+                            std::all_of(layers.begin(), layers.end(), [&](const Image& layer) {
+                                return layer.isValid() && layer.format == layers[0].format &&
+                                       layer.width() == layers[0].width() &&
+                                       layer.height() == layers[0].height() &&
+                                       layer.mips.size() == layers[0].mips.size();
+                            });
+    if (!sameLayout)
+    {
+        ILL_LOG_WARN("Render",
+                     "createTextureArray '{}': the layers are empty, too many or differ in format, size "
+                     "or levels",
+                     debugName);
+        return {};
+    }
+    std::vector<Image> decoded;
+    std::span<const Image> pixels = layers;
+    if (isBlockCompressed(layers[0].format) && !impl.compressedTextures)
+    {
+        impl.warnDecode();
+        decoded.reserve(layers.size());
+        for (const Image& layer : layers)
+        {
+            std::optional<Image> image = decompressImage(layer);
+            ILL_CHECK(image.has_value(), "createTextureArray: invalid compressed image");
+            decoded.push_back(std::move(*image));
+        }
+        pixels = decoded;
+    }
+    impl.collect();
+
+    Impl::TextureInfo info;
+    info.format = layers[0].format;
+    info.gpuFormat = pixels[0].format;
+    info.width = layers[0].width();
+    info.height = layers[0].height();
+    info.mipCount = static_cast<u32>(layers[0].mips.size());
+    info.layers = static_cast<u32>(layers.size());
+    info.array = true;
+    nvrhi::TextureHandle texture = impl.makeTexture(info, 0, debugName);
+    impl.uploads->open();
+    for (u32 layer = 0; layer < info.layers; ++layer)
+    {
+        impl.writeLevels(texture, pixels[layer], 0, 0, info.mipCount, layer);
+    }
+    impl.uploads->close();
+    impl.device->executeCommandList(impl.uploads);
+
+    const u32 index = impl.textureSlots.acquire();
+    Impl::ensureSlot(impl.textures, index);
+    Impl::ensureSlot(impl.textureSizes, index);
+    Impl::ensureSlot(impl.textureInfos, index);
+    Impl::ensureSlot(impl.pendingSwaps, index);
+    impl.pendingSwaps[index] = kNoSwap;
+    impl.textures[index] = texture;
+    impl.textureInfos[index] = info;
+    impl.textureSizes[index] = Impl::textureBytesOf(info, 0);
+    impl.textureBytes += impl.textureSizes[index].gpu;
+    impl.textureBytesUncompressed += impl.textureSizes[index].uncompressed;
+    impl.bindTexture(index, texture, true);
+    return TextureHandle{index, impl.textureSlots.slots[index].generation};
+}
+
+u32 RenderResources::textureLayerCount(TextureHandle texture) const noexcept
+{
+    const Impl& impl = *m_impl;
+    if (!impl.textureSlots.valid(texture.index, texture.generation))
+    {
+        return 0;
+    }
+    return impl.textureInfos[texture.index].array ? impl.textureInfos[texture.index].layers : 0u;
+}
+
 bool RenderResources::setTextureMips(TextureHandle handle, u32 firstMip, const Image* image)
 {
     ILL_PROFILE_SCOPE();
     Impl& impl = *m_impl;
     if (!impl.textureSlots.valid(handle.index, handle.generation) || handle.index == impl.white.index ||
-        handle.index == impl.flatNormal.index)
+        handle.index == impl.flatNormal.index || impl.textureInfos[handle.index].array)
     {
         return false;
     }
@@ -1981,6 +2155,16 @@ nvrhi::IBindingLayout* RenderResources::bindlessLayout() const noexcept
 nvrhi::IDescriptorTable* RenderResources::bindlessTextures() const noexcept
 {
     return m_impl->bindlessTextures;
+}
+
+nvrhi::IBindingLayout* RenderResources::bindlessArrayLayout() const noexcept
+{
+    return m_impl->bindlessArrayLayout;
+}
+
+nvrhi::IDescriptorTable* RenderResources::bindlessTextureArrays() const noexcept
+{
+    return m_impl->bindlessTextureArrays;
 }
 
 u32 RenderResources::generation() const noexcept

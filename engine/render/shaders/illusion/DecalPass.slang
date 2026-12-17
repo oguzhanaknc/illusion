@@ -19,6 +19,7 @@
 #endif
 
 static const uint kMaxMaterialTextures = 8;
+static const uint kMaxMaterialTextureArrays = 4;
 static const uint kDecalChannels = ILLUSION_DECAL_CHANNELS;
 static const uint kDecalBaseColorChannel = 1u;
 static const uint kDecalNormalChannel = 2u;
@@ -53,6 +54,7 @@ Texture2D<float> g_depth : register(t1, space0);
 ConstantBuffer<Parameters> g_materialParameters : register(b0, space1);
 #endif
 Texture2D g_materialTextures[kMaxMaterialTextures] : register(t0, space1);
+Texture2DArray g_materialTextureArrays[kMaxMaterialTextureArrays] : register(t8, space1);
 SamplerState g_materialSampler : register(s0, space1);
 
 // The decal UV of the pixel and its change to the next pixel in x and y on the receiver's tangent plane, set before
@@ -94,6 +96,21 @@ float4 illusionSampleTexture(uint material, Texture2DSlot texture, float2 uv)
 float4 illusionSampleTextureLevel(uint material, Texture2DSlot texture, float2 uv, float level)
 {
     return g_materialTextures[min(texture, kMaxMaterialTextures - 1)].SampleLevel(g_materialSampler, uv, level);
+}
+
+float4 illusionSampleTextureArray(uint material, Texture2DArraySlot texture, float3 uv)
+{
+    float2 dx;
+    float2 dy;
+    decalGradients(uv.xy, dx, dy);
+    return g_materialTextureArrays[min(texture, kMaxMaterialTextureArrays - 1)].SampleGrad(g_materialSampler, uv, dx,
+                                                                                           dy);
+}
+
+float4 illusionSampleTextureArrayGrad(uint material, Texture2DArraySlot texture, float3 uv, float2 dx, float2 dy)
+{
+    return g_materialTextureArrays[min(texture, kMaxMaterialTextureArrays - 1)].SampleGrad(g_materialSampler, uv, dx,
+                                                                                           dy);
 }
 
 Parameters illusionMaterialParameters(uint material)

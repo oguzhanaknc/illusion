@@ -29,6 +29,9 @@ namespace illusion
 
 class RenderDevice;
 
+/// Most layers of a texture array (RenderResources::createTextureArray()).
+inline constexpr u32 kMaxTextureArrayLayers = 256;
+
 /// Handle to a GPU mesh. Index 0 is never valid.
 struct MeshHandle
 {
@@ -181,9 +184,20 @@ public:
     /// range at once, and both textures count until the old one is freed. Changing it again before the swap
     /// copies from the newest texture and replaces the pending one. @p image must be the image the texture
     /// was created from (same format, size and level count); it is needed only when levels are added. Returns
-    /// false and changes nothing for an empty, invalid, released or default texture, a raise without an image
-    /// or a different image.
+    /// false and changes nothing for an empty, invalid, released or default texture, a texture array, a raise
+    /// without an image or a different image.
     bool setTextureMips(TextureHandle texture, u32 firstMip, const Image* image = nullptr);
+
+    /// Uploads @p layers as one texture array for the `[TextureArray]` fields of material shaders: all of one
+    /// format, size and level count (decoded on the CPU as createTexture() does). Returns an empty handle,
+    /// with a warning in the log, for no layers, more than kMaxTextureArrayLayers or layers that differ. The
+    /// handle is released with releaseTexture(); a 2D texture field given an array (or an array field a 2D
+    /// texture) samples its fallback.
+    [[nodiscard]] TextureHandle createTextureArray(std::span<const Image> layers,
+                                                   const char* debugName = "Texture array");
+
+    /// Layers of @p texture if it is a texture array, else 0 (also for an invalid or released handle).
+    [[nodiscard]] u32 textureLayerCount(TextureHandle texture) const noexcept;
 
     /// First resident level of @p texture (0 for an invalid or released handle).
     [[nodiscard]] u32 textureFirstMip(TextureHandle texture) const noexcept;
@@ -382,6 +396,9 @@ public:
     [[nodiscard]] bool compressedTextures() const noexcept;
     [[nodiscard]] nvrhi::IBindingLayout* bindlessLayout() const noexcept;
     [[nodiscard]] nvrhi::IDescriptorTable* bindlessTextures() const noexcept;
+    // The texture arrays of bindless passes (space 2), indexed by texture slot like bindlessTextures().
+    [[nodiscard]] nvrhi::IBindingLayout* bindlessArrayLayout() const noexcept;
+    [[nodiscard]] nvrhi::IDescriptorTable* bindlessTextureArrays() const noexcept;
     // Increments whenever a pool or the material table is recreated or an environment slot changes owner
     // (binding sets must be rebuilt).
     [[nodiscard]] u32 generation() const noexcept;

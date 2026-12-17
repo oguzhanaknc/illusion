@@ -101,6 +101,8 @@ previous frame's offset (for motion vectors) is the same function with the previ
 | `parameters(input)` | The `Parameters` of the material being drawn. |
 | `sampleTexture(input, slot, uv)` | Samples a texture parameter (in `surface()` only). |
 | `sampleTextureLevel(material, slot, uv, level)` | Samples a given mip level (also in `worldOffset()`). |
+| `sampleTextureArray(input, slot, uv, layer)` | Samples one layer of a texture array parameter (in `surface()` only). |
+| `sampleTextureArrayGrad(input, slot, uv, layer, dx, dy)` | The same with the screen derivatives of `uv` given. |
 | `unpackNormal(texel, scale)` | A tangent-space normal from a normal map texel. |
 | `triplanar(input, slot, scale, sharpness)` | A texture projected along the three world axes. |
 | `valueNoise(p)`, `fractalNoise(p, octaves)` | Smooth noise in [0, 1], for `float2` or `float3` points. |
@@ -120,11 +122,18 @@ about it:
 | `int` with `[Default(3)]` | an integer |
 | `bool` with `[Default(1)]` | `true` or `false` |
 | `Texture2DSlot` with `[Texture("white", "mask")]` | an asset path (`""`: no image) |
+| `Texture2DArraySlot` with `[TextureArray("color")]` | none: the engine fills it |
 
 A field without an attribute defaults to zero. A texture's first argument is its default: `"white"`, `"black"`,
 `"normal"` (a flat normal map) or the path of an image; the second is its usage, which decides how the image is
 imported: `"color"` (sRGB, BC7), `"linear"` (BC7), `"normal"` (BC5) or `"mask"` (one channel, BC4). `Parameters`
 is at most 256 bytes and a shader has at most eight textures.
+
+A texture array holds many images of one size, sampled by layer index. A shader has at most four; their only
+argument is the usage, `"color"`, `"linear"` or `"normal"`, and without an array they sample white (a flat
+normal for `"normal"`). Material files cannot set them: the engine fills them, as it fills the painted layers
+of a [terrain](terrain.md#painted-layers). Bound passes bind them at `t8` to `t11` of space 1, bindless passes
+index a second descriptor array (space 2) by the same texture slot.
 
 ## Shading models
 

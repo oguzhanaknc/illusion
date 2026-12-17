@@ -461,8 +461,9 @@ bool RenderDevice::Impl::createLogicalDevice()
         supported.v12.shaderSampledImageArrayNonUniformIndexing &&
         supported.v12.descriptorBindingSampledImageUpdateAfterBind &&
         supported.v12.descriptorBindingUpdateUnusedWhilePending &&
-        properties12.maxPerStageDescriptorUpdateAfterBindSampledImages >= kBindlessTextureCapacity &&
-        properties12.maxDescriptorSetUpdateAfterBindSampledImages >= kBindlessTextureCapacity;
+        // Two tables of that capacity: textures and texture arrays (RenderResources).
+        properties12.maxPerStageDescriptorUpdateAfterBindSampledImages >= 2 * kBindlessTextureCapacity &&
+        properties12.maxDescriptorSetUpdateAfterBindSampledImages >= 2 * kBindlessTextureCapacity;
     gpu.wireframe = supported.core.features.fillModeNonSolid != VK_FALSE;
     gpu.multiDrawIndirect =
         supported.core.features.multiDrawIndirect && supported.core.features.drawIndirectFirstInstance;

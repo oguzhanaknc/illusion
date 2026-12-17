@@ -82,7 +82,8 @@ struct GpuInfo
     u64 storageBufferOffsetAlignment = 1;
 };
 
-/// Number of textures a bindless texture table can hold; GpuInfo::bindless requires the device to allow it.
+/// Number of textures a bindless texture table can hold; GpuInfo::bindless requires the device to allow twice
+/// that (the 2D table and the texture array table).
 inline constexpr u32 kBindlessTextureCapacity = 16384;
 
 /// Owns the Vulkan instance and device and the NVRHI device. See the file documentation.

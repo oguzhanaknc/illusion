@@ -1482,6 +1482,10 @@ SceneRenderer::Impl::buildMaterialPipeline(const RenderResources::GpuShader& sha
     pipeline.bindingLayouts = {shadow ? shadowLayout.Get() : viewLayout.Get(),
                                bindlessKind ? resources->bindlessLayout()
                                             : resources->materialBindingLayout()};
+    if (bindlessKind)
+    {
+        pipeline.bindingLayouts.push_back(resources->bindlessArrayLayout());
+    }
     pipeline.renderState.rasterState.setFrontCounterClockwise(true);
     if (doubleSided || (desc.backFaceMask && !shadow))
     {
@@ -3944,7 +3948,8 @@ void SceneRenderer::render(nvrhi::ICommandList* commandList, nvrhi::ITexture* co
         nvrhi::IBindingSet* itemViewSet = skinned ? impl.viewSetFor(environment, previousWindow) : viewSet;
         if (bindlessMaterials)
         {
-            state.bindings = {itemViewSet, impl.resources->bindlessTextures()};
+            state.bindings = {itemViewSet, impl.resources->bindlessTextures(),
+                              impl.resources->bindlessTextureArrays()};
         }
         else
         {
