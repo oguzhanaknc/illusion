@@ -13,6 +13,8 @@
 
 #include <doctest/doctest.h>
 
+#include <algorithm>
+#include <array>
 #include <cmath>
 #include <numbers>
 #include <span>
@@ -284,4 +286,74 @@ TEST_CASE("height field colliders of terrain tiles are cooked from their .terrai
         colliders.waitIdle();
     }
     CHECK(colliders.statistics().failures == 1);
+}
+
+TEST_CASE("a character falls through a terrain hole and walks around its edge")
+{
+    reflectCoreComponents();
+    reflectPhysicsComponents();
+    AssetProject project;
+    JobSystem jobs(JobSystemDesc{2, 256});
+    AssetStreamer streamer(project.files, jobs);
+    // A flat tile of 1 m quads at y = 0 from (-16, -16) to (16, 16) with a hole of 8 x 8 quads in its middle:
+    // x and z from -4 to 4.
+    TerrainTileData tile = makeTerrainTileData(33, std::vector<f32>(33u * 33u, 0.0f), -1.0f, 1.0f);
+    for (u32 z = 12; z < 20; ++z)
+    {
+        for (u32 x = 12; x < 20; ++x)
+        {
+            setTerrainHole(tile, x, z, true);
+        }
+    }
+    REQUIRE(project.files.writeFile("game:/terrain/hole.terrain", *encodeTerrainData(tile)) ==
+            FileError::None);
+
+    World world;
+    const Entity terrain = world.create(Transform{}, Terrain{.tileSize = 32.0f, .resolution = 33});
+    Collider collider;
+    collider.shape = ColliderShape::HeightField;
+    const Entity tileEntity = world.create(at(Vec3(-16.0f, 0.0f, -16.0f)), body(MotionType::Static), collider,
+                                           TerrainTile{AssetRef("game:/terrain/hole.terrain")});
+    REQUIRE(setParent(world, tileEntity, terrain).hasValue());
+    CharacterController controller;
+    controller.radius = 0.3f;
+    controller.height = 1.8f;
+    const Entity faller = world.create(at(Vec3(0.5f, 1.0f, -0.5f)), controller);
+    // Half a metre outside the hole's south-west corner.
+    const Entity walker = world.create(at(Vec3(-4.5f, 0.05f, -4.5f)), controller);
+
+    PhysicsWorld physics(world, jobs);
+    PhysicsAssetResolver colliders(physics, streamer);
+    colliders.update();
+    physics.update(kStep);
+    colliders.waitIdle();
+    colliders.update();
+    physics.update(kStep);
+    REQUIRE(colliders.statistics().failures == 0);
+    simulate(physics, 0.5);
+    REQUIRE(physics.isCharacterGrounded(walker));
+
+    // Around the hole, half a metre from its edges: north, east, south, west, 2 m/s for 4.5 s each.
+    const std::array<Vec3, 4> legs{Vec3(0.0f, 0.0f, 2.0f), Vec3(2.0f, 0.0f, 0.0f), Vec3(0.0f, 0.0f, -2.0f),
+                                   Vec3(-2.0f, 0.0f, 0.0f)};
+    f32 lowest = 1.0f;
+    u32 airborne = 0;
+    for (const Vec3& velocity : legs)
+    {
+        for (int step = 0; step < 270; ++step)
+        {
+            physics.setCharacterVelocity(walker, velocity);
+            physics.update(kStep);
+            lowest = std::min(lowest, world.get<Transform>(walker).position.y);
+            airborne += physics.isCharacterGrounded(walker) ? 0u : 1u;
+        }
+    }
+    CHECK(airborne == 0u);
+    CHECK(lowest > -0.05f);
+    const Vec3 end = world.get<Transform>(walker).position;
+    CHECK(end.x == doctest::Approx(-4.5f).epsilon(0.05));
+    CHECK(end.z == doctest::Approx(-4.5f).epsilon(0.05));
+    // The other character fell through the hole: no ground under it for 18 s.
+    CHECK_FALSE(physics.isCharacterGrounded(faller));
+    CHECK(world.get<Transform>(faller).position.y < -100.0f);
 }

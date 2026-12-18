@@ -2488,6 +2488,8 @@ PhysicsMeshHandle PhysicsWorld::createConvexHull(std::span<const Vec3> points)
     return m_impl->addGeometry(result.Get(), ColliderShape::ConvexHull);
 }
 
+static_assert(kHeightFieldHole == JPH::HeightFieldShapeConstants::cNoCollisionValue);
+
 PhysicsMeshHandle PhysicsWorld::createHeightField(std::span<const f32> heights, u32 sampleCount, f32 spacing)
 {
     if (sampleCount < 2 || heights.size() != static_cast<usize>(sampleCount) * sampleCount ||

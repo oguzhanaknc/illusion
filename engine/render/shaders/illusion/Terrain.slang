@@ -1,17 +1,19 @@
 // The terrain API (ADR 0074), included for terrain shaders. A terrain shader is a material shader whose
-// Parameters carry [Terrain] and declare the texture the engine fills with each tile's heights:
+// Parameters carry [Terrain] and declare the textures the engine fills with each tile's heights and holes:
 //
 //     [Terrain]                                                    // no [Decal], no worldOffset(), opaque
 //     struct Parameters
 //     {
 //         [Texture("black", "linear")] Texture2DSlot heights;      // required, set per tile by the engine
+//         [Texture("white", "linear")] Texture2DSlot holes;        // required, set per tile with holes
 //         ...
 //     };
 //     SurfaceOutput surface(SurfaceInput input);
 //
 // Its surface() runs on terrain nodes drawn with the terrain vertex stage (illusion/MaterialPass.slang):
 // worldPosition is on the heightmap, normal is the heightmap's smooth normal, tangent follows +X, uv is the
-// position in the tile (0 to 1 from its corner along X and Z) and color is white.
+// position in the tile (0 to 1 from its corner along X and Z) and color is white. Tiles with holes draw through
+// the shader's masked variants, which discard the pixels over a hole whatever opacity surface() returns.
 //
 // To draw the Terrain's painted layers, a terrain shader also declares what the engine fills (as
 // builtin:/shader/terrain does): `float resolution;` (height samples per tile edge), `int layerCount;`,

@@ -50,6 +50,13 @@ inline constexpr u32 kMaxTerrainLayers = 8;
 /// Weight maps of the `SPLT` chunk: RGBA8, four layers each.
 inline constexpr u32 kTerrainLayerWeightMaps = 2;
 
+/// Bytes of the hole bits (the `HOLE` chunk) of a tile of @p resolution samples: one bit per quad.
+[[nodiscard]] constexpr usize terrainHoleBytes(u32 resolution) noexcept
+{
+    const usize quads = resolution > 1u ? static_cast<usize>(resolution - 1u) * (resolution - 1u) : 0u;
+    return (quads + 7u) / 8u;
+}
+
 /// True if @p resolution is `2^k + 1` for k in 5 to 12.
 [[nodiscard]] bool isValidTerrainResolution(u32 resolution) noexcept;
 
@@ -90,6 +97,10 @@ struct TerrainTileData
     /// maps of `resolution²` texels one after the other, the first with layers 0 to 3, the second with 4 to 7
     /// (terrainLayerWeight()); the eight weights of a texel sum to 255 (normalizeTerrainLayerWeights()).
     std::vector<u8> layerWeights;
+    /// The quads without ground (the `HOLE` chunk), empty for none: one bit per quad, quad `(x, z)` (between
+    /// samples x and x + 1, z and z + 1) at bit `i % 8` of byte `i / 8` with `i = z * (resolution - 1) + x`;
+    /// terrainHoleBytes() bytes (terrainQuadIsHole(), setTerrainHole()).
+    std::vector<u8> holes;
     /// Derived, not stored: the bounds of every CDLOD node, level 0 (finest) first, each level row-major
     /// (terrainNodeBoundsOffset(), terrainNodesPerEdge()); a node covers its edge samples. Filled by
     /// decodeTerrainData() and buildTerrainNodeBounds().
@@ -126,8 +137,8 @@ enum class TerrainDataError : u8
     return "Invalid";
 }
 
-/// True when @p data has a valid resolution, `resolution²` heights, a finite height range and either no layer
-/// weights or terrainLayerWeightBytes() of them.
+/// True when @p data has a valid resolution, `resolution²` heights, a finite height range, either no layer
+/// weights or terrainLayerWeightBytes() of them and either no hole bits or terrainHoleBytes() of them.
 [[nodiscard]] bool isValidTerrainData(const TerrainTileData& data) noexcept;
 
 /// Bytes of the layer weights of a tile of @p resolution samples (both maps).
@@ -144,6 +155,24 @@ enum class TerrainDataError : u8
 /// @p resolution samples) to sum to 255, rounding so that the largest remainders round up; a texel without
 /// weight gets 255 on layer 0. Does nothing when the size is not terrainLayerWeightBytes(@p resolution).
 void normalizeTerrainLayerWeights(u32 resolution, std::span<u8> weights) noexcept;
+
+/// True if quad (@p x, @p z) of @p data is a hole; both must be below `resolution - 1`.
+[[nodiscard]] bool terrainQuadIsHole(const TerrainTileData& data, u32 x, u32 z) noexcept;
+
+/// Marks quad (@p x, @p z) of @p data as a hole or as ground, creating the hole bits on the first hole; both
+/// must be below `resolution - 1` of valid data.
+void setTerrainHole(TerrainTileData& data, u32 x, u32 z, bool hole);
+
+/// True if any quad of @p data is a hole: such a tile draws through the masked variant of its terrain shader.
+[[nodiscard]] bool terrainHasHoles(const TerrainTileData& data) noexcept;
+
+/// True if every quad of @p data around sample (@p x, @p z) is a hole (quads outside the tile do not
+/// count): the height field collider has no collision there. Both must be below the resolution.
+[[nodiscard]] bool terrainSampleIsHole(const TerrainTileData& data, u32 x, u32 z) noexcept;
+
+/// The hole mask of @p data as RGBA8 texels, one per quad (`(resolution - 1)²`, row-major): 255 in every
+/// channel for ground, 0 for a hole. Empty for a tile without holes.
+[[nodiscard]] std::vector<std::byte> makeTerrainHoleTexels(const TerrainTileData& data);
 
 /// Height of sample (@p x, @p z) in metres; both must be below the resolution.
 [[nodiscard]] f32 terrainSampleHeight(const TerrainTileData& data, u32 x, u32 z) noexcept;
@@ -164,13 +193,14 @@ void buildTerrainNodeBounds(TerrainTileData& data);
 
 /// Writes @p data as a `.terrain` file: magic `ILTERRAN`, version, resolution, height range, the `HGHT`
 /// chunk, the `SPLT` chunk of its layer weights (normalised as normalizeTerrainLayerWeights() does; left out
-/// when there are none) and an xxhash64 checksum. Fails with TerrainDataError::Invalid when
-/// isValidTerrainData() is false.
+/// when there are none), the `HOLE` chunk of its hole bits (left out without holes) and an xxhash64 checksum.
+/// Fails with TerrainDataError::Invalid when isValidTerrainData() is false.
 [[nodiscard]] Expected<std::vector<std::byte>, TerrainDataError>
 encodeTerrainData(const TerrainTileData& data);
 
 /// Reads a `.terrain` file written by encodeTerrainData() and builds its node bounds. Unknown chunks are
-/// skipped; layer weights are kept as stored (a `SPLT` chunk of the wrong size is TerrainDataError::Invalid).
+/// skipped; layer weights are kept as stored (a `SPLT` or `HOLE` chunk of the wrong size is
+/// TerrainDataError::Invalid).
 /// Never asserts on malformed bytes.
 [[nodiscard]] Expected<TerrainTileData, TerrainDataError> decodeTerrainData(std::span<const std::byte> bytes);
 

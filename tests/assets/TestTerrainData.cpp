@@ -392,3 +392,145 @@ TEST_CASE("decodeTerrainData rejects layer weights of the wrong size or listed t
     wrong.layerWeights.pop_back();
     CHECK(encodeTerrainData(wrong).error() == TerrainDataError::Invalid);
 }
+
+TEST_CASE("hole bits round-trip through the HOLE chunk, and a tile without holes writes none")
+{
+    TerrainTileData data = makeTerrainTileData(33, waveHeights(33));
+    const std::vector<std::byte> plain = encoded(data);
+    CHECK_FALSE(terrainHasHoles(data));
+    CHECK(terrainHoleBytes(33) == 128u);
+    CHECK(terrainHoleBytes(257) == 8192u);
+
+    // Clearing a quad of a tile without holes creates no bits.
+    setTerrainHole(data, 4, 4, false);
+    CHECK(data.holes.empty());
+    // A tile whose bits are all clear writes no HOLE chunk either.
+    setTerrainHole(data, 0, 0, true);
+    setTerrainHole(data, 0, 0, false);
+    CHECK(data.holes.size() == terrainHoleBytes(33));
+    CHECK_FALSE(terrainHasHoles(data));
+    CHECK(encoded(data) == plain);
+
+    // Quads (0, 0), (31, 31) and a 2 x 2 block at (10, 20).
+    setTerrainHole(data, 0, 0, true);
+    setTerrainHole(data, 31, 31, true);
+    for (u32 z = 20; z < 22; ++z)
+    {
+        for (u32 x = 10; x < 12; ++x)
+        {
+            setTerrainHole(data, x, z, true);
+        }
+    }
+    CHECK(terrainHasHoles(data));
+    const std::vector<std::byte> bytes = encoded(data);
+    const usize holeChunk = kHeaderBytes + 8u + 33u * 33u * 2u + 2u;
+    CHECK(std::memcmp(bytes.data() + holeChunk, "HOLE", 4) == 0);
+    CHECK(bytes.size() == holeChunk + 8u + terrainHoleBytes(33) + sizeof(u64));
+    const Expected<TerrainTileData, TerrainDataError> decoded = decodeTerrainData(bytes);
+    REQUIRE(decoded);
+    CHECK(decoded->holes == data.holes);
+    usize holes = 0;
+    for (u32 z = 0; z < 32; ++z)
+    {
+        for (u32 x = 0; x < 32; ++x)
+        {
+            holes += terrainQuadIsHole(*decoded, x, z) ? 1u : 0u;
+        }
+    }
+    CHECK(holes == 6u);
+    CHECK(terrainQuadIsHole(*decoded, 31, 31));
+    CHECK(terrainQuadIsHole(*decoded, 11, 21));
+    CHECK_FALSE(terrainQuadIsHole(*decoded, 12, 21));
+    CHECK(encoded(*decoded) == bytes);
+
+    // Holes and layer weights together.
+    data.layerWeights.assign(terrainLayerWeightBytes(33), 0);
+    const Expected<TerrainTileData, TerrainDataError> both = decodeTerrainData(encoded(data));
+    REQUIRE(both);
+    CHECK(both->holes == data.holes);
+    CHECK(both->layerWeights.size() == terrainLayerWeightBytes(33));
+}
+
+TEST_CASE("a sample has no collision only when every quad of the tile around it is a hole")
+{
+    TerrainTileData data = makeTerrainTileData(33, waveHeights(33));
+    CHECK_FALSE(terrainSampleIsHole(data, 0, 0));
+    // One quad: none of its corners loses collision.
+    setTerrainHole(data, 5, 5, true);
+    for (u32 z = 4; z < 8; ++z)
+    {
+        for (u32 x = 4; x < 8; ++x)
+        {
+            CHECK_FALSE(terrainSampleIsHole(data, x, z));
+        }
+    }
+    // A 3 x 3 block of quads: its 2 x 2 inner samples.
+    for (u32 z = 5; z < 8; ++z)
+    {
+        for (u32 x = 5; x < 8; ++x)
+        {
+            setTerrainHole(data, x, z, true);
+        }
+    }
+    for (u32 z = 4; z < 10; ++z)
+    {
+        for (u32 x = 4; x < 10; ++x)
+        {
+            CAPTURE(x);
+            CAPTURE(z);
+            CHECK(terrainSampleIsHole(data, x, z) == (x >= 6 && x <= 7 && z >= 6 && z <= 7));
+        }
+    }
+    // Corners and edges count only the quads inside the tile.
+    setTerrainHole(data, 0, 0, true);
+    CHECK(terrainSampleIsHole(data, 0, 0));
+    CHECK_FALSE(terrainSampleIsHole(data, 1, 0));
+    setTerrainHole(data, 31, 31, true);
+    CHECK(terrainSampleIsHole(data, 32, 32));
+    setTerrainHole(data, 30, 31, true);
+    CHECK(terrainSampleIsHole(data, 31, 32));
+    CHECK_FALSE(terrainSampleIsHole(data, 31, 31));
+}
+
+TEST_CASE("the hole mask texture has one texel per quad, black at holes")
+{
+    TerrainTileData data = makeTerrainTileData(33, waveHeights(33));
+    CHECK(makeTerrainHoleTexels(data).empty());
+    setTerrainHole(data, 3, 9, true);
+    const std::vector<std::byte> texels = makeTerrainHoleTexels(data);
+    REQUIRE(texels.size() == 32u * 32u * 4u);
+    for (u32 z = 0; z < 32; ++z)
+    {
+        for (u32 x = 0; x < 32; ++x)
+        {
+            const std::byte expected = x == 3 && z == 9 ? std::byte{0} : std::byte{255};
+            for (u32 c = 0; c < 4; ++c)
+            {
+                CHECK(texels[(static_cast<usize>(z) * 32u + x) * 4u + c] == expected);
+            }
+        }
+    }
+}
+
+TEST_CASE("decodeTerrainData rejects hole bits of the wrong size or listed twice")
+{
+    TerrainTileData data = makeTerrainTileData(33, waveHeights(33));
+    setTerrainHole(data, 1, 2, true);
+    const std::vector<std::byte> good = encoded(data);
+    const usize holeChunk = kHeaderBytes + 8u + 33u * 33u * 2u + 2u;
+    REQUIRE(std::memcmp(good.data() + holeChunk, "HOLE", 4) == 0);
+
+    std::vector<std::byte> size = good;
+    poke(size, holeChunk + 4, static_cast<u32>(terrainHoleBytes(33) - 4));
+    CHECK(decodeError(size) == TerrainDataError::Invalid);
+
+    std::vector<std::byte> twice(good.begin(), good.end() - sizeof(u64));
+    twice.insert(twice.end(), good.begin() + static_cast<std::ptrdiff_t>(holeChunk), good.end());
+    reseal(twice);
+    CHECK(decodeError(twice) == TerrainDataError::Invalid);
+
+    TerrainTileData wrong = data;
+    wrong.holes.pop_back();
+    CHECK_FALSE(isValidTerrainData(wrong));
+    CHECK(encodeTerrainData(wrong).error() == TerrainDataError::Invalid);
+}

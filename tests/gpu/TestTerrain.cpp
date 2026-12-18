@@ -69,7 +69,16 @@ enum class Ground : u8
     Hills,        // rolling hills, unpainted
     PaintedHills, // the hills with four painted layers
     Ramp,         // a 60-degree ramp across the terrain's middle, one layer
+    HoledHills,   // the hills with a round hole in one tile and a square one in another
 };
+
+// True if the quad centred at (@p x, @p z) is a hole of Ground::HoledHills.
+bool holeAt(f32 x, f32 z)
+{
+    const bool disc = std::hypot(x + 9.0f, z - 9.0f) < 6.0f;
+    const bool square = x > 5.0f && x < 13.0f && z > -15.0f && z < -7.0f;
+    return disc || square;
+}
 
 // Rolling hills, continuous across tiles so that neighbours share their edge samples.
 f32 hills(f32 x, f32 z)
@@ -128,6 +137,17 @@ std::vector<std::byte> tileFile(Vec2 corner, Ground ground)
     TerrainTileData data = ground == Ground::Ramp ? makeTerrainTileData(kResolution, heights, -5.0f, 60.0f)
                                                   : makeTerrainTileData(kResolution, heights, -5.0f, 10.0f);
     data.layerWeights = std::move(weights);
+    for (u32 z = 0; z + 1 < kResolution && ground == Ground::HoledHills; ++z)
+    {
+        for (u32 x = 0; x + 1 < kResolution; ++x)
+        {
+            if (holeAt(corner.x + (static_cast<f32>(x) + 0.5f) * spacing,
+                       corner.y + (static_cast<f32>(z) + 0.5f) * spacing))
+            {
+                setTerrainHole(data, x, z, true);
+            }
+        }
+    }
     Expected<std::vector<std::byte>, TerrainDataError> bytes = encodeTerrainData(data);
     REQUIRE(bytes);
     return std::move(*bytes);
@@ -447,6 +467,61 @@ TEST_CASE("terrain tiles resolve to height textures and draw as crack-free CDLOD
         if (!bindless)
         {
             golden("terrain", image);
+            bound = image;
+        }
+        else if (renderer->usesBindless())
+        {
+            CHECK(differingPixels(image, bound) <= kSize * kSize / 100);
+        }
+    }
+}
+
+TEST_CASE("tiles with holes draw through the masked terrain pipelines and tiles without keep the opaque ones")
+{
+    std::vector<std::byte> whole;
+    {
+        Fixture fixture;
+        fixture.resolver->waitIdle(fixture.world);
+        auto renderer = SceneRenderer::create(*fixture.device, *fixture.resources, description(false));
+        REQUIRE(renderer != nullptr);
+        fixture.render(*renderer);
+        CHECK(renderer->stats().terrainNodes > 0);
+        CHECK(renderer->stats().terrainMaskedNodes == 0);
+        whole = fixture.image();
+    }
+
+    Fixture fixture(Ground::HoledHills);
+    fixture.resolver->waitIdle(fixture.world);
+    CHECK(fixture.resolver->statistics().failures == 0);
+    // Tiles 1 and 2 have holes, tiles 0 and 3 none.
+    const std::array<bool, 4> holed{false, true, true, false};
+    for (usize i = 0; i < fixture.tiles.size(); ++i)
+    {
+        const RenderTerrainTile* resolved = fixture.world.tryGet<RenderTerrainTile>(fixture.tiles[i]);
+        REQUIRE(resolved != nullptr);
+        REQUIRE(resolved->data != nullptr);
+        CHECK(terrainHasHoles(*resolved->data) == holed[i]);
+    }
+    std::vector<std::byte> bound;
+    for (const bool bindless : {false, true})
+    {
+        CAPTURE(bindless);
+        auto renderer = SceneRenderer::create(*fixture.device, *fixture.resources, description(bindless));
+        REQUIRE(renderer != nullptr);
+        fixture.render(*renderer);
+        const RenderStats stats = renderer->stats();
+        CHECK(stats.terrainMaskedNodes > 0);
+        CHECK(stats.terrainMaskedNodes < stats.terrainNodes);
+        CHECK(stats.shadowCasters > 0);
+        fixture.render(*renderer);
+        CHECK(renderer->stats().pipelinesBuilt == 0);
+        const std::vector<std::byte> image = fixture.image();
+        // The sky shows through the holes.
+        CHECK(Fixture::covered(image) + kSize < Fixture::covered(whole));
+        CHECK(Fixture::covered(image) > kSize * kSize / 3);
+        if (!bindless)
+        {
+            golden("terrain-holes", image);
             bound = image;
         }
         else if (renderer->usesBindless())

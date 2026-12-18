@@ -16,6 +16,7 @@
 #include <illusion/physics/PhysicsComponents.hpp>
 #include <illusion/physics/PhysicsTypes.hpp>
 
+#include <limits>
 #include <memory>
 #include <optional>
 #include <span>
@@ -30,6 +31,10 @@ struct Ragdoll;
 struct RagdollProfile;
 struct ResolvedHitVolumes;
 struct Skeleton;
+
+/// A height of PhysicsWorld::createHeightField() that has no collision: the triangles touching it are left
+/// out.
+inline constexpr f32 kHeightFieldHole = std::numeric_limits<f32>::max();
 
 /// Creation parameters for PhysicsWorld.
 struct PhysicsWorldDesc
@@ -155,7 +160,8 @@ public:
 
     /// Creates a height field for Collider::geometry with ColliderShape::HeightField: @p sampleCount² heights
     /// in metres (row-major, rows along +Z), @p spacing metres apart, the first sample at the body's origin.
-    /// Each quad is split along its diagonal from (x, z) to (x + 1, z + 1). Static and kinematic bodies only.
+    /// Each quad is split along its diagonal from (x, z) to (x + 1, z + 1); a triangle with a corner at
+    /// kHeightFieldHole is left out. Static and kinematic bodies only.
     /// Returns an invalid handle (and logs a warning) for fewer than two samples per side, a wrong count or a
     /// non-positive spacing.
     PhysicsMeshHandle createHeightField(std::span<const f32> heights, u32 sampleCount, f32 spacing);

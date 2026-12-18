@@ -325,7 +325,8 @@ struct PhysicsAssetResolver::Impl
         {
             for (u32 x = 0; x < tile.resolution; ++x)
             {
-                heights[static_cast<usize>(z) * tile.resolution + x] = terrainSampleHeight(tile, x, z);
+                heights[static_cast<usize>(z) * tile.resolution + x] =
+                    terrainSampleIsHole(tile, x, z) ? kHeightFieldHole : terrainSampleHeight(tile, x, z);
             }
         }
         const PhysicsMeshHandle geometry = physics->createHeightField(

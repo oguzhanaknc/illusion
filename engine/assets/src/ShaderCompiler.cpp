@@ -1252,6 +1252,14 @@ ShaderCompileResult ShaderCompiler::compile(std::string_view virtualPath, std::s
                                        "Texture2DSlot {}; for the heights of each tile",
                                        kTerrainHeightsTexture)));
         }
+        const ShaderTexture* holes = shader.findTexture(kTerrainHolesTexture);
+        if (holes == nullptr || holes->usage != ShaderTextureUsage::Linear)
+        {
+            result.diagnostics.push_back(locator.attributeError(
+                "Terrain", std::format("[Terrain] needs the texture [Texture(\"white\", \"linear\")] "
+                                       "Texture2DSlot {}; for the holes of each tile",
+                                       kTerrainHolesTexture)));
+        }
     }
     if (hasError(result.diagnostics))
     {
