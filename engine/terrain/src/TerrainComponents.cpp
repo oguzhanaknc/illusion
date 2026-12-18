@@ -1,6 +1,7 @@
 #include <illusion/assets/TerrainData.hpp>
 #include <illusion/ecs/StructRegistry.hpp>
 #include <illusion/terrain/TerrainComponents.hpp>
+#include <illusion/terrain/TerrainStreaming.hpp>
 
 namespace illusion
 {
@@ -81,7 +82,12 @@ void registerTerrainComponents(ComponentRegistry& registry)
         .field(
             "surfaceLayers", &Terrain::surfaceLayers,
             {.description =
-                 "Painted layers, blended by the weights painted on the tiles; only the first 8 are drawn."});
+                 "Painted layers, blended by the weights painted on the tiles; only the first 8 are drawn."})
+        .field("streamingDistance", &Terrain::streamingDistance,
+               {.description =
+                    "Tiles further than this from the camera are not loaded; 0 keeps every tile loaded.",
+                .unit = Unit::Meters,
+                .min = 0.0});
 
     reflect<TerrainTile>("illusion.TerrainTile", 1, registry)
         .meta({.displayName = "Terrain tile",
@@ -92,6 +98,12 @@ void registerTerrainComponents(ComponentRegistry& registry)
                .requiredComponents = kRequiresTransform})
         .field("data", &TerrainTile::data,
                {.description = "The tile's .terrain heightmap.", .assetKind = AssetKind::Terrain});
+    reflectRuntime<TerrainTileStreaming>("illusion.TerrainTileStreaming",
+                                         {.displayName = "Terrain tile streaming"}, registry)
+        .field("distance", &TerrainTileStreaming::distance, {.unit = Unit::Meters})
+        .field("order", &TerrainTileStreaming::order)
+        .field("inRange", &TerrainTileStreaming::inRange)
+        .field("resident", &TerrainTileStreaming::resident);
 }
 
 } // namespace illusion

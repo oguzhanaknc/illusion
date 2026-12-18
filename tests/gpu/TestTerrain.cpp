@@ -23,6 +23,7 @@
 #include <illusion/render/RenderResources.hpp>
 #include <illusion/render/SceneRenderer.hpp>
 #include <illusion/terrain/TerrainComponents.hpp>
+#include <illusion/terrain/TerrainStreaming.hpp>
 
 #include <doctest/doctest.h>
 
@@ -529,6 +530,103 @@ TEST_CASE("tiles with holes draw through the masked terrain pipelines and tiles 
             CHECK(differingPixels(image, bound) <= kSize * kSize / 100);
         }
     }
+}
+
+TEST_CASE("a streamed terrain draws only its resident tiles and its overview where tiles are not loaded")
+{
+    Fixture fixture;
+    // Bake the overview of the four tiles into the first tile's file.
+    std::vector<TerrainTileData> data;
+    std::vector<TerrainOverviewSource> sources;
+    for (u32 i = 0; i < 4; ++i)
+    {
+        const Vec2 corner(static_cast<f32>(i % 2u) * kTileSize - kTileSize,
+                          static_cast<f32>(i / 2u) * kTileSize - kTileSize);
+        Expected<TerrainTileData, TerrainDataError> tile = decodeTerrainData(tileFile(corner, Ground::Hills));
+        REQUIRE(tile);
+        data.push_back(std::move(*tile));
+    }
+    for (u32 i = 0; i < 4; ++i)
+    {
+        sources.push_back(TerrainOverviewSource{
+            .x = static_cast<i32>(i % 2u) - 1, .z = static_cast<i32>(i / 2u) - 1, .data = &data[i]});
+    }
+    data[0].overview = makeTerrainOverview(sources);
+    REQUIRE(data[0].overview.tiles == 2);
+    REQUIRE(fixture.project.files.writeFile("game:/terrain/tile0.terrain", *encodeTerrainData(data[0])) ==
+            FileError::None);
+    fixture.world.get<Terrain>(fixture.terrain).streamingDistance = 4.0f;
+
+    // Only the tile with its corner at the origin is near the streaming view.
+    TerrainStreaming streaming(1.0);
+    const Vec3 near[] = {Vec3(20.0f, 30.0f, 20.0f)};
+    streaming.update(fixture.world, near, 0.0);
+    fixture.resolver->waitIdle(fixture.world);
+    CHECK(fixture.resolver->statistics().failures == 0);
+    for (usize i = 0; i < fixture.tiles.size(); ++i)
+    {
+        CAPTURE(i);
+        const RenderTerrainTile* resolved = fixture.world.tryGet<RenderTerrainTile>(fixture.tiles[i]);
+        REQUIRE(resolved != nullptr);
+        CHECK((resolved->data != nullptr) == (i == 3));
+    }
+    const RenderTerrainOverview* overview = fixture.world.tryGet<RenderTerrainOverview>(fixture.terrain);
+    REQUIRE(overview != nullptr);
+    REQUIRE(overview->data != nullptr);
+    CHECK(overview->data->resolution == kTerrainOverviewResolution);
+    CHECK(overview->corner.x == doctest::Approx(-kTileSize));
+    CHECK(overview->corner.z == doctest::Approx(-kTileSize));
+    CHECK(overview->size == doctest::Approx(2.0f * kTileSize));
+
+    for (const bool bindless : {false, true})
+    {
+        CAPTURE(bindless);
+        auto renderer = SceneRenderer::create(*fixture.device, *fixture.resources, description(bindless));
+        REQUIRE(renderer != nullptr);
+        fixture.render(*renderer);
+        const RenderStats stats = renderer->stats();
+        // One overview node for each of the three tiles that are not loaded, CDLOD nodes for the fourth.
+        CHECK(stats.terrainOverviewNodes == 3);
+        CHECK(stats.terrainNodes > stats.terrainOverviewNodes);
+        fixture.render(*renderer);
+        CHECK(renderer->stats().pipelinesBuilt == 0);
+        // The overview covers the ground the unloaded tiles would.
+        CHECK(Fixture::covered(fixture.image()) > kSize * kSize / 2);
+    }
+
+    // Without an overview, the tiles that are not loaded draw nothing at all.
+    {
+        auto renderer = SceneRenderer::create(*fixture.device, *fixture.resources, description(false));
+        REQUIRE(renderer != nullptr);
+        fixture.render(*renderer);
+        const u32 nodes = renderer->stats().terrainNodes;
+        const std::vector<std::byte> withOverview = fixture.image();
+        fixture.world.remove<RenderTerrainOverview>(fixture.terrain);
+        fixture.render(*renderer);
+        CHECK(renderer->stats().terrainOverviewNodes == 0);
+        CHECK(renderer->stats().terrainNodes == nodes - 3);
+        CHECK(Fixture::covered(fixture.image()) + kSize < Fixture::covered(withOverview));
+    }
+
+    // Far away and after the cooldown, the last tile is released and nothing of the terrain is resident.
+    const Vec3 far[] = {Vec3(500.0f, 30.0f, 500.0f)};
+    streaming.update(fixture.world, far, 0.5);
+    fixture.resolver->update(fixture.world);
+    CHECK(fixture.world.get<RenderTerrainTile>(fixture.tiles[3]).data != nullptr);
+    streaming.update(fixture.world, far, 2.0);
+    fixture.resolver->update(fixture.world);
+    for (const Entity tile : fixture.tiles)
+    {
+        CHECK(fixture.world.get<RenderTerrainTile>(tile).data == nullptr);
+    }
+    REQUIRE(fixture.world.tryGet<RenderTerrainOverview>(fixture.terrain) != nullptr);
+    CHECK(fixture.world.get<RenderTerrainOverview>(fixture.terrain).data != nullptr);
+    auto renderer = SceneRenderer::create(*fixture.device, *fixture.resources, description(false));
+    REQUIRE(renderer != nullptr);
+    fixture.render(*renderer);
+    CHECK(renderer->stats().terrainOverviewNodes == 4);
+    CHECK(renderer->stats().terrainNodes == 4);
+    fixture.device->waitIdle();
 }
 
 TEST_CASE("terrain nodes stay closed from many viewpoints while the levels change")

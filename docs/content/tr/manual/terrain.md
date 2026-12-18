@@ -33,6 +33,7 @@ const illusion::Entity tile = world.create(
 | `layers` | 1 | Render katmanı bitleri, `MeshRenderer::layers` gibi. |
 | `decalLayers` | hepsi (`0xFF`) | Decal aldığı decal katmanları; 0 hiç almaz. |
 | `surfaceLayers` | yok | Boyanmış katmanlar; ilk sekizi çizilir (bkz. [Boyanmış katmanlar](#painted-layers)). |
+| `streamingDistance` | 0 | Kameradan bu kadar metreden uzak tile'lar yüklenmez; 0 her tile'ı yüklü tutar (bkz. [Stream etme](#streaming)). |
 
 ## Tile'lar {#tiles}
 
@@ -227,10 +228,52 @@ world.create(illusion::Transform{.position = {-256.0f, 0.0f, -256.0f}},
 kurar. Height field'lar yalnızca statik ve kinematik gövdeler içindir. Navigasyon henüz height field'ları
 bake etmez.
 
+## Stream etme {#streaming}
+
+Bellekte tutulmaması gereken büyüklükte bir arazi `streamingDistance` atar. `TerrainStreaming` her karede,
+her tile için kameradan tile'ın dikdörtgenine yatay mesafeyi ölçer ve tile'a çalışma zamanı Component'i
+`TerrainTileStreaming`'i yazar: mesafe içindeki bir tile yerleşiktir (resident); mesafenin dışına çıkan bir tile,
+ileri geri giden bir kamera onu yeniden yüklemesin diye bir bekleme süresi (varsayılan 5 saniye) boyunca
+yerleşik kalır, sonra bırakılır. Hiç mesafe içine girmemiş bir tile hiç yüklenmez. Tile Entity'leri World'de
+kalır; yalnızca verileri gelip gider.
+
+```cpp
+illusion::TerrainStreaming streaming; // cooldown kTerrainStreamingCooldown
+const illusion::Vec3 views[] = {cameraPosition};
+streaming.update(world, views, clockSeconds); // before the asset resolvers
+```
+
+`GameSession` bunu ana kameradan, gerçek zaman saatiyle sizin için yapar; bir oyun yalnızca
+`streamingDistance` atar. `RenderAssetResolver` ve `PhysicsAssetResolver` sonucu okur:
+
+- Yerleşik tile'lar en yakından başlayarak yüklenir (`TerrainTileStreaming::order`), aynı anda en çok
+  `kTerrainLoadsInFlight` dosya; renderer karede bir tile'ın Texture'larını oluşturur, böylece yükleme hiçbir
+  zaman bir karenin büyük kısmını almaz.
+- Bir tile ancak verisi geldiğinde çizilir ve çarpışır. Bırakılan bir tile yükseklik Texture'ını, Material'ini
+  ve height field'ını serbest bırakır; artık çizilmez ve çarpışmaz.
+- Bir tile'ın yerleşik olmadığı yerde arazi onun yerine **genel görünümünü** (overview) çizer: tüm arazinin
+  65 x 65 yüksekliği, ilk tile'ının (ilk `TerrainTile` çocuğu) dosyasına `OVRV` chunk'ı olarak bake edilmiş
+  hâlde. Eksik her tile, genel görünümün kaba bir patch'idir; böylece ufukta hiç boşluk görünmez. Onu
+  tile'lardan ve ızgara konumlarından `makeTerrainOverview()` ile bake edin ve dosyayı yazmadan önce ilk
+  tile'ın `TerrainTileData::overview` alanına koyun. En çok 64 x 64 tile kapsar; genel görünümü olmayan bir
+  arazi, tile'larının yüklü olmadığı yerde hiçbir şey çizmez.
+
+```cpp
+std::vector<illusion::TerrainOverviewSource> sources;
+for (const Tile& tile : tiles) // the first entry is the first tile, which holds the overview
+{
+    sources.push_back({.x = tile.column, .z = tile.row, .data = &tile.data});
+}
+tiles[0].data.overview = illusion::makeTerrainOverview(sources);
+```
+
+`RenderStats::terrainOverviewNodes` bir karede çizilen genel görünüm patch'lerini sayar. Editörün düzenleme
+modu stream etmez: orada her tile yüklü kalır.
+
 ## Henüz olmayanlar {#henuz-olmayanlar}
 
-Tile'ların mesafeye göre stream edilmesi, bitki örtüsü, çimen, şekillendirme ve boyama fırçaları ve editör
-araçları yol haritasının sonraki adımlarında gelecek (TERRAIN-4 ile TERRAIN-9). O zamana kadar yükseklikler,
+Bitki örtüsü, çimen, şekillendirme ve boyama fırçaları ve editör araçları yol haritasının sonraki adımlarında
+gelecek (TERRAIN-5 ile TERRAIN-9). O zamana kadar yükseklikler,
 katman ağırlıkları ve delikler kod veya araçlarla yazılan `.terrain` dosyalarından gelir.
 
 ## Performans {#performans}
@@ -241,4 +284,6 @@ yükseklik Texture'ı örnek başına 4 bayt tutar (257 örneklik bir tile 264 K
 sınırlarını kurmak `assets/terrain-decode` ile ölçülür. Boyanmış ağırlıkları olan her tile, örnek başına 4
 baytlık iki RGBA8 Texture ekler; katman dizileri boyanmış katman başına bir BC7, bir BC5 ve bir BC7 katmanı tutar
 (2048'de mip'lerle katman başına yaklaşık 16 MB). `render/terrain-1080p` Benchmark'ı 2 x 2 tile'lık, dört
-katmanlı bir araziyi 1080p'de çizer.
+katmanlı bir araziyi 1080p'de çizer. `render/terrain-streaming`, 257 örneklik 16 x 16 tile'lık stream edilen
+bir dünyanın üzerinden uçar ve hiçbir karenin tile'ları yüklemeye ve GPU'ya aktarmaya 2 ms'den fazla
+harcamadığını denetler.

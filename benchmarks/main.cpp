@@ -50,6 +50,11 @@ int main(int argc, char** argv)
                         result.config().mBenchmarkName.c_str(), medianNs, budget);
             failures += ok ? 0 : 1;
         }
+        for (const std::string& message : illusion::bench::takeFailures())
+        {
+            std::printf("[FAIL] %s\n", message.c_str());
+            ++failures;
+        }
         // Piped output is buffered; flush so that a crash shows which group ran last.
         std::fflush(stdout);
     }

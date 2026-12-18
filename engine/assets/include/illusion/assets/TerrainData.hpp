@@ -50,6 +50,12 @@ inline constexpr u32 kMaxTerrainLayers = 8;
 /// Weight maps of the `SPLT` chunk: RGBA8, four layers each.
 inline constexpr u32 kTerrainLayerWeightMaps = 2;
 
+/// Samples along the edge of a terrain's overview (TerrainOverview).
+inline constexpr u32 kTerrainOverviewResolution = 65;
+
+/// Most tiles along the edge of the square an overview covers.
+inline constexpr u32 kMaxTerrainOverviewTiles = 64;
+
 /// Bytes of the hole bits (the `HOLE` chunk) of a tile of @p resolution samples: one bit per quad.
 [[nodiscard]] constexpr usize terrainHoleBytes(u32 resolution) noexcept
 {
@@ -82,6 +88,24 @@ struct TerrainNodeBounds
     friend bool operator==(const TerrainNodeBounds&, const TerrainNodeBounds&) = default;
 };
 
+/// The low-resolution heights of a whole terrain (the `OVRV` chunk, baked into its first tile's file;
+/// docs/adr/0074-terrain.md): kTerrainOverviewResolution² samples over a square of `tiles` x `tiles` tiles,
+/// drawn where streamed tiles are not resident. Sample `(x, z)` is `heights[z * 65 + x]`, at
+/// `origin + (x, z) / 64 * tiles` tiles from the corner of the tile whose file holds it.
+struct TerrainOverview
+{
+    i32 originX = 0; ///< Tiles along X from the holding tile to the covered square's corner.
+    i32 originZ = 0; ///< Tiles along Z from the holding tile to the covered square's corner.
+    /// Tiles along the square's edge: a power of two up to kMaxTerrainOverviewTiles; 0 for no overview.
+    u32 tiles = 0;
+    f32 minHeight = 0.0f;     ///< Height of sample value 0, in metres.
+    f32 maxHeight = 0.0f;     ///< Height of sample value 65535, in metres.
+    std::vector<u16> heights; ///< kTerrainOverviewResolution² samples (empty for no overview).
+
+    /// Overviews compare by every field.
+    friend bool operator==(const TerrainOverview&, const TerrainOverview&) = default;
+};
+
 /// The heightmap of one tile.
 ///
 /// Sample `(x, z)` is `heights[z * resolution + x]`: X along the tile's +X axis from its corner, rows along
@@ -101,6 +125,8 @@ struct TerrainTileData
     /// samples x and x + 1, z and z + 1) at bit `i % 8` of byte `i / 8` with `i = z * (resolution - 1) + x`;
     /// terrainHoleBytes() bytes (terrainQuadIsHole(), setTerrainHole()).
     std::vector<u8> holes;
+    /// The terrain's overview (the `OVRV` chunk) when this is the file that holds it; `tiles` 0 otherwise.
+    TerrainOverview overview;
     /// Derived, not stored: the bounds of every CDLOD node, level 0 (finest) first, each level row-major
     /// (terrainNodeBoundsOffset(), terrainNodesPerEdge()); a node covers its edge samples. Filled by
     /// decodeTerrainData() and buildTerrainNodeBounds().
@@ -138,8 +164,31 @@ enum class TerrainDataError : u8
 }
 
 /// True when @p data has a valid resolution, `resolution²` heights, a finite height range, either no layer
-/// weights or terrainLayerWeightBytes() of them and either no hole bits or terrainHoleBytes() of them.
+/// weights or terrainLayerWeightBytes() of them, either no hole bits or terrainHoleBytes() of them, and no
+/// overview or a valid one (isValidTerrainOverview()).
 [[nodiscard]] bool isValidTerrainData(const TerrainTileData& data) noexcept;
+
+/// True when @p overview has a power-of-two `tiles` up to kMaxTerrainOverviewTiles, a finite height range and
+/// kTerrainOverviewResolution² heights.
+[[nodiscard]] bool isValidTerrainOverview(const TerrainOverview& overview) noexcept;
+
+/// One tile given to makeTerrainOverview(): its place on the terrain's tile grid and its heights.
+struct TerrainOverviewSource
+{
+    i32 x = 0;                             ///< Column of the tile (its corner / tileSize along X).
+    i32 z = 0;                             ///< Row of the tile (its corner / tileSize along Z).
+    const TerrainTileData* data = nullptr; ///< Its heights (skipped when null or invalid).
+};
+
+/// The overview of the tiles @p tiles, to be held by the first one (its origin is relative to it): the
+/// smallest power-of-two square of tiles from their smallest column and row that holds them all, each sample
+/// the bilinear height of the tile under it (the lowest height of all tiles where there is none). An empty
+/// overview (`tiles` 0) for no valid tile or a square wider than kMaxTerrainOverviewTiles.
+[[nodiscard]] TerrainOverview makeTerrainOverview(std::span<const TerrainOverviewSource> tiles);
+
+/// The overview as a tile of kTerrainOverviewResolution samples (node bounds built) to draw it with the
+/// terrain shaders; an empty tile (resolution 0) for an invalid overview.
+[[nodiscard]] TerrainTileData makeTerrainOverviewTile(const TerrainOverview& overview);
 
 /// Bytes of the layer weights of a tile of @p resolution samples (both maps).
 [[nodiscard]] constexpr usize terrainLayerWeightBytes(u32 resolution) noexcept
@@ -193,14 +242,15 @@ void buildTerrainNodeBounds(TerrainTileData& data);
 
 /// Writes @p data as a `.terrain` file: magic `ILTERRAN`, version, resolution, height range, the `HGHT`
 /// chunk, the `SPLT` chunk of its layer weights (normalised as normalizeTerrainLayerWeights() does; left out
-/// when there are none), the `HOLE` chunk of its hole bits (left out without holes) and an xxhash64 checksum.
+/// when there are none), the `HOLE` chunk of its hole bits (left out without holes), the `OVRV` chunk of its
+/// overview (left out without one) and an xxhash64 checksum.
 /// Fails with TerrainDataError::Invalid when isValidTerrainData() is false.
 [[nodiscard]] Expected<std::vector<std::byte>, TerrainDataError>
 encodeTerrainData(const TerrainTileData& data);
 
 /// Reads a `.terrain` file written by encodeTerrainData() and builds its node bounds. Unknown chunks are
-/// skipped; layer weights are kept as stored (a `SPLT` or `HOLE` chunk of the wrong size is
-/// TerrainDataError::Invalid).
+/// skipped; layer weights are kept as stored (a `SPLT`, `HOLE` or `OVRV` chunk of the wrong size, or an
+/// invalid overview, is TerrainDataError::Invalid).
 /// Never asserts on malformed bytes.
 [[nodiscard]] Expected<TerrainTileData, TerrainDataError> decodeTerrainData(std::span<const std::byte> bytes);
 

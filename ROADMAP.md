@@ -2715,7 +2715,7 @@ covered with grass and trees, queried by game code.
 - ✅ TERRAIN-3 (`implementer`): Holes. The `HOLE` chunk, the masked variant of terrain shaders for tiles with holes,
   no-collision samples in the height field. Done: a character falls through a hole and walks around its edge;
   golden `terrain-holes`; tiles without holes keep the opaque pipelines (tested).
-- TERRAIN-4 (`implementer`): Streaming. `Terrain::streamingDistance`, loads ordered by distance, release after a
+- ✅ TERRAIN-4 (`implementer`): Streaming. `Terrain::streamingDistance`, loads ordered by distance, release after a
   cooldown, the per-terrain overview, colliders created and removed with the data. Done: a 16 x 16 tile world
   flown over keeps resident tiles within the distance (tested with a fake streamer clock), no frame above the
   2 ms load budget in `render/terrain-streaming`, nothing drawn or colliding for unloaded tiles.

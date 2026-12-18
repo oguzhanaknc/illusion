@@ -151,6 +151,8 @@ struct RenderStats
     u32 terrainNodes = 0;    ///< CDLOD nodes of TerrainTiles drawn by the camera or a shadow view (ADR 0074).
     /// Of terrainNodes, those of tiles with holes, drawn through the masked variant of their terrain shader.
     u32 terrainMaskedNodes = 0;
+    /// Of terrainNodes, those drawn from the overview of a streamed Terrain for tiles that are not resident.
+    u32 terrainOverviewNodes = 0;
     /// Pipelines of material shaders built this frame: on a shader's first draw in a state, after a hot
     /// reload (RenderResources::updateShader()) or new shadow settings; 0 in steady state (ADR 0063).
     u32 pipelinesBuilt = 0;

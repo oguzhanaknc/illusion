@@ -33,6 +33,7 @@ const illusion::Entity tile = world.create(
 | `layers` | 1 | Render layer bits, as `MeshRenderer::layers`. |
 | `decalLayers` | all (`0xFF`) | The decal layers it receives decals on; 0 receives none. |
 | `surfaceLayers` | none | Painted layers; the first eight are drawn (see [Painted layers](#painted-layers)). |
+| `streamingDistance` | 0 | Tiles further than this many metres from the camera are not loaded; 0 keeps every tile loaded (see [Streaming](#streaming)). |
 
 ## Tiles
 
@@ -218,10 +219,52 @@ world.create(illusion::Transform{.position = {-256.0f, 0.0f, -256.0f}},
 `PhysicsWorld::createHeightField()` builds a height field from code, for a `Collider` whose `geometry` is set
 directly. Height fields are for static and kinematic bodies only. Navigation does not bake height fields yet.
 
+## Streaming
+
+A terrain larger than what should stay in memory sets `streamingDistance`. Each frame `TerrainStreaming`
+measures, for every tile, the horizontal distance from the camera to the tile's rectangle and writes the
+runtime Component `TerrainTileStreaming` on it: a tile within the distance is resident; a tile that leaves it
+stays resident for a cooldown (5 seconds by default) so that a camera moving back and forth does not load it
+again, and is then released. A tile that was never within the distance is never loaded. The tile Entities
+stay in the World; only their data comes and goes.
+
+```cpp
+illusion::TerrainStreaming streaming; // cooldown kTerrainStreamingCooldown
+const illusion::Vec3 views[] = {cameraPosition};
+streaming.update(world, views, clockSeconds); // before the asset resolvers
+```
+
+`GameSession` does this for you from the main camera on the real-time clock, so a game only sets
+`streamingDistance`. The `RenderAssetResolver` and the `PhysicsAssetResolver` read the result:
+
+- Resident tiles load nearest first (`TerrainTileStreaming::order`), at most `kTerrainLoadsInFlight` files at
+  a time, and the renderer makes the textures of one tile per frame, so loading never takes a large part of
+  a frame.
+- A tile draws and collides only once its data is there. A tile that is released frees its height texture,
+  its material and its height field; it is no longer drawn and no longer collides.
+- Where a tile is not resident, the terrain draws its **overview** instead: 65 x 65 heights of the whole
+  terrain, baked into the file of its first tile (the first `TerrainTile` child) as the `OVRV` chunk. Each
+  missing tile is one coarse patch of the overview, so the horizon never shows holes. Bake it with
+  `makeTerrainOverview()` from the tiles and their grid positions, and store it in the first tile's
+  `TerrainTileData::overview` before writing the file. It covers up to 64 x 64 tiles; a terrain without an
+  overview draws nothing where its tiles are not loaded.
+
+```cpp
+std::vector<illusion::TerrainOverviewSource> sources;
+for (const Tile& tile : tiles) // the first entry is the first tile, which holds the overview
+{
+    sources.push_back({.x = tile.column, .z = tile.row, .data = &tile.data});
+}
+tiles[0].data.overview = illusion::makeTerrainOverview(sources);
+```
+
+`RenderStats::terrainOverviewNodes` counts the overview patches drawn in a frame. Edit mode in the editor
+does not stream: every tile stays loaded there.
+
 ## Not yet
 
-Streaming of tiles by distance, vegetation, grass, sculpting and painting brushes and the editor tools follow
-in later steps of the roadmap (TERRAIN-4 to TERRAIN-9). Until then the heights, layer weights and holes come
+Vegetation, grass, sculpting and painting brushes and the editor tools follow in later steps of the roadmap
+(TERRAIN-5 to TERRAIN-9). Until then the heights, layer weights and holes come
 from `.terrain` files written by code or tools.
 
 ## Performance
@@ -232,4 +275,5 @@ cascades. A tile's height texture holds 4 bytes per sample (a 257-sample tile is
 building its node bounds is measured by `assets/terrain-decode`. Each tile with painted weights adds two RGBA8
 textures of 4 bytes per sample each; the layer arrays take one BC7, one BC5 and one BC7 layer per painted layer
 (at 2048, about 16 MB per layer with mips). The benchmark `render/terrain-1080p` draws a four-layer terrain of
-2 x 2 tiles at 1080p.
+2 x 2 tiles at 1080p. `render/terrain-streaming` flies over a streamed world of 16 x 16 tiles of 257 samples
+and checks that no frame spends more than 2 ms on loading and uploading tiles.

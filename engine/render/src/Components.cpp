@@ -759,6 +759,11 @@ void reflectRenderComponents(ComponentRegistry& registry)
         {.displayName = "Render terrain tile",
          .description = "Loaded heights, height texture and material of a TerrainTile (runtime state)."},
         registry);
+    reflectRuntime<RenderTerrainOverview>(
+        "illusion.RenderTerrainOverview",
+        {.displayName = "Render terrain overview",
+         .description = "Overview heights and material a streamed Terrain draws where tiles are not loaded."},
+        registry);
     registerTerrainComponents(registry);
     registerLightAnimationComponents(registry);
 }

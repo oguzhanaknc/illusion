@@ -252,8 +252,10 @@ struct GameSessionDesc
 ///    the draw list (ui()). UiGlyph labels come from the actions: the first binding for the device used
 ///    last, through localization().
 /// 14. **Particles and audio:** ParticleWorld::update() and AudioWorld::update().
-/// 15. **Resolvers:** the physics and render asset resolvers turn asset references into runtime Components;
-///    the render resolver also resolves the materials of decals() (RenderAssetResolver::resolveDecals()).
+/// 15. **Resolvers:** TerrainStreaming decides from the main camera which tiles of streamed Terrains are
+///    resident (on the real-time clock); the physics and render asset resolvers turn asset references into
+///    runtime Components; the render resolver also resolves the materials of decals()
+///    (RenderAssetResolver::resolveDecals()).
 /// 16. **Loading:** the scene changes asked for in this update are taken, and readiness is checked again.
 ///
 /// Modules find the services PhysicsService, AudioService, ParticleService, InputService, SceneService,

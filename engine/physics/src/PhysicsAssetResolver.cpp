@@ -16,6 +16,7 @@
 #include <illusion/physics/PhysicsWorld.hpp>
 #include <illusion/physics/Ragdoll.hpp>
 #include <illusion/terrain/TerrainComponents.hpp>
+#include <illusion/terrain/TerrainStreaming.hpp>
 
 #include <algorithm>
 #include <bit>
@@ -145,6 +146,9 @@ struct PhysicsAssetResolver::Impl
     std::vector<AssetId> reloads;            // files reloaded since the last update()
     std::vector<u64> refreshed;              // entries whose geometry changed: their Colliders take it again
     std::vector<PhysicsMeshHandle> replaced; // destroyed once the Colliders use the new geometry
+    // Streamed tiles waiting for their file request, nearest first (TerrainTileStreaming::order, entity).
+    std::vector<std::pair<u32, Entity>> heightFieldRequests;
+    std::vector<u64> streamedOut; // height fields of tiles that stopped being resident
     std::unordered_map<u64, ProfileEntry> profiles;
     std::unordered_map<u64, MaterialEntry> materials; // by the file's AssetId
     std::vector<u64> materialsLoading;
@@ -627,13 +631,24 @@ struct PhysicsAssetResolver::Impl
     {
         const TerrainTile* tile = world.tryGet<TerrainTile>(entity);
         const Terrain* terrain = parentTerrain(world, entity);
-        if (tile == nullptr || !tile->data || terrain == nullptr)
+        const TerrainTileStreaming* streaming = world.tryGet<TerrainTileStreaming>(entity);
+        if (tile == nullptr || !tile->data || terrain == nullptr ||
+            (streaming != nullptr && !streaming->resident))
         {
             if (collider.geometryKey != 0)
             {
+                if (streaming != nullptr)
+                {
+                    streamedOut.push_back(collider.geometryKey);
+                }
                 collider.geometry = {};
                 collider.geometryKey = 0;
                 rebuildIfBuilt(world, entity);
+            }
+            else if (streaming != nullptr && tile != nullptr && tile->data && terrain != nullptr &&
+                     entries.contains(heightFieldKey(tile->data.id, *terrain)))
+            {
+                streamedOut.push_back(heightFieldKey(tile->data.id, *terrain)); // its load is in flight
             }
             return;
         }
@@ -641,6 +656,13 @@ struct PhysicsAssetResolver::Impl
         if (key == collider.geometryKey &&
             (refreshed.empty() || std::ranges::find(refreshed, key) == refreshed.end()))
         {
+            return;
+        }
+        // Streamed tiles start their loads nearest first, a few at a time (startHeightFieldLoads()).
+        if (streaming != nullptr && !entries.contains(key))
+        {
+            heightFieldRequests.emplace_back(streaming->order, entity);
+            ++statistics.pending;
             return;
         }
         const GeometryEntry& entry = requestHeightField(key, tile->data, *terrain);
@@ -690,6 +712,7 @@ struct PhysicsAssetResolver::Impl
             }
         }
         statistics.pending = 0;
+        heightFieldRequests.clear();
         World& world = physics->world();
         world.query<Collider>().without<Inactive>().each([&](Entity entity, Collider& collider) {
             resolveSurface(world, entity, collider);
@@ -724,6 +747,8 @@ struct PhysicsAssetResolver::Impl
             collider.geometryKey = key;
             rebuildIfBuilt(world, entity);
         });
+        startHeightFieldLoads(world);
+        releaseStreamedOut(world);
         refreshed.clear();
         changedMaterials.clear();
         // Bodies keep the geometry they were built with until they are rebuilt, so it can go at once.
@@ -732,6 +757,74 @@ struct PhysicsAssetResolver::Impl
             physics->destroyMesh(geometry);
         }
         replaced.clear();
+    }
+
+    // Requests the height fields of the streamed tiles that wait for one, nearest first, keeping at most
+    // kTerrainLoadsInFlight of them loading.
+    void startHeightFieldLoads(World& world)
+    {
+        if (heightFieldRequests.empty())
+        {
+            return;
+        }
+        u32 inFlight = 0;
+        for (const u64 key : loading)
+        {
+            inFlight += entries.at(key).shape == ColliderShape::HeightField ? 1u : 0u;
+        }
+        std::sort(heightFieldRequests.begin(), heightFieldRequests.end(), [](const auto& a, const auto& b) {
+            return a.first < b.first || (a.first == b.first && a.second.index < b.second.index);
+        });
+        for (const auto& [order, entity] : heightFieldRequests)
+        {
+            if (inFlight >= kTerrainLoadsInFlight)
+            {
+                break;
+            }
+            const TerrainTile* tile = world.tryGet<TerrainTile>(entity);
+            const Terrain* terrain = parentTerrain(world, entity);
+            if (tile == nullptr || terrain == nullptr)
+            {
+                continue;
+            }
+            const u64 key = heightFieldKey(tile->data.id, *terrain);
+            if (entries.contains(key))
+            {
+                continue; // another tile of the same file asked first
+            }
+            inFlight += requestHeightField(key, tile->data, *terrain).status == Status::Loading ? 1u : 0u;
+        }
+    }
+
+    // Frees the height fields of tiles that stopped being resident once no Collider uses them.
+    void releaseStreamedOut(World& world)
+    {
+        if (streamedOut.empty())
+        {
+            return;
+        }
+        world.query<const Collider>().each([&](Entity, const Collider& collider) {
+            if (collider.shape == ColliderShape::HeightField && collider.geometryKey != 0)
+            {
+                std::erase(streamedOut, collider.geometryKey);
+            }
+        });
+        for (const u64 key : streamedOut)
+        {
+            const auto found = entries.find(key);
+            if (found == entries.end())
+            {
+                continue;
+            }
+            // Bodies keep the geometry they were built with until they are rebuilt, so it can go at once.
+            if (found->second.geometry.valid())
+            {
+                physics->destroyMesh(found->second.geometry);
+            }
+            std::erase(loading, key);
+            entries.erase(found);
+        }
+        streamedOut.clear();
     }
 
     void rebuildIfBuilt(const World& world, Entity entity)

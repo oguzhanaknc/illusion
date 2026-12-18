@@ -70,6 +70,9 @@ struct Terrain
     /// builtin:/shader/terrain and [Terrain] shaders that declare the layer parameters. None: the material's
     /// own look.
     std::vector<TerrainLayer> surfaceLayers{};
+    /// Tiles whose rectangle is further than this many metres from every streaming view are not loaded
+    /// (TerrainStreaming); 0 keeps every tile resident.
+    f32 streamingDistance = 0.0f;
 };
 
 /// One tile of the Terrain of its parent Entity (reflected as "illusion.TerrainTile"). The Entity's world
@@ -80,7 +83,8 @@ struct TerrainTile
 };
 
 /// Reflects TerrainLayer ("illusion.TerrainLayer"), Terrain ("illusion.Terrain") and TerrainTile
-/// ("illusion.TerrainTile") with editor metadata.
+/// ("illusion.TerrainTile") with editor metadata, and TerrainTileStreaming (TerrainStreaming.hpp) as runtime
+/// state.
 void registerTerrainComponents(ComponentRegistry& registry = ComponentRegistry::instance());
 
 } // namespace illusion

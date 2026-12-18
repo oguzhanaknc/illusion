@@ -10,6 +10,14 @@ version changes are in the contributor guide ("Versions and releases"). The vers
 
 ### Added
 
+- Terrain streaming (TERRAIN-4, ADR 0074): `Terrain::streamingDistance`, `TerrainStreaming` (the runtime
+  Component `TerrainTileStreaming`: tiles within the distance of a view are resident and are released after a
+  cooldown, ranked by distance; `GameSession` runs it from the main camera); the render and physics resolvers
+  load resident tiles nearest first (`kTerrainLoadsInFlight` at a time, one tile's textures per frame) and
+  free the textures, materials and height fields of released tiles, which neither draw nor collide; the
+  per-terrain overview (`TerrainOverview`, the `OVRV` chunk of the first tile's file, `makeTerrainOverview()`)
+  drawn where tiles are not resident (`RenderTerrainOverview`, `RenderStats::terrainOverviewNodes`); benchmark
+  `render/terrain-streaming`.
 - Terrain holes (TERRAIN-3, ADR 0074): the `HOLE` chunk of `.terrain` files with one bit per quad
   (`TerrainTileData::holes`, `setTerrainHole()`, `terrainQuadIsHole()`, `terrainHasHoles()`,
   `terrainSampleIsHole()`, `makeTerrainHoleTexels()`); tiles with holes draw through the masked variants of their

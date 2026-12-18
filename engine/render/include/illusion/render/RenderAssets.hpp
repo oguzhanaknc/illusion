@@ -46,6 +46,12 @@
 /// builds it again on the loader's thread and swaps it in without a frame waiting, and the materials that use
 /// it are checked against its new layout. See docs/adr/0063-material-shaders.md.
 ///
+/// Terrain streaming: tiles of a Terrain with a streaming distance are drawn only while their
+/// TerrainTileStreaming (written by TerrainStreaming) is resident; their files load nearest first, a few at a
+/// time, one tile's textures are made per update, and a tile's GPU resources are freed when it stops being
+/// resident. Each streamed Terrain gets a RenderTerrainOverview from its first tile's file. See
+/// docs/adr/0074-terrain.md.
+///
 /// Mip streaming: with RenderAssetCacheDesc::textureBudgetBytes set, the textures of material files keep only
 /// the levels the renderers that use them need. Resolvers given views (TextureStreamingView) report how large
 /// each material appears; the cache keeps the textures within the budget (RenderResources::setTextureMips()),

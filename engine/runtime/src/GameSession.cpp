@@ -58,6 +58,7 @@
 #include <illusion/save/SaveService.hpp>
 #include <illusion/save/SaveSystemService.hpp>
 #include <illusion/store/StoreService.hpp>
+#include <illusion/terrain/TerrainStreaming.hpp>
 #include <illusion/text/LocaleFile.hpp>
 #include <illusion/text/Localization.hpp>
 #include <illusion/text/MessageFormat.hpp>
@@ -523,6 +524,15 @@ struct GameSession::Impl
                 static_cast<f32>(uiFrame.targetPixels.x) / static_cast<f32>(uiFrame.targetPixels.y);
         }
         cameras.update(static_cast<f32>(step), cameraInput);
+    }
+
+    // Which tiles of streamed Terrains are resident, from the main camera, before the resolvers load them.
+    void streamTerrain()
+    {
+        const Entity camera = findMainCamera(world);
+        const Vec3 view = camera.isNull() ? Vec3(0.0f) : world.get<Transform>(camera).position;
+        terrainStreaming.update(world, camera.isNull() ? std::span<const Vec3>() : std::span(&view, 1),
+                                realTime);
     }
 
     // The main camera, as the renderer draws it on the UI frame's target, for the UI's anchors.
@@ -1146,6 +1156,7 @@ struct GameSession::Impl
         }
         if (desc.fixedStep)
         {
+            streamTerrain();
             if (physicsAssets)
             {
                 physicsAssets->waitIdle();
@@ -1176,6 +1187,7 @@ struct GameSession::Impl
                     animation->update(0.0f, desc.jobs, running);
                 }
             }
+            streamTerrain();
             if (physicsAssets)
             {
                 physicsAssets->update();
@@ -1272,6 +1284,7 @@ struct GameSession::Impl
     std::unique_ptr<AnimationWorldService> animationService;
     std::unique_ptr<PhysicsAssetResolver> physicsAssets;
     std::unique_ptr<RenderAssetResolver> renderAssets;
+    TerrainStreaming terrainStreaming;
     std::vector<const GamepadState*> gamepads;
     std::vector<Entity> ragdollStarts;
     std::vector<Mat4> ragdollPose;
@@ -1535,6 +1548,7 @@ void GameSession::update(f64 deltaSeconds)
     impl.particles.update(static_cast<f32>(step), impl.desc.jobs);
     impl.audio.setGamePaused(frozen);
     impl.audio.update(step, realStep);
+    impl.streamTerrain();
     if (impl.physicsAssets)
     {
         impl.physicsAssets->update();
