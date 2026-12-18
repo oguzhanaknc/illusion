@@ -781,14 +781,18 @@ struct PhysicsAssetResolver::Impl
             {
                 break;
             }
-            const TerrainTile& tile = world.get<TerrainTile>(entity);
-            const Terrain& terrain = *parentTerrain(world, entity);
-            const u64 key = heightFieldKey(tile.data.id, terrain);
+            const TerrainTile* tile = world.tryGet<TerrainTile>(entity);
+            const Terrain* terrain = parentTerrain(world, entity);
+            if (tile == nullptr || terrain == nullptr)
+            {
+                continue;
+            }
+            const u64 key = heightFieldKey(tile->data.id, *terrain);
             if (entries.contains(key))
             {
                 continue; // another tile of the same file asked first
             }
-            inFlight += requestHeightField(key, tile.data, terrain).status == Status::Loading ? 1u : 0u;
+            inFlight += requestHeightField(key, tile->data, *terrain).status == Status::Loading ? 1u : 0u;
         }
     }
 

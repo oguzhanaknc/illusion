@@ -84,14 +84,18 @@ void TerrainStreaming::update(World& world, std::span<const Vec3> views, f64 sec
     world.query<const Transform, const Hierarchy, TerrainTileStreaming>().without<Inactive>().each(
         [&](Entity entity, const Transform& transform, const Hierarchy& hierarchy,
             TerrainTileStreaming& streaming) {
-            const Terrain& terrain = *streamedTerrain(world, hierarchy);
+            const Terrain* terrain = streamedTerrain(world, hierarchy);
+            if (terrain == nullptr)
+            {
+                return;
+            }
             f32 distance = std::numeric_limits<f32>::max();
             for (const Vec3& view : views)
             {
                 distance =
-                    std::min(distance, terrainTileDistance(view, transform.position, terrain.tileSize));
+                    std::min(distance, terrainTileDistance(view, transform.position, terrain->tileSize));
             }
-            const bool inRange = distance <= terrain.streamingDistance;
+            const bool inRange = distance <= terrain->streamingDistance;
             if (streaming.inRange && !inRange)
             {
                 streaming.leftAt = seconds;
