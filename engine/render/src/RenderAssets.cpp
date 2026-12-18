@@ -240,6 +240,47 @@ struct TerrainTileEntry
     bool used = false; // by a tile in the last update()
 };
 
+// The textures of a tile made from its data (on a background Job for streamed tiles).
+struct TerrainTexels
+{
+    std::shared_ptr<const TerrainTileData> data;
+    f32 tileSize = 0.0f;
+    Image heights;
+    Image holes;                                        // empty for a tile without holes
+    std::array<Image, kTerrainLayerWeightMaps> weights; // empty for a tile without weights
+    JobCounter done;
+    bool used = false; // by a resident tile in the last update()
+};
+
+void makeTerrainTexels(TerrainTexels& texels)
+{
+    const TerrainTileData& data = *texels.data;
+    texels.heights.format = ImageFormat::RGBA8;
+    texels.heights.data = makeTerrainHeightTexels(data, texels.tileSize);
+    texels.heights.mips.push_back(ImageMip{.width = data.resolution,
+                                           .height = data.resolution,
+                                           .offset = 0,
+                                           .size = texels.heights.data.size()});
+    if (terrainHasHoles(data))
+    {
+        const u32 quads = data.resolution - 1u;
+        texels.holes.format = ImageFormat::RGBA8;
+        texels.holes.data = makeTerrainHoleTexels(data);
+        texels.holes.mips.push_back(
+            ImageMip{.width = quads, .height = quads, .offset = 0, .size = texels.holes.data.size()});
+    }
+    const usize mapBytes = data.layerWeights.size() / kTerrainLayerWeightMaps;
+    for (usize map = 0; map < kTerrainLayerWeightMaps && mapBytes != 0; ++map)
+    {
+        Image& weights = texels.weights[map];
+        weights.format = ImageFormat::RGBA8;
+        weights.data.resize(mapBytes);
+        std::memcpy(weights.data.data(), data.layerWeights.data() + map * mapBytes, mapBytes);
+        weights.mips.push_back(
+            ImageMip{.width = data.resolution, .height = data.resolution, .offset = 0, .size = mapBytes});
+    }
+}
+
 // The images of one painted layer's material while they load, and what packTerrainLayers() reads.
 struct TerrainLayerLoad
 {
@@ -2207,6 +2248,10 @@ struct RenderAssetResolver::Impl
         {
             releaseTerrainOverview(overview);
         }
+        for (auto& [key, texels] : terrainTexelJobs)
+        {
+            cache->streamer->jobs().wait(texels->done);
+        }
     }
 
     void releaseTerrainTile(const TerrainTileEntry& tile) const
@@ -3011,51 +3056,61 @@ struct RenderAssetResolver::Impl
         }
         else if (file.status == Status::Ready)
         {
-            // A streamed tile's textures are made within the frame's upload budget.
-            if (streaming != nullptr && !terrainTiles.contains(key) && terrainUploadsLeft == 0)
+            // A streamed tile's texels are made on a background Job and its textures within the frame's
+            // upload budget.
+            TerrainTexels* texels = nullptr;
+            if (streaming != nullptr && !terrainTiles.contains(key))
             {
-                ++statistics.pending;
-                return;
+                auto [job, started] = terrainTexelJobs.try_emplace(key);
+                if (started)
+                {
+                    job->second = std::make_unique<TerrainTexels>();
+                    TerrainTexels* work = job->second.get();
+                    work->data = file.data;
+                    work->tileSize = terrain->tileSize;
+                    cache->streamer->jobs().submitBackground([work] { makeTerrainTexels(*work); },
+                                                             &work->done);
+                }
+                job->second->used = true;
+                if (!job->second->done.isDone() || terrainUploadsLeft == 0)
+                {
+                    ++statistics.pending;
+                    return;
+                }
+                texels = job->second.get();
             }
             auto [found, inserted] = terrainTiles.try_emplace(key);
             TerrainTileEntry& entry = found->second;
             if (inserted)
             {
-                terrainUploadsLeft -= streaming != nullptr ? 1u : 0u;
-                Image image;
-                image.format = ImageFormat::RGBA8;
-                image.data = makeTerrainHeightTexels(*file.data, terrain->tileSize);
-                image.mips.push_back(ImageMip{.width = file.data->resolution,
-                                              .height = file.data->resolution,
-                                              .offset = 0,
-                                              .size = image.data.size()});
-                entry.heights = cache->resources->createTexture(image, "Terrain heights");
+                TerrainTexels made;
+                if (texels == nullptr)
+                {
+                    made.data = file.data;
+                    made.tileSize = terrain->tileSize;
+                    makeTerrainTexels(made);
+                    texels = &made;
+                }
+                else
+                {
+                    --terrainUploadsLeft;
+                }
+                entry.heights = cache->resources->createTexture(texels->heights, "Terrain heights");
                 entry.file = tile.data.id;
                 entry.terrainMaterial = terrain->material.id;
-                if (terrainHasHoles(*file.data))
+                if (!texels->holes.data.empty())
                 {
-                    const u32 quads = file.data->resolution - 1u;
-                    Image holes;
-                    holes.format = ImageFormat::RGBA8;
-                    holes.data = makeTerrainHoleTexels(*file.data);
-                    holes.mips.push_back(
-                        ImageMip{.width = quads, .height = quads, .offset = 0, .size = holes.data.size()});
-                    entry.holes = cache->resources->createTexture(holes, "Terrain holes");
+                    entry.holes = cache->resources->createTexture(texels->holes, "Terrain holes");
                 }
-                const usize mapBytes = file.data->layerWeights.size() / kTerrainLayerWeightMaps;
-                for (usize map = 0; map < kTerrainLayerWeightMaps && mapBytes != 0; ++map)
+                for (usize map = 0; map < kTerrainLayerWeightMaps; ++map)
                 {
-                    Image weights;
-                    weights.format = ImageFormat::RGBA8;
-                    weights.data.resize(mapBytes);
-                    std::memcpy(weights.data.data(), file.data->layerWeights.data() + map * mapBytes,
-                                mapBytes);
-                    weights.mips.push_back(ImageMip{.width = file.data->resolution,
-                                                    .height = file.data->resolution,
-                                                    .offset = 0,
-                                                    .size = mapBytes});
-                    entry.weights[map] = cache->resources->createTexture(weights, "Terrain layer weights");
+                    if (!texels->weights[map].data.empty())
+                    {
+                        entry.weights[map] =
+                            cache->resources->createTexture(texels->weights[map], "Terrain layer weights");
+                    }
                 }
+                terrainTexelJobs.erase(key);
             }
             const MaterialDesc desc =
                 terrainTileMaterial(*material, *terrain, layers, entry, file.data->resolution);
@@ -3256,6 +3311,15 @@ struct RenderAssetResolver::Impl
             return true;
         });
         std::erase_if(terrainFiles, [](const auto& item) { return !item.second.used; });
+        std::erase_if(terrainTexelJobs, [this](auto& item) {
+            if (item.second->used)
+            {
+                item.second->used = false;
+                return false;
+            }
+            cache->streamer->jobs().wait(item.second->done);
+            return true;
+        });
         updateOverviews(world, everything);
         for (auto& [key, set] : terrainLayerSets)
         {
@@ -3520,6 +3584,7 @@ struct RenderAssetResolver::Impl
     std::unordered_map<u64, TerrainTileEntry> terrainTiles;         // by terrainTileKey()
     std::unordered_map<u64, TerrainLayerSet> terrainLayerSets;      // by terrainLayerSetKey()
     std::unordered_map<u64, TerrainOverviewEntry> terrainOverviews; // by the first tile's terrainTileKey()
+    std::unordered_map<u64, std::unique_ptr<TerrainTexels>> terrainTexelJobs; // by terrainTileKey()
     std::vector<TerrainLoadRequest> terrainLoadRequests;
     std::vector<TerrainFirstTile> terrainFirstTiles;
     u32 terrainUploadsLeft = 0; // streamed tiles whose textures this update may still make

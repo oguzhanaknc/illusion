@@ -114,12 +114,12 @@ ILL_BENCHMARK("render/update-material", 500'000.0)
     device->waitIdle();
 }
 
-ILL_BENCHMARK("render/terrain-streaming", 2'000'000.0)
+ILL_BENCHMARK("render/terrain-streaming", 200'000.0)
 {
     // A camera flying over a streamed world of 16 x 16 tiles of 257 samples: per frame, the streaming
     // decision and the resolver's loads, texture uploads and releases (file reads and decoding run on the
-    // streamer's threads). The ADR's load budget is 2 ms per frame: the median frame and the worst one are
-    // checked against it.
+    // streamer's threads, texels on background Jobs). The median frame has the usual budget; the worst frame
+    // is checked against the ADR's load budget of 2 ms.
     constexpr u32 kTiles = 16;
     constexpr u32 kResolution = 257;
     constexpr f32 kTileSize = 128.0f;
