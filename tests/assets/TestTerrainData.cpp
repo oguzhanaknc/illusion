@@ -534,3 +534,104 @@ TEST_CASE("decodeTerrainData rejects hole bits of the wrong size or listed twice
     CHECK_FALSE(isValidTerrainData(wrong));
     CHECK(encodeTerrainData(wrong).error() == TerrainDataError::Invalid);
 }
+
+TEST_CASE("an overview baked from tiles samples their heights over the smallest power-of-two square")
+{
+    std::vector<TerrainTileData> tiles;
+    std::vector<TerrainOverviewSource> sources;
+    // Three tiles in a row from column 2 (the first one holds the overview): a ramp of 10 m per tile along X.
+    for (i32 column = 0; column < 3; ++column)
+    {
+        std::vector<f32> heights(33u * 33u);
+        for (u32 z = 0; z < 33; ++z)
+        {
+            for (u32 x = 0; x < 33; ++x)
+            {
+                heights[z * 33u + x] = 10.0f * (static_cast<f32>(column) + static_cast<f32>(x) / 32.0f);
+            }
+        }
+        tiles.push_back(makeTerrainTileData(33, heights, 0.0f, 40.0f));
+    }
+    for (i32 column = 0; column < 3; ++column)
+    {
+        sources.push_back(
+            TerrainOverviewSource{.x = 2 + column, .z = -1, .data = &tiles[static_cast<usize>(column)]});
+    }
+    const TerrainOverview overview = makeTerrainOverview(sources);
+    REQUIRE(isValidTerrainOverview(overview));
+    CHECK(overview.tiles == 4);
+    CHECK(overview.originX == 0);
+    CHECK(overview.originZ == 0);
+    CHECK(overview.minHeight == doctest::Approx(0.0f));
+    CHECK(overview.maxHeight == doctest::Approx(40.0f));
+    const TerrainTileData asTile = makeTerrainOverviewTile(overview);
+    REQUIRE(asTile.resolution == kTerrainOverviewResolution);
+    CHECK(asTile.nodeBounds.size() == terrainNodeCount(kTerrainOverviewResolution));
+    // 16 samples per tile: sample x lies x / 16 tiles from the first tile's corner, 10 m per tile.
+    for (const u32 x : {0u, 8u, 16u, 40u, 47u})
+    {
+        CAPTURE(x);
+        CHECK(terrainSampleHeight(asTile, x, 3) ==
+              doctest::Approx(static_cast<f32>(x) / 16.0f * 10.0f).epsilon(0.002));
+    }
+    // The fourth column holds no tile: the lowest height.
+    CHECK(terrainSampleHeight(asTile, 56, 3) == doctest::Approx(0.0f));
+
+    // The origin is relative to the first tile.
+    std::swap(sources[0], sources[2]);
+    CHECK(makeTerrainOverview(sources).originX == -2);
+
+    // Too wide a terrain, an empty list or an invalid first tile give no overview.
+    sources[1].x = 2 + static_cast<i32>(kMaxTerrainOverviewTiles);
+    CHECK(makeTerrainOverview(sources).tiles == 0);
+    CHECK(makeTerrainOverview({}).tiles == 0);
+    const TerrainTileData empty;
+    const TerrainOverviewSource invalid[] = {{.x = 0, .z = 0, .data = &empty}, sources[0]};
+    CHECK(makeTerrainOverview(invalid).tiles == 0);
+    CHECK(makeTerrainOverviewTile(TerrainOverview{}).resolution == 0);
+}
+
+TEST_CASE("an overview round-trips through the OVRV chunk and malformed ones are rejected")
+{
+    TerrainTileData data = makeTerrainTileData(33, waveHeights(33));
+    const TerrainOverviewSource source{.x = 0, .z = 0, .data = &data};
+    const TerrainOverview overview = makeTerrainOverview(std::span(&source, 1));
+    REQUIRE(overview.tiles == 1);
+    CHECK(encoded(data).size() + 8u + 8472u == [&] {
+        TerrainTileData with = data;
+        with.overview = overview;
+        return encoded(with).size();
+    }());
+    data.overview = overview;
+    data.overview.originX = -3;
+    data.overview.originZ = 5;
+    const std::vector<std::byte> good = encoded(data);
+    const Expected<TerrainTileData, TerrainDataError> decoded = decodeTerrainData(good);
+    REQUIRE(decoded);
+    CHECK(decoded->overview == data.overview);
+    CHECK(decoded->heights == data.heights);
+
+    const usize chunk = kHeaderBytes + 8u + 33u * 33u * 2u + 2u;
+    REQUIRE(std::memcmp(good.data() + chunk, "OVRV", 4) == 0);
+    std::vector<std::byte> size = good;
+    poke(size, chunk + 4, u32{8468});
+    CHECK(decodeError(size) == TerrainDataError::Invalid);
+    std::vector<std::byte> tiles = good;
+    poke(tiles, chunk + 16, u32{3});
+    CHECK(decodeError(tiles) == TerrainDataError::Invalid);
+    poke(tiles, chunk + 16, u32{128});
+    CHECK(decodeError(tiles) == TerrainDataError::Invalid);
+    std::vector<std::byte> range = good;
+    poke(range, chunk + 20, 1.0e30f);
+    poke(range, chunk + 24, -1.0e30f);
+    CHECK(decodeError(range) == TerrainDataError::Invalid);
+    std::vector<std::byte> twice(good.begin(), good.end() - sizeof(u64));
+    twice.insert(twice.end(), good.begin() + static_cast<std::ptrdiff_t>(chunk), good.end());
+    reseal(twice);
+    CHECK(decodeError(twice) == TerrainDataError::Invalid);
+
+    TerrainTileData wrong = data;
+    wrong.overview.heights.pop_back();
+    CHECK_FALSE(isValidTerrainData(wrong));
+    CHECK(encodeTerrainData(wrong).error() == TerrainDataError::Invalid);
+}

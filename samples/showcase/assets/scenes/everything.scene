@@ -3312,7 +3312,8 @@
               "triplanarSlope": 0.6,
               "surface": "dirt"
             }
-          ]
+          ],
+          "streamingDistance": 500.0
         },
         "illusion.Transform": {
           "position": [-80.0, -2.0, -80.0],

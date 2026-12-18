@@ -25,6 +25,13 @@ struct Benchmark
 
 std::vector<Benchmark>& registry();
 
+// Records a failure that a benchmark measured itself (a worst case over its budget, for example); the
+// runner prints it and counts it with the budgets it checks.
+void fail(std::string message);
+
+// The failures recorded by fail() since the last call, cleared.
+std::vector<std::string> takeFailures();
+
 struct Registrar
 {
     Registrar(std::string name, double budgetNs, std::function<void(ankerl::nanobench::Bench&)> run);

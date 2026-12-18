@@ -619,7 +619,8 @@ def write_volume(path, counts=(2, 2, 2)):
 
 
 def write_terrain(path, resolution=33):
-    """The heightmap of the showcase's Meadow Tile (.terrain, docs/adr/0074): a low mound on a slope, 16-bit."""
+    """The heightmap of the showcase's Meadow Tile (.terrain, docs/adr/0074): a low mound on a slope, 16-bit, with
+    the overview of its (one-tile) terrain."""
     heights = []
     for z in range(resolution):
         for x in range(resolution):
@@ -633,6 +634,22 @@ def write_terrain(path, resolution=33):
     data += struct.pack("<IIff", 1, resolution, low, high)
     chunk = struct.pack(f"<{len(samples)}H", *samples)
     data += b"HGHT" + struct.pack("<I", len(chunk)) + chunk + bytes((4 - len(chunk) % 4) % 4)
+    # The terrain's overview (OVRV, TERRAIN-4): 65 x 65 samples over this one tile, bilinear between its own.
+    overview = []
+    for z in range(65):
+        for x in range(65):
+            fx = x / 64.0 * (resolution - 1)
+            fz = z / 64.0 * (resolution - 1)
+            x0 = min(int(fx), resolution - 2)
+            z0 = min(int(fz), resolution - 2)
+            tx = fx - x0
+            tz = fz - z0
+            at = lambda i, j: heights[j * resolution + i]
+            front = at(x0, z0) + (at(x0 + 1, z0) - at(x0, z0)) * tx
+            back = at(x0, z0 + 1) + (at(x0 + 1, z0 + 1) - at(x0, z0 + 1)) * tx
+            overview.append(round((front + (back - front) * tz - low) / (high - low) * 65535.0))
+    chunk = struct.pack("<iiIff", 0, 0, 1, low, high) + struct.pack(f"<{len(overview)}H", *overview)
+    data += b"OVRV" + struct.pack("<I", len(chunk)) + chunk + bytes((4 - len(chunk) % 4) % 4)
     data += struct.pack("<Q", xxhash64(bytes(data)))
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(bytes(data))

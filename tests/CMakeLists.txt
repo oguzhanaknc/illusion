@@ -105,6 +105,7 @@ add_executable(illusion_tests
     camera/TestCameraWorld.cpp
     terrain/TestTerrainLod.cpp
     terrain/TestTerrainSampling.cpp
+    terrain/TestTerrainStreaming.cpp
     audio/TestAudioEffects.cpp
     audio/TestAudioMusic.cpp
     audio/TestAudioWorld.cpp

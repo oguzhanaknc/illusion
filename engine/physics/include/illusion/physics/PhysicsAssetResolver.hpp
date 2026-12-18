@@ -42,9 +42,11 @@ struct PhysicsAssetStatistics
 /// Collider::mesh assets. Models load through an AssetStreamer; each mesh is cooked once per shape kind (a
 /// triangle mesh of all its submeshes, or the convex hull of its vertices) and shared by every Collider that
 /// uses it. HeightField Colliders get the height field of their Entity's TerrainTile, loaded from its
-/// `.terrain` file and spaced by the parent Terrain's tile size (ADR 0074). A Collider whose geometry changes
-/// is rebuilt. Entities with the Inactive tag are skipped. Use on
-/// the thread that updates the PhysicsWorld.
+/// `.terrain` file and spaced by the parent Terrain's tile size (ADR 0074); tiles of a streamed Terrain get
+/// it only while their TerrainTileStreaming is resident (loaded nearest first, kTerrainLoadsInFlight at a
+/// time) and lose it, with the cooked height field, when they stop being resident. A Collider whose geometry
+/// changes is rebuilt. Entities with the Inactive tag are skipped. Use on the thread that updates the
+/// PhysicsWorld.
 ///
 /// Live reload: when AssetStreamer::reload() reports a model file (AssetReloadedEvent), the geometry made
 /// from it is cooked again and the Colliders that use it are rebuilt; the previous geometry stays when the

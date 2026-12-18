@@ -26,6 +26,7 @@
 #include <illusion/render/SkyAtmosphere.hpp>
 #include <illusion/terrain/TerrainComponents.hpp>
 #include <illusion/terrain/TerrainLod.hpp>
+#include <illusion/terrain/TerrainStreaming.hpp>
 
 #include <nvrhi/utils.h>
 
@@ -733,6 +734,14 @@ struct SceneRenderer::Impl
     // Appends the DrawItems of the terrain nodes the view draws from slot @p first; returns how many.
     u32 cullTerrain(World& world, const RenderView& view, const Frustum& frustum,
                     std::span<const Frustum, kShadowViews> shadowFrusta, u32 first);
+    // Appends one DrawItem of its Terrain's overview per streamed tile that is not drawn, from slot @p first;
+    // returns how many.
+    u32 cullTerrainOverviews(World& world, const RenderView& view, const Frustum& frustum,
+                             std::span<const Frustum, kShadowViews> shadowFrusta, u32 shadowViews, u32 first);
+    // Appends the DrawItem of a terrain node to slot @p slot.
+    void addTerrainNode(const RenderView& view, const Terrain& terrain, Entity entity, const Vec3& corner,
+                        f32 tileSize, const TerrainTileData& data,
+                        const RenderResources::GpuMaterial& material, const TerrainNode& node, u32 slot);
     std::array<std::vector<u32>, kShadowViews> shadowOrders; // casters per shadow view
     std::vector<GpuInstance> instances;
     // Per-view, dense by Entity index. No World mutation while drawing (ADR 0040).
@@ -2302,6 +2311,7 @@ u32 SceneRenderer::Impl::cullTerrain(World& world, const RenderView& view, const
     ILL_PROFILE_SCOPE_N("SceneRenderer::cullTerrain");
     stats.terrainNodes = 0;
     stats.terrainMaskedNodes = 0;
+    stats.terrainOverviewNodes = 0;
     terrainTiles.clear();
     world.query<const Transform, const RenderTerrainTile, const Hierarchy>().without<Inactive>().each(
         [&](Entity entity, const Transform& transform, const RenderTerrainTile& tile,
@@ -2321,22 +2331,21 @@ u32 SceneRenderer::Impl::cullTerrain(World& world, const RenderView& view, const
             terrainTiles.push_back(TerrainDrawTile{hierarchy.parent, terrain, entity, transform.position,
                                                    tile.data.get(), material});
         });
+    u32 shadowViews = 0;
+    for (u32 shadowView = 0; shadowView < kShadowViews; ++shadowView)
+    {
+        shadowViews |= shadowViewActive(shadowView) ? (1u << shadowView) : 0u;
+    }
     if (terrainTiles.empty())
     {
-        return 0;
+        return cullTerrainOverviews(world, view, frustum, shadowFrusta, shadowViews, first);
     }
-    const RenderResources::GpuMesh* patch = resources->mesh(resources->terrainPatch());
     // One selection per Terrain: its tiles side by side.
     std::sort(terrainTiles.begin(), terrainTiles.end(),
               [](const TerrainDrawTile& a, const TerrainDrawTile& b) {
                   return a.terrainEntity.index < b.terrainEntity.index ||
                          (a.terrainEntity.index == b.terrainEntity.index && a.entity.index < b.entity.index);
               });
-    u32 shadowViews = 0;
-    for (u32 shadowView = 0; shadowView < kShadowViews; ++shadowView)
-    {
-        shadowViews |= shadowViewActive(shadowView) ? (1u << shadowView) : 0u;
-    }
     u32 added = 0;
     for (usize begin = 0; begin < terrainTiles.size();)
     {
@@ -2371,35 +2380,146 @@ u32 SceneRenderer::Impl::cullTerrain(World& world, const RenderView& view, const
         {
             const TerrainNode& node = terrainNodes[n];
             const TerrainDrawTile& tile = terrainTiles[node.tile];
-            const RenderResources::GpuMaterial* material = tile.material;
-            const Mat4 matrix =
-                glm::scale(glm::translate(Mat4(1.0f), node.origin), Vec3(node.size, 1.0f, node.size));
-            // The vertex stage reads the node's tile, heights and morph range from the normal matrix's
-            // columns (terrainColumn() in MaterialPass.slang).
-            Mat4 nodeData(0.0f);
-            nodeData[0] = Vec4(tile.corner, terrain.tileSize);
-            nodeData[1] = Vec4(tile.data->minHeight, tile.data->maxHeight - tile.data->minHeight,
-                               static_cast<f32>(tile.data->resolution), static_cast<f32>(node.level));
-            nodeData[2] = Vec4(node.morphStart, node.morphEnd, node.morphHeight, 0.0f);
-            const u32 decalLayers =
-                desc.decals && material->receiveDecals && material->alphaMode != AlphaMode::Blend
-                    ? (terrain.decalLayers & kAllDecalLayers) << kDecalLayerShift
-                    : 0u;
-            const GpuInstance instance{matrix,
-                                       nodeData,
-                                       matrix,
-                                       {material->index, tile.entity.index, tile.entity.generation,
-                                        lodFadeCode(0, 1.0f, false, false) | decalLayers}};
-            const Sphere bounds = Sphere::fromAabb(node.bounds());
-            const Vec3 offset = bounds.center - view.position;
-            items[first + added] = DrawItem{
-                instance, patch, material, 0, 0, node.passes, glm::dot(offset, offset), bounds, kRigid};
+            addTerrainNode(view, terrain, tile.entity, tile.corner, terrain.tileSize, *tile.data,
+                           *tile.material, node, first + added);
             ++added;
-            stats.terrainMaskedNodes += material->alphaMode == AlphaMode::Mask ? 1u : 0u;
         }
         stats.terrainNodes += nodeCount;
         begin = end;
     }
+    return added + cullTerrainOverviews(world, view, frustum, shadowFrusta, shadowViews, first + added);
+}
+
+void SceneRenderer::Impl::addTerrainNode(const RenderView& view, const Terrain& terrain, Entity entity,
+                                         const Vec3& corner, f32 tileSize, const TerrainTileData& data,
+                                         const RenderResources::GpuMaterial& material,
+                                         const TerrainNode& node, u32 slot)
+{
+    const Mat4 matrix = glm::scale(glm::translate(Mat4(1.0f), node.origin), Vec3(node.size, 1.0f, node.size));
+    // The vertex stage reads the node's tile, heights and morph range from the normal matrix's columns
+    // (terrainColumn() in MaterialPass.slang).
+    Mat4 nodeData(0.0f);
+    nodeData[0] = Vec4(corner, tileSize);
+    nodeData[1] = Vec4(data.minHeight, data.maxHeight - data.minHeight, static_cast<f32>(data.resolution),
+                       static_cast<f32>(node.level));
+    nodeData[2] = Vec4(node.morphStart, node.morphEnd, node.morphHeight, 0.0f);
+    const u32 decalLayers = desc.decals && material.receiveDecals && material.alphaMode != AlphaMode::Blend
+                                ? (terrain.decalLayers & kAllDecalLayers) << kDecalLayerShift
+                                : 0u;
+    const GpuInstance instance{
+        matrix,
+        nodeData,
+        matrix,
+        {material.index, entity.index, entity.generation, lodFadeCode(0, 1.0f, false, false) | decalLayers}};
+    const Sphere bounds = Sphere::fromAabb(node.bounds());
+    const Vec3 offset = bounds.center - view.position;
+    items[slot] = DrawItem{instance,
+                           resources->mesh(resources->terrainPatch()),
+                           &material,
+                           0,
+                           0,
+                           node.passes,
+                           glm::dot(offset, offset),
+                           bounds,
+                           kRigid};
+    stats.terrainMaskedNodes += material.alphaMode == AlphaMode::Mask ? 1u : 0u;
+}
+
+u32 SceneRenderer::Impl::cullTerrainOverviews(World& world, const RenderView& view, const Frustum& frustum,
+                                              std::span<const Frustum, kShadowViews> shadowFrusta,
+                                              u32 shadowViews, u32 first)
+{
+    u32 added = 0;
+    world.query<const Transform, const Hierarchy, const TerrainTileStreaming>().without<Inactive>().each(
+        [&](Entity entity, const Transform& transform, const Hierarchy& hierarchy,
+            const TerrainTileStreaming&) {
+            if (const RenderTerrainTile* tile = world.tryGet<RenderTerrainTile>(entity);
+                tile != nullptr && tile->data != nullptr && resources->isValid(tile->material) &&
+                surfaceWarm(*resources->material(tile->material)))
+            {
+                return;
+            }
+            const Terrain* terrain =
+                world.isAlive(hierarchy.parent) ? world.tryGet<Terrain>(hierarchy.parent) : nullptr;
+            const RenderTerrainOverview* overview =
+                terrain != nullptr ? world.tryGet<RenderTerrainOverview>(hierarchy.parent) : nullptr;
+            if (overview == nullptr || overview->data == nullptr || !resources->isValid(overview->material) ||
+                (terrain->layers & view.layerMask) == 0 ||
+                (entity.index / 64u < view.hiddenEntities.size() &&
+                 (view.hiddenEntities[entity.index / 64u] & (u64{1} << (entity.index % 64u))) != 0))
+            {
+                return;
+            }
+            const RenderResources::GpuMaterial* material = resources->material(overview->material);
+            if (!material->terrain || !surfaceWarm(*material))
+            {
+                return;
+            }
+            const TerrainTileData& data = *overview->data;
+            const f32 spacing = overview->size / static_cast<f32>(data.resolution - 1u);
+            const f32 tileSize = terrain->tileSize;
+            const Vec3& corner = transform.position;
+            // Only tiles inside the covered square, on its sample grid, draw from the overview.
+            const f32 fx = (corner.x - overview->corner.x) / spacing;
+            const f32 fz = (corner.z - overview->corner.z) / spacing;
+            const f32 span = tileSize / spacing;
+            const f32 last = static_cast<f32>(data.resolution - 1u);
+            if (!(fx >= -0.01f && fz >= -0.01f && fx + span <= last + 0.01f && fz + span <= last + 0.01f) ||
+                span < 1.0f)
+            {
+                return;
+            }
+            const u32 x0 = static_cast<u32>(std::lround(fx));
+            const u32 z0 = static_cast<u32>(std::lround(fz));
+            const u32 x1 = std::min(static_cast<u32>(std::lround(fx + span)), data.resolution - 1u);
+            const u32 z1 = std::min(static_cast<u32>(std::lround(fz + span)), data.resolution - 1u);
+            u16 lowest = 0xFFFFu;
+            u16 highest = 0;
+            for (u32 z = z0; z <= z1; ++z)
+            {
+                for (u32 x = x0; x <= x1; ++x)
+                {
+                    const u16 sample = data.heights[static_cast<usize>(z) * data.resolution + x];
+                    lowest = std::min(lowest, sample);
+                    highest = std::max(highest, sample);
+                }
+            }
+            const f32 scale = (data.maxHeight - data.minHeight) / 65535.0f;
+            TerrainNode node;
+            node.origin = Vec3(corner.x, overview->corner.y, corner.z);
+            node.size = tileSize;
+            node.minY = overview->corner.y + data.minHeight + static_cast<f32>(lowest) * scale;
+            node.maxY = overview->corner.y + data.minHeight + static_cast<f32>(highest) * scale;
+            node.tile = 0;
+            node.level = terrainLodLevels(data.resolution) - 1u;
+            // The overview never morphs.
+            node.morphStart = 3e38f;
+            node.morphEnd = 3e38f;
+            node.morphHeight = 0.0f;
+            const Aabb box = node.bounds();
+            node.passes = frustum.intersects(box) ? 1u : 0u;
+            for (u32 shadowView = 0; shadowView < kShadowViews && terrain->castShadows; ++shadowView)
+            {
+                if ((shadowViews & (1u << shadowView)) != 0 && shadowFrusta[shadowView].intersects(box))
+                {
+                    node.passes |= 1u << (1u + shadowView);
+                }
+            }
+            if (node.passes == 0)
+            {
+                return;
+            }
+            const usize slot = static_cast<usize>(first) + added;
+            if (items.size() <= slot)
+            {
+                items.resize(slot + 1);
+            }
+            addTerrainNode(view, *terrain, entity, overview->corner, overview->size, data, *material, node,
+                           static_cast<u32>(slot));
+            ++added;
+        });
+    stats.terrainNodes += added;
+    stats.terrainOverviewNodes += added;
     return added;
 }
 

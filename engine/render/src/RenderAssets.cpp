@@ -24,6 +24,7 @@
 #include <illusion/render/UploadQueue.hpp>
 #include <illusion/terrain/TerrainComponents.hpp>
 #include <illusion/terrain/TerrainSampling.hpp>
+#include <illusion/terrain/TerrainStreaming.hpp>
 
 #include <algorithm>
 #include <array>
@@ -193,6 +194,37 @@ struct TerrainFileEntry
     Status status = Status::Loading;
     AssetHandle<TerrainTileData> load; // until decoded
     std::shared_ptr<const TerrainTileData> data;
+    bool used = false; // by a resident tile in the last update()
+};
+
+// The overview of a streamed Terrain (ADR 0074), read from its first tile's file and drawn with a material
+// of its own where tiles are not resident.
+struct TerrainOverviewEntry
+{
+    Status status = Status::Loading;
+    AssetHandle<TerrainTileData> load;           // until decoded
+    std::shared_ptr<const TerrainTileData> data; // the overview as a tile of kTerrainOverviewResolution
+    i32 originX = 0;
+    i32 originZ = 0;
+    u32 tiles = 0;
+    TextureHandle heights;
+    MaterialHandle material;
+    bool used = false; // by a Terrain in the last update()
+};
+
+// A streamed tile waiting for its file request, in TerrainTileStreaming::order.
+struct TerrainLoadRequest
+{
+    u32 order = 0;
+    Entity entity;
+};
+
+// The first tile (smallest Hierarchy::order) of a streamed Terrain in one update.
+struct TerrainFirstTile
+{
+    Entity terrain;
+    Entity tile;
+    u32 order = 0;
 };
 
 // The height texture, layer weight textures and tile material made from one terrain file, terrain material,
@@ -238,6 +270,9 @@ struct TerrainLayerSet
 };
 
 constexpr f32 kHalfPi = 1.5707964f;
+
+// Streamed tiles whose textures and material one update makes (ADR 0074: within 2 ms of frame time).
+constexpr u32 kTerrainUploadsPerUpdate = 1;
 
 // Key of the layer arrays of @p layers (0 for none).
 u64 terrainLayerSetKey(std::span<const TerrainLayer> layers) noexcept
@@ -2168,6 +2203,10 @@ struct RenderAssetResolver::Impl
         {
             releaseTerrainLayerSet(set);
         }
+        for (const auto& [key, overview] : terrainOverviews)
+        {
+            releaseTerrainOverview(overview);
+        }
     }
 
     void releaseTerrainTile(const TerrainTileEntry& tile) const
@@ -2538,6 +2577,79 @@ struct RenderAssetResolver::Impl
         }
     }
 
+    // Requests the files of the streamed tiles that wait for one, nearest first, keeping at most
+    // kTerrainLoadsInFlight terrain files loading.
+    void startTerrainLoads(World& world)
+    {
+        if (terrainLoadRequests.empty())
+        {
+            return;
+        }
+        u32 loading = 0;
+        for (const auto& [key, file] : terrainFiles)
+        {
+            loading += file.status == Status::Loading ? 1u : 0u;
+        }
+        std::sort(terrainLoadRequests.begin(), terrainLoadRequests.end(),
+                  [](const TerrainLoadRequest& a, const TerrainLoadRequest& b) {
+                      return a.order < b.order || (a.order == b.order && a.entity.index < b.entity.index);
+                  });
+        for (const TerrainLoadRequest& request : terrainLoadRequests)
+        {
+            if (loading >= kTerrainLoadsInFlight)
+            {
+                break;
+            }
+            const AssetRef& data = world.get<TerrainTile>(request.entity).data;
+            if (terrainFiles.contains(data.id.value))
+            {
+                continue; // another tile of the same file asked first
+            }
+            TerrainFileEntry& file = requestTerrainFile(data);
+            file.used = true;
+            loading += file.status == Status::Loading ? 1u : 0u;
+        }
+    }
+
+    // Gives every streamed Terrain a RenderTerrainOverview and takes it from the others; frees the overviews
+    // no Terrain uses.
+    void updateOverviews(World& world, bool everything)
+    {
+        scratch.clear();
+        world.query<const RenderTerrainOverview>().each([this](Entity entity, const RenderTerrainOverview&) {
+            if (std::ranges::none_of(terrainFirstTiles, [entity](const TerrainFirstTile& first) {
+                    return first.terrain == entity;
+                }))
+            {
+                scratch.push_back(entity);
+            }
+        });
+        for (const Entity entity : scratch)
+        {
+            world.remove<RenderTerrainOverview>(entity);
+        }
+        for (auto& [key, overview] : terrainOverviews)
+        {
+            overview.used = false;
+        }
+        for (const TerrainFirstTile& first : terrainFirstTiles)
+        {
+            if (!world.has<RenderTerrainOverview>(first.terrain))
+            {
+                world.emplace<RenderTerrainOverview>(first.terrain, RenderTerrainOverview{});
+            }
+            resolveOverview(world, first, everything);
+        }
+        std::erase_if(terrainOverviews, [this](const auto& item) {
+            if (item.second.used)
+            {
+                return false;
+            }
+            releaseTerrainOverview(item.second);
+            return true;
+        });
+    }
+
     // The decoded `.terrain` file @p data, loaded on the first call.
     TerrainFileEntry& requestTerrainFile(const AssetRef& data)
     {
@@ -2769,6 +2881,68 @@ struct RenderAssetResolver::Impl
         }
     }
 
+    // The material of a tile (or an overview) with the textures of @p entry: @p base with the heights, holes,
+    // layer weights and the painted layers of @p terrain.
+    static MaterialDesc terrainTileMaterial(const MaterialDesc& base, const Terrain& terrain,
+                                            const TerrainLayerSet* layers, const TerrainTileEntry& entry,
+                                            u32 resolution)
+    {
+        MaterialDesc desc = base;
+        // Only tiles with holes take the masked pipelines; the others keep the opaque ones and early depth.
+        desc.parameters.alphaMode = entry.holes.index != 0 ? AlphaMode::Mask : AlphaMode::Opaque;
+        desc.shaderTextures.push_back(ShaderTextureValue{std::string(kTerrainHeightsTexture), entry.heights});
+        if (entry.holes.index != 0)
+        {
+            desc.shaderTextures.push_back(ShaderTextureValue{std::string(kTerrainHolesTexture), entry.holes});
+        }
+        for (usize map = 0; map < kTerrainLayerWeightMaps; ++map)
+        {
+            desc.shaderTextures.push_back(
+                ShaderTextureValue{std::string(kTerrainLayerWeightTextures[map]), entry.weights[map]});
+        }
+        const bool painted = layers != nullptr && layers->status == Status::Ready;
+        const usize layerCount =
+            painted ? std::min<usize>(terrain.surfaceLayers.size(), kMaxTerrainLayers) : 0;
+        desc.shaderParameters.push_back(
+            ShaderParameterValue{std::string(kTerrainResolutionParameter), {static_cast<f32>(resolution)}});
+        desc.shaderParameters.push_back(
+            ShaderParameterValue{std::string(kTerrainLayerCountParameter), {static_cast<f32>(layerCount)}});
+        for (usize i = 0; i < layerCount; ++i)
+        {
+            const TerrainLayer& layer = terrain.surfaceLayers[i];
+            const f32 slope = std::clamp(layer.triplanarSlope, 0.0f, kHalfPi);
+            desc.shaderParameters.push_back(ShaderParameterValue{std::string(kTerrainLayerParameters[i]),
+                                                                 {std::max(layer.tiling, 0.01f),
+                                                                  slope >= kHalfPi ? -1.0f : std::cos(slope),
+                                                                  layers->normalScale[i], 0.0f}});
+        }
+        for (usize array = 0; array < kTerrainLayerTextureArrays.size() && painted; ++array)
+        {
+            desc.shaderTextures.push_back(
+                ShaderTextureValue{std::string(kTerrainLayerTextureArrays[array]), layers->arrays[array]});
+        }
+        desc.receiveDecals = terrain.decalLayers != 0;
+        return desc;
+    }
+
+    // Remembers @p tile as the first tile of the streamed @p terrain when it comes before the one noted.
+    void noteFirstTile(Entity terrain, Entity tile, u32 order)
+    {
+        for (TerrainFirstTile& first : terrainFirstTiles)
+        {
+            if (first.terrain == terrain)
+            {
+                if (order < first.order)
+                {
+                    first.tile = tile;
+                    first.order = order;
+                }
+                return;
+            }
+        }
+        terrainFirstTiles.push_back(TerrainFirstTile{terrain, tile, order});
+    }
+
     // Brings @p target up to date with the TerrainTile of @p entity, as resolve() does for renderers.
     void resolve(World& world, Entity entity, const TerrainTile& tile, RenderTerrainTile& target,
                  bool everything)
@@ -2777,7 +2951,12 @@ struct RenderAssetResolver::Impl
         const Terrain* terrain = hierarchy != nullptr && world.isAlive(hierarchy->parent)
                                      ? world.tryGet<Terrain>(hierarchy->parent)
                                      : nullptr;
-        if (terrain == nullptr || !tile.data)
+        const TerrainTileStreaming* streaming = world.tryGet<TerrainTileStreaming>(entity);
+        if (streaming != nullptr && terrain != nullptr)
+        {
+            noteFirstTile(hierarchy->parent, entity, hierarchy->order);
+        }
+        if (terrain == nullptr || !tile.data || (streaming != nullptr && !streaming->resident))
         {
             if (target.sourceKey != 0)
             {
@@ -2790,11 +2969,24 @@ struct RenderAssetResolver::Impl
         {
             found->second.used = true;
         }
+        const auto existing = terrainFiles.find(tile.data.id.value);
+        if (existing != terrainFiles.end())
+        {
+            existing->second.used = true;
+        }
         if (key == target.sourceKey && !everything)
         {
             return;
         }
+        // Streamed tiles start their loads nearest first, a few at a time (updateTerrain()).
+        if (streaming != nullptr && existing == terrainFiles.end())
+        {
+            terrainLoadRequests.push_back(TerrainLoadRequest{streaming->order, entity});
+            ++statistics.pending;
+            return;
+        }
         TerrainFileEntry& file = requestTerrainFile(tile.data);
+        file.used = true;
         bool failed = false;
         const std::optional<MaterialDesc> material = terrainMaterial(*terrain, failed);
         const TerrainLayerSet* layers = requestTerrainLayers(*terrain);
@@ -2819,10 +3011,17 @@ struct RenderAssetResolver::Impl
         }
         else if (file.status == Status::Ready)
         {
+            // A streamed tile's textures are made within the frame's upload budget.
+            if (streaming != nullptr && !terrainTiles.contains(key) && terrainUploadsLeft == 0)
+            {
+                ++statistics.pending;
+                return;
+            }
             auto [found, inserted] = terrainTiles.try_emplace(key);
             TerrainTileEntry& entry = found->second;
             if (inserted)
             {
+                terrainUploadsLeft -= streaming != nullptr ? 1u : 0u;
                 Image image;
                 image.format = ImageFormat::RGBA8;
                 image.data = makeTerrainHeightTexels(*file.data, terrain->tileSize);
@@ -2858,44 +3057,8 @@ struct RenderAssetResolver::Impl
                     entry.weights[map] = cache->resources->createTexture(weights, "Terrain layer weights");
                 }
             }
-            MaterialDesc desc = *material;
-            // Only tiles with holes take the masked pipelines; the others keep the opaque ones and early
-            // depth.
-            desc.parameters.alphaMode = entry.holes.index != 0 ? AlphaMode::Mask : AlphaMode::Opaque;
-            desc.shaderTextures.push_back(
-                ShaderTextureValue{std::string(kTerrainHeightsTexture), entry.heights});
-            if (entry.holes.index != 0)
-            {
-                desc.shaderTextures.push_back(
-                    ShaderTextureValue{std::string(kTerrainHolesTexture), entry.holes});
-            }
-            for (usize map = 0; map < kTerrainLayerWeightMaps; ++map)
-            {
-                desc.shaderTextures.push_back(
-                    ShaderTextureValue{std::string(kTerrainLayerWeightTextures[map]), entry.weights[map]});
-            }
-            const bool painted = layers != nullptr && layers->status == Status::Ready;
-            const usize layerCount =
-                painted ? std::min<usize>(terrain->surfaceLayers.size(), kMaxTerrainLayers) : 0;
-            desc.shaderParameters.push_back(ShaderParameterValue{std::string(kTerrainResolutionParameter),
-                                                                 {static_cast<f32>(file.data->resolution)}});
-            desc.shaderParameters.push_back(ShaderParameterValue{std::string(kTerrainLayerCountParameter),
-                                                                 {static_cast<f32>(layerCount)}});
-            for (usize i = 0; i < layerCount; ++i)
-            {
-                const TerrainLayer& layer = terrain->surfaceLayers[i];
-                const f32 slope = std::clamp(layer.triplanarSlope, 0.0f, kHalfPi);
-                desc.shaderParameters.push_back(ShaderParameterValue{
-                    std::string(kTerrainLayerParameters[i]),
-                    {std::max(layer.tiling, 0.01f), slope >= kHalfPi ? -1.0f : std::cos(slope),
-                     layers->normalScale[i], 0.0f}});
-            }
-            for (usize array = 0; array < kTerrainLayerTextureArrays.size() && painted; ++array)
-            {
-                desc.shaderTextures.push_back(ShaderTextureValue{
-                    std::string(kTerrainLayerTextureArrays[array]), layers->arrays[array]});
-            }
-            desc.receiveDecals = terrain->decalLayers != 0;
+            const MaterialDesc desc =
+                terrainTileMaterial(*material, *terrain, layers, entry, file.data->resolution);
             if (entry.material.index == 0)
             {
                 entry.material = cache->resources->createMaterial(desc);
@@ -2918,8 +3081,124 @@ struct RenderAssetResolver::Impl
         statistics.failures += failed ? 1u : 0u;
     }
 
-    // Keeps the RenderTerrainTile of every TerrainTile in step with it and frees the GPU resources of tiles
-    // no longer drawn.
+    // The overview of the streamed Terrain of @p first, read from the first tile's file, into the Terrain's
+    // RenderTerrainOverview.
+    void resolveOverview(World& world, const TerrainFirstTile& first, bool everything)
+    {
+        const Terrain* terrain = world.tryGet<Terrain>(first.terrain);
+        const TerrainTile* tile = world.tryGet<TerrainTile>(first.tile);
+        RenderTerrainOverview* target = world.tryGet<RenderTerrainOverview>(first.terrain);
+        if (terrain == nullptr || tile == nullptr || !tile->data || target == nullptr)
+        {
+            return;
+        }
+        const u64 key =
+            hashCombine(terrainTileKey(tile->data.id, terrain->material.id, *terrain), u64{0x4F565256});
+        const auto [found, inserted] = terrainOverviews.try_emplace(key);
+        TerrainOverviewEntry& entry = found->second;
+        entry.used = true;
+        if (inserted)
+        {
+            const std::string_view path = tile->data.path();
+            if (!path.ends_with(kTerrainDataExtension) || isOnBuiltinMount(path))
+            {
+                entry.status = Status::Failed;
+            }
+            else
+            {
+                entry.load =
+                    cache->streamer->loadFile<TerrainTileData>(path, kTerrainDataDecoder, terrainDecoder());
+            }
+        }
+        if (entry.status == Status::Loading && entry.load && entry.load.state() != AssetState::Loading)
+        {
+            const TerrainTileData* data = entry.load.get();
+            if (data != nullptr && data->overview.tiles != 0)
+            {
+                entry.data = std::make_shared<const TerrainTileData>(makeTerrainOverviewTile(data->overview));
+                entry.originX = data->overview.originX;
+                entry.originZ = data->overview.originZ;
+                entry.tiles = data->overview.tiles;
+            }
+            else
+            {
+                entry.status = Status::Failed;
+                ILL_LOG_WARN(
+                    "Render",
+                    "terrain tile '{}' holds no overview; tiles of its streamed Terrain draw nothing "
+                    "while they are not loaded",
+                    tile->data.path());
+            }
+            entry.load = {};
+        }
+        if (entry.status == Status::Failed)
+        {
+            if (target->sourceKey != 0)
+            {
+                *target = RenderTerrainOverview{};
+            }
+            return;
+        }
+        if (entry.data == nullptr)
+        {
+            ++statistics.pending;
+            return;
+        }
+        if (entry.material.index == 0 || everything)
+        {
+            bool failed = false;
+            const std::optional<MaterialDesc> material = terrainMaterial(*terrain, failed);
+            const TerrainLayerSet* layers = requestTerrainLayers(*terrain);
+            if (!material || (layers != nullptr && layers->status == Status::Loading))
+            {
+                ++statistics.pending;
+                return;
+            }
+            if (entry.heights.index == 0)
+            {
+                Image image;
+                image.format = ImageFormat::RGBA8;
+                image.data =
+                    makeTerrainHeightTexels(*entry.data, static_cast<f32>(entry.tiles) * terrain->tileSize);
+                image.mips.push_back(ImageMip{.width = entry.data->resolution,
+                                              .height = entry.data->resolution,
+                                              .offset = 0,
+                                              .size = image.data.size()});
+                entry.heights = cache->resources->createTexture(image, "Terrain overview heights");
+            }
+            TerrainTileEntry textures;
+            textures.heights = entry.heights;
+            const MaterialDesc desc =
+                terrainTileMaterial(*material, *terrain, layers, textures, entry.data->resolution);
+            if (entry.material.index == 0)
+            {
+                entry.material = cache->resources->createMaterial(desc);
+            }
+            else
+            {
+                cache->resources->updateMaterial(entry.material, desc);
+            }
+            entry.status = Status::Ready;
+        }
+        const Vec3 corner = world.get<Transform>(first.tile).position;
+        target->data = entry.data;
+        target->heights = entry.heights;
+        target->material = entry.material;
+        target->corner = corner + Vec3(static_cast<f32>(entry.originX) * terrain->tileSize, 0.0f,
+                                       static_cast<f32>(entry.originZ) * terrain->tileSize);
+        target->size = static_cast<f32>(entry.tiles) * terrain->tileSize;
+        target->sourceKey = key;
+    }
+
+    void releaseTerrainOverview(const TerrainOverviewEntry& overview) const
+    {
+        cache->resources->releaseMaterial(overview.material);
+        cache->resources->releaseTexture(overview.heights);
+    }
+
+    // Keeps the RenderTerrainTile of every TerrainTile in step with it (streamed tiles only while resident,
+    // loaded nearest first and uploaded within the frame's budget), the RenderTerrainOverview of every
+    // streamed Terrain, and frees the GPU resources of tiles no longer drawn.
     void updateTerrain(World& world, bool everything)
     {
         scratch.clear();
@@ -2941,7 +3220,8 @@ struct RenderAssetResolver::Impl
         {
             world.remove<RenderTerrainTile>(entity);
         }
-        if (terrainTiles.empty() && world.query<const TerrainTile>().count() == 0)
+        if (terrainTiles.empty() && terrainFiles.empty() && terrainOverviews.empty() &&
+            world.query<const TerrainTile>().count() == 0)
         {
             return;
         }
@@ -2949,10 +3229,18 @@ struct RenderAssetResolver::Impl
         {
             tile.used = false;
         }
+        for (auto& [key, file] : terrainFiles)
+        {
+            file.used = false;
+        }
+        terrainLoadRequests.clear();
+        terrainFirstTiles.clear();
+        terrainUploadsLeft = kTerrainUploadsPerUpdate;
         world.query<const TerrainTile, RenderTerrainTile>().without<Inactive>().each(
             [&](Entity entity, const TerrainTile& tile, RenderTerrainTile& target) {
                 resolve(world, entity, tile, target, everything);
             });
+        startTerrainLoads(world);
         world.query<const RenderTerrainTile>().each([&](Entity, const RenderTerrainTile& tile) {
             if (const auto found = terrainTiles.find(tile.sourceKey); found != terrainTiles.end())
             {
@@ -2967,6 +3255,8 @@ struct RenderAssetResolver::Impl
             releaseTerrainTile(item.second);
             return true;
         });
+        std::erase_if(terrainFiles, [](const auto& item) { return !item.second.used; });
+        updateOverviews(world, everything);
         for (auto& [key, set] : terrainLayerSets)
         {
             set.used = false;
@@ -3226,9 +3516,13 @@ struct RenderAssetResolver::Impl
     std::unordered_set<u64> heldProbes;
     std::unordered_set<u64> heldPoolMaterials; // of resolveDecals(), never released by releaseUnused()
     std::vector<u64> poolWarned;               // per pool material: epoch + 1 of its last warning
-    std::unordered_map<u64, TerrainFileEntry> terrainFiles;    // by the file's AssetId
-    std::unordered_map<u64, TerrainTileEntry> terrainTiles;    // by terrainTileKey()
-    std::unordered_map<u64, TerrainLayerSet> terrainLayerSets; // by terrainLayerSetKey()
+    std::unordered_map<u64, TerrainFileEntry> terrainFiles;         // by the file's AssetId
+    std::unordered_map<u64, TerrainTileEntry> terrainTiles;         // by terrainTileKey()
+    std::unordered_map<u64, TerrainLayerSet> terrainLayerSets;      // by terrainLayerSetKey()
+    std::unordered_map<u64, TerrainOverviewEntry> terrainOverviews; // by the first tile's terrainTileKey()
+    std::vector<TerrainLoadRequest> terrainLoadRequests;
+    std::vector<TerrainFirstTile> terrainFirstTiles;
+    u32 terrainUploadsLeft = 0; // streamed tiles whose textures this update may still make
 };
 
 RenderAssetResolver::RenderAssetResolver(RenderAssetCache& cache)

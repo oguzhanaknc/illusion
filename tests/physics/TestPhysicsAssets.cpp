@@ -10,14 +10,17 @@
 #include <illusion/physics/PhysicsAssetResolver.hpp>
 #include <illusion/physics/PhysicsComponents.hpp>
 #include <illusion/terrain/TerrainComponents.hpp>
+#include <illusion/terrain/TerrainStreaming.hpp>
 
 #include <doctest/doctest.h>
 
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <format>
 #include <numbers>
 #include <span>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -356,4 +359,68 @@ TEST_CASE("a character falls through a terrain hole and walks around its edge")
     // The other character fell through the hole: no ground under it for 18 s.
     CHECK_FALSE(physics.isCharacterGrounded(faller));
     CHECK(world.get<Transform>(faller).position.y < -100.0f);
+}
+
+TEST_CASE("height field colliders of a streamed terrain exist only while their tile is resident")
+{
+    reflectCoreComponents();
+    reflectPhysicsComponents();
+    AssetProject project;
+    JobSystem jobs(JobSystemDesc{2, 256});
+    AssetStreamer streamer(project.files, jobs);
+    const TerrainTileData flat = makeTerrainTileData(33, std::vector<f32>(33u * 33u, 0.0f), -1.0f, 1.0f);
+    World world;
+    const Entity terrain = world.create(Transform{}, Terrain{.tileSize = 32.0f, .resolution = 33});
+    world.get<Terrain>(terrain).streamingDistance = 10.0f;
+    std::vector<Entity> tiles;
+    for (u32 i = 0; i < 3; ++i)
+    {
+        const std::string path = std::format("game:/terrain/s{}.terrain", i);
+        REQUIRE(project.files.writeFile(path, *encodeTerrainData(flat)) == FileError::None);
+        Collider collider;
+        collider.shape = ColliderShape::HeightField;
+        tiles.push_back(world.create(at(Vec3(32.0f * static_cast<f32>(i), 0.0f, 0.0f)),
+                                     body(MotionType::Static), collider, TerrainTile{AssetRef(path)}));
+        REQUIRE(setParent(world, tiles.back(), terrain).hasValue());
+    }
+    PhysicsWorld physics(world, jobs);
+    PhysicsAssetResolver colliders(physics, streamer);
+    TerrainStreaming streaming(1.0);
+    f64 seconds = 0.0;
+    const auto run = [&](Vec3 view, u32 steps) {
+        for (u32 step = 0; step < steps; ++step)
+        {
+            streaming.update(world, std::span(&view, 1), seconds);
+            colliders.update();
+            physics.update(kStep);
+            streamer.waitIdle();
+            seconds += kStep;
+        }
+    };
+    const auto drop = [&](f32 x) {
+        return world.create(at(Vec3(x, 2.0f, 16.0f)), body(MotionType::Dynamic),
+                            illusion::test::box(Vec3(0.5f)));
+    };
+
+    // Over the first tile only it collides; a box over the third falls through.
+    run(Vec3(16.0f, 30.0f, 16.0f), 10);
+    CHECK(world.get<Collider>(tiles[0]).geometry.valid());
+    CHECK_FALSE(world.get<Collider>(tiles[1]).geometry.valid());
+    CHECK_FALSE(world.get<Collider>(tiles[2]).geometry.valid());
+    const Entity resting = drop(16.0f);
+    const Entity falling = drop(80.0f);
+    run(Vec3(16.0f, 30.0f, 16.0f), 120);
+    CHECK(world.get<Transform>(resting).position.y == doctest::Approx(0.5f).epsilon(0.05));
+    CHECK(world.get<Transform>(falling).position.y < -5.0f);
+
+    // Over the third tile, after the cooldown, the first one no longer collides and the third does.
+    run(Vec3(80.0f, 30.0f, 16.0f), 90);
+    CHECK_FALSE(world.get<Collider>(tiles[0]).geometry.valid());
+    CHECK(world.get<Collider>(tiles[2]).geometry.valid());
+    const Entity fallsNow = drop(16.0f);
+    const Entity restsNow = drop(80.0f);
+    run(Vec3(80.0f, 30.0f, 16.0f), 120);
+    CHECK(world.get<Transform>(fallsNow).position.y < -5.0f);
+    CHECK(world.get<Transform>(restsNow).position.y == doctest::Approx(0.5f).epsilon(0.05));
+    CHECK(colliders.statistics().failures == 0);
 }
