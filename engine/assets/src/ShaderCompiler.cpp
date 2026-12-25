@@ -744,9 +744,10 @@ void readReflection(std::string_view json, const SourceLocator& locator, ShaderA
         }
         else
         {
-            diagnostics.push_back(locator.structError(std::format(
-                "unknown shading model '{}'; use Default, Unlit, Subsurface, TwoSidedFoliage or ClearCoat",
-                name)));
+            diagnostics.push_back(
+                locator.structError(std::format("unknown shading model '{}'; use Default, Unlit, Subsurface, "
+                                                "TwoSidedFoliage, ClearCoat or Water",
+                                                name)));
         }
     }
     if (decal && shader.terrain)
@@ -754,6 +755,12 @@ void readReflection(std::string_view json, const SourceLocator& locator, ShaderA
         diagnostics.push_back(locator.attributeError(
             "Terrain", "[Terrain] and [Decal] cannot be used together: a terrain shader "
                        "draws the ground, a decal shader lands on it"));
+    }
+    if (shader.terrain && shader.shadingModel == ShadingModel::Water)
+    {
+        diagnostics.push_back(locator.attributeError(
+            "Terrain", "[Terrain] cannot use the shading model Water: a terrain is opaque, water is blended "
+                       "over what lies behind it"));
     }
     if (decal && shadingModel)
     {

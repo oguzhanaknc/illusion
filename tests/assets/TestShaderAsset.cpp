@@ -310,6 +310,8 @@ TEST_CASE("shader enumerations have stable names")
     CHECK(shadingModelName(ShadingModel::TwoSidedFoliage) == "TwoSidedFoliage");
     CHECK(parseShadingModel("ClearCoat") == ShadingModel::ClearCoat);
     CHECK(parseShadingModel("Unlit") == ShadingModel::Unlit);
+    CHECK(parseShadingModel("Water") == ShadingModel::Water);
+    CHECK(shadingModelName(ShadingModel::Water) == "Water");
     CHECK_FALSE(parseShadingModel("unlit").has_value());
     CHECK(shaderPassName(ShaderPass::ForwardBindless) == "forwardBindless");
     CHECK(shaderPassName(ShaderPass::EntityIds) == "entityIds");

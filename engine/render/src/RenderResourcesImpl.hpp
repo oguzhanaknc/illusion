@@ -77,6 +77,7 @@ struct RenderResources::GpuMaterial
     u32 revision = 0;          // changes with every updateMaterial() (not when only a texture was streamed)
     bool decal = false;        // of a decal shader: surfaces draw the error material instead (ADR 0066)
     bool receiveDecals = true; // MaterialDesc::receiveDecals
+    bool water = false;        // of a shader in the Water shading model (ADR 0078)
     bool terrain = false;      // of a [Terrain] shader: draws only CDLOD nodes of TerrainTiles (ADR 0074)
 };
 

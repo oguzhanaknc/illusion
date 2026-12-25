@@ -20,8 +20,8 @@ constexpr u8 kWorldOffsetFlag = 1;
 constexpr u8 kTerrainFlag = 2;
 constexpr u32 kMaxNameBytes = 256;
 
-constexpr std::array<std::string_view, 5> kShadingModelNames = {"Default", "Unlit", "Subsurface",
-                                                                "TwoSidedFoliage", "ClearCoat"};
+constexpr std::array<std::string_view, 6> kShadingModelNames = {"Default",         "Unlit",     "Subsurface",
+                                                                "TwoSidedFoliage", "ClearCoat", "Water"};
 
 // In flag order: bit i is kDecalChannelNames[i].
 constexpr std::array<std::string_view, 4> kDecalChannelNames = {"BaseColor", "Normal", "ORM", "Emission"};

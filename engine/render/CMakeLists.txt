@@ -128,7 +128,8 @@ illusion_add_material_shaders(illusion_render
         errorShader shaders/illusion/Error.shader builtin:/shader/error
         foliageShader shaders/illusion/Foliage.shader builtin:/shader/foliage
         decalShader shaders/illusion/Decal.shader builtin:/shader/decal
-        terrainShader shaders/illusion/Terrain.shader builtin:/shader/terrain)
+        terrainShader shaders/illusion/Terrain.shader builtin:/shader/terrain
+        waterShader shaders/illusion/Water.shader builtin:/shader/water)
 
 illusion_configure_target(illusion_render)
 

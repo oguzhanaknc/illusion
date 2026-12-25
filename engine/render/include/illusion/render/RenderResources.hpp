@@ -243,6 +243,10 @@ public:
     /// draw with.
     [[nodiscard]] ShaderHandle terrainShader() const noexcept { return ShaderHandle{5}; }
 
+    /// The water shader (builtin:/shader/water, ADR 0078): lakes and streams on any mesh, in the Water
+    /// shading model.
+    [[nodiscard]] ShaderHandle waterShader() const noexcept { return ShaderHandle{6}; }
+
     /// The patch every terrain node is drawn with (makeTerrainPatchMesh(), ADR 0074); it cannot be released.
     [[nodiscard]] MeshHandle terrainPatch() const noexcept;
 

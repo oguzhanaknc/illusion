@@ -52,6 +52,7 @@ enum class ShadingModel : u8
     Subsurface,      ///< Wrap lighting with a scatter colour and thickness.
     TwoSidedFoliage, ///< Leaf translucency: light through thin surfaces.
     ClearCoat,       ///< A second specular lobe over the base.
+    Water,           ///< Water seen through to what lies behind it; materials are always blended (ADR 0078).
 };
 
 /// Name of @p model as written in shaders ("Default", "Unlit", ...).

@@ -19,6 +19,7 @@ static const uint kShadingModelUnlit = 1;
 static const uint kShadingModelSubsurface = 2;
 static const uint kShadingModelTwoSidedFoliage = 3;
 static const uint kShadingModelClearCoat = 4;
+static const uint kShadingModelWater = 5;
 static const uint kShadingModel = ILLUSION_SHADING_MODEL;
 
 // Reflectance of the clear coat at normal incidence (index of refraction 1.5).

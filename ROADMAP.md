@@ -2745,9 +2745,14 @@ covered with grass and trees, queried by game code.
 
 ## WATER — Water
 
-- Lakes and rivers (flow maps, shoreline foam, refraction, depth colour, caustics) and an ocean (FFT
-  waves, foam, LOD grid), lit by the sky, probes and fog; buoyancy for physics bodies; water as MAT
-  materials
+- ✅ WATER-1: Lakes and streams as the `Water` shading model of material shaders and the shader `builtin:/shader/water`
+  (ADR 0078): refraction, depth colour and light scattered in the water, soft shores, reflections of the frame, probes
+  and sky, the view from below, wind ripples, currents and flow maps. Done: Snell's and Beer's laws, shore, mirror image,
+  window from below, lamps, fog and foreground (GPU tests), the same image bound and bindless (golden `water`), nothing
+  added to views without water; benchmark `render/water-1080p`.
+- WATER-2: Foam at shores and in currents, and caustics on the bed.
+- WATER-3: An ocean (FFT waves, foam, a grid with levels of detail) under the same shading model.
+- WATER-4: Buoyancy for physics bodies, and the fog of a camera under the surface.
 
 ## SHADOW — Shadow and geometry cost of large static scenes
 
