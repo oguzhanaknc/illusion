@@ -65,6 +65,7 @@ struct Probe
 {
     Entity entity;
     bool reflection = true;
+    bool alternate = false; // stands for the alternateData of the volume
 };
 
 // The probes and volumes of @p world in Entity order, of the kinds @p kinds.
@@ -89,6 +90,10 @@ std::vector<Probe> collect(World& world, Kinds kinds)
 
 const AssetRef& dataOf(World& world, const Probe& probe)
 {
+    if (probe.alternate)
+    {
+        return world.get<IrradianceVolume>(probe.entity).alternateData;
+    }
     return probe.reflection ? world.get<ReflectionProbe>(probe.entity).data
                             : world.get<IrradianceVolume>(probe.entity).data;
 }
@@ -164,7 +169,9 @@ std::string stateOf(CommandContext& context, const Probe& probe, std::string_vie
                 std::abs(glm::dot(data->rotation, transform->rotation)) > 1.0f - kBoxTolerance;
     if (!probe.reflection)
     {
-        same = same && data->probeCounts == world.get<IrradianceVolume>(probe.entity).probeCounts;
+        const IrradianceVolume& volume = world.get<IrradianceVolume>(probe.entity);
+        // Live volumes light the surfaces that their file holds.
+        same = same && data->probeCounts == volume.probeCounts && (!volume.live || data->surfaceTexels > 0);
     }
     return same ? "Baked" : "Stale";
 }
@@ -196,7 +203,17 @@ Expected<ProbeListResult, CommandError> probeList(CommandContext& context, const
         const std::string path(dataOf(world, probe).path());
         u32 bytes = 0;
         std::string state = stateOf(context, probe, path, bytes);
-        if (!inactive && state != "Baked")
+        std::string alternateState;
+        std::string alternateData;
+        if (!probe.reflection)
+        {
+            const Probe alternate{.entity = probe.entity, .reflection = false, .alternate = true};
+            alternateData = dataOf(world, alternate).path();
+            u32 alternateBytes = 0;
+            alternateState =
+                alternateData.empty() ? "" : stateOf(context, alternate, alternateData, alternateBytes);
+        }
+        if (!inactive && (state != "Baked" || (!alternateState.empty() && alternateState != "Baked")))
         {
             ++result.needBake;
         }
@@ -211,6 +228,8 @@ Expected<ProbeListResult, CommandError> probeList(CommandContext& context, const
                                      : world.get<IrradianceVolume>(probe.entity).size;
         item.data = path;
         item.state = std::move(state);
+        item.alternateData = std::move(alternateData);
+        item.alternateState = std::move(alternateState);
         item.probes = probeCountOf(world, probe);
         item.bytes = bytes;
         if (probe.reflection)
@@ -268,7 +287,7 @@ std::string defaultProbePath(CommandContext& context, const Probe& probe)
         scene = "scene";
     }
     return std::string(kProbeDirectory) + scene + "/" + context.summary(probe.entity).id +
-           std::string(kProbeDataExtension);
+           (probe.alternate ? ".alternate" : "") + std::string(kProbeDataExtension);
 }
 
 // Sets the `data` of a probe or volume through the editor.
@@ -284,7 +303,7 @@ Expected<void, CommandError> setData(CommandContext& context, const Probe& probe
         return changed ? Expected<void, CommandError>() : unexpected(std::move(changed).error());
     }
     IrradianceVolume value = world.get<IrradianceVolume>(probe.entity);
-    value.data = std::move(data);
+    (probe.alternate ? value.alternateData : value.data) = std::move(data);
     Expected<bool, CommandError> changed =
         context.edit().assignComponent(probe.entity, componentId<IrradianceVolume>(), &value);
     return changed ? Expected<void, CommandError>() : unexpected(std::move(changed).error());
@@ -500,6 +519,11 @@ Expected<std::unique_ptr<CommandTask<ProbeBakeResult>>, CommandError> probeBake(
     {
         return unexpected(CommandError::invalid("/bounces", "must be between 1 and 4"));
     }
+    const bool alternate = params.alternate.value_or(false);
+    if (alternate && *kinds == Kinds::Reflection)
+    {
+        return unexpected(CommandError::invalid("/alternate", "only an IrradianceVolume has a second state"));
+    }
     if (params.path && !params.entity)
     {
         return unexpected(CommandError::invalid("/path", "needs an entity"));
@@ -508,10 +532,27 @@ Expected<std::unique_ptr<CommandTask<ProbeBakeResult>>, CommandError> probeBake(
     {
         return unexpected(std::move(editing).error());
     }
-    Expected<std::vector<Probe>, CommandError> probes = select(context, params.entity, *kinds);
+    Expected<std::vector<Probe>, CommandError> probes =
+        select(context, params.entity, alternate ? Kinds::Irradiance : *kinds);
     if (!probes)
     {
         return unexpected(std::move(probes).error());
+    }
+    if (alternate)
+    {
+        std::erase_if(*probes, [&](const Probe& probe) {
+            return !context.world().get<IrradianceVolume>(probe.entity).live;
+        });
+        if (params.entity && probes->empty())
+        {
+            return unexpected(CommandError::make(
+                ErrorKind::PreconditionFailed,
+                "'" + *params.entity + "' is not live: only a live volume shows a second state"));
+        }
+        for (Probe& probe : *probes)
+        {
+            probe.alternate = true;
+        }
     }
     if (params.path)
     {
@@ -545,6 +586,14 @@ Expected<std::unique_ptr<CommandTask<ProbeBakeResult>>, CommandError> probeBake(
                 CommandError::make(ErrorKind::PreconditionFailed,
                                    "two probes would write '" + path + "'; give each its own data file"));
         }
+        const Probe other{.entity = probe.entity, .reflection = false, .alternate = !probe.alternate};
+        if (!probe.reflection && dataOf(world, other).path() == path)
+        {
+            return unexpected(CommandError::make(ErrorKind::PreconditionFailed,
+                                                 "both states of '" + context.summary(probe.entity).path +
+                                                     "' would use '" + path +
+                                                     "'; give each its own data file"));
+        }
         targets.push_back(BakeTarget{.probe = probe, .path = std::move(path)});
     }
     if (params.entity && targets.empty())
@@ -556,18 +605,30 @@ Expected<std::unique_ptr<CommandTask<ProbeBakeResult>>, CommandError> probeBake(
         std::make_unique<ProbeBakeTask>(std::move(targets), bounces));
 }
 
+// @p probes with the second states of its volumes that have one behind them.
+std::vector<Probe> withAlternates(World& world, std::vector<Probe> probes)
+{
+    const usize count = probes.size();
+    for (usize i = 0; i < count; ++i)
+    {
+        Probe alternate = probes[i];
+        alternate.alternate = true;
+        if (!alternate.reflection && dataOf(world, alternate))
+        {
+            probes.push_back(alternate);
+        }
+    }
+    return probes;
+}
+
 // True when a probe of the scene other than @p except refers to @p path.
 bool usedElsewhere(World& world, const Probe& except, std::string_view path)
 {
-    for (const Probe& probe : collect(world, Kinds::Both))
-    {
-        if ((probe.entity != except.entity || probe.reflection != except.reflection) &&
-            dataOf(world, probe).path() == path)
-        {
-            return true;
-        }
-    }
-    return false;
+    return std::ranges::any_of(withAlternates(world, collect(world, Kinds::Both)), [&](const Probe& probe) {
+        const bool same = probe.entity == except.entity && probe.reflection == except.reflection &&
+                          probe.alternate == except.alternate;
+        return !same && dataOf(world, probe).path() == path;
+    });
 }
 
 Expected<ProbeClearResult, CommandError> probeClear(CommandContext& context, const ProbeClearParams& params)
@@ -585,7 +646,7 @@ Expected<ProbeClearResult, CommandError> probeClear(CommandContext& context, con
     World& world = context.world();
     ProbeClearResult result;
     std::vector<std::string> paths;
-    for (const Probe& probe : *probes)
+    for (const Probe& probe : withAlternates(world, *probes))
     {
         const std::string path(dataOf(world, probe).path());
         if (path.empty())
@@ -596,7 +657,11 @@ Expected<ProbeClearResult, CommandError> probeClear(CommandContext& context, con
         {
             return unexpected(std::move(set).error());
         }
-        result.cleared.push_back(context.summary(probe.entity));
+        EntitySummary cleared = context.summary(probe.entity);
+        if (std::ranges::none_of(result.cleared, [&](const EntitySummary& e) { return e.id == cleared.id; }))
+        {
+            result.cleared.push_back(std::move(cleared));
+        }
         if (!usedElsewhere(world, probe, path) && std::ranges::find(paths, path) == paths.end())
         {
             paths.push_back(path);
@@ -661,7 +726,9 @@ void reflectProbeCommandTypes(StructRegistry& structs)
         .field("probes", &ProbeListProbe::probes)
         .field("bytes", &ProbeListProbe::bytes)
         .field("mode", &ProbeListProbe::mode)
-        .field("inactive", &ProbeListProbe::inactive);
+        .field("inactive", &ProbeListProbe::inactive)
+        .field("alternateData", &ProbeListProbe::alternateData)
+        .field("alternateState", &ProbeListProbe::alternateState);
     reflectStruct<ProbeListResult>("editor.ProbeListResult", 1, structs)
         .field("probes", &ProbeListResult::probes)
         .field("total", &ProbeListResult::total)
@@ -672,7 +739,8 @@ void reflectProbeCommandTypes(StructRegistry& structs)
         .field("entity", &ProbeBakeParams::entity)
         .field("kind", &ProbeBakeParams::kind)
         .field("bounces", &ProbeBakeParams::bounces)
-        .field("path", &ProbeBakeParams::path);
+        .field("path", &ProbeBakeParams::path)
+        .field("alternate", &ProbeBakeParams::alternate);
     reflectStruct<ProbeBakeProbe>("editor.ProbeBakeProbe", 1, structs)
         .field("entity", &ProbeBakeProbe::entity)
         .field("kind", &ProbeBakeProbe::kind)
@@ -709,7 +777,9 @@ void registerProbeCommands(CommandRegistry& registry)
             "Lists the ReflectionProbes and IrradianceVolumes of the scene (kind Reflection or Irradiance "
             "narrows it) with their box size, data file, mode and baked state: Unbaked (no data), Missing "
             "(the file is gone), Invalid (it does not decode), Stale (the box or probe counts changed after "
-            "the bake) or Baked. needBake counts the active ones that are not Baked. Example: "
+            "the bake, or a volume was made live after it) or Baked; alternateData and alternateState tell "
+            "the "
+            "same of a volume's second state. needBake counts the active ones that are not Baked. Example: "
             "{\"kind\": \"Irradiance\"} or {}.",
         .category = "Lighting",
         .icon = "lightbulb",
@@ -725,7 +795,9 @@ void registerProbeCommands(CommandRegistry& registry)
             "Asynchronous: captures the ReflectionProbes and IrradianceVolumes of the edit scene (entity "
             "bakes one, kind narrows it, bounces 1 to 4 passes, default 2) and writes each to a .probes "
             "file, then sets the Component's data to it: its current data file, or path, or "
-            "assets:/probes/<scene>/<entity id>.probes. A file whose bytes do not change is not written. "
+            "assets:/probes/<scene>/<entity id>.probes. alternate true bakes the scene as it is now into the "
+            "alternateData of the live IrradianceVolumes instead (the second state that an "
+            "AlternateLightRegion shows). A file whose bytes do not change is not written. "
             "Not undoable: the files are written first, then the data fields set. Waits for the scene's "
             "assets to load, so it can take seconds on a large scene. Fails "
             "while a play session runs. Result: per probe the file, its size and whether it was written. "

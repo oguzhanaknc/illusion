@@ -18635,6 +18635,16 @@
             }
           ]
         },
+        "alternate": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "dryRun": {
           "type": "boolean"
         },
@@ -18964,9 +18974,15 @@
               },
               "inactive": {
                 "type": "boolean"
+              },
+              "alternateData": {
+                "type": "string"
+              },
+              "alternateState": {
+                "type": "string"
               }
             },
-            "required": ["entity", "kind", "size", "data", "state", "probes", "bytes", "mode", "inactive"],
+            "required": ["entity", "kind", "size", "data", "state", "probes", "bytes", "mode", "inactive", "alternateData", "alternateState"],
             "additionalProperties": false
           }
         },

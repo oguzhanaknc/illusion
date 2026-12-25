@@ -4305,6 +4305,9 @@
     {
       "id": "75bc51bc37031a95",
       "components": {
+        "illusion.AlternateLightRegion": {
+          "radius": 7.5
+        },
         "illusion.Disabled": {},
         "illusion.IrradianceVolume": {
           "size": [16.0, 5.0, 12.0],
@@ -4315,7 +4318,8 @@
           "normalBias": 0.25,
           "viewBias": 0.15,
           "data": "assets:/probes/hall_volume.probes",
-          "live": true
+          "live": true,
+          "alternateData": "assets:/probes/hall_volume.probes"
         },
         "illusion.Name": {
           "value": "Hall Light Volume"

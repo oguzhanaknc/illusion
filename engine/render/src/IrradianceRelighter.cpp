@@ -5,8 +5,11 @@
 #include <illusion/core/Profiler.hpp>
 #include <illusion/render/BuiltinShaders.hpp>
 
+#include <glm/gtc/packing.hpp>
+
 #include <algorithm>
 #include <cmath>
+#include <cstring>
 
 namespace illusion
 {
@@ -15,6 +18,8 @@ namespace
 
 constexpr u64 kSurfaceMapBytes =
     static_cast<u64>(kIrradianceSurfaceTexels) * kIrradianceSurfaceTexels * sizeof(ProbeSurface);
+constexpr u32 kDistanceTexels = kIrradianceDistanceTexels * kIrradianceDistanceTexels;
+constexpr u32 kStateWords = kDistanceTexels + 1; // a distance map and whether the probe is alive
 constexpr u64 kProbeShBytes = static_cast<u64>(kIrradianceShTexels) * sizeof(Vec4);
 
 nvrhi::ComputePipelineHandle createPipeline(nvrhi::IDevice* device, nvrhi::IBindingLayout* layout,
@@ -72,12 +77,23 @@ bool IrradianceRelighter::initialize(nvrhi::IDevice* device)
         nvrhi::BindingLayoutItem::PushConstants(1, sizeof(Push)),
     };
     m_resolveLayout = device->createBindingLayout(resolve);
-    if (!m_relightLayout || !m_resolveLayout)
+    nvrhi::BindingLayoutDesc states;
+    states.visibility = nvrhi::ShaderType::Compute;
+    states.bindings = {
+        nvrhi::BindingLayoutItem::StructuredBuffer_SRV(2),
+        nvrhi::BindingLayoutItem::StructuredBuffer_SRV(6),
+        nvrhi::BindingLayoutItem::Texture_UAV(1),
+        nvrhi::BindingLayoutItem::Texture_UAV(2),
+        nvrhi::BindingLayoutItem::PushConstants(1, sizeof(Push)),
+    };
+    m_switchLayout = device->createBindingLayout(states);
+    if (!m_relightLayout || !m_resolveLayout || !m_switchLayout)
     {
         return false;
     }
     m_relight = createPipeline(device, m_relightLayout, shaders::irradianceRelight(), "Irradiance relight");
     m_resolve = createPipeline(device, m_resolveLayout, shaders::irradianceResolve(), "Irradiance resolve");
+    m_switch = createPipeline(device, m_switchLayout, shaders::irradianceSwitch(), "Irradiance switch");
     m_sampler = device->createSampler(
         nvrhi::SamplerDesc().setAllFilters(true).setAllAddressModes(nvrhi::SamplerAddressMode::ClampToEdge));
     m_records = createStructured(
@@ -85,7 +101,7 @@ bool IrradianceRelighter::initialize(nvrhi::IDevice* device)
         sizeof(GpuIrradianceVolume), false, "Live irradiance volumes");
     m_lights = createStructured(device, static_cast<u64>(kMaxLights) * sizeof(Light), sizeof(Light), false,
                                 "Live irradiance lights");
-    return m_relight && m_resolve && m_sampler && m_records && m_lights;
+    return m_relight && m_resolve && m_switch && m_sampler && m_records && m_lights;
 }
 
 bool IrradianceRelighter::upload(nvrhi::ICommandList* commands, const IrradianceVolumeSet& volumes)
@@ -93,35 +109,74 @@ bool IrradianceRelighter::upload(nvrhi::ICommandList* commands, const Irradiance
     ILL_PROFILE_SCOPE();
     m_liveCount = volumes.liveVolumes(m_live);
     m_liveProbes = 0;
+    m_maps = 0;
     m_turn = 0;
     for (const LiveIrradianceVolume& volume : live())
     {
         m_liveProbes += volume.probes;
+        m_maps += volume.alternate != nullptr ? 2 * volume.probes : volume.probes;
     }
-    if (m_liveProbes > m_capacity)
+    if (m_maps > m_capacity)
     {
         m_relightSet = nullptr;
         m_resolveSet = nullptr;
+        m_switchSet = nullptr;
         m_capacity = 0;
-        m_surfaces = createStructured(m_device, m_liveProbes * kSurfaceMapBytes, sizeof(ProbeSurface), false,
+        m_surfaces = createStructured(m_device, m_maps * kSurfaceMapBytes, sizeof(ProbeSurface), false,
                                       "Live irradiance surfaces");
-        m_relit = createStructured(m_device, m_liveProbes * kProbeShBytes, sizeof(Vec4), true,
-                                   "Live irradiance SH");
-        if (!m_surfaces || !m_relit)
+        m_relit =
+            createStructured(m_device, m_maps * kProbeShBytes, sizeof(Vec4), true, "Live irradiance SH");
+        m_states = createStructured(m_device, static_cast<u64>(m_maps) * kStateWords * sizeof(u32),
+                                    sizeof(u32), false, "Live irradiance states");
+        if (!m_surfaces || !m_relit || !m_states)
         {
             ILL_LOG_ERROR("Render", "SceneRenderer: cannot create the buffers of live irradiance volumes");
             m_liveCount = 0;
             m_liveProbes = 0;
+            m_maps = 0;
             return false;
         }
-        m_capacity = m_liveProbes;
+        m_capacity = m_maps;
     }
     u64 offset = 0;
     for (const LiveIrradianceVolume& volume : live())
     {
         const u64 bytes = volume.probes * kSurfaceMapBytes;
-        commands->writeBuffer(m_surfaces, std::span(volume.data->payload).last(bytes).data(), bytes, offset);
-        offset += bytes;
+        for (const ProbeData* data : {volume.data, volume.alternate})
+        {
+            if (data != nullptr)
+            {
+                commands->writeBuffer(m_surfaces, std::span(data->payload).last(bytes).data(), bytes, offset);
+                offset += bytes;
+            }
+        }
+    }
+    u64 states = 0;
+    for (const LiveIrradianceVolume& volume : live())
+    {
+        if (volume.alternate == nullptr)
+        {
+            continue;
+        }
+        for (const ProbeData* data : {volume.data, volume.alternate})
+        {
+            m_stateScratch.resize(static_cast<usize>(volume.probes) * kStateWords);
+            const std::byte* sh = data->payload.data();
+            const std::byte* distances =
+                sh + static_cast<usize>(volume.probes) * kIrradianceShTexels * sizeof(u64);
+            for (usize probe = 0; probe < volume.probes; ++probe)
+            {
+                u32* target = m_stateScratch.data() + probe * kStateWords;
+                std::memcpy(target, distances + probe * kDistanceTexels * sizeof(u32),
+                            kDistanceTexels * sizeof(u32));
+                u64 last = 0;
+                std::memcpy(&last, sh + ((probe + 1) * kIrradianceShTexels - 1) * sizeof(u64), sizeof(last));
+                target[kDistanceTexels] = glm::unpackHalf4x16(last).w > 0.5f ? 1u : 0u;
+            }
+            const usize bytes = m_stateScratch.size() * sizeof(u32);
+            commands->writeBuffer(m_states, m_stateScratch.data(), bytes, states);
+            states += bytes;
+        }
     }
     return true;
 }
@@ -130,7 +185,7 @@ bool IrradianceRelighter::createSets(const Frame& frame)
 {
     const std::array<nvrhi::IResource*, 4> wanted{frame.viewConstants, frame.environment, frame.sh,
                                                   frame.distances};
-    if (m_relightSet && m_resolveSet && wanted == m_bound)
+    if (m_relightSet && m_resolveSet && m_switchSet && wanted == m_bound)
     {
         return true;
     }
@@ -155,8 +210,17 @@ bool IrradianceRelighter::createSets(const Frame& frame)
         nvrhi::BindingSetItem::PushConstants(1, sizeof(Push)),
     };
     m_resolveSet = m_device->createBindingSet(resolve, m_resolveLayout);
+    nvrhi::BindingSetDesc states;
+    states.bindings = {
+        nvrhi::BindingSetItem::StructuredBuffer_SRV(2, m_records),
+        nvrhi::BindingSetItem::StructuredBuffer_SRV(6, m_states),
+        nvrhi::BindingSetItem::Texture_UAV(1, frame.sh),
+        nvrhi::BindingSetItem::Texture_UAV(2, frame.distances),
+        nvrhi::BindingSetItem::PushConstants(1, sizeof(Push)),
+    };
+    m_switchSet = m_device->createBindingSet(states, m_switchLayout);
     m_bound = wanted;
-    return m_relightSet && m_resolveSet;
+    return m_relightSet && m_resolveSet && m_switchSet;
 }
 
 u32 IrradianceRelighter::relight(nvrhi::ICommandList* commands, const IrradianceVolumeSet& volumes,
@@ -198,6 +262,8 @@ u32 IrradianceRelighter::relight(nvrhi::ICommandList* commands, const Irradiance
     u32 shareCount = 0;
     u32 lit = 0;
     u32 before = 0; // live probes of the volumes before this one
+    u32 maps = 0;   // their surface maps
+    u32 states = 0; // the records of m_states before this volume's
     for (const LiveIrradianceVolume& volume : live())
     {
         // The probes are numbered through all live volumes; the turn takes those with number % stride ==
@@ -206,16 +272,40 @@ u32 IrradianceRelighter::relight(nvrhi::ICommandList* commands, const Irradiance
         const u32 count = first < volume.probes ? (volume.probes - first + stride - 1) / stride : 0;
         if (count > 0)
         {
-            shares[shareCount++] =
-                Share{Push{volume.record, recordCount, volume.firstProbe + first, stride,
-                           before - volume.firstProbe, lights, lit, weight, frame.background},
-                      count};
+            shares[shareCount++] = Share{Push{volume.record,
+                                              recordCount,
+                                              volume.firstProbe + first,
+                                              stride,
+                                              maps - volume.firstProbe,
+                                              lights,
+                                              lit,
+                                              weight,
+                                              volume.alternate != nullptr ? volume.probes : 0u,
+                                              states - volume.firstProbe,
+                                              {},
+                                              frame.background,
+                                              frame.alternateRegion},
+                                         count};
             lit += count;
         }
         before += volume.probes;
+        maps += volume.alternate != nullptr ? 2 * volume.probes : volume.probes;
+        states += volume.alternate != nullptr ? 2 * volume.probes : 0u;
     }
 
     nvrhi::ComputeState state;
+    // Probes that the region reached or left first take the distance map of their state.
+    state.pipeline = m_switch;
+    state.bindings = {m_switchSet};
+    for (const Share& share : std::span(shares).first(shareCount))
+    {
+        if (share.push.alternateProbes > 0)
+        {
+            commands->setComputeState(state);
+            commands->setPushConstants(&share.push, sizeof(Push));
+            commands->dispatch(share.count);
+        }
+    }
     state.pipeline = m_relight;
     state.bindings = {m_relightSet};
     for (const Share& share : std::span(shares).first(shareCount))

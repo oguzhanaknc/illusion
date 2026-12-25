@@ -76,6 +76,19 @@ struct IrradianceVolume
     /// follows the sun, the lamps and the sky (docs/adr/0077-live-irradiance-volumes.md). Set it before the
     /// bake: the data then also holds those surfaces. False shows the light of the bake.
     bool live = false;
+    /// What the probes see of a second state of the place (a `.probes` file baked with the scene in that
+    /// state and `live` on). Live volumes show it inside the scene's AlternateLightRegion; empty: they have
+    /// one state.
+    AssetRef alternateData;
+};
+
+/// A sphere around its Entity in which the live IrradianceVolumes light the second state of the place
+/// (IrradianceVolume::alternateData): a ruin that stands again, a room that burns. The renderer uses the
+/// first active one with a radius above 0. It changes light only; showing the second state's meshes is up to
+/// the scene.
+struct AlternateLightRegion
+{
+    f32 radius = 5.0f; ///< Metres; 0: nothing shows the second state.
 };
 
 } // namespace illusion

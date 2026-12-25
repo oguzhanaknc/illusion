@@ -120,6 +120,7 @@ illusion_add_shaders(illusion_render
         irradianceSurfaceMap shaders/IrradianceSurfaceMap.slang surfaceMapMain compute
         irradianceRelight shaders/IrradianceRelight.slang relightMain compute
         irradianceResolve shaders/IrradianceRelight.slang resolveMain compute
+        irradianceSwitch shaders/IrradianceRelight.slang switchMain compute
         atmosphereCube shaders/AtmosphereCube.slang atmosphereCube compute
         uiVertex shaders/Ui.slang vertexMain vertex
         uiFragment shaders/Ui.slang fragmentMain fragment)

@@ -10,6 +10,9 @@ version changes are in the contributor guide ("Versions and releases"). The vers
 
 ### Added
 
+- Irradiance volumes with two states of a place (GI-2, ADR 0078): `IrradianceVolume::alternateData`, baked by
+  `probe.bake` with `alternate`, is lit inside the sphere of an `AlternateLightRegion`, with its walls and roofs
+  holding the light back. The module API version is 30.
 - Live irradiance volumes (GI-1, ADR 0077): with `IrradianceVolume::live` (off by default) the probes are lit again
   while the scene runs, so the diffuse light in a room follows its lamps, the time of day and the sky.
   `IrradianceVolumeSettings::liveProbesPerFrame` and `liveSmoothing`, `RenderStats::irradianceProbesRelit`, `RenderDebugView::Emission`,

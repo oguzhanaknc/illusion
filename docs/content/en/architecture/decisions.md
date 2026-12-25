@@ -83,6 +83,7 @@ records rather than user documentation.
 | [0075](https://github.com/oguzhanaknc/illusion/blob/main/docs/adr/0075-shadow-caster-culling-and-caching.md) | Shadow casters left out when their shadow falls on nothing in the view; shadows of still casters kept in scrolling maps per cascade |
 | [0076](https://github.com/oguzhanaknc/illusion/blob/main/docs/adr/0076-gpu-grass.md) | Grass placed by a compute pass per view as instances of ordinary Meshes on any ground mesh, thinned with distance |
 | [0077](https://github.com/oguzhanaknc/illusion/blob/main/docs/adr/0077-live-irradiance-volumes.md) | Irradiance volumes whose probes are lit again while the scene runs, from the surfaces the bake saw |
+| [0078](https://github.com/oguzhanaknc/illusion/blob/main/docs/adr/0078-irradiance-volumes-with-two-states.md) | Live irradiance volumes that hold two states of a place and light the second one inside a sphere |
 
 To propose a new decision, copy `docs/adr/0000-template.md` and follow the
 [contributing guide](../contributing.md#architecture-decision-records).

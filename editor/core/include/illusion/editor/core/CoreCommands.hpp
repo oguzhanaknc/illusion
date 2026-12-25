@@ -2083,12 +2083,14 @@ struct ProbeListProbe
     Vec3 size{0.0f};      ///< Box size in metres before the Transform's scale.
     std::string data;     ///< Its `.probes` file ("" for none).
     /// "Unbaked" (no data), "Missing" (the file is gone), "Invalid" (it does not decode), "Stale" (the box
-    /// or the probe counts differ from the bake) or "Baked".
+    /// or the probe counts differ from the bake, or a live volume was baked before it was live) or "Baked".
     std::string state;
-    u32 probes = 0;        ///< Probes in its grid (1 for a ReflectionProbe).
-    u32 bytes = 0;         ///< Size of its file (0 for none).
-    std::string mode;      ///< ReflectionProbe::mode ("" for a volume).
-    bool inactive = false; ///< The Entity has the Inactive tag: it is neither captured nor baked.
+    u32 probes = 0;             ///< Probes in its grid (1 for a ReflectionProbe).
+    u32 bytes = 0;              ///< Size of its file (0 for none).
+    std::string mode;           ///< ReflectionProbe::mode ("" for a volume).
+    bool inactive = false;      ///< The Entity has the Inactive tag: it is neither captured nor baked.
+    std::string alternateData;  ///< The `.probes` file of a volume's second state ("" for none).
+    std::string alternateState; ///< Its state, as `state` ("" for none).
 };
 
 /// Result of `probe.list`.
@@ -2098,7 +2100,7 @@ struct ProbeListResult
     u32 total = 0;                      ///< Probes and volumes in the scene.
     u32 reflectionProbes = 0;           ///< Of them, ReflectionProbes.
     u32 irradianceVolumes = 0;          ///< Of them, IrradianceVolumes.
-    u32 needBake = 0;                   ///< Active ones whose state is not "Baked".
+    u32 needBake = 0;                   ///< Active ones with a state that is not "Baked".
 };
 
 /// Params of `probe.bake`.
@@ -2108,8 +2110,11 @@ struct ProbeBakeParams
     std::optional<std::string> kind{};   ///< "Reflection" or "Irradiance" (default both).
     std::optional<u32> bounces{};        ///< Passes over every probe, 1 to 4 (default 2).
     /// The `.probes` file of `entity` (default: its data when it has one, else
-    /// `assets:/probes/<scene>/<entity id>.probes`).
+    /// `assets:/probes/<scene>/<entity id>.probes`; with `alternate` its alternateData, else
+    /// `assets:/probes/<scene>/<entity id>.alternate.probes`).
     std::optional<std::string> path{};
+    /// Bakes the scene as it is now into the alternateData of the live volumes (default false).
+    std::optional<bool> alternate{};
 };
 
 /// What `probe.bake` did for one probe or volume.

@@ -1220,6 +1220,7 @@ private:
                     data.faceSize = kIrradianceDistanceTexels;
                     data.mipCount = 1;
                     data.probeCounts = volume.probeCounts;
+                    data.surfaceTexels = volume.live ? kIrradianceSurfaceTexels : 0;
                     data.payload.assign(probeDataPayloadBytes(data), static_cast<std::byte>(seed));
                     out.irradiance.push_back({entity, std::move(data)});
                 });

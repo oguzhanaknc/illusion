@@ -34,11 +34,12 @@ static_assert(sizeof(GpuIrradianceVolume) == 112);
 struct LiveIrradianceVolume
 {
     Entity entity;
-    u32 record = 0;                  // its index in the records of buildAllRecords()
-    u32 firstProbe = 0;              // in the atlases
-    u32 probes = 0;                  // of the volume
-    Sphere bounds;                   // around its box
-    const ProbeData* data = nullptr; // with surface maps
+    u32 record = 0;                       // its index in the records of buildAllRecords()
+    u32 firstProbe = 0;                   // in the atlases
+    u32 probes = 0;                       // of the volume
+    Sphere bounds;                        // around its box
+    const ProbeData* data = nullptr;      // with surface maps
+    const ProbeData* alternate = nullptr; // the second state with surface maps, or null
 };
 
 class IrradianceVolumeSet
@@ -59,9 +60,10 @@ public:
     void beginFrame();
     // Adds an active volume of this frame at the world Transform @p transform with its baked @p data. Ignores
     // volumes without data, with data that is not an irradiance volume of the same probe counts, and with
-    // non-finite values.
+    // non-finite values; the same goes for @p alternate, the second state of a live volume.
     void add(Entity entity, const Transform& transform, const IrradianceVolume& volume,
-             const std::shared_ptr<const ProbeData>& data);
+             const std::shared_ptr<const ProbeData>& data,
+             const std::shared_ptr<const ProbeData>& alternate = nullptr);
     // Chooses the resident volumes (by priority, then the smallest box, then Entity index, at most the
     // configured count; the rest are dropped()) and packs them into the atlases again when they or their data
     // changed. Returns true when the atlas texels changed.
@@ -110,11 +112,13 @@ private:
         std::shared_ptr<const ProbeData> data;
         u32 firstProbe = 0;
         bool live = false;
+        std::shared_ptr<const ProbeData> alternate; // of live volumes, fitting the data
     };
     struct Packed
     {
         Entity entity;
         const ProbeData* data = nullptr;
+        const ProbeData* alternate = nullptr;
         bool live = false; // the atlases then hold relit light, not the data's
     };
 

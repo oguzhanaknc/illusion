@@ -74,8 +74,9 @@ class World;
 /// InputService and UiService::setImage() and reloadImage(); version 25 added
 /// InputService::setCursorCaptured() and isCursorCaptured(); version 26 added ProbeService; version 27
 /// added MeshRenderer::shadowMobility; version 28 added SkyAtmosphere::contactShadows;
-/// version 29 added IrradianceVolume::live.
-inline constexpr u32 kModuleApiVersion = 29;
+/// version 29 added IrradianceVolume::live;
+/// version 30 added IrradianceVolume::alternateData and AlternateLightRegion.
+inline constexpr u32 kModuleApiVersion = 30;
 
 /// What a World attached to a ModuleHost is for.
 enum class WorldRole : u8

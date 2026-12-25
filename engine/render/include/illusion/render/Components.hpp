@@ -104,6 +104,9 @@ struct RenderIrradianceVolume
 {
     std::shared_ptr<const ProbeData> data; ///< The data (null: none, still loading or failed).
     u64 sourceKey = 0;                     ///< Key of the file it was resolved from; 0 for code.
+    /// The data of the second state (IrradianceVolume::alternateData; null: none, still loading or failed).
+    std::shared_ptr<const ProbeData> alternate = nullptr;
+    u64 alternateSourceKey = 0; ///< Key of the file it was resolved from; 0 for code.
 };
 
 /// What the SceneRenderer draws for a TerrainTile (runtime state, reflected as "illusion.RenderTerrainTile",

@@ -31,6 +31,7 @@ world.create(illusion::Transform{.position = {0.0f, 1.5f, 0.0f}},
 | `viewBias` | 0.1 | Metres the lookup point moves towards the camera. |
 | `data` | none | Baked probes (a `.probes` file of kind `Irradiance`); without it the volume lights nothing. |
 | `live` | false | Light what the probes see again while the scene runs (see "Live volumes"). |
+| `alternateData` | none | Baked probes of a second state of the place (see "Two states of a place"). |
 
 Fit the box to the space it lights and keep probes on both sides of each wall: a wall thinner than half the
 probe spacing can still let light through. Raise the biases when dark blotches appear on flat surfaces near
@@ -110,6 +111,23 @@ the probes follow a change. `RenderStats::irradianceProbesRelit` counts the prob
 What the probes see is fixed by the bake: a door that opens or a wall that falls does not let light through, and a
 material that changes keeps its old colour. Bake again after such changes. Captures of reflection probes show the
 light of the bake.
+
+## Two states of a place
+
+A live volume can hold a second state of its place: the hall before it fell, the room while it burns. Bake the
+first state as usual, then bring the scene into its other state and bake again with `probe.bake` and
+`"alternate": true`, which fills `alternateData` (ADR 0078). An Entity with an `AlternateLightRegion`
+(`illusion.AlternateLightRegion`) shows the second state in a sphere of `radius` metres around it:
+
+```cpp
+world.emplace<illusion::AlternateLightRegion>(lantern, illusion::AlternateLightRegion{.radius = 6.0f});
+```
+
+Of everything the probes saw, the second state counts inside the sphere and the first outside, for every surface
+and every shadow: a roof that stands in the sphere alone keeps the sky out, and daylight still falls in from
+beyond its edge. The light follows a moving or growing sphere within `liveSmoothing`. The region changes light
+only; which meshes show is up to the scene, for instance to material shaders that test the same sphere. The first
+active region with a radius above 0 counts, for all live volumes.
 
 ## Specular occlusion and normalised reflections
 

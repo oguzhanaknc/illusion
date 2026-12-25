@@ -253,7 +253,23 @@ void reflectRenderComponents(ComponentRegistry& registry)
                 .assetKind = AssetKind::Probes})
         .field("live", &IrradianceVolume::live,
                {.description = "Light what the probes see again while the scene runs, so that the indirect "
-                               "light follows the sun, the lamps and the sky. Set it before the bake."});
+                               "light follows the sun, the lamps and the sky. Set it before the bake."})
+        .field("alternateData", &IrradianceVolume::alternateData,
+               {.description = "Baked .probes file of a second state of the place, which a live volume shows "
+                               "inside the scene's Alternate light region.",
+                .assetKind = AssetKind::Probes});
+    reflect<AlternateLightRegion>("illusion.AlternateLightRegion", 1, registry)
+        .meta(
+            {.displayName = "Alternate light region",
+             .category = "Rendering/Lights",
+             .icon = "contrast",
+             .description = "A sphere in which live irradiance volumes light the second state of the place.",
+             .docsAnchor = "manual/irradiance-volumes.md",
+             .requiredComponents = kRequiresTransform})
+        .field("radius", &AlternateLightRegion::radius,
+               {.description = "Radius around the Entity; 0: nothing shows the second state.",
+                .unit = Unit::Meters,
+                .min = 0.0});
     reflect<Camera>("illusion.Camera", 4, registry)
         .meta({.displayName = "Camera",
                .category = "Rendering",

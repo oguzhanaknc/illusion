@@ -2620,6 +2620,41 @@ struct RenderAssetResolver::Impl
     {
         updateProbeData<ReflectionProbe, RenderReflectionProbe>(world, everything);
         updateProbeData<IrradianceVolume, RenderIrradianceVolume>(world, everything);
+        updateAlternateProbeData(world, everything);
+    }
+
+    // The second state of the volumes whose data updateProbeData() resolves
+    // (IrradianceVolume::alternateData).
+    void updateAlternateProbeData(World& world, bool everything)
+    {
+        world.query<const IrradianceVolume, RenderIrradianceVolume>().without<Inactive>().each(
+            [this, everything](const IrradianceVolume& volume, RenderIrradianceVolume& target) {
+                if (!volume.alternateData)
+                {
+                    if (target.alternateSourceKey != 0)
+                    {
+                        target.alternate = nullptr;
+                        target.alternateSourceKey = 0;
+                    }
+                    return;
+                }
+                const u64 key = probeKey(volume.alternateData.id);
+                if (key == target.alternateSourceKey && !everything)
+                {
+                    return;
+                }
+                ProbeEntry& entry = cache->requestProbes(volume.alternateData.id);
+                hold(heldProbes, key, entry.references);
+                if (entry.status == Status::Loading)
+                {
+                    ++statistics.pending;
+                    return;
+                }
+                target.alternate = entry.status == Status::Ready ? entry.data : nullptr;
+                target.alternateSourceKey = key;
+                ++statistics.resolved;
+                statistics.failures += entry.status == Status::Failed ? 1u : 0u;
+            });
     }
 
     template <class Saved, class Runtime>
@@ -3610,6 +3645,10 @@ struct RenderAssetResolver::Impl
             if (volume.data)
             {
                 probesInUse.insert(probeKey(volume.data.id));
+                if (volume.alternateData)
+                {
+                    probesInUse.insert(probeKey(volume.alternateData.id));
+                }
             }
         });
         world.query<const SkyLight>().each([&](Entity entity, const SkyLight& sky) {

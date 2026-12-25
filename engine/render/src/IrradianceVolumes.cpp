@@ -57,7 +57,8 @@ void IrradianceVolumeSet::beginFrame()
 }
 
 void IrradianceVolumeSet::add(Entity entity, const Transform& transform, const IrradianceVolume& volume,
-                              const std::shared_ptr<const ProbeData>& data)
+                              const std::shared_ptr<const ProbeData>& data,
+                              const std::shared_ptr<const ProbeData>& alternate)
 {
     if (!data || data->kind != ProbeKind::Irradiance || data->probeCounts != volume.probeCounts ||
         irradianceProbeCount(data->probeCounts) == 0 || data->payload.size() != probeDataPayloadBytes(*data))
@@ -87,6 +88,12 @@ void IrradianceVolumeSet::add(Entity entity, const Transform& transform, const I
     added.counts = volume.probeCounts;
     added.data = data;
     added.live = volume.live && data->surfaceTexels != 0;
+    if (added.live && alternate && alternate->kind == ProbeKind::Irradiance &&
+        alternate->surfaceTexels != 0 && alternate->probeCounts == volume.probeCounts &&
+        alternate->payload.size() == probeDataPayloadBytes(*alternate))
+    {
+        added.alternate = alternate;
+    }
 }
 
 bool IrradianceVolumeSet::update()
@@ -111,7 +118,9 @@ bool IrradianceVolumeSet::update()
     for (u32 i = 0; same && i < count; ++i)
     {
         same = m_packed[i].entity == m_candidates[i].entity &&
-               m_packed[i].data == m_candidates[i].data.get() && m_packed[i].live == m_candidates[i].live;
+               m_packed[i].data == m_candidates[i].data.get() &&
+               m_packed[i].alternate == m_candidates[i].alternate.get() &&
+               m_packed[i].live == m_candidates[i].live;
     }
     m_resident.assign(m_candidates.begin(), m_candidates.begin() + count);
     u32 first = 0;
@@ -135,7 +144,7 @@ void IrradianceVolumeSet::pack()
     m_probes = 0;
     for (const Volume& volume : m_resident)
     {
-        m_packed.push_back(Packed{volume.entity, volume.data.get(), volume.live});
+        m_packed.push_back(Packed{volume.entity, volume.data.get(), volume.alternate.get(), volume.live});
         m_probes += irradianceProbeCount(volume.counts);
     }
     if (m_probes == 0)
@@ -218,7 +227,8 @@ u32 IrradianceVolumeSet::liveVolumes(std::span<LiveIrradianceVolume, kMaxVolumes
                                                 volume.firstProbe,
                                                 irradianceProbeCount(volume.counts),
                                                 Sphere{volume.position, glm::length(volume.halfSize)},
-                                                volume.data.get()};
+                                                volume.data.get(),
+                                                volume.alternate.get()};
         }
     }
     return count;

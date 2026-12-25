@@ -31,6 +31,7 @@ world.create(illusion::Transform{.position = {0.0f, 1.5f, 0.0f}},
 | `viewBias` | 0.1 | Arama noktasının kameraya doğru kaydığı metre. |
 | `data` | yok | Bake edilmiş probe'lar (`Irradiance` türünde bir `.probes` dosyası); o olmadan hacim hiçbir şeyi aydınlatmaz. |
 | `live` | false | Probe'ların gördüklerini sahne çalışırken yeniden aydınlat (bkz. "Canlı hacimler"). |
+| `alternateData` | yok | Yerin ikinci bir halinin bake edilmiş probe'ları (bkz. "Bir yerin iki hali"). |
 
 Kutuyu aydınlattığı alana oturtun ve her duvarın iki yanında probe bulundurun: probe aralığının yarısından ince
 bir duvar yine de ışık geçirebilir. Duvarların yakınındaki düz yüzeylerde karanlık lekeler görünürse bias'ları
@@ -112,6 +113,23 @@ probe'ları sayar. `RenderView::deltaSeconds`'ı 0 olan kareler hiçbirini aydı
 Probe'ların gördüğü şeyi bake belirler: açılan bir kapı ya da yıkılan bir duvar ışığı içeri almaz, değişen bir
 Material eski rengini korur. Böyle değişikliklerden sonra yeniden bake edin. Yansıma probe'larının yakalamaları
 bake'in ışığını gösterir.
+
+## Bir yerin iki hali
+
+Canlı bir hacim yerinin ikinci bir halini de tutabilir: yıkılmadan önceki salon, yanarkenki oda. İlk hali her
+zamanki gibi bake edin; sonra sahneyi öteki haline getirip `probe.bake`'i `"alternate": true` ile yeniden
+çalıştırın, bu `alternateData`'yı doldurur (ADR 0078). `AlternateLightRegion` (`illusion.AlternateLightRegion`)
+taşıyan bir Entity, çevresindeki `radius` metrelik kürede ikinci hali gösterir:
+
+```cpp
+world.emplace<illusion::AlternateLightRegion>(lantern, illusion::AlternateLightRegion{.radius = 6.0f});
+```
+
+Probe'ların gördüğü her şeyden kürenin içinde ikinci hal, dışında ilk hal sayılır; bu her yüzey ve her gölge için
+böyledir: yalnızca kürenin içinde duran bir çatı gökyüzünü dışarıda tutar, gün ışığı ise kürenin kenarının
+ötesinden içeri düşmeye devam eder. Işık, hareket eden ya da büyüyen bir küreyi `liveSmoothing` içinde izler. Bölge
+yalnızca ışığı değiştirir; hangi Mesh'lerin göründüğü sahneye kalır, örneğin aynı küreyi sınayan Material
+Shader'larına. Yarıçapı 0'dan büyük ilk etkin bölge, bütün canlı hacimler için geçerlidir.
 
 ## Specular occlusion ve normalize edilmiş yansımalar
 

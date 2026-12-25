@@ -815,3 +815,115 @@ TEST_CASE("a live volume keeps its light while other volumes come and go")
     CHECK(wallLight(fixture, *renderer, world, kRightFace) == doctest::Approx(lit).epsilon(0.01));
     CHECK(renderer->stats().irradianceVolumeUploads == 1);
 }
+
+// --- volumes with two states (docs/adr/0078-irradiance-volumes-with-two-states.md)
+// -------------------------------
+
+TEST_CASE("inside an alternate light region a live volume lights the second state of the place")
+{
+    Fixture fixture;
+    MaterialDesc paint;
+    paint.parameters.metallicFactor = 0.0f;
+    paint.parameters.roughnessFactor = 1.0f;
+    paint.parameters.baseColorFactor = Vec4(0.8f, 0.05f, 0.05f, 1.0f);
+    const MaterialHandle red = fixture.resources->createMaterial(paint);
+    paint.parameters.baseColorFactor = Vec4(0.05f, 0.8f, 0.05f, 1.0f);
+    const MaterialHandle green = fixture.resources->createMaterial(paint);
+
+    // The wall that the lamp of the right room lights is red today and green in the other state.
+    World world;
+    fixture.addRooms(world);
+    addSpot(world, 1.0f);
+    const Entity volume = addRoomVolume(world);
+    world.get<IrradianceVolume>(volume).live = true;
+    const Entity wall = fixture.addBox(world, Vec3(3.8f, 0.0f, -2.0f), Vec3(3.95f, 3.0f, 2.0f), red);
+    const ProbeData today = bakeOne(fixture, world);
+    world.get<RenderMesh>(wall).material = green;
+    const ProbeData then = bakeOne(fixture, world);
+    world.get<RenderMesh>(wall).material = red;
+
+    const auto colorOf = [&](SceneRenderer& renderer) {
+        static_cast<void>(wallLight(fixture, renderer, world, kRightFace));
+        return fixture.radiance(renderer, kRightFace);
+    };
+    attach(world, volume, then);
+    auto reference = SceneRenderer::create(*fixture.device, *fixture.resources, description(false));
+    REQUIRE(reference != nullptr);
+    const Vec3 expected = colorOf(*reference);
+    CHECK(expected.g > 3.0f * expected.r);
+
+    world.set(volume, RenderIrradianceVolume{.data = std::make_shared<const ProbeData>(today),
+                                             .alternate = std::make_shared<const ProbeData>(then)});
+    Transform lantern;
+    lantern.position = Vec3(3.0f, 1.5f, 0.0f);
+    const Entity region = world.create(lantern, AlternateLightRegion{.radius = 0.0f});
+    auto renderer = SceneRenderer::create(*fixture.device, *fixture.resources, description(false));
+    REQUIRE(renderer != nullptr);
+    run(fixture, *renderer, world, 20);
+    const Vec3 before = colorOf(*renderer);
+    CHECK(before.r > 3.0f * before.g);
+
+    world.get<AlternateLightRegion>(region).radius = 5.0f;
+    run(fixture, *renderer, world, 20);
+    const Vec3 inside = colorOf(*renderer);
+    INFO("inside ", inside.r, " ", inside.g, ", baked ", expected.r, " ", expected.g);
+    CHECK(inside.g == doctest::Approx(expected.g).epsilon(0.15));
+    CHECK(inside.r < 0.3f * inside.g);
+
+    // A region that ends before the wall leaves it as it is today.
+    world.get<AlternateLightRegion>(region).radius = 0.5f;
+    run(fixture, *renderer, world, 20);
+    const Vec3 after = colorOf(*renderer);
+    CHECK(after.r == doctest::Approx(before.r).epsilon(0.05));
+    CHECK(after.g == doctest::Approx(before.g).epsilon(0.05));
+}
+
+TEST_CASE("a wall that stands in the second state alone holds the light back inside its region")
+{
+    Fixture fixture;
+    World world;
+    fixture.addRooms(world);
+    const Entity volume = addRoomVolume(world);
+    world.get<IrradianceVolume>(volume).live = true;
+    // The wall between the rooms: gone today, standing in the other state.
+    Entity middle;
+    world.query<const Transform, const RenderMesh>().each(
+        [&](Entity entity, const Transform& t, const RenderMesh&) {
+            if (t.position.x == 0.0f && t.scale.x < 0.3f)
+            {
+                middle = entity;
+            }
+        });
+    REQUIRE(world.isAlive(middle));
+    const ProbeData walled = bakeOne(fixture, world);
+    world.get<Transform>(middle).position.y = -50.0f;
+    const ProbeData open = bakeOne(fixture, world);
+    world.set(volume, RenderIrradianceVolume{.data = std::make_shared<const ProbeData>(open),
+                                             .alternate = std::make_shared<const ProbeData>(walled)});
+    // Shown at the wall's place, so that the volume's light can be looked at.
+    world.get<Transform>(middle).position.y = 1.5f;
+    Transform lantern;
+    lantern.position = Vec3(0.0f, 1.5f, 0.0f);
+    const Entity region = world.create(lantern, AlternateLightRegion{.radius = 0.0f});
+    auto renderer = SceneRenderer::create(*fixture.device, *fixture.resources, description(false));
+    REQUIRE(renderer != nullptr);
+    world.get<IrradianceVolume>(volume).live = false;
+    const f32 baked = wallLight(fixture, *renderer, world, kRightFace);
+    world.get<IrradianceVolume>(volume).live = true;
+    run(fixture, *renderer, world, 20);
+    const f32 through = wallLight(fixture, *renderer, world, kRightFace);
+    world.get<AlternateLightRegion>(region).radius = 8.0f;
+    run(fixture, *renderer, world, 20);
+    const f32 lit = wallLight(fixture, *renderer, world, kLeftFace);
+    const f32 held = wallLight(fixture, *renderer, world, kRightFace);
+    INFO("today ", through, " (baked ", baked, "), other state ", held, ", lit side ", lit);
+    CHECK(baked > 0.01f);
+    CHECK(through == doctest::Approx(baked).epsilon(0.1));
+    CHECK(held < 0.05f * through);
+    CHECK(lit > 0.05f);
+
+    // Without its second state the volume goes back to the first, probes inside the wall included.
+    world.set(volume, RenderIrradianceVolume{.data = world.get<RenderIrradianceVolume>(volume).data});
+    run(fixture, *renderer, world, 20);
+    CHECK(wallLight(fixture, *renderer, world, kRightFace) == doctest::Approx(through).epsilon(0.02));
+}

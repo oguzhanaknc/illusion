@@ -3,6 +3,8 @@
 // volume's probes held after the last frame, which adds one bounce a frame.
 //   relightMain: lights the surface map of every probe of its share of a volume and projects it into L2 SH.
 //   resolveMain: blends the result into the SH atlas that the forward passes read.
+//   switchMain: gives the probes of volumes with two states (docs/adr/0078-irradiance-volumes-with-two-states.md)
+//     the distance map of the state that shows around them.
 // Neither reads shadow maps, which hold only what the camera's view needs: whether a surface sees the sun or a
 // lamp is taken from the surface maps of the probes around it, so the light does not change with the camera.
 // Layouts must match IrradianceRelighter.cpp.
@@ -16,9 +18,11 @@ StructuredBuffer<IrradianceVolumeData> g_irradianceVolumes : register(t2, space0
 StructuredBuffer<uint4> g_surfaces : register(t3, space0); // ProbeSurface maps of the live volumes
 StructuredBuffer<LocalLightData> g_relightLights : register(t4, space0); // params.z: 1 when it casts shadows
 TextureCube g_environment : register(t5, space0);
+StructuredBuffer<uint> g_states : register(t6, space0); // distance maps and live flags of volumes with two states
 SamplerState g_clampSampler : register(s0, space0);
 RWStructuredBuffer<float4> g_relit : register(u0, space0); // kIrradianceShTexels per probe of the share
-[[vk::image_format("rgba16f")]] RWTexture3D<float4> g_shAtlas : register(u1, space0); // resolve
+[[vk::image_format("rgba16f")]] RWTexture3D<float4> g_shAtlas : register(u1, space0); // resolve and switch
+[[vk::image_format("rg16f")]] RWTexture2D<float2> g_distanceAtlas : register(u2, space0); // switch
 
 #include "IrradianceVolumes.slang"
 
@@ -32,7 +36,11 @@ struct RelightPush
     uint lightCount;   // lights in g_relightLights
     uint firstOutput;  // probe of g_relit that takes the share's first
     float weight;      // resolve: of the new light against the old
+    uint alternateProbes; // probes of the volume when it has a second state, whose maps follow the first's; or 0
+    uint distanceOffset;  // added to a probe of the volume (modulo 2^32): its record in g_states
+    uint2 padding;
     float4 background; // rgb: radiance where nothing is seen, if w is 1; else the environment's
+    float4 region; // xyz: centre, w: radius of the region that shows the second state (0: none)
 };
 
 [[vk::push_constant]] ConstantBuffer<RelightPush> g_push : register(b1, space0);
@@ -75,6 +83,54 @@ uint surfaceIndex(uint probe, uint2 texel)
     return ((probe + g_push.surfaceOffset) * kSurfaceTexels + texel.y) * kSurfaceTexels + texel.x;
 }
 
+// World position of a probe of the volume.
+float3 probePosition(uint probe)
+{
+    const IrradianceVolumeData volume = g_irradianceVolumes[g_push.volume];
+    const uint3 counts = uint3(volume.counts.xyz);
+    const uint index = probe - uint(volume.counts.w);
+    const float3 cell =
+        float3(float(index % counts.x), float((index / counts.x) % counts.y), float(index / (counts.x * counts.y)));
+    const float3 local = cell * (2.0 * volume.halfSize.xyz / (volume.counts.xyz - 1.0)) - volume.halfSize.xyz;
+    const float3 translation = float3(volume.worldToBox[0].w, volume.worldToBox[1].w, volume.worldToBox[2].w);
+    return mul(transpose((float3x3)volume.worldToBox), local - translation);
+}
+
+// Whether the world position @p position shows the second state.
+bool inRegion(float3 position)
+{
+    const float3 offset = position - g_push.region.xyz;
+    return dot(offset, offset) < g_push.region.w * g_push.region.w;
+}
+
+// The surface that shows in the texel @p texel of the probe @p probe. With two states, each state's surface
+// shows only on its side of the region's edge: the nearer of those that show, and where neither does, what lies
+// farther, which the other state's surface hid.
+uint4 visibleSurface(uint probe, uint2 texel)
+{
+    const uint index = surfaceIndex(probe, texel);
+    const uint4 first = g_surfaces[index];
+    if (g_push.alternateProbes == 0u)
+    {
+        return first;
+    }
+    const uint4 second = g_surfaces[index + g_push.alternateProbes * kSurfaceTexels * kSurfaceTexels];
+    const float3 origin = probePosition(probe);
+    const float3 direction = octahedralDecode((float2(texel) + 0.5) / float(kSurfaceTexels) * 2.0 - 1.0);
+    // Sky lies outside of every region.
+    const bool firstIsSky = (first.x >> 24) == 0u;
+    const bool secondIsSky = (second.x >> 24) == 0u;
+    const float firstDistance = firstIsSky ? kSunDistance : asfloat(first.z);
+    const float secondDistance = secondIsSky ? kSunDistance : asfloat(second.z);
+    const bool firstShows = firstIsSky || !inRegion(origin + direction * firstDistance);
+    const bool secondShows = !secondIsSky && inRegion(origin + direction * secondDistance);
+    if (firstShows != secondShows)
+    {
+        return firstShows ? first : second;
+    }
+    return (firstDistance < secondDistance) == firstShows ? first : second;
+}
+
 // How much the probe @p probe sees of something @p distance metres away along the world direction
 // @p direction, interpolated between texels so that the light of a moving lamp changes smoothly.
 float probeSees(uint probe, float3 direction, float distance)
@@ -88,7 +144,7 @@ float probeSees(uint probe, float3 direction, float distance)
     for (uint i = 0; i < 4u; ++i)
     {
         const float2 offset = float2(float(i & 1u), float(i >> 1u));
-        const uint4 packed = g_surfaces[surfaceIndex(probe, uint2(base + offset))];
+        const uint4 packed = visibleSurface(probe, uint2(base + offset));
         const float2 share = lerp(1.0 - fraction, fraction, offset);
         // A lamp on a wall or a little behind its texel's mean distance still counts as seen.
         const float beyond = 1.0 - float(packed.x >> 24) / 255.0;
@@ -199,15 +255,7 @@ groupshared float g_totals[28];
 void relightMain(uint3 group: SV_GroupID, uint3 thread: SV_GroupThreadID)
 {
     const uint probe = g_push.firstProbe + group.x * g_push.stride;
-    const IrradianceVolumeData volume = g_irradianceVolumes[g_push.volume];
-    const uint3 counts = uint3(volume.counts.xyz);
-    const uint index = probe - uint(volume.counts.w);
-    const float3 cell = float3(float(index % counts.x), float((index / counts.x) % counts.y),
-                               float(index / (counts.x * counts.y)));
-    const float3 local = cell * (2.0 * volume.halfSize.xyz / (volume.counts.xyz - 1.0)) - volume.halfSize.xyz;
-    const float3x3 toWorld = transpose((float3x3)volume.worldToBox);
-    const float3 probePosition =
-        mul(toWorld, local - float3(volume.worldToBox[0].w, volume.worldToBox[1].w, volume.worldToBox[2].w));
+    const float3 origin = probePosition(probe);
 
     float sums[28];
     for (uint k = 0; k < 28u; ++k)
@@ -222,11 +270,11 @@ void relightMain(uint3 group: SV_GroupID, uint3 thread: SV_GroupThreadID)
         // The map's texels cover equal areas of the octahedron |x| + |y| + |z| = 1, seen from its centre.
         const float onOctahedron = 1.0 / (abs(d.x) + abs(d.y) + abs(d.z));
         const float solidAngle = 1.0 / (onOctahedron * onOctahedron * onOctahedron);
-        const ProbeSurfaceData surface = unpackSurface(g_surfaces[surfaceIndex(probe, texel)]);
+        const ProbeSurfaceData surface = unpackSurface(visibleSurface(probe, texel));
         float3 radiance = skyRadiance(d) * (1.0 - surface.coverage);
         if (surface.coverage > 0.0)
         {
-            radiance += surfaceRadiance(surface, probePosition + d * surface.distance) * surface.coverage;
+            radiance += surfaceRadiance(surface, origin + d * surface.distance) * surface.coverage;
         }
         const float basis[9] = {0.282095,
                                 0.488603 * d.y,
@@ -294,4 +342,24 @@ void resolveMain(uint3 group: SV_GroupID, uint3 thread: SV_GroupThreadID)
         blended.w = old.w; // whether the probe is alive
     }
     g_shAtlas[texel] = blended;
+}
+
+static const uint kStateWords = kIrradianceDistanceTexels * kIrradianceDistanceTexels + 1u;
+
+[shader("compute")]
+[numthreads(kIrradianceDistanceTexels, kIrradianceDistanceTexels, 1)]
+void switchMain(uint3 group: SV_GroupID, uint3 thread: SV_GroupThreadID)
+{
+    const uint probe = g_push.firstProbe + group.x * g_push.stride;
+    const bool alternate = inRegion(probePosition(probe));
+    const uint record = probe + g_push.distanceOffset + (alternate ? g_push.alternateProbes : 0u);
+    const uint2 tile =
+        uint2(probe % kIrradianceDistanceTiles, probe / kIrradianceDistanceTiles) * kIrradianceDistanceTexels;
+    g_distanceAtlas[tile + thread.xy] =
+        unpackHalf2x16ToFloat(g_states[record * kStateWords + thread.y * kIrradianceDistanceTexels + thread.x]);
+    if (all(thread.xy == 0u))
+    {
+        const uint3 last = irradianceShTexel(probe, kIrradianceShTexels - 1u);
+        g_shAtlas[last] = float4(g_shAtlas[last].xyz, float(g_states[record * kStateWords + kStateWords - 1u]));
+    }
 }

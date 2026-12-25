@@ -83,6 +83,7 @@ Record (ADR) olarak kaydedilir. Her kayıt bağlamı, kararı ve sonuçlarını 
 | [0075](https://github.com/oguzhanaknc/illusion/blob/main/docs/adr/0075-shadow-caster-culling-and-caching.md) | Gölgesi görünümde hiçbir şeye düşmeyen caster'ların atlanması; duran caster'ların gölgelerinin cascade başına kayan haritalarda saklanması |
 | [0076](https://github.com/oguzhanaknc/illusion/blob/main/docs/adr/0076-gpu-grass.md) | Her zemin Mesh'inde, görünüm başına bir compute geçişiyle sıradan Mesh'lerin instance'ları olarak yerleştirilen ve uzaklıkla seyrelen çimen |
 | [0077](https://github.com/oguzhanaknc/illusion/blob/main/docs/adr/0077-live-irradiance-volumes.md) | Probe'ları, bake'in gördüğü yüzeylerden sahne çalışırken yeniden aydınlatılan ışınım hacimleri |
+| [0078](https://github.com/oguzhanaknc/illusion/blob/main/docs/adr/0078-irradiance-volumes-with-two-states.md) | Bir yerin iki halini tutan ve ikincisini bir kürenin içinde aydınlatan canlı ışınım hacimleri |
 
 Yeni bir karar önermek için `docs/adr/0000-template.md` dosyasını kopyalayın ve
 [katkıda bulunma rehberini](../contributing.md#architecture-decision-recordlar) izleyin.

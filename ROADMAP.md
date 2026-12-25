@@ -2782,6 +2782,9 @@ change the image visibly.
   light of an unchanged scene stays that of its bake, a changed one reaches that of a new bake, also out of the
   camera's view; closed rooms stay dark under a sun outside; probes beyond the budget take turns and end with the
   same light (GPU tests); benchmark `render/irradiance-relight-512`.
+- ✅ GI-2: Live irradiance volumes with two states of a place (`IrradianceVolume::alternateData`,
+  `AlternateLightRegion`, `probe.bake` with `alternate`; ADR 0078). Done: inside the region the light of a bake of
+  the second state, outside that of the first, and a wall of the second state holds the light back (GPU tests).
 
 ## M9 — Upscaling and frame generation
 

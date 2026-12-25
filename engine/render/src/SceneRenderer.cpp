@@ -3575,7 +3575,7 @@ void SceneRenderer::Impl::updateIrradianceVolumes(World& world, nvrhi::ICommandL
             .without<Inactive>()
             .each([&](Entity entity, const Transform& transform, const IrradianceVolume& volume,
                       const RenderIrradianceVolume& baked) {
-                volumeSet.add(entity, transform, volume, baked.data);
+                volumeSet.add(entity, transform, volume, baked.data, baked.alternate);
             });
     }
     if (!volumeSet.update())
@@ -3607,6 +3607,7 @@ void SceneRenderer::Impl::updateIrradianceVolumes(World& world, nvrhi::ICommandL
         distanceDesc.width = distanceSize.x;
         distanceDesc.height = distanceSize.y;
         distanceDesc.format = nvrhi::Format::RG16_FLOAT;
+        distanceDesc.isUAV = true;
         distanceDesc.debugName = "Irradiance volume distances";
         distanceDesc.enableAutomaticStateTracking(nvrhi::ResourceStates::ShaderResource);
         nvrhi::TextureHandle sh = device->createTexture(shDesc);
@@ -3669,7 +3670,9 @@ void SceneRenderer::Impl::keepLiveLight(nvrhi::ICommandList* commandList, nvrhi:
         const auto old = std::ranges::find_if(before, [&now](const LiveIrradianceVolume& volume) {
             return volume.entity == now.entity && volume.data == now.data && volume.probes == now.probes;
         });
-        if (old == before.end())
+        // Which probes are alive comes with their light; of the second state only a volume that still has one
+        // can take it back.
+        if (old == before.end() || (old->alternate != nullptr && now.alternate == nullptr))
         {
             continue;
         }
@@ -3743,6 +3746,15 @@ void SceneRenderer::Impl::relightIrradianceVolumes(World& world, const RenderVie
     frame.deltaSeconds = view.deltaSeconds;
     frame.smoothing = settings.liveSmoothing;
     frame.background = hasSky ? Vec4(0.0f) : Vec4(Vec3(desc.clearColor), 1.0f);
+    world.query<const Transform, const AlternateLightRegion>().without<Inactive>().each(
+        [&frame](const Transform& transform, const AlternateLightRegion& region) {
+            const Vec4 sphere(transform.position, region.radius);
+            if (frame.alternateRegion.w == 0.0f && region.radius > 0.0f &&
+                std::isfinite(glm::dot(sphere, sphere)))
+            {
+                frame.alternateRegion = sphere;
+            }
+        });
     stats.irradianceProbesRelit = relighter.relight(commandList, volumeSet, frame);
     commandList->endMarker();
 }

@@ -222,6 +222,60 @@ TEST_CASE("probe.bake refuses invalid params, shared files, inactive probes and 
     ok(editor, "play.stop");
 }
 
+TEST_CASE("probe.bake with alternate fills the second state of live volumes, which probe.clear empties too")
+{
+    EditorFixture f;
+    EditorContext& editor = *f.editor;
+    addProbes(editor);
+    const auto alternateOf = [&editor] {
+        return std::string(
+            ok(editor, "component.get", R"({"entity":"/Hall Light","type":"illusion.IrradianceVolume"})")
+                .root()
+                .pointer("/value/alternateData")
+                .asString()
+                .value_or("?"));
+    };
+    CHECK(fails(editor, "probe.bake", R"({"alternate":true,"entity":"/Hall Light"})").kind ==
+          ErrorKind::PreconditionFailed);
+    CHECK(fails(editor, "probe.bake", R"({"alternate":true,"kind":"Reflection"})").kind ==
+          ErrorKind::ValidationFailed);
+    ok(editor, "component.set",
+       R"({"entity":"/Hall Light","type":"illusion.IrradianceVolume","value":{"live":true}})");
+    ok(editor, "probe.bake", R"({"kind":"Irradiance"})");
+    const JsonDocument baked = ok(editor, "probe.bake", R"({"alternate":true})");
+    CHECK(count(baked, "/irradianceVolumes") == 1);
+    CHECK(count(baked, "/reflectionProbes") == 0);
+    const std::string first = dataOf(editor, "/Hall Light", "illusion.IrradianceVolume");
+    const std::string second = alternateOf();
+    CHECK(second.ends_with(".alternate.probes"));
+    CHECK(second != first);
+    CHECK(baked.root().pointer("/probes/0/path").asString() == second);
+    const std::filesystem::path assets = f.directory.path / "project" / "assets";
+    CHECK(std::filesystem::exists(assets / second.substr(8)));
+
+    // One state never overwrites the other.
+    CHECK(
+        fails(editor, "probe.bake", R"({"alternate":true,"entity":"/Hall Light","path":")" + first + R"("})")
+            .kind == ErrorKind::PreconditionFailed);
+    CHECK(fails(editor, "probe.bake", R"({"entity":"/Hall Light","path":")" + second + R"("})").kind ==
+          ErrorKind::PreconditionFailed);
+
+    // A second state whose file is gone needs a bake, though the first is as it was.
+    CHECK(count(ok(editor, "probe.list", R"({"kind":"Irradiance"})"), "/needBake") == 0);
+    std::filesystem::remove(assets / second.substr(8));
+    const JsonDocument listed = ok(editor, "probe.list", R"({"kind":"Irradiance"})");
+    CHECK(count(listed, "/needBake") == 1);
+    CHECK(listed.root().pointer("/probes/0/state").asString() == "Baked");
+    CHECK(listed.root().pointer("/probes/0/alternateState").asString() == "Missing");
+    ok(editor, "probe.bake", R"({"alternate":true})");
+
+    const JsonDocument cleared = ok(editor, "probe.clear", R"({"deleteFiles":true})");
+    CHECK(count(cleared, "/deleted") == 2);
+    CHECK(cleared.root().find("cleared").size() == 1);
+    CHECK(alternateOf().empty());
+    CHECK_FALSE(std::filesystem::exists(assets / second.substr(8)));
+}
+
 TEST_CASE("probe.clear empties the data, deletes files nothing else uses, and is undoable")
 {
     EditorFixture f;
