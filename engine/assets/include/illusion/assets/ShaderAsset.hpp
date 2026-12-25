@@ -26,10 +26,17 @@ inline constexpr std::string_view kShaderAssetExtension = ".shader";
 inline constexpr u32 kMaxShaderParameterBytes = 256;
 
 /// Most textures a material shader declares.
-inline constexpr u32 kMaxShaderTextures = 8;
+inline constexpr u32 kMaxShaderTextures = 16;
 
-/// Most texture arrays a material shader declares (`[TextureArray]`, bound at t8 to t11 of space 1).
+/// Most texture arrays a material shader declares (`[TextureArray]`).
 inline constexpr u32 kMaxShaderTextureArrays = 4;
+
+/// Textures that bound passes bind for a shader that declares @p textures of them: 8, or kMaxShaderTextures
+/// for more than 8. They are at t0 of space 1 and the texture arrays right behind them.
+[[nodiscard]] constexpr u32 shaderTextureBindings(usize textures) noexcept
+{
+    return textures <= 8 ? 8 : kMaxShaderTextures;
+}
 
 /// Name of the vertex entry point in every variant's SPIR-V.
 inline constexpr std::string_view kShaderVertexEntry = "vertexMain";

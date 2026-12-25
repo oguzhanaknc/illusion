@@ -459,6 +459,8 @@ illusion_add_material_shaders(illusion_gpu_tests
         unlitShader data/shaders/Unlit.shader game:/shaders/unlit.shader
         skinShader data/shaders/Skin.shader game:/shaders/skin.shader
         coatShader data/shaders/Coat.shader game:/shaders/coat.shader
+        manyTexturesShader data/shaders/ManyTextures.shader game:/shaders/many_textures.shader
+        decalManyTexturesShader data/shaders/DecalManyTextures.shader game:/shaders/decal_many_textures.shader
         decalPaintShader data/shaders/DecalPaint.shader game:/shaders/decal_paint.shader
         decalBumpsShader data/shaders/DecalBumps.shader game:/shaders/decal_bumps.shader
         decalMetalShader data/shaders/DecalMetal.shader game:/shaders/decal_metal.shader

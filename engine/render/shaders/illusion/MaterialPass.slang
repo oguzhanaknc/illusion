@@ -6,24 +6,22 @@
 //   ILLUSION_WORLD_OFFSET: the shader has worldOffset();
 //   ILLUSION_MATERIAL_PARAMETERS: Parameters has fields;
 //   ILLUSION_PARAMETER_PADDING: 32-bit words that pad Parameters to 256 bytes in a structured buffer;
+//   ILLUSION_MATERIAL_TEXTURES: the textures a bound pass binds, 8 or 16 (MaterialTextures.slang);
 //   ILLUSION_SHADING_MODEL: the ShadingModel value (ShaderAsset.hpp);
 //   ILLUSION_TERRAIN: a terrain shader (ADR 0074): the vertex stage places CDLOD patch vertices on the tile's
 //   heightmap instead of transforming the mesh's; its masked variants cut the tile's holes.
 // Vertex input is the engine's Vertex plus the colour stream (MaterialVaryings.slang); the space-0 bindings are
 // those of ForwardBindings.slang or, for shadow casters, the shadow pass's. Material bindings: bound passes take
-// the parameter block at b0, the textures at t0..t7 and the texture arrays at t8..t11 of space 1 with one sampler
-// at s0; bindless passes read the material's record from t11 of space 0 by the instance's material index, the
-// textures from the descriptor array of space 1 and the texture arrays from the one of space 2, both indexed by
-// texture slot. SceneRenderer.cpp and RenderResources.cpp must match. The opaque and masked
+// the parameter block at b0 and the textures of MaterialTextures.slang in space 1; bindless passes read the
+// material's record from t11 of space 0 by the instance's material index, the textures from the descriptor array of
+// space 1 and the texture arrays from the one of space 2, both indexed by texture slot. SceneRenderer.cpp and
+// RenderResources.cpp must match. The opaque and masked
 // variants of the prepasses write the receiver mask of decals (the instance's decal layers, ADR 0066) into the
 // target after their others, which SceneRenderer leaves out when it draws no decals; their forward variants
 // blend the decal buffer into the surface before it is lit.
 
 #include "Surface.slang"
 #include "MaterialVaryings.slang"
-
-static const uint kMaxMaterialTextures = 8;
-static const uint kMaxMaterialTextureArrays = 4;
 
 #if defined(ILLUSION_PASS_SHADOW_CASTER)
 
@@ -114,9 +112,7 @@ float4 illusionSampleTextureArrayGrad(uint material, Texture2DArraySlot texture,
 #if defined(ILLUSION_MATERIAL_PARAMETERS)
 ConstantBuffer<Parameters> g_materialParameters : register(b0, space1);
 #endif
-Texture2D g_materialTextures[kMaxMaterialTextures] : register(t0, space1);
-Texture2DArray g_materialTextureArrays[kMaxMaterialTextureArrays] : register(t8, space1);
-SamplerState g_materialSampler : register(s0, space1);
+#include "MaterialTextures.slang"
 
 float4 illusionSampleTexture(uint material, Texture2DSlot texture, float2 uv)
 {

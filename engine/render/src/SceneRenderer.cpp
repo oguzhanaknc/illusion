@@ -538,6 +538,14 @@ struct SceneRenderer::Impl
     }
     // The shader slot materialPipeline() draws a surface of @p shader with (not a decal kind).
     [[nodiscard]] u32 surfaceShader(u32 shader) const noexcept;
+    // The set that a surface of @p material binds with the pipelines of materialPipeline(). Surfaces of a
+    // decal shader draw with the error shader, whose binding layout the decal's own set may not have.
+    [[nodiscard]] nvrhi::IBindingSet*
+    surfaceBindingSet(const RenderResources::GpuMaterial& material) const noexcept
+    {
+        return material.decal ? resources->defaultBindingSet(resources->errorShader())
+                              : material.bindingSet.Get();
+    }
     // Calls @p visit(kind, fragment, doubleSided) for the pipelines every frame draws a surface with.
     template <class F>
     void forEachSurfacePipeline(AlphaMode mode, bool doubleSided, F&& visit) const;
@@ -1604,7 +1612,7 @@ SceneRenderer::Impl::buildMaterialPipeline(const RenderResources::GpuShader& sha
     pipeline.PS = fragment == MaterialFragment::Engine ? nullptr : shader.fragmentShader(pass, mode);
     pipeline.bindingLayouts = {shadow ? shadowLayout.Get() : viewLayout.Get(),
                                bindlessKind ? resources->bindlessLayout()
-                                            : resources->materialBindingLayout()};
+                                            : resources->materialBindingLayout(shader.layout)};
     if (bindlessKind)
     {
         pipeline.bindingLayouts.push_back(resources->bindlessArrayLayout());
@@ -1691,7 +1699,7 @@ SceneRenderer::Impl::buildDecalPipeline(const RenderResources::GpuShader& shader
     pipeline.primType = nvrhi::PrimitiveType::TriangleList;
     pipeline.VS = shader.vertexShader(pass, AlphaMode::Blend);
     pipeline.PS = shader.fragmentShader(pass, AlphaMode::Blend);
-    pipeline.bindingLayouts = {decalLayout.Get(), resources->materialBindingLayout()};
+    pipeline.bindingLayouts = {decalLayout.Get(), resources->materialBindingLayout(shader.layout)};
     // The box's back faces only, without depth: a camera inside the box still sees the decal.
     pipeline.renderState.rasterState.setFrontCounterClockwise(true).setCullFront();
     pipeline.renderState.depthStencilState.setDepthTestEnable(false).setDepthWriteEnable(false);
@@ -3689,10 +3697,10 @@ u32 SceneRenderer::Impl::drawShadows(nvrhi::ICommandList* commandList, std::span
         nvrhi::GraphicsState state;
         state.pipeline = pipeline;
         state.framebuffer = framebuffer;
-        // The others draw with the default material: the standard shader's parameters, without wind.
+        // The others draw with the standard shader's default parameters, without wind.
         state.bindings = {bindings, own != nullptr
-                                        ? own->bindingSet
-                                        : resources->material(resources->defaultMaterial())->bindingSet};
+                                        ? surfaceBindingSet(*own)
+                                        : resources->defaultBindingSet(resources->standardShader())};
         state.vertexBuffers = {vertexBinding(first), colorBinding(first)};
         state.indexBuffer =
             nvrhi::IndexBufferBinding().setBuffer(resources->indexPool()).setFormat(nvrhi::Format::R32_UINT);
@@ -4653,7 +4661,7 @@ void SceneRenderer::render(nvrhi::ICommandList* commandList, nvrhi::ITexture* co
         }
         else
         {
-            state.bindings = {itemViewSet, first.material->bindingSet};
+            state.bindings = {itemViewSet, impl.surfaceBindingSet(*first.material)};
         }
         state.vertexBuffers = {impl.vertexBinding(first), impl.colorBinding(first)};
         state.indexBuffer = nvrhi::IndexBufferBinding()

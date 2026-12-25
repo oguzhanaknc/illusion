@@ -3,13 +3,14 @@
 // defines
 //   ILLUSION_PASS_DECAL (into the decal buffer) or ILLUSION_PASS_DECAL_EMISSION (emission into the HDR colour);
 //   ILLUSION_DECAL_CHANNELS: the shader's DecalChannels (ShaderAsset.hpp);
+//   ILLUSION_MATERIAL_TEXTURES: the textures it binds, 8 or 16 (MaterialTextures.slang);
 //   ILLUSION_MATERIAL_PARAMETERS: Parameters has fields.
 // A draw is one instance per decal of a unit box of 36 vertices from SV_VertexID, without vertex buffers; the box's
 // faces wind counter-clockwise seen from outside (right-handed), so the pipeline culls front faces and tests no
 // depth, and a camera inside the box still sees it. Bindings, which SceneRenderer.cpp must match: space 0 holds the
 // view at b0, the decal records at t0, the scene depth (reversed-Z) at t1 and the receiver mask (R8_UINT, the decal
 // layers of the surface) at t2, and the push constants the first record of the draw; space 1 holds the material as
-// in the bound material passes: parameters at b0, textures at t0..t7, one sampler at s0.
+// in the bound material passes: parameters at b0 and the textures of MaterialTextures.slang.
 
 #include "Surface.slang"
 #include "Decal.slang"
@@ -18,8 +19,6 @@
 #error "decal passes need ILLUSION_DECAL_CHANNELS"
 #endif
 
-static const uint kMaxMaterialTextures = 8;
-static const uint kMaxMaterialTextureArrays = 4;
 static const uint kDecalChannels = ILLUSION_DECAL_CHANNELS;
 static const uint kDecalBaseColorChannel = 1u;
 static const uint kDecalNormalChannel = 2u;
@@ -53,9 +52,7 @@ Texture2D<float> g_depth : register(t1, space0);
 #if defined(ILLUSION_MATERIAL_PARAMETERS)
 ConstantBuffer<Parameters> g_materialParameters : register(b0, space1);
 #endif
-Texture2D g_materialTextures[kMaxMaterialTextures] : register(t0, space1);
-Texture2DArray g_materialTextureArrays[kMaxMaterialTextureArrays] : register(t8, space1);
-SamplerState g_materialSampler : register(s0, space1);
+#include "MaterialTextures.slang"
 
 // The decal UV of the pixel and its change to the next pixel in x and y on the receiver's tangent plane, set before
 // surface() runs.

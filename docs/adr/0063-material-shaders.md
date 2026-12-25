@@ -74,3 +74,24 @@ Options considered for **who compiles game shaders**:
   layers (TERRAIN) build on the same surface API later. A node editor is open.
 - `worldOffset` must be deterministic in time so shadows and motion vectors agree; it receives the frame's
   time and the previous frame's time.
+
+## Addendum: sixteen textures (MAT-5, 2026-12-25)
+
+Eight textures do not hold a ground that blends three materials of colour, normal and roughness. The limit
+(`kMaxShaderTextures`) is now 16: four layers of four maps, 64 of the 256 parameter bytes.
+
+- The bindless passes index the texture table by the slots in the parameter block and need no change.
+- The bound passes (blended surfaces, masked, fading and moving casters, skinned meshes, decals, devices without
+  bindless) bind a descriptor per declared slot, and NVRHI checks the state of each one whenever a set is bound.
+  Raising the array to 16 for every shader would make all materials pay for the few that need it. The compiler
+  therefore sets `ILLUSION_MATERIAL_TEXTURES` to `shaderTextureBindings()`: 8 for up to eight textures, 16 above, and
+  `RenderResources` has a binding layout for each. The texture arrays follow the textures (`t8` or `t16`). Shaders
+  with up to eight textures compile to the same SPIR-V as before, so cooked ones stay valid.
+- One layout per exact count was rejected: it adds layouts and tests for a few descriptors.
+- 32 was rejected: more layers than four are what texture arrays are for (ADR 0074), and half of the parameter
+  block would go to slots.
+- A bound forward pass now reads up to 35 sampled images in the fragment stage: 15 of the view, 16 textures and 4
+  arrays. Vulkan guarantees only 16, which the renderer passed long ago; drivers of the supported GPUs offer far more.
+- Some draws use a built-in shader in place of the material's: surfaces of a decal shader the error shader, still
+  opaque shadow casters the standard one. They bind that shader's default parameters (`defaultBindingSet()`), because
+  neither the material's own set nor the default material's, which games may change, need fit its layout.
