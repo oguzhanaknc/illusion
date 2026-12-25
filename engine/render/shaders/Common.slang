@@ -159,7 +159,7 @@ struct ViewConstants
     float4 reflectionParams; // x: thickness (m), y: intensity
     float4 probes;  // reflection probes (ReflectionProbes.slang): x: records in the list, y: last mip
     float4 volumes; // irradiance volumes (IrradianceVolumes.slang): x: records, yz: 1 / distance atlas size
-    float4 contactShadows; // ContactShadows.slang: x: steps (0: off), y: length (m), z: thickness (m)
+    float4 contactShadows; // ContactShadows.slang: x: steps (0: off), y: length (m), z: thickness (m), w: max distance (m)
     float4 pixelFootprint; // x: a pixel's size in metres per metre of view depth, y: its size in an orthographic view
 };
 

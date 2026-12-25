@@ -10,6 +10,9 @@ version changes are in the contributor guide ("Versions and releases"). The vers
 
 ### Added
 
+- Contact shadows of the sun and moon of a `SkyAtmosphere` (SHADOW-5): `SkyAtmosphere::contactShadows`, on by default,
+  so scenes with one get them now. The module API version is 28. Contact shadows of the sun and moon end at
+  `ContactShadowSettings::maxDistance`, and probe captures and bakes draw none.
 - Sixteen textures per material shader instead of eight (MAT-5, ADR 0063 addendum): `kMaxShaderTextures` is 16 and
   `shaderTextureBindings()` tells how many the bound passes bind. Shaders with up to eight textures compile to the same
   code and bind as many as before.

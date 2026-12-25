@@ -67,3 +67,19 @@ float contactShadow(float3 position, float3 normal, float3 toLight, float maxLen
     }
     return 1.0;
 }
+
+// contactShadow() of the shadowed directional light, which reaches surfaces at any distance: it fades out over the
+// last fifth of the largest distance, beyond which a contact shadow is only a few pixels long. In an orthographic view
+// the distance does not change a shadow's size on screen, so it has no limit there.
+float directionalContactShadow(float3 position, float3 normal, float3 toLight, float2 pixel)
+{
+    const bool orthographic = g_view.pixelFootprint.y > 0.0;
+    const float maxDistance = g_view.contactShadows.w;
+    const float cameraDistance = orthographic ? 0.0 : length(position - g_view.cameraPosition.xyz);
+    if (cameraDistance >= maxDistance)
+    {
+        return 1.0;
+    }
+    const float strength = saturate((maxDistance - cameraDistance) / (0.2 * maxDistance));
+    return lerp(1.0, contactShadow(position, normal, toLight, 1e30, pixel), strength);
+}

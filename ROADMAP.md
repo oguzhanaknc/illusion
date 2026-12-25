@@ -2774,6 +2774,10 @@ change the image visibly.
 - ✅ SHADOW-4: The noise of soft shadow edges moves every frame while temporal anti-aliasing is on, as that of contact
   shadows and reflections does. Done: a third of the noise that the still pattern left in a wide penumbra after 40
   frames, the same image as before without temporal anti-aliasing (GPU test).
+- ✅ SHADOW-5: Contact shadows of the sun and moon of a `SkyAtmosphere` (`SkyAtmosphere::contactShadows`, on by
+  default; PROBE-4 gave them to the other lights only). Done: a small caster's contact shadow by day and by night, none
+  while the atmosphere casts no shadows, none beyond `maxDistance` and none in probe bakes (GPU tests); the showcase
+  sets the field.
 
 ## M9 — Upscaling and frame generation
 

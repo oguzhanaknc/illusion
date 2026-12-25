@@ -57,11 +57,14 @@ struct ScreenSpaceReflectionSettings
 /// shadow map.
 struct ContactShadowSettings
 {
-    bool enabled = true;     ///< March contact shadows for the lights that ask for them.
-    f32 length = 0.3f;       ///< Metres a ray travels towards the light.
-    u32 steps = 12;          ///< Steps of a ray through the depth buffer, 8 to 32.
-    f32 thickness = 0.1f;    ///< Metres behind a surface of the depth buffer within which a ray is blocked.
-    f32 maxDistance = 30.0f; ///< Point and spot lights farther than this from the camera skip the march.
+    bool enabled = true;  ///< March contact shadows for the lights that ask for them.
+    f32 length = 0.3f;    ///< Metres a ray travels towards the light.
+    u32 steps = 12;       ///< Steps of a ray through the depth buffer, 8 to 32.
+    f32 thickness = 0.1f; ///< Metres behind a surface of the depth buffer within which a ray is blocked.
+    /// Metres from the camera beyond which point and spot lights skip the march, and surfaces skip it for the
+    /// sun or moon, whose contact shadows fade out over the last fifth. Infinity is no limit; an orthographic
+    /// view has none for the sun or moon.
+    f32 maxDistance = 30.0f;
 };
 
 /// All post-processing settings.

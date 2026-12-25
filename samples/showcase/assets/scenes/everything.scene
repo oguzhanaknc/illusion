@@ -5022,6 +5022,7 @@
           "starIntensity": 2.0,
           "groundAlbedo": [0.3, 0.25, 0.2],
           "castShadows": false,
+          "contactShadows": false,
           "lightingResolution": 32,
           "lighting": "SkyLight"
         }

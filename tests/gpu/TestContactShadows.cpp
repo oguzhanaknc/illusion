@@ -21,6 +21,7 @@
 #include <cstring>
 #include <filesystem>
 #include <fstream>
+#include <limits>
 #include <memory>
 #include <sstream>
 #include <string>
@@ -271,6 +272,87 @@ TEST_CASE("a small caster's contact shadow falls under a point light that casts 
         }
     }
     golden("contact-shadows", bound);
+}
+
+TEST_CASE("the sun and the moon of a SkyAtmosphere cast contact shadows while the atmosphere casts shadows")
+{
+    Fixture fixture;
+    const Vec3 shadowed(-0.16f, 0.0f, 0.0f);
+    const Vec3 lit(0.3f, 0.0f, 0.25f);
+    World world;
+    world.destroy(addCasterScene(fixture, world, false)); // the caster without its lamp
+    SkyAtmosphere sky;
+    sky.sunTilt = 0.0f;
+    sky.skyIntensity = 0.02f; // little light but the sun's or the moon's
+    sky.moonIntensity = 2.0f;
+    const Entity skyEntity = world.create(sky);
+    auto renderer = SceneRenderer::create(*fixture.device, *fixture.resources, description(false));
+    REQUIRE(renderer != nullptr);
+    const auto measure = [&](Vec3 point, bool castShadows, bool contactShadows) {
+        world.get<SkyAtmosphere>(skyEntity).castShadows = castShadows;
+        world.get<SkyAtmosphere>(skyEntity).contactShadows = contactShadows;
+        fixture.render(*renderer, world);
+        return luminance(fixture.radiance(*renderer, point));
+    };
+    // At 9 the sun, at 21 the full moon stands 45 degrees high on the caster's +x side.
+    for (const f32 hours : {9.0f, 21.0f})
+    {
+        CAPTURE(hours);
+        world.get<SkyAtmosphere>(skyEntity).timeOfDay = hours;
+        const f32 open = measure(shadowed, true, false);
+        CHECK(open > 0.05f);
+        CHECK(measure(shadowed, true, true) < 0.5f * open);
+        CHECK(measure(shadowed, false, true) == doctest::Approx(open).epsilon(0.02));
+        CHECK(measure(lit, true, true) == doctest::Approx(measure(lit, true, false)).epsilon(0.02));
+        // The surface is about 1.7 m from the camera: beyond maxDistance it has no contact shadow.
+        PostProcessSettings post = renderer->postProcessSettings();
+        post.contactShadows.maxDistance = 1.0f;
+        renderer->setPostProcessSettings(post);
+        CHECK(measure(shadowed, true, true) == doctest::Approx(open).epsilon(0.02));
+        post.contactShadows.maxDistance = ContactShadowSettings{}.maxDistance;
+        renderer->setPostProcessSettings(post);
+    }
+}
+
+TEST_CASE("the sun's contact shadows have no limit at an infinite distance or in an orthographic view")
+{
+    Fixture fixture;
+    const Vec3 shadowed(-0.16f, 0.0f, 0.0f);
+    World world;
+    world.destroy(addCasterScene(fixture, world, false)); // the caster without its lamp
+    SkyAtmosphere sky;
+    sky.sunTilt = 0.0f;
+    sky.timeOfDay = 9.0f; // the sun 45 degrees high on the caster's +x side
+    sky.skyIntensity = 0.02f;
+    const Entity skyEntity = world.create(sky);
+    const SceneRendererDesc desc = description(false);
+    auto renderer = SceneRenderer::create(*fixture.device, *fixture.resources, desc);
+    REQUIRE(renderer != nullptr);
+    const auto measure = [&](bool contactShadows) {
+        world.get<SkyAtmosphere>(skyEntity).contactShadows = contactShadows;
+        fixture.render(*renderer, world);
+        return luminance(fixture.radiance(*renderer, shadowed));
+    };
+    SUBCASE("infinite distance")
+    {
+        PostProcessSettings post = desc.post;
+        post.contactShadows.maxDistance = std::numeric_limits<f32>::infinity();
+        renderer->setPostProcessSettings(post);
+    }
+    SUBCASE("orthographic view from beyond the distance")
+    {
+        Transform camera;
+        camera.position = Vec3(0.0f, 40.0f, 30.0f);
+        camera.rotation = glm::quatLookAt(glm::normalize(-camera.position), Vec3(0, 1, 0));
+        Camera lens;
+        lens.projection = CameraProjection::Orthographic;
+        lens.orthoHeight = 1.5f;
+        lens.farPlane = 100.0f;
+        fixture.view = RenderView::fromCamera(camera, lens, 1.0f);
+    }
+    const f32 open = measure(false);
+    CHECK(open > 0.05f);
+    CHECK(measure(true) < 0.5f * open);
 }
 
 TEST_CASE("contact shadows are turned off by the post-processing settings and beyond their distance")

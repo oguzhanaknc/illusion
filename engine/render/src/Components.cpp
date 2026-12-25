@@ -787,6 +787,9 @@ void reflectRenderComponents(ComponentRegistry& registry)
         .field("groundAlbedo", &SkyAtmosphere::groundAlbedo,
                {.category = "Sky", .min = 0.0, .max = 1.0, .hint = FieldHint::Color})
         .field("castShadows", &SkyAtmosphere::castShadows, {.category = "Sun and moon"})
+        .field("contactShadows", &SkyAtmosphere::contactShadows,
+               {.description = "Small shadows its shadow map misses, when it casts shadows.",
+                .category = "Sun and moon"})
         .field("lightingResolution", &SkyAtmosphere::lightingResolution,
                {.description = "Face size of the reflection cube map.",
                 .min = 16.0,

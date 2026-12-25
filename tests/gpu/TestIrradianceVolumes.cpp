@@ -461,6 +461,36 @@ TEST_CASE("grass around the probes changes nothing in a bake")
     CHECK(grown.payload == bare.payload);
 }
 
+TEST_CASE("contact shadows, which see one face of a capture at a time, are not baked")
+{
+    Fixture fixture;
+    World world;
+    static_cast<void>(addRoomVolume(world));
+    fixture.addBox(world, Vec3(-6.0f, -0.2f, -6.0f), Vec3(6.0f, 0.0f, 6.0f), fixture.white);
+    for (i32 x = -10; x <= 10; ++x)
+    {
+        for (i32 z = -10; z <= 10; ++z)
+        {
+            const Vec3 corner(static_cast<f32>(x) * 0.4f, 0.0f, static_cast<f32>(z) * 0.4f);
+            fixture.addBox(world, corner, corner + Vec3(0.15f), fixture.white);
+        }
+    }
+    const Entity sky = world.create(SkyAtmosphere{});
+    world.get<SkyAtmosphere>(sky).contactShadows = false;
+    const ProbeData without = bakeOne(fixture, world);
+    world.get<SkyAtmosphere>(sky).contactShadows = true;
+    const ProbeData with = bakeOne(fixture, world);
+    REQUIRE(with.payload.size() == without.payload.size());
+    usize differing = 0;
+    for (usize i = 0; i < with.payload.size(); ++i)
+    {
+        differing += with.payload[i] != without.payload[i] ? 1u : 0u;
+    }
+    // Two bakes of the same scene may round a few of the bytes differently.
+    INFO(differing, " of ", with.payload.size(), " bytes differ");
+    CHECK(differing < with.payload.size() / 500);
+}
+
 TEST_CASE("the bake restores the volumes' runtime data and turning volumes off lights with the sky alone")
 {
     Fixture fixture;

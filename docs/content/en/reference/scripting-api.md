@@ -65,7 +65,7 @@ void update(illusion::ModuleContext& context, illusion::f64)
   work there too.
 - **Cost.** A call is one indirect call; the `services/virtual-call` Benchmark keeps it under 10 ns.
 - **Compatibility.** The interfaces are part of the module ABI: adding or changing a function changes
-  `kModuleApiVersion` (27 added `MeshRenderer::shadowMobility`; 26 added `ProbeService`; 22 since `SceneService::fileSize()` and `readFile()`; 21 added `AudioService::playMusic()` and the mixer snapshots; 20 added the surface types of `Collider`, `RaycastHit`, `ShapeCastHit` and `ContactEvent`; 19 added `SettingsService`; 18 added `SceneService::loadScene()` and readiness; 17 added the game clock and `SceneService::find()`; 16 added `CameraService::setFocusDistance()`; 15 added `DecalService`; 14 added `AnimationService::setAimTarget()`), and modules must be rebuilt.
+  `kModuleApiVersion` (28 added `SkyAtmosphere::contactShadows`; 27 added `MeshRenderer::shadowMobility`; 26 added `ProbeService`; 22 since `SceneService::fileSize()` and `readFile()`; 21 added `AudioService::playMusic()` and the mixer snapshots; 20 added the surface types of `Collider`, `RaycastHit`, `ShapeCastHit` and `ContactEvent`; 19 added `SettingsService`; 18 added `SceneService::loadScene()` and readiness; 17 added the game clock and `SceneService::find()`; 16 added `CameraService::setFocusDistance()`; 15 added `DecalService`; 14 added `AnimationService::setAimTarget()`), and modules must be rebuilt.
 
 ## Coverage
 
