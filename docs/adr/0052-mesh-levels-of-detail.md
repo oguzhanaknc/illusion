@@ -104,3 +104,29 @@ Options for choosing a level:
   replaces the tech demo's hand-made `_far` copies.
 - Considered: meshoptimizer's sloppy simplifier (merges cards into blobs and loses the leaf silhouette) and
   removing small parts by error alone (thins without making up for the lost leaf area, so far trees go bald).
+
+## Addendum (2026-12-25, SHADOW-3): assemblies of solid parts
+
+- Masonry in one Mesh lost its walls to the levels of GFX-2, and the first game built with the engine turned levels off
+  for its architecture. Three causes, found on its models:
+  - Stones modelled with hard edges share no vertices between faces, so card thinning took every face for a card and
+    dropped half of them. Stones without backs are small separate parts and were thinned as wholes.
+  - The simplifier weighs normals against positions in units of the whole submesh. On a wall of 30 m a small bend of
+    a stone's face counted as metres of error, so the simplifier gave up early (and thinning took over).
+  - Locked borders kept the outline of every stone without a back, which is most of its vertices.
+- `MeshLodMode::Assembly` (sidecar `lodMode`: `"assembly"`, sidecar version 4) never thins, scales the weights of
+  normals and vertex colours by the mean size of the parts over that of the submesh, and lets the simplifier work
+  across hard edges (`meshopt_SimplifyPermissive`) but not across jumps of the texture coordinates.
+- It locks a border vertex only where another submesh has a vertex at the same place, to a hundred-thousandth of the
+  model's size. Places are compared as the nodes put them, over the whole model (`generateLods(ModelData&)`), because
+  tools cut walls into Meshes for culling. Two pieces side by side therefore share their cut in every level and may
+  draw different ones.
+- Meshes of *different* models that touch are not seen; keep such pieces in one model, or in the general mode, which
+  locks every border.
+- On three buildings of that game (2.0 million triangles, cut into pieces of about 2.6 m), at 1080p and 60 degrees, one
+  pixel of error keeps 45 to 73 % of the triangles at 20 m where the general mode kept 84 to 100 %, and 29 to 41 % at
+  80 m, without dropping a stone.
+- The general mode keeps its results, except that closed solids are no longer thinned (closed surfaces that hold a
+  volume; cards with a back side hold none). Importer versions become `gltf:5` and `fbx:2`.
+- Considered: finding assemblies automatically. Open stone faces, roof tiles and leaves are all small, open and alike
+  in triangle count; a wrong guess tears a wall or balds a tree, so the author says it.

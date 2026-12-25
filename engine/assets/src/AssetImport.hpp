@@ -27,8 +27,8 @@ namespace detail
 // Version 2 records the import settings sidecar as a dependency; model version 3 thins foliage cards in its
 // levels of detail; model version 4 adds rig maps (with the sidecar's overrides) and source skins of clips.
 inline constexpr std::string_view kImageImporter = "image:2";
-inline constexpr std::string_view kModelImporter = "gltf:4";
-inline constexpr std::string_view kFbxImporter = "fbx:1";
+inline constexpr std::string_view kModelImporter = "gltf:5";
+inline constexpr std::string_view kFbxImporter = "fbx:2";
 inline constexpr std::string_view kFontImporter = "font:1";
 inline constexpr std::string_view kShaderImporter = "shader:1";
 

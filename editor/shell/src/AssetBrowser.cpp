@@ -1518,6 +1518,16 @@ void AssetBrowser::State::drawInspector(Impl& shell, ui::UiKit& kit)
             {
                 changed = true;
             }
+            ui::propertyLabel(kit, text.format(s::kAssetBrowserImportLodMode));
+            const char* modes[] = {text.format(s::kAssetBrowserImportLodModeGeneral),
+                                   text.format(s::kAssetBrowserImportLodModeAssembly)};
+            int mode = static_cast<int>(settings.model.lodMode);
+            ImGui::SetNextItemWidth(-1.0f);
+            if (ImGui::Combo(text.hidden("asset_browser.import.lod_mode"), &mode, modes, 2))
+            {
+                settings.model.lodMode = static_cast<MeshLodMode>(mode);
+                changed = true;
+            }
             ui::propertyLabel(kit, text.format(s::kAssetBrowserImportCompressTextures));
             if (ImGui::Checkbox(text.hidden("asset_browser.import.compress_textures"),
                                 &settings.model.compressTextures))

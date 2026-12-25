@@ -144,8 +144,21 @@ Tüm Mesh'ler sağ elli, y yukarı bir uzayda saat yönünün tersindeki ön yü
 [level of detail](rendering.md#levels-of-detail)'ler ekler: her seviye vertex'leri korur, kendi index'lerini
 sona ekler ve hatasını nesne uzayı birimleriyle kaydeder. Material'ler arasındaki sınırları kapalı tutar; bir
 seviye üçgenlerin onda birinden azını kaldıracaksa ya da `MeshLodSettings::maxError`'ı aşacaksa durur ve
-`MeshLodSettings::minTriangles`'ın altındaki submesh'leri atlar. Model içe aktarımı onu sidecar'ın `lodCount`
-ve `lodReduction` ayarlarıyla çağırır; `clearLods()` seviyeleri yeniden kaldırır.
+`MeshLodSettings::minTriangles`'ın altındaki submesh'leri atlar. Model içe aktarımı onu sidecar'ın `lodCount`,
+`lodReduction` ve `lodMode` ayarlarıyla çağırır; `clearLods()` seviyeleri yeniden kaldırır.
+
+Duvarlar, çatı kiremitleri, ahşap ve döşemeler tek Mesh içinde çok sayıda dolu parçadır ve çoğu zaman
+[culling](rendering.md#culling) için birkaç Mesh'e kesilir. Böyle modellerde `lodMode`'u
+`"assembly"` yapın (kodda `MeshLodMode::Assembly`):
+
+- Hiçbir parça atılmaz. Genel mod, küçük ve ayrık parçaları bitki örtüsünün kartları sanıp yarısını tutabilir
+  ve onları büyütebilir; bu da duvarı parçalar.
+- Modelin başka bir submesh'inin ya da Mesh'inin devam ettiği vertex'ler her seviyede korunur; böylece duvar
+  kesildiği yerde, parçaların hangi seviyeyi çizdiğinden bağımsız olarak kapalı kalır. Harcın içindeki taşın
+  arkası gibi diğer açık kenarlar geri kalanlar gibi sadeleştirilir.
+- Keskin kenarlar ait oldukları ayrıntıyla birlikte kaybolabilir, ama texture koordinatlarının sıçradığı
+  kenarlar kalır. Daha çok kazanmak için bir taşın yüzlerine kesintisiz texture koordinatları verin.
+- Normaller ve vertex renkleri Mesh'in bütününe göre değil, parçaların boyuna göre hesaba katılır.
 
 ## Ortamlar
 
@@ -503,6 +516,7 @@ farklıyken vardır ve yalnızca o ayarları tutar:
 | Model (`.gltf`, `.glb`, `.fbx`) | `scale` | `1` | Konumların ve node ötelemelerinin düzgün ölçeği (0'dan büyük, en çok 1000). |
 | | `lodCount` | `3` | Submesh başına üretilen daha kaba [level of detail](rendering.md#levels-of-detail) sayısı (0 ile 3 arası; 0 kapatır). |
 | | `lodReduction` | `0.5` | Her seviyenin hedeflediği, önceki seviyenin üçgenlerinin oranı (0.1 ile 0.9 arası). |
+| | `lodMode` | `"general"` | Seviyelerin ne için üretildiği: tek nesneler ve bitki örtüsü için `"general"`, duvarlar, çatılar ve bir araya getirilmiş diğer dolu parçalar için `"assembly"` (sidecar sürüm 4). |
 | | `compressTextures` | `true` | Modelin görüntülerini Material'lerindeki kullanımlarına göre sıkıştırır. |
 | | `textureQuality` | `"normal"` | Modelin görüntüleri için encoder eforu: `"fast"`, `"normal"` ya da `"high"`. |
 | | `skins` | yok | Skin başına [rig map](#rig-mapleri) düzeltmeleri (sidecar sürüm 3). |

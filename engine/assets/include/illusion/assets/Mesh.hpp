@@ -85,6 +85,16 @@ struct MeshData
     void computeBounds();
 };
 
+/// What generateLods() takes a submesh for.
+enum class MeshLodMode : u8
+{
+    General, ///< One object, or foliage made of cards. Every open edge stays where it is.
+    /// Many solid parts put together: masonry, roof tiles, timber, paving. No part is dropped, and the error
+    /// is judged by the size of the parts. Only the open edges that other submeshes continue stay where they
+    /// are, so walls stay closed where they were cut; the open back of a stone may be simplified.
+    Assembly,
+};
+
 /// How generateLods() simplifies submeshes.
 struct MeshLodSettings
 {
@@ -94,6 +104,7 @@ struct MeshLodSettings
     f32 maxError = 0.05f;
     /// Submeshes with fewer triangles get no levels.
     u32 minTriangles = 64;
+    MeshLodMode mode = MeshLodMode::General; ///< What the submeshes are.
 };
 
 /// Adds coarser levels of detail to every submesh of @p mesh (replacing any it had): each level is a
@@ -109,6 +120,10 @@ struct MeshLodSettings
 /// enlarges them about their centres to make up for the leaf area of the others. The enlarged cards are new
 /// vertices appended to MeshData::vertices (the bounds grow to include them). The error of a thinned level is
 /// the mean card size times (1 / sqrt(fraction of the cards kept) - 1), the growth of the gaps between cards.
+/// Closed solids are never thinned.
+///
+/// With MeshLodMode::Assembly, vertices at which another submesh continues are kept; generateLods() for a
+/// ModelData also keeps those shared with other meshes of the model.
 /// Deterministic: the same mesh and settings always give the same vertices and indices.
 void generateLods(MeshData& mesh, const MeshLodSettings& settings = {});
 

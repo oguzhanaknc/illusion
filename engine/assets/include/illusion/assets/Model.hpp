@@ -107,6 +107,11 @@ struct ModelData
 /// single meshes placed on their own and posed skinned meshes all come out @p scale times as large.
 void scaleModel(ModelData& model, f32 scale);
 
+/// generateLods() for every mesh of @p model. With MeshLodMode::Assembly, vertices where the submeshes of
+/// different nodes touch (as the nodes place them) are kept, so that a wall cut into several meshes stays
+/// closed whatever level each of them draws.
+void generateLods(ModelData& model, const MeshLodSettings& settings);
+
 /// Loads a glTF 2.0 file (.gltf with external or embedded buffers, or binary .glb) through @p files.
 /// Supports triangle meshes, metallic-roughness materials, PNG and JPEG textures, and the node
 /// hierarchy of the default scene. Unsupported required extensions (Draco, meshopt, KTX2) are errors.
