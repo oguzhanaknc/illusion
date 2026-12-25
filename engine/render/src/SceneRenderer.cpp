@@ -87,7 +87,7 @@ struct GpuViewConstants
 {
     Mat4 viewProjection;
     Vec4 cameraPosition; // xyz
-    Vec4 effects;        // x: AO enabled, y: debug view, z: orthographic projection
+    Vec4 effects;        // x: AO enabled, y: debug view, z: orthographic projection, w: noise frame
     u32 directionalCount;
     u32 localLightCount;
     u32 decals; // 1 in frames with a decal pass
@@ -112,10 +112,10 @@ struct GpuViewConstants
     Vec4 fogScreen;      // xy: 1 / render size, zw: render size
     GpuPointShadow pointShadows[kMaxShadowedPointLights]; // the shadowed point lights (ADR 0051)
     Vec4 reflections;      // x: 1 with screen-space reflections, y: max roughness, z: max distance, w: steps
-    Vec4 reflectionParams; // x: thickness, y: intensity, z: frame index
+    Vec4 reflectionParams; // x: thickness, y: intensity
     Vec4 probes;           // x: reflection probe records, y: last mip of their cube maps
     Vec4 volumes;          // x: irradiance volume records, yz: 1 / distance atlas size
-    Vec4 contactShadows;   // x: steps (0: off), y: length, z: thickness, w: noise frame
+    Vec4 contactShadows;   // x: steps (0: off), y: length, z: thickness
     Vec4 pixelFootprint; // x: a pixel's size in metres per metre of view depth, y: its size in an ortho view
 };
 static_assert(offsetof(GpuViewConstants, directional) == 112);
@@ -4063,8 +4063,11 @@ void SceneRenderer::render(nvrhi::ICommandList* commandList, nvrhi::ITexture* co
     constants.unjitteredViewProjection = view.projection * view.view;
     constants.previousViewProjection =
         impl.cameraHistoryValid ? impl.previousViewProjection : constants.unjitteredViewProjection;
+    // The noise of soft shadows, contact shadows and reflections moves every frame only where temporal
+    // anti-aliasing averages it; otherwise it stays still, as the ambient occlusion's does.
+    const u32 noiseFrame = post.temporalAntiAliasing.enabled ? impl.frameIndex % 1024u : 0u;
     constants.effects = Vec4(post.ambientOcclusion.enabled ? 1.0f : 0.0f, static_cast<f32>(impl.debugView),
-                             view.projection[3][3], 0.0f);
+                             view.projection[3][3], static_cast<f32>(noiseFrame));
     // Screen-space reflections read the last frame's colour, so they start in the second frame of a view.
     const ScreenSpaceReflectionSettings& reflections = post.reflections;
     const bool reflecting = reflections.enabled && impl.previousColorValid;
@@ -4082,11 +4085,7 @@ void SceneRenderer::render(nvrhi::ICommandList* commandList, nvrhi::ITexture* co
                                       : 1.0f;
         }
     });
-    // The rays' noise moves every frame only where temporal anti-aliasing averages it; otherwise it stays
-    // still, as the ambient occlusion's does.
-    const u32 noiseFrame = post.temporalAntiAliasing.enabled ? impl.frameIndex % 1024u : 0u;
-    constants.reflectionParams =
-        Vec4(std::max(reflections.thickness, 0.0f), reflectionIntensity, static_cast<f32>(noiseFrame), 0.0f);
+    constants.reflectionParams = Vec4(std::max(reflections.thickness, 0.0f), reflectionIntensity, 0.0f, 0.0f);
     // The first active SkyAtmosphere draws the sky and its sun or moon is the main light.
     const SkyAtmosphere* atmosphere = nullptr;
     world.query<const SkyAtmosphere>().without<Inactive>().each([&](const SkyAtmosphere& candidate) {
@@ -4104,10 +4103,10 @@ void SceneRenderer::render(nvrhi::ICommandList* commandList, nvrhi::ITexture* co
     const bool contactShadows = contact.enabled && impl.contactShadowLights > 0 && contact.length > 0.0f &&
                                 std::isfinite(contact.length);
     constants.contactShadows =
-        contactShadows ? Vec4(static_cast<f32>(std::clamp(contact.steps, 8u, 32u)), contact.length,
-                              std::isfinite(contact.thickness) ? std::max(contact.thickness, 0.0f) : 0.0f,
-                              static_cast<f32>(noiseFrame))
-                       : Vec4(0.0f);
+        contactShadows
+            ? Vec4(static_cast<f32>(std::clamp(contact.steps, 8u, 32u)), contact.length,
+                   std::isfinite(contact.thickness) ? std::max(contact.thickness, 0.0f) : 0.0f, 0.0f)
+            : Vec4(0.0f);
     const f32 pixelSize = 2.0f / (std::max(std::abs(view.projection[1][1]), 1e-6f) * size.y);
     constants.pixelFootprint =
         view.projection[3][3] != 0.0f ? Vec4(0.0f, pixelSize, 0.0f, 0.0f) : Vec4(pixelSize, 0.0f, 0.0f, 0.0f);

@@ -38,7 +38,7 @@ float contactShadow(float3 position, float3 normal, float3 toLight, float maxLen
     const float4 clipStart = mul(g_view.viewProjection, float4(start, 1.0));
     const float4 clipEnd = mul(g_view.viewProjection, float4(end, 1.0));
     const uint steps = uint(g_view.contactShadows.x);
-    const float jitter = reflectionNoise(pixel + float2(11.0, 23.0), g_view.contactShadows.w);
+    const float jitter = interleavedGradientNoise(floor(pixel) + float2(11.0, 23.0), g_view.effects.w);
     const float thickness = g_view.contactShadows.z + abs(along) * rayLength / float(steps);
     for (uint i = 0; i < steps; ++i)
     {

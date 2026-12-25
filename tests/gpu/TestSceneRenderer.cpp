@@ -973,6 +973,97 @@ std::vector<Vec2> readMotion(RenderDevice& device, nvrhi::ITexture* motion)
 
 } // namespace
 
+namespace
+{
+
+// The unevenness of a soft shadow edge that runs along the image rows: the root mean square difference of the
+// pixels from the mean of their row, over the rows of @p pixels whose mean lies inside the penumbra.
+f64 penumbraNoise(const std::vector<u8>& pixels, int umbra, int lit)
+{
+    f64 sum = 0.0;
+    u32 count = 0;
+    for (u32 y = 0; y < kSize; ++y)
+    {
+        f64 mean = 0.0;
+        for (u32 x = 0; x < kSize; ++x)
+        {
+            mean += pixelAt(pixels, x, y).g;
+        }
+        mean /= kSize;
+        if (mean < umbra + 0.1 * (lit - umbra) || mean > umbra + 0.9 * (lit - umbra))
+        {
+            continue;
+        }
+        for (u32 x = 0; x < kSize; ++x)
+        {
+            const f64 difference = pixelAt(pixels, x, y).g - mean;
+            sum += difference * difference;
+            ++count;
+        }
+    }
+    REQUIRE(count >= 4 * kSize);
+    return std::sqrt(sum / count);
+}
+
+} // namespace
+
+TEST_CASE("temporal anti-aliasing averages the noise of soft shadow edges, which stands still without it")
+{
+    auto device = RenderDevice::create(headless());
+    REQUIRE(device != nullptr);
+    {
+        RenderResources resources(*device);
+        SceneRendererDesc desc = unormTarget();
+        desc.ambient = Vec3(0.05f);
+        desc.post.bloom.enabled = false;
+        desc.post.ambientOcclusion.enabled = false;
+        desc.post.reflections.enabled = false;
+        desc.shadows.resolution = 1024;
+        auto renderer = SceneRenderer::create(*device, resources, desc);
+        REQUIRE(renderer != nullptr);
+
+        // The ground below a wide roof whose edge runs from left to right through the view, under a sun with
+        // a large angular size: along a row the true shadow does not change.
+        World world;
+        Transform ground;
+        ground.position = Vec3(0.0f, -1.0f, 0.0f);
+        world.create(ground,
+                     RenderMesh{resources.createMesh(makePlane(60.0f, 1), "Ground"), 0, MaterialHandle{}});
+        Transform roof;
+        roof.position = Vec3(0.0f, 9.0f, -12.5f);
+        world.create(roof,
+                     RenderMesh{resources.createMesh(makePlane(30.0f, 1), "Roof"), 0, MaterialHandle{}});
+        Transform sun;
+        sun.rotation = glm::angleAxis(-std::numbers::pi_v<f32> / 2.0f, Vec3(1.0f, 0.0f, 0.0f));
+        world.create(sun, DirectionalLight{Vec3(1.0f), 3.0f, true, 0.3f});
+
+        const std::vector<u8> still = renderScene(*device, *renderer, world, nullptr);
+        const std::vector<u8> again = renderScene(*device, *renderer, world, nullptr);
+        CHECK(still == again);
+
+        PostProcessSettings settings = renderer->postProcessSettings();
+        settings.temporalAntiAliasing.enabled = true;
+        renderer->setPostProcessSettings(settings);
+        std::vector<u8> smooth;
+        for (int frame = 0; frame < 40; ++frame)
+        {
+            smooth = renderScene(*device, *renderer, world, nullptr);
+        }
+        // Jittering the camera alone leaves 0.6 of the noise, moving the pattern as well leaves 0.2.
+        const int umbra = pixelAt(still, 32, 46).g;
+        const int lit = pixelAt(still, 32, kSize - 1).g;
+        CHECK(lit > 3 * umbra);
+        const f64 stillNoise = penumbraNoise(still, umbra, lit);
+        const f64 smoothNoise = penumbraNoise(smooth, umbra, lit);
+        CAPTURE(stillNoise);
+        CAPTURE(smoothNoise);
+        CHECK(stillNoise > 3.0);
+        CHECK(smoothNoise < 0.35 * stillNoise);
+    }
+    device->waitIdle();
+    CHECK(device->validationErrorCount() == 0);
+}
+
 TEST_CASE("the prepass writes motion vectors for moving objects")
 {
     auto device = RenderDevice::create(headless());

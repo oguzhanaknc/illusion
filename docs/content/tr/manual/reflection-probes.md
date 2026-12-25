@@ -109,4 +109,4 @@ probe'un kutusunu çizer, **Reflection probes** debug view'ı her piksele kaç p
 oyun yeni bir capture'ı [`ProbeService`](../reference/scripting-api.md#probeservice) ile ister.
 
 Yansımaları gölgelenen noktanın çevresindeki dağınık ışıkla ölçeklenir ([ışınım hacimleri](irradiance-volumes.md))
-ve GTAO'nun bent normal'leri onları girintilerde kapatır. Temas gölgeleri sonraki bir sürümde gelecek (ROADMAP: PROBE).
+ve GTAO'nun bent normal'leri onları girintilerde kapatır. Küçük gölgeleri [contact shadow'lar](rendering.md#contact-shadows) verir.

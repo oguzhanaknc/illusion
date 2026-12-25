@@ -2768,6 +2768,9 @@ change the image visibly.
   moving camera, on the height, slope and vertex colours of their ground; thinning that keeps the ground covered;
   the same image with and without occlusion culling and bindless rendering; levels of detail (GPU tests); benchmark
   `render/grass-placement-64`. Grass on `Terrain` follows as TERRAIN-6.
+- ✅ SHADOW-4: The noise of soft shadow edges moves every frame while temporal anti-aliasing is on, as that of contact
+  shadows and reflections does. Done: a third of the noise that the still pattern left in a wide penumbra after 40
+  frames, the same image as before without temporal anti-aliasing (GPU test).
 
 ## M9 — Upscaling and frame generation
 
