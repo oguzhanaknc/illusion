@@ -1,6 +1,7 @@
 #include "GrassRenderer.hpp"
 
 #include <illusion/core/Hash.hpp>
+#include <illusion/core/Log.hpp>
 #include <illusion/core/Profiler.hpp>
 #include <illusion/ecs/World.hpp>
 #include <illusion/render/BuiltinShaders.hpp>
@@ -13,6 +14,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstring>
+#include <utility>
 
 namespace illusion
 {
@@ -33,10 +35,6 @@ constexpr nvrhi::Format kSurfaceFormat = nvrhi::Format::RGBA8_UNORM;
 constexpr nvrhi::Format kGroundDepthFormat = nvrhi::Format::D32;
 // Frames a ground map outlives its last use: another view, a door to another room.
 constexpr u64 kKeepGroundFrames = 600;
-
-// Of the tufts all around the camera, a view up to this wide (the cosine of half its diagonal angle, 50
-// degrees) shows less than half; wider ones and orthographic views are taken to show them all.
-constexpr f32 kNarrowView = 0.6427876f;
 
 // Must match GroundPush in GrassGround.slang.
 struct GroundPush
@@ -268,10 +266,9 @@ void GrassRenderer::collect(World& world, const RenderResources& resources, cons
             const bool hidden =
                 entity.index / 64u < view.hiddenEntities.size() &&
                 (view.hiddenEntities[entity.index / 64u] & (u64{1} << (entity.index % 64u))) != 0;
-            if (m_fields.size() == kMaxFields || mesh == nullptr || mesh->submeshes.empty() ||
-                mesh->submeshes[0].indexCount == 0 || !grass.visible || hidden ||
-                (grass.layers & view.layerMask) == 0 || !(grass.density > 0.0f) || !(grass.distance > 0.0f) ||
-                !std::isfinite(grass.density) || !std::isfinite(grass.distance))
+            if (mesh == nullptr || mesh->submeshes.empty() || mesh->submeshes[0].indexCount == 0 ||
+                !grass.visible || hidden || (grass.layers & view.layerMask) == 0 || !(grass.density > 0.0f) ||
+                !(grass.distance > 0.0f) || !std::isfinite(grass.density) || !std::isfinite(grass.distance))
             {
                 return;
             }
@@ -301,33 +298,53 @@ void GrassRenderer::collect(World& world, const RenderResources& resources, cons
         });
 }
 
+void GrassRenderer::limit(const RenderView& view)
+{
+    std::erase_if(m_fields, [&](Field& field) {
+        const Aabb& bounds = m_grounds[field.ground].bounds;
+        field.nearest = glm::length(
+            glm::max(glm::max(bounds.min - view.position, view.position - bounds.max), Vec3(0.0f)));
+        return field.nearest >= field.reach;
+    });
+    if (m_fields.size() <= kMaxFields)
+    {
+        return;
+    }
+    if (!m_limitReported)
+    {
+        m_limitReported = true;
+        ILL_LOG_WARN("Render",
+                     "{} Grass Components are in reach of the camera; only the nearest {} are drawn",
+                     m_fields.size(), kMaxFields);
+    }
+    std::ranges::nth_element(m_fields, m_fields.begin() + kMaxFields, {},
+                             [](const Field& field) { return std::pair(field.nearest, field.entity.index); });
+    m_fields.resize(kMaxFields);
+}
+
 void GrassRenderer::arrange(const RenderView& view, f32 viewportHeight, u32 maxInstances)
 {
-    const Vec2 camera(view.position.x, view.position.z);
     const bool orthographic = view.projection[3][3] == 1.0f;
-    f32 around = 0.0f;
+    f32 expected = 0.0f;
     std::erase_if(m_fields, [&](Field& field) {
         const Aabb& bounds = m_grounds[field.ground].bounds;
         const GrassArea ground{Vec2(bounds.min.x, bounds.min.z), Vec2(bounds.max.x, bounds.max.z)};
-        const f32 below = std::max({bounds.min.y - view.position.y, view.position.y - bounds.max.y, 0.0f});
-        const f32 nearest = glm::length(Vec2(ground.distance(camera), below));
-        const f32 count = grassAround(field.density, field.fullDistance, field.reach, ground.area(), nearest);
         const f32 tuft = Sphere::fromAabb(field.mesh->submeshes[0].bounds).radius * 2.0f * field.maxScale;
+        const f32 height =
+            std::max(std::abs(view.position.y - bounds.min.y), std::abs(view.position.y - bounds.max.y));
         const GrassArea seen =
             grassViewArea(view.view, view.projection, view.position, field.reach, tuft).intersection(ground);
         field.grid = grassGrid(seen, 1.0f / std::sqrt(field.density));
         // Counted before the view cuts it off: the density must not change while the camera turns.
-        around += count;
-        return count <= 0.0f || field.grid.count.x == 0;
+        expected += grassInView(field.density, field.fullDistance, field.reach, ground.area(), field.nearest,
+                                grassBehind(view.projection, height) + tuft);
+        return field.grid.count.x == 0;
     });
     if (m_fields.empty())
     {
         return;
     }
-    const Vec2 slope(1.0f / view.projection[0][0], 1.0f / view.projection[1][1]);
-    const bool narrow = !orthographic && 1.0f / std::sqrt(1.0f + glm::dot(slope, slope)) > kNarrowView;
-    const f32 expected = narrow ? 0.5f * around : around;
-    const f32 factor = std::min(static_cast<f32>(maxInstances) / std::max(expected, 1.0f), 1.0f);
+    const f32 factor = grassRoomFactor(expected, maxInstances);
     const f32 pixelsPerUnit = 0.5f * viewportHeight * std::abs(view.projection[1][1]);
     u64 cells = 0;
     for (Field& field : m_fields)

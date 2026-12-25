@@ -1023,7 +1023,10 @@ TEST_CASE("surface snap lands on a tilted plane with its normal, and vertex snap
     test::ok(
         editor, "entity.create",
         R"({"name":"Ramp","components":{"illusion.Transform":{"scale":[10,1,10],)"
-        R"("rotation":[0,0,0.2588190,0.9659258]},"illusion.MeshRenderer":{"mesh":"builtin:/mesh/plane"}}})");
+        R"("rotation":[0,0,0.2588190,0.9659258]},"illusion.MeshRenderer":{"mesh":"builtin:/mesh/plane"},)"
+        // Dense grass: things are placed on the ground, not on its tufts.
+        R"("illusion.Grass":{"mesh":"builtin:/mesh/cube","density":60,"minScale":0.2,"maxScale":0.2,)"
+        R"("slopeLimit":1.2}}})");
     test::ok(editor, "entity.create",
              R"({"name":"Crate","components":{"illusion.Transform":{"position":[0,4,0]}}})");
     test::ok(editor, "viewport.camera_set",

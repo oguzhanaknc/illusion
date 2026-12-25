@@ -53,9 +53,11 @@ and an optional vertex colour channel of the ground that thins it. It describes;
   probes, fog and debug views need no code of their own. `SurfaceInput::customData.x` is a random number per tuft.
 - **Room.** `SceneRendererDesc::maxGrassInstances` (131,072; 208 bytes each) bounds the buffer. When the grass around
   the camera would need more, all of it is thinned by one factor, computed from the camera's position and not from
-  what it looks at, so that turning the camera does not change the density.
+  what it looks at, so that turning the camera does not change the density: half of the grass around it, and all of
+  it as far behind as a view from its height can see. At most 64 `Grass` are drawn per view, the nearest ones.
 
-It casts no shadows into shadow maps (contact shadows are screen-space and see it), and probe captures leave it out.
+It casts no shadows into shadow maps (contact shadows are screen-space and see it), and probe captures and bakes leave
+it out.
 
 ## Consequences
 

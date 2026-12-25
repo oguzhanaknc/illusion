@@ -25,7 +25,7 @@ class World;
 class GrassRenderer
 {
 public:
-    /// Grass Components drawn in one frame at most.
+    /// Grass Components drawn in one frame at most: the nearest ones.
     static constexpr u32 kMaxFields = 64;
 
     // One indirect draw: a level of detail of a tuft.
@@ -62,6 +62,7 @@ public:
         {
             collect(world, resources, view);
             std::erase_if(m_fields, [&](const Field& field) { return !ready(*field.material); });
+            limit(view);
             arrange(view, viewportHeight, maxInstances);
         }
     }
@@ -132,10 +133,13 @@ private:
         u32 slotsPerLevel;
         Vec4 lods;
         f32 factor;
+        f32 nearest; // distance from the camera to its ground
     };
 
     void begin(World& world);
     void collect(World& world, const RenderResources& resources, const RenderView& view);
+    // Drops the fields out of reach, and the farthest ones beyond kMaxFields.
+    void limit(const RenderView& view);
     void arrange(const RenderView& view, f32 viewportHeight, u32 maxInstances);
     // The index in m_grounds of the ground of @p entity, or ~0u without a mesh.
     u32 findGround(World& world, const RenderResources& resources, Entity entity, GrassDensity density);
@@ -169,6 +173,7 @@ private:
     u32 m_instances = 0;
     u32 m_slots = 0;
     bool m_present = false;
+    bool m_limitReported = false;
 };
 
 } // namespace illusion

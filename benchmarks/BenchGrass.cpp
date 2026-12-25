@@ -17,20 +17,21 @@ ILL_BENCHMARK("render/grass-placement-64", 50'000.0)
         const Mat4 view =
             glm::lookAt(eye, eye + Vec3(std::cos(yaw), -0.1f, std::sin(yaw)), Vec3(0.0f, 1.0f, 0.0f));
         u64 cells = 0;
-        f32 around = 0.0f;
+        f32 expected = 0.0f;
         for (u32 i = 0; i < 64; ++i)
         {
             const Vec2 corner(static_cast<f32>(i % 8) * 20.0f - 80.0f,
                               static_cast<f32>(i / 8) * 20.0f - 80.0f);
             const GrassArea ground{corner, corner + Vec2(20.0f)};
             const f32 reach = grassReach(12.0f, 60.0f);
-            around += grassAround(12.0f, 15.0f, reach, ground.area(), ground.distance(Vec2(eye.x, eye.z)));
+            expected += grassInView(12.0f, 15.0f, reach, ground.area(), ground.distance(Vec2(eye.x, eye.z)),
+                                    grassBehind(projection, eye.y));
             const GrassGrid grid =
                 grassGrid(grassViewArea(view, projection, eye, reach, 0.5f).intersection(ground),
                           1.0f / std::sqrt(12.0f));
             cells += u64{grid.count.x} * grid.count.y;
         }
         ankerl::nanobench::doNotOptimizeAway(cells);
-        ankerl::nanobench::doNotOptimizeAway(around);
+        ankerl::nanobench::doNotOptimizeAway(grassRoomFactor(expected, 131072));
     });
 }

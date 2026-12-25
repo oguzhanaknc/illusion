@@ -374,6 +374,19 @@ TEST_CASE("all grass is thinned evenly when there is no room for it")
         CHECK(greenPixels(first) > 0);
         CHECK(differentPixels(fixture.walk(Vec3(0.0f, 4.0f, 0.0f)), first) == 0);
     }
+    SUBCASE("seen as a whole from above")
+    {
+        desc.maxGrassInstances = 4000;
+        Fixture fixture(desc);
+        static_cast<void>(fixture.grass(fixture.ground(40.0f), plain(16.0f)));
+        const std::vector<u8> first = fixture.look(Vec3(0.0f), 44.0f);
+        // Room is left, so no tuft was refused by the order in which the GPU came to them.
+        CHECK(fixture.renderer->readGrassInstances() < 4000);
+        CHECK(fixture.renderer->readGrassInstances() > 3000);
+        CHECK(differentPixels(fixture.look(Vec3(0.0f), 44.0f), first) == 0);
+        static_cast<void>(fixture.walk(Vec3(0.0f, 15.0f, 0.0f), -1.5f));
+        CHECK(fixture.renderer->readGrassInstances() < 4000);
+    }
     SUBCASE("none")
     {
         desc.maxGrassInstances = 0;
@@ -381,6 +394,27 @@ TEST_CASE("all grass is thinned evenly when there is no room for it")
         static_cast<void>(fixture.grass(fixture.ground(120.0f), settings));
         CHECK(greenPixels(fixture.walk(Vec3(0.0f, 4.0f, 0.0f))) == 0);
     }
+}
+
+TEST_CASE("the nearest grass is drawn when a World has more of it than a frame holds")
+{
+    Fixture fixture;
+    Grass settings = plain(4.0f);
+    settings.distance = 30.0f;
+    // Many meadows out of reach, then one around the camera.
+    Transform away;
+    for (u32 i = 0; i < 70; ++i)
+    {
+        away.position = Vec3(100.0f + 10.0f * static_cast<f32>(i), 0.0f, 0.0f);
+        static_cast<void>(fixture.grass(fixture.ground(2.0f, away), settings));
+    }
+    const Entity near = fixture.ground(8.0f);
+    static_cast<void>(fixture.grass(near, settings));
+    CHECK(greenPixels(fixture.look(Vec3(0.0f, -15.0f, 0.0f), 16.0f)) > 80);
+    CHECK(fixture.renderer->stats().grassFields == 1);
+    // All of them in reach, still with the near one.
+    fixture.world.query<Grass>().each([](Grass& grass) { grass.distance = 2000.0f; });
+    CHECK(greenPixels(fixture.look(Vec3(0.0f, -15.0f, 0.0f), 16.0f)) > 80);
 }
 
 TEST_CASE("grass looks the same however it is culled and drawn, and hides behind walls")

@@ -17,6 +17,7 @@
 #include <illusion/render/ReadbackRing.hpp>
 #include <illusion/render/RenderDevice.hpp>
 #include <illusion/render/RenderResources.hpp>
+#include <illusion/render/SceneComponents.hpp>
 #include <illusion/render/SceneRenderer.hpp>
 
 #include <doctest/doctest.h>
@@ -439,6 +440,25 @@ TEST_CASE("a probe inside geometry is baked dead and lights nothing")
     const u64 live = glm::packHalf4x16(Vec4(0.0f, 0.0f, 0.0f, 1.0f));
     std::memcpy(red.payload.data() + kInside * 56u + 48u, &live, 8);
     CHECK(differingPixels(renderWith(red), original) > kSize * kSize / 50);
+}
+
+TEST_CASE("grass around the probes changes nothing in a bake")
+{
+    Fixture fixture;
+    World world;
+    fixture.addRooms(world);
+    static_cast<void>(addRoomVolume(world));
+    const Entity lawn =
+        fixture.addBox(world, Vec3(-4.0f, -0.1f, -2.0f), Vec3(4.0f, 0.001f, 2.0f), fixture.white);
+    const ProbeData bare = bakeOne(fixture, world);
+    Grass grass;
+    grass.ground = lawn;
+    grass.density = 40.0f;
+    grass.minScale = 1.0f;
+    grass.maxScale = 1.0f;
+    world.create(grass, RenderGrass{fixture.sphere, fixture.lamp});
+    const ProbeData grown = bakeOne(fixture, world);
+    CHECK(grown.payload == bare.payload);
 }
 
 TEST_CASE("the bake restores the volumes' runtime data and turning volumes off lights with the sky alone")

@@ -521,10 +521,10 @@ world.create(illusion::Grass{.mesh = illusion::AssetRef("game:/models/tuft.glb#m
 - **Uzaklık**: `fullDistance` metreye kadar her öbek çizilir. Ötesinde daha az ve daha geniş öbekler aynı zemini kaplar,
   `distance` uzaklığında da sonuncular zemine doğru küçülür. Çimen pahalıya gelirse ilk denenecek şey daha küçük bir
   `fullDistance` değeridir.
-- Öbekler gölge, ışık, probe ve sis alır. [Temas gölgeleri](#contact-shadows) dışında gölge düşürmez, decal almaz ve
-  yansıma probe'u çekimlerinde yer almazlar.
+- Öbekler gölge, ışık, probe ve sis alır. [Temas gölgeleri](#contact-shadows) dışında gölge düşürmez, decal almaz,
+  probe çekimlerinde ve bake'lerde yer almazlar.
 - `SceneRendererDesc::maxGrassInstances` bir görünümdeki öbekleri sınırlar (varsayılan 131.072). Daha fazlasına ihtiyaç
-  duyan çimen eşit biçimde seyrelir. `RenderStats::grassFields` erişimdeki `Grass` sayısını,
+  duyan çimen eşit biçimde seyrelir. Bir görünüm erişimdeki en yakın 64 `Grass`'ı çizer. `RenderStats::grassFields` erişimdeki `Grass` sayısını,
   `SceneRenderer::readGrassInstances()` çizilen öbekleri verir.
 
 Bkz. [ADR 0076](https://github.com/oguzhanaknc/illusion/blob/main/docs/adr/0076-gpu-grass.md).

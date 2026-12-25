@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <numbers>
 
 namespace illusion
@@ -19,17 +20,41 @@ f32 grassReach(f32 density, f32 distance) noexcept
     return std::min(distance, 0.5f * static_cast<f32>(kMaxGrassGridEdge - 2) * cell);
 }
 
-f32 grassAround(f32 density, f32 fullDistance, f32 reach, f32 area, f32 nearest) noexcept
+f32 grassInView(f32 density, f32 fullDistance, f32 reach, f32 area, f32 nearest, f32 behind) noexcept
 {
     if (nearest >= reach)
     {
         return 0.0f;
     }
-    constexpr f32 kPi = std::numbers::pi_v<f32>;
-    // The integral of grassKeep() over the disc.
-    const f32 full = std::min(fullDistance, reach);
-    const f32 disc = kPi * full * full + 2.0f * kPi * full * (reach - full);
-    return density * std::min(disc, area * grassKeep(nearest, fullDistance));
+    // The integral of grassKeep() over the disc around the camera.
+    const auto disc = [&](f32 radius) {
+        constexpr f32 kPi = std::numbers::pi_v<f32>;
+        const f32 full = std::min(fullDistance, radius);
+        return kPi * full * full + 2.0f * kPi * full * (radius - full);
+    };
+    const f32 seen = 0.5f * (disc(reach) + disc(std::min(behind, reach)));
+    // Tufts are drawn, smaller, until their rank is kGrassRankFade above the kept fraction.
+    return (1.0f + kGrassRankFade) * density * std::min(seen, area * grassKeep(nearest, fullDistance));
+}
+
+f32 grassBehind(const Mat4& projection, f32 height) noexcept
+{
+    if (projection[3][3] == 1.0f) // orthographic
+    {
+        return std::numeric_limits<f32>::infinity();
+    }
+    // Take the cone around the view's corners, tan(a) wide. Whatever its pitch, a point r metres behind the
+    // camera and h below it lies in the cone only if h >= cos(a) sqrt(r^2 + h^2), which is r <= h tan(a).
+    const Vec2 corner((1.0f + std::abs(projection[2][0])) / std::abs(projection[0][0]),
+                      (1.0f + std::abs(projection[2][1])) / std::abs(projection[1][1]));
+    return std::abs(height) * glm::length(corner);
+}
+
+f32 grassRoomFactor(f32 expected, u32 room) noexcept
+{
+    // Four standard deviations of a count of `room`.
+    const f32 most = static_cast<f32>(room) - 4.0f * std::sqrt(static_cast<f32>(room));
+    return std::min(std::max(most, 0.0f) / std::max(expected, 1.0f), 1.0f);
 }
 
 GrassArea GrassArea::intersection(const GrassArea& other) const noexcept

@@ -21,7 +21,7 @@ TEST_CASE("grass keeps every tuft up to the full distance and ever fewer beyond"
     }
 }
 
-TEST_CASE("the count of tufts around the camera is the sum of what the distances keep")
+TEST_CASE("the expected tufts are the sum of what the distances keep")
 {
     // Rings around the camera, as fine as the bound is expected to be.
     f32 sum = 0.0f;
@@ -29,12 +29,71 @@ TEST_CASE("the count of tufts around the camera is the sum of what the distances
     {
         sum += 8.0f * 6.2831853f * radius * 0.01f * grassKeep(radius, 15.0f);
     }
-    CHECK(grassAround(8.0f, 15.0f, 60.0f, 1.0e9f, 0.0f) == doctest::Approx(sum).epsilon(0.01));
-    CHECK(grassAround(8.0f, 100.0f, 60.0f, 1.0e9f, 0.0f) == doctest::Approx(8.0f * 3.14159f * 3600.0f));
-    // A small ground holds no more than its own tufts, fewer when it is far away, none out of reach.
-    CHECK(grassAround(8.0f, 15.0f, 60.0f, 10.0f, 0.0f) == doctest::Approx(80.0f));
-    CHECK(grassAround(8.0f, 15.0f, 60.0f, 10.0f, 30.0f) == doctest::Approx(40.0f));
-    CHECK(grassAround(8.0f, 15.0f, 60.0f, 10.0f, 60.0f) == 0.0f);
+    // More than those are drawn: the ones that are leaving.
+    const f32 all = sum * (1.0f + kGrassRankFade);
+    CHECK(grassInView(8.0f, 15.0f, 60.0f, 1.0e9f, 0.0f, 60.0f) == doctest::Approx(all).epsilon(0.01));
+    CHECK(grassInView(8.0f, 15.0f, 60.0f, 1.0e9f, 0.0f, 0.0f) == doctest::Approx(0.5f * all).epsilon(0.01));
+    // A small ground holds no more than its own tufts, fewer when it is far away, none out of reach. It may
+    // be in view as a whole.
+    CHECK(grassInView(8.0f, 15.0f, 60.0f, 10.0f, 0.0f, 0.0f) == doctest::Approx(92.0f));
+    CHECK(grassInView(8.0f, 15.0f, 60.0f, 10.0f, 30.0f, 0.0f) == doctest::Approx(46.0f));
+    CHECK(grassInView(8.0f, 15.0f, 60.0f, 10.0f, 60.0f, 0.0f) == 0.0f);
+}
+
+TEST_CASE("no view draws more tufts than expected, whichever way it turns")
+{
+    constexpr f32 kReach = 40.0f;
+    constexpr f32 kFullDistance = 12.0f;
+    constexpr f32 kStep = 0.5f;
+    for (const f32 fovY : {0.7f, 1.2f, 2.0f})
+    {
+        const Mat4 projection = perspectiveReversedZ(fovY, 1.6f, 0.1f);
+        for (const f32 height : {2.0f, 15.0f, 30.0f})
+        {
+            const f32 expected = grassInView(1.0f / (kStep * kStep), kFullDistance, kReach, 1.0e9f, height,
+                                             grassBehind(projection, height));
+            for (const f32 pitch : {0.2f, -0.4f, -0.9f, -1.5f})
+            {
+                for (const f32 factor : {1.0f, 0.3f})
+                {
+                    CAPTURE(fovY);
+                    CAPTURE(height);
+                    CAPTURE(pitch);
+                    CAPTURE(factor);
+                    const Vec3 eye(0.0f, height, 0.0f);
+                    const Vec3 forward(0.0f, std::sin(pitch), -std::cos(pitch));
+                    const Mat4 view = glm::lookAt(eye, eye + forward, Vec3(0.0f, 1.0f, 0.0f));
+                    const Frustum frustum = Frustum::fromViewProjection(projection * view);
+                    f32 drawn = 0.0f;
+                    for (f32 z = -kReach; z < kReach; z += kStep)
+                    {
+                        for (f32 x = -kReach; x < kReach; x += kStep)
+                        {
+                            const Vec3 root(x, 0.0f, z);
+                            const f32 distance = glm::distance(root, eye);
+                            if (distance < kReach && frustum.intersects(Sphere{root, 0.0f}))
+                            {
+                                const f32 keep = grassKeep(distance, kFullDistance) * factor;
+                                drawn += std::min((1.0f + kGrassRankFade) * keep, 1.0f);
+                            }
+                        }
+                    }
+                    CHECK(drawn <= expected * factor);
+                }
+            }
+        }
+    }
+    CHECK(grassBehind(perspectiveReversedZ(1.0f, 1.6f, 0.1f), 0.0f) == 0.0f);
+    CHECK(std::isinf(grassBehind(Mat4(1.0f), 1.0f)));
+}
+
+TEST_CASE("grass that fits its room is not thinned, and what does not fit leaves some of it free")
+{
+    CHECK(grassRoomFactor(0.0f, 1000) == 1.0f);
+    CHECK(grassRoomFactor(800.0f, 1000) == 1.0f);
+    CHECK(2000.0f * grassRoomFactor(2000.0f, 1000) < 900.0f);
+    CHECK(2000.0f * grassRoomFactor(2000.0f, 1000) > 850.0f);
+    CHECK(grassRoomFactor(100.0f, 4) == 0.0f);
 }
 
 TEST_CASE("very dense grass reaches no further than the placement grid")

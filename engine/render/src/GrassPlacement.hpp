@@ -26,9 +26,21 @@ inline constexpr u32 kMaxGrassGridEdge = 2048;
 /// How far grass of @p density per square metre reaches when asked for @p distance (kMaxGrassGridEdge).
 [[nodiscard]] f32 grassReach(f32 density, f32 distance) noexcept;
 
-/// An upper bound of the tufts drawn around the camera, looking in every direction: on open ground, or on a
-/// ground of @p area square metres whose nearest point is @p nearest metres away.
-[[nodiscard]] f32 grassAround(f32 density, f32 fullDistance, f32 reach, f32 area, f32 nearest) noexcept;
+/// An upper bound of the tufts a view draws whichever way it turns: on open ground, or on a ground of @p area
+/// square metres whose nearest point is @p nearest metres away. The view sees @p behind metres of ground on
+/// the other side of the camera at most (grassBehind()). It scales with the kept fraction: at a tenth of the
+/// density a tenth of it is drawn at most.
+[[nodiscard]] f32 grassInView(f32 density, f32 fullDistance, f32 reach, f32 area, f32 nearest,
+                              f32 behind) noexcept;
+
+/// How far behind the camera a view can see the ground when it is @p height metres above it: a camera that
+/// looks ahead sees nothing there, one that looks down sees all around its foot. Infinite for orthographic
+/// views.
+[[nodiscard]] f32 grassBehind(const Mat4& projection, f32 height) noexcept;
+
+/// The fraction of all grass that is drawn when @p expected tufts (grassInView()) share @p room. Which cells
+/// keep their tuft is chance, so a little room is left for more than expected.
+[[nodiscard]] f32 grassRoomFactor(f32 expected, u32 room) noexcept;
 
 /// Corners of what a view sees up to a distance, from above: a rectangle in X and Z.
 struct GrassArea

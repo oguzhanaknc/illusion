@@ -506,9 +506,9 @@ world.create(illusion::Grass{.mesh = illusion::AssetRef("game:/models/tuft.glb#m
   and at `distance` the last ones shrink into it. A smaller `fullDistance` is the first thing to try when grass costs too
   much.
 - Tufts receive shadows, light, probes and fog. They cast no shadows except
-  [contact shadows](#contact-shadows), receive no decals and are not in reflection probe captures.
+  [contact shadows](#contact-shadows), receive no decals and are not in probe captures and bakes.
 - `SceneRendererDesc::maxGrassInstances` limits the tufts of one view (131,072 by default). Grass that would need more
-  gets evenly thinner. `RenderStats::grassFields` counts the `Grass` in reach, and
+  gets evenly thinner. A view draws the 64 nearest `Grass` in reach. `RenderStats::grassFields` counts the `Grass` in reach, and
   `SceneRenderer::readGrassInstances()` the tufts drawn.
 
 See [ADR 0076](https://github.com/oguzhanaknc/illusion/blob/main/docs/adr/0076-gpu-grass.md).
