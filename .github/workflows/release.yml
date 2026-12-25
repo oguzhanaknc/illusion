@@ -93,7 +93,7 @@ jobs:
           key: slang-${{ matrix.preset }}-${{ hashFiles('cmake/Dependencies.cmake') }}
           restore-keys: slang-${{ matrix.preset }}-
       - name: Configure
-        run: cmake --preset ${{ matrix.preset }} 2>&1 | tee configure.log
+        run: python tools/ci/configure.py --preset ${{ matrix.preset }} 2>&1 | tee configure.log
       - name: Build (Release)
         run: cmake --build --preset ${{ matrix.preset }}-release -- -k 0 2>&1 | tee build-release.log
       - name: Test + benchmarks (Release)

@@ -74,9 +74,10 @@ jobs:
         run: python tools/check_layering.py
       - name: Scripting API coverage (showcase module)
         run: python tools/check_api_coverage.py
-      - name: Asset fetcher and the samples' asset tools
+      - name: Asset fetcher, CI tools and the samples' asset tools
         run: |
           python -m unittest discover -s tools -p "test_fetch_assets.py"
+          python -m unittest discover -s tools/ci -p "test_*.py"
           python -m unittest discover -s samples/techdemo/tools -p "test_*.py"
           python -m unittest discover -s samples/shooter/tools -p "test_*.py"
 
@@ -135,7 +136,7 @@ jobs:
           key: slang-${{ matrix.preset }}-${{ hashFiles('cmake/Dependencies.cmake') }}
           restore-keys: slang-${{ matrix.preset }}-
       - name: Configure
-        run: cmake --preset ${{ matrix.preset }} 2>&1 | tee configure.log
+        run: python tools/ci/configure.py --preset ${{ matrix.preset }} 2>&1 | tee configure.log
       - name: Build (Debug)
         run: cmake --build --preset ${{ matrix.preset }}-debug -- -k 0 2>&1 | tee build-debug.log
       - name: Test (Debug)
@@ -175,7 +176,7 @@ jobs:
           key: slang-ci-linux-gcc-${{ hashFiles('cmake/Dependencies.cmake') }}
           restore-keys: slang-ci-linux-gcc-
       - name: Configure (editor off)
-        run: cmake --preset ci-linux-gcc -DILLUSION_BUILD_EDITOR=OFF 2>&1 | tee configure.log
+        run: python tools/ci/configure.py --preset ci-linux-gcc -DILLUSION_BUILD_EDITOR=OFF 2>&1 | tee configure.log
       - name: No editor targets
         run: |
           ! grep -qE 'illusion_editor|illusion_imgui' build/ci-linux-gcc/*.ninja
@@ -223,7 +224,7 @@ jobs:
           key: slang-${{ matrix.preset }}-${{ hashFiles('cmake/Dependencies.cmake') }}
           restore-keys: slang-${{ matrix.preset }}-
       - name: Configure
-        run: cmake --preset ${{ matrix.preset }} 2>&1 | tee configure.log
+        run: python tools/ci/configure.py --preset ${{ matrix.preset }} 2>&1 | tee configure.log
       - name: Build
         run: cmake --build --preset ${{ matrix.preset }}-relwithdebinfo -- -k 0 2>&1 | tee build.log
       - name: Test
@@ -263,7 +264,7 @@ jobs:
           key: slang-ci-linux-clang-${{ hashFiles('cmake/Dependencies.cmake') }}
           restore-keys: slang-ci-linux-clang-
       - name: Configure
-        run: cmake --preset ci-linux-clang 2>&1 | tee configure.log
+        run: python tools/ci/configure.py --preset ci-linux-clang 2>&1 | tee configure.log
       - name: Build
         run: cmake --build --preset ci-linux-clang-debug -- -k 0 2>&1 | tee build.log
       - name: GPU tests (validation on)
