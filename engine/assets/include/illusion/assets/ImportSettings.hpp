@@ -19,6 +19,7 @@
 /// the cooked cache finds them without the sidecars.
 
 #include <illusion/assets/Font.hpp>
+#include <illusion/assets/Mesh.hpp>
 #include <illusion/assets/Rig.hpp>
 #include <illusion/assets/TextureCompression.hpp>
 #include <illusion/core/Base.hpp>
@@ -39,7 +40,7 @@ struct ImageImportSettings;
 inline constexpr std::string_view kImportSettingsSuffix = ".import.json";
 
 /// Version of the sidecar format written by writeImportSettings().
-inline constexpr u32 kImportSettingsVersion = 3;
+inline constexpr u32 kImportSettingsVersion = 4;
 
 /// Which settings an asset has, decided by its extension.
 enum class ImportSettingsKind : u8
@@ -92,6 +93,7 @@ struct ModelImportSettings
     u32 lodCount = 3;
     /// Fraction of the previous level's triangles each level aims for (0.1 to 0.9).
     f32 lodReduction = 0.5f;
+    MeshLodMode lodMode = MeshLodMode::General; ///< What the meshes are for generateLods() (version 4).
     bool compressTextures = true; ///< Compress the model's images by their use in its materials.
     TextureQuality textureQuality = TextureQuality::Normal; ///< Encoder effort for the model's images.
     /// Rig map settings per skin (`#skin/N` is entry N); empty keeps every generated map (version 3).
@@ -172,8 +174,8 @@ mergeImportSettings(ImportSettings& settings, const JsonValue& patch, ImportSett
 /// Every setting of @p kind as compact JSON, defaults included, e.g.
 /// `{"texture":{"colorSpace":"auto","generateMips":true,"maxSize":0,"compression":"auto","quality":"normal"}}`
 /// or
-/// `{"model":{"scale":1.0,"lodCount":3,"lodReduction":0.5,"compressTextures":true,"textureQuality":"normal",
-/// "skins":[]}}`;
+/// `{"model":{"scale":1.0,"lodCount":3,"lodReduction":0.5,"lodMode":"general","compressTextures":true,
+/// "textureQuality":"normal","skins":[]}}`;
 /// "{}" for ImportSettingsKind::None.
 [[nodiscard]] std::string importSettingsValue(const ImportSettings& settings, ImportSettingsKind kind);
 

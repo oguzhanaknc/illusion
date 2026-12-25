@@ -306,11 +306,11 @@ std::optional<ModelData> importModel(const VirtualFileSystem& files, std::string
         }
     }
     scaleModel(*model, settings->model.scale);
-    const MeshLodSettings lods{.levels = settings->model.lodCount, .reduction = settings->model.lodReduction};
-    for (MeshData& mesh : model->meshes)
-    {
-        generateLods(mesh, lods);
-    }
+    MeshLodSettings lods;
+    lods.levels = settings->model.lodCount;
+    lods.reduction = settings->model.lodReduction;
+    lods.mode = settings->model.lodMode;
+    generateLods(*model, lods);
     if (settings->model.compressTextures)
     {
         const std::vector<TextureCompression> compressions = modelImageCompressions(*model);

@@ -474,8 +474,8 @@ TEST_CASE("the cooker imports FBX models into the same sub-assets as glTF models
     CHECK(result.errors.empty());
     // FBX imports have a cache key of their own, so a change of either importer leaves the other's cache.
     const AssetDatabase cache(project.files, "cache");
-    CHECK(project.files.exists(cache.cachePath("game:/fbx/embedded.fbx", "fbx:1")));
-    CHECK_FALSE(project.files.exists(cache.cachePath("game:/fbx/embedded.fbx", "gltf:4")));
+    CHECK(project.files.exists(cache.cachePath("game:/fbx/embedded.fbx", "fbx:2")));
+    CHECK_FALSE(project.files.exists(cache.cachePath("game:/fbx/embedded.fbx", "gltf:5")));
 
     const std::filesystem::path archive = project.directory.path / "cooked.illpak";
     REQUIRE(packDirectory(project.directory.path / "cache", archive) == FileError::None);

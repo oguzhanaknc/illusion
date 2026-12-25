@@ -100,13 +100,14 @@ TEST_CASE("sidecars hold only the settings that differ from their defaults")
     ImportSettings lods;
     lods.model.lodCount = 1;
     lods.model.lodReduction = 0.25f;
+    lods.model.lodMode = MeshLodMode::Assembly;
     const Expected<ImportSettings, ImportSettingsError> lodsAgain =
         parseImportSettings(writeImportSettings(lods, ImportSettingsKind::Model), ImportSettingsKind::Model);
     REQUIRE(lodsAgain.hasValue());
     CHECK(*lodsAgain == lods);
     CHECK(
         importSettingsValue(ImportSettings{}, ImportSettingsKind::Model) ==
-        R"({"model":{"scale":1.0,"lodCount":3,"lodReduction":0.5,"compressTextures":true,"textureQuality":"normal","skins":[]}})");
+        R"({"model":{"scale":1.0,"lodCount":3,"lodReduction":0.5,"lodMode":"general","compressTextures":true,"textureQuality":"normal","skins":[]}})");
 
     CHECK(
         importSettingsValue(settings, ImportSettingsKind::Texture) ==
@@ -139,7 +140,10 @@ TEST_CASE("merging import settings follows JSON merge patch rules")
     CHECK(settings.model.scale == 2.0f);
     CHECK(settings.model.lodCount == 0);
     CHECK(settings.model.lodReduction == 0.75f);
-    REQUIRE(merge(settings, R"({"model": {"lodCount": null}})", ImportSettingsKind::Model));
+    REQUIRE(merge(settings, R"({"model": {"lodMode": "assembly"}})", ImportSettingsKind::Model));
+    CHECK(settings.model.lodMode == MeshLodMode::Assembly);
+    REQUIRE(merge(settings, R"({"model": {"lodCount": null, "lodMode": null}})", ImportSettingsKind::Model));
+    CHECK(settings.model.lodMode == MeshLodMode::General);
     CHECK(settings.model.lodCount == ModelImportSettings{}.lodCount);
     REQUIRE(merge(settings, "null", ImportSettingsKind::Model));
     CHECK(settings.isDefault());
@@ -178,6 +182,8 @@ TEST_CASE("invalid import settings are rejected with a pointer and change nothin
         {R"({"model": {"lodReduction": 0.05}})", ImportSettingsKind::Model, "/model/lodReduction"},
         {R"({"model": {"lodReduction": 0.95}})", ImportSettingsKind::Model, "/model/lodReduction"},
         {R"({"model": {"lodReduction": "half"}})", ImportSettingsKind::Model, "/model/lodReduction"},
+        {R"({"model": {"lodMode": "wall"}})", ImportSettingsKind::Model, "/model/lodMode"},
+        {R"({"model": {"lodMode": 1}})", ImportSettingsKind::Model, "/model/lodMode"},
         {R"({"texture": {"compression": "dxt1"}})", ImportSettingsKind::Texture, "/texture/compression"},
         {R"({"texture": {"compression": "BC7"}})", ImportSettingsKind::Texture, "/texture/compression"},
         {R"({"texture": {"compression": 7}})", ImportSettingsKind::Texture, "/texture/compression"},
@@ -218,11 +224,15 @@ TEST_CASE("parsing a sidecar checks its format and version")
     CHECK(parse("{ not json").error().message.find("invalid JSON") != std::string::npos);
     CHECK(parse(R"({"version": 1})").error().pointer == "/format");
     CHECK(parse(R"({"format": "illusion.material", "version": 1})").error().pointer == "/format");
-    CHECK(parse(R"({"format": "illusion.import", "version": 4})").error().pointer == "/version");
+    CHECK(parse(R"({"format": "illusion.import", "version": 5})").error().pointer == "/version");
     CHECK(parse(R"({"format": "illusion.import", "version": 0})").error().pointer == "/version");
     CHECK(parse(R"({"format": "illusion.import", "version": 1, "model": {}})").error().pointer == "/model");
     CHECK_FALSE(
         parseImportSettings(R"({"format": "illusion.import", "version": 1})", ImportSettingsKind::None));
+    // The level mode came with version 4.
+    const std::string_view older =
+        R"({"format": "illusion.import", "version": 3, "model": {"lodMode": "assembly"}})";
+    CHECK(parseImportSettings(older, ImportSettingsKind::Model).error().pointer == "/model/lodMode");
 }
 
 TEST_CASE("sidecars read, write and round trip compression and quality")
@@ -231,7 +241,7 @@ TEST_CASE("sidecars read, write and round trip compression and quality")
     texture.texture.compression = ImportCompression::BC5;
     texture.texture.quality = TextureQuality::High;
     const std::string text = writeImportSettings(texture, ImportSettingsKind::Texture);
-    CHECK(text.find("\"version\": 3") != std::string::npos);
+    CHECK(text.find("\"version\": 4") != std::string::npos);
     CHECK(text.find("\"compression\": \"bc5\"") != std::string::npos);
     CHECK(text.find("\"quality\": \"high\"") != std::string::npos);
     CHECK(text.find("maxSize") == std::string::npos);
@@ -272,7 +282,7 @@ TEST_CASE("sidecars read, write and round trip compression and quality")
     CHECK(*parsed == model);
     CHECK(
         importSettingsValue(model, ImportSettingsKind::Model) ==
-        R"({"model":{"scale":1.0,"lodCount":3,"lodReduction":0.5,"compressTextures":false,"textureQuality":"fast","skins":[]}})");
+        R"({"model":{"scale":1.0,"lodCount":3,"lodReduction":0.5,"lodMode":"general","compressTextures":false,"textureQuality":"fast","skins":[]}})");
     CHECK(
         importSettingsValue(texture, ImportSettingsKind::Texture) ==
         R"({"texture":{"colorSpace":"auto","generateMips":true,"maxSize":0,"compression":"bc5","quality":"high"}})");

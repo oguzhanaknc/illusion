@@ -10,6 +10,10 @@ version changes are in the contributor guide ("Versions and releases"). The vers
 
 ### Added
 
+- Levels of detail for architecture (SHADOW-3, ADR 0052): `MeshLodMode::Assembly` and the model import setting `lodMode`
+  (`"general"`, `"assembly"`; sidecar version 4) for walls, roofs and other solid parts put together: no part is
+  dropped, and pieces of a wall that was cut into meshes stay closed against each other in every level
+  (`generateLods()` for a `ModelData`). Closed solids with hard edges are no longer thinned like foliage cards.
 - Cached shadow cascades (SHADOW-2, ADR 0075): the sun's shadows of casters that do not change are kept in a map per
   cascade that scrolls with the camera (`ShadowSettings::caching`, on by default, and `cachedLightStep`), with
   `MeshRenderer::shadowMobility` (`ShadowMobility::Auto`, `Still`, `Moving`), `RenderStats::cachedShadowCasters` and

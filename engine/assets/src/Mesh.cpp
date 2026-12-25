@@ -1,12 +1,17 @@
+#include "MeshLods.hpp"
+
 #include <illusion/assets/Mesh.hpp>
+#include <illusion/core/Hash.hpp>
 #include <illusion/core/Profiler.hpp>
 
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <cmath>
 #include <meshoptimizer.h>
 #include <numbers>
 #include <numeric>
+#include <unordered_map>
 #include <vector>
 
 namespace illusion
@@ -25,6 +30,8 @@ Submesh wholeSubmesh(const MeshData& mesh)
 
 // Weight of the normal in the simplifier's error metric, relative to positions in units of the mesh size.
 constexpr f32 kNormalWeight = 0.5f;
+// The same for a full step of a vertex colour channel, in assemblies: they carry baked shading.
+constexpr f32 kColorWeight = 0.5f;
 
 // A level must remove at least this fraction of the previous level's triangles to be kept.
 constexpr f32 kMinReduction = 0.1f;
@@ -64,15 +71,100 @@ u32 findRoot(std::vector<u32>& parent, u32 vertex) noexcept
     return vertex;
 }
 
-Cards findCards(const MeshData& mesh, std::span<const u32> indices)
+// The first vertex of @p indices at the place of each vertex (vertices not in @p indices keep themselves):
+// hard edges and texture seams split vertices that belong together.
+std::vector<u32> weldPositions(const MeshData& mesh, std::span<const u32> indices)
+{
+    struct PositionHash
+    {
+        usize operator()(const Vec3& p) const noexcept
+        {
+            return static_cast<usize>(hashCombine(
+                hashCombine(std::bit_cast<u32>(p.x), std::bit_cast<u32>(p.y)), std::bit_cast<u32>(p.z)));
+        }
+    };
+    std::unordered_map<Vec3, u32, PositionHash> first;
+    first.reserve(indices.size() / 4);
+    std::vector<u32> weld(mesh.vertices.size());
+    std::iota(weld.begin(), weld.end(), 0u);
+    for (const u32 index : indices)
+    {
+        // Adding zero makes -0 and 0 the same bits.
+        weld[index] = first.try_emplace(mesh.vertices[index].position + Vec3(0.0f), index).first->second;
+    }
+    return weld;
+}
+
+// Whether most triangles of @p indices belong to closed surfaces around some volume. Cards with a back side
+// are closed too, but hold none.
+bool isSolid(const MeshData& mesh, std::span<const u32> indices)
+{
+    const std::vector<u32> weld = weldPositions(mesh, indices);
+    std::vector<u32> parent(mesh.vertices.size());
+    std::iota(parent.begin(), parent.end(), 0u);
+    std::vector<u64> edges;
+    edges.reserve(indices.size());
+    for (usize i = 0; i + 2 < indices.size(); i += 3)
+    {
+        const std::array<u32, 3> corners{weld[indices[i]], weld[indices[i + 1]], weld[indices[i + 2]]};
+        const u32 root = findRoot(parent, corners[0]);
+        parent[findRoot(parent, corners[1])] = root;
+        parent[findRoot(parent, corners[2])] = root;
+        for (usize c = 0; c < 3; ++c)
+        {
+            edges.push_back((u64{corners.at(c)} << 32) | corners.at((c + 1) % 3));
+        }
+    }
+    std::sort(edges.begin(), edges.end());
+
+    struct Part
+    {
+        f64 volume = 0.0; // six times
+        f64 area = 0.0;   // twice
+        u32 triangles = 0;
+        bool open = false;
+    };
+    std::vector<Part> parts(mesh.vertices.size());
+    for (const u64 edge : edges)
+    {
+        const u64 back = (edge << 32) | (edge >> 32);
+        if (!std::binary_search(edges.begin(), edges.end(), back))
+        {
+            parts[findRoot(parent, static_cast<u32>(edge >> 32))].open = true;
+        }
+    }
+    for (usize i = 0; i + 2 < indices.size(); i += 3)
+    {
+        const u32 root = findRoot(parent, weld[indices[i]]);
+        const Vec3 origin = mesh.vertices[root].position;
+        const Vec3 a = mesh.vertices[indices[i]].position - origin;
+        const Vec3 b = mesh.vertices[indices[i + 1]].position - origin;
+        const Vec3 c = mesh.vertices[indices[i + 2]].position - origin;
+        Part& part = parts[root];
+        part.volume += static_cast<f64>(glm::dot(a, glm::cross(b, c)));
+        part.area += static_cast<f64>(glm::length(glm::cross(b - a, c - a)));
+        ++part.triangles;
+    }
+    usize solid = 0;
+    for (const Part& part : parts)
+    {
+        // A ball has 0.09 times its area to the 3/2; a plank a hundred times as long as thick has 0.003.
+        const bool holds = std::abs(part.volume) / 6.0 > 1.0e-4 * std::pow(0.5 * part.area, 1.5);
+        solid += !part.open && holds ? part.triangles : 0u;
+    }
+    return solid * 2 > indices.size() / 3;
+}
+
+// The parts of @p indices whose vertices are connected, where @p weld (one per vertex) makes vertices one.
+Cards findCards(const MeshData& mesh, std::span<const u32> indices, std::span<const u32> weld)
 {
     std::vector<u32> parent(mesh.vertices.size());
     std::iota(parent.begin(), parent.end(), 0u);
     for (usize i = 0; i + 2 < indices.size(); i += 3)
     {
-        const u32 a = findRoot(parent, indices[i]);
-        parent[findRoot(parent, indices[i + 1])] = a;
-        parent[findRoot(parent, indices[i + 2])] = a;
+        const u32 a = findRoot(parent, weld[indices[i]]);
+        parent[findRoot(parent, weld[indices[i + 1]])] = a;
+        parent[findRoot(parent, weld[indices[i + 2]])] = a;
     }
     constexpr u32 kNone = ~0u;
     std::vector<u32> cardOfRoot(mesh.vertices.size(), kNone);
@@ -81,7 +173,7 @@ Cards findCards(const MeshData& mesh, std::span<const u32> indices)
     std::vector<Aabb> bounds;
     for (usize t = 0; t < cards.ofTriangle.size(); ++t)
     {
-        u32& card = cardOfRoot[findRoot(parent, indices[3 * t])];
+        u32& card = cardOfRoot[findRoot(parent, weld[indices[3 * t]])];
         if (card == kNone)
         {
             card = cards.count++;
@@ -153,6 +245,51 @@ u32 thinCards(MeshData& mesh, std::span<const u32> source, const Cards& cards, f
         out.push_back(copy);
     }
     return kept;
+}
+
+// The vertex attributes that simplification of an assembly keeps, and how it treats each vertex.
+struct AssemblyInput
+{
+    static constexpr usize kAttributes = 7; // normal, colour
+    std::vector<f32> attributes;            // kAttributes per vertex
+    std::vector<u8> flags;                  // meshopt_SimplifyVertex flags
+};
+
+AssemblyInput assemblyInput(const MeshData& mesh, std::span<const u8> joined)
+{
+    AssemblyInput input;
+    input.attributes.reserve(mesh.vertices.size() * AssemblyInput::kAttributes);
+    for (usize v = 0; v < mesh.vertices.size(); ++v)
+    {
+        const Vec3 normal = mesh.vertices[v].normal;
+        input.attributes.insert(input.attributes.end(), {normal.x, normal.y, normal.z});
+        const u32 color = v < mesh.colors.size() ? mesh.colors[v] : 0u;
+        for (u32 channel = 0; channel < 4; ++channel)
+        {
+            input.attributes.push_back(static_cast<f32>((color >> (8 * channel)) & 0xFFu) / 255.0f);
+        }
+    }
+    input.flags.assign(mesh.vertices.size(), u8{0});
+    for (usize v = 0; v < input.flags.size() && v < joined.size(); ++v)
+    {
+        input.flags[v] = joined[v] != 0 ? static_cast<u8>(meshopt_SimplifyVertex_Lock) : u8{0};
+    }
+    return input;
+}
+
+// Hard edges may disappear with the detail they belong to; where the texture coordinates jump they may not,
+// or the texture would smear.
+void protectTextureSeams(const MeshData& mesh, std::span<const u32> indices, std::span<const u32> weld,
+                         AssemblyInput& input)
+{
+    for (const u32 index : indices)
+    {
+        if (mesh.vertices[index].uv != mesh.vertices[weld[index]].uv)
+        {
+            input.flags[index] |= static_cast<u8>(meshopt_SimplifyVertex_Protect);
+            input.flags[weld[index]] |= static_cast<u8>(meshopt_SimplifyVertex_Protect);
+        }
+    }
 }
 
 } // namespace
@@ -250,16 +387,19 @@ void clearLods(MeshData& mesh)
     }
 }
 
-void generateLods(MeshData& mesh, const MeshLodSettings& settings)
+void detail::generateMeshLods(MeshData& mesh, const MeshLodSettings& settings, std::span<const u8> joined)
 {
-    ILL_PROFILE_SCOPE();
-    clearLods(mesh);
     const u32 levels = std::min(settings.levels, kMaxSubmeshLods);
     if (levels == 0 || mesh.vertices.empty() || !(settings.reduction > 0.0f && settings.reduction < 1.0f))
     {
         return;
     }
-    const std::array<f32, 3> normalWeights{kNormalWeight, kNormalWeight, kNormalWeight};
+    const bool assembly = settings.mode == MeshLodMode::Assembly;
+    AssemblyInput input;
+    if (assembly)
+    {
+        input = assemblyInput(mesh, joined);
+    }
     std::vector<u32> source;
     std::vector<u32> simplified;
     for (Submesh& submesh : mesh.submeshes)
@@ -288,6 +428,18 @@ void generateLods(MeshData& mesh, const MeshLodSettings& settings)
             continue;
         }
         const f32 maxError = settings.maxError * size;
+        // The simplifier weighs attributes against positions in units of the whole submesh. In an assembly a
+        // stone's normals matter as much as they would in a mesh of that stone alone.
+        std::array<f32, AssemblyInput::kAttributes> weights{kNormalWeight, kNormalWeight, kNormalWeight};
+        if (assembly)
+        {
+            const std::vector<u32> weld = weldPositions(mesh, source);
+            protectTextureSeams(mesh, source, weld, input);
+            const f32 share = std::min(findCards(mesh, source, weld).meanSize / size, 1.0f);
+            const f32 color = mesh.colors.empty() ? 0.0f : kColorWeight * share;
+            const f32 normal = kNormalWeight * share;
+            weights = {normal, normal, normal, color, color, color, color};
+        }
         f32 previousError = 0.0f;
         // Card thinning, once the simplifier makes no progress: the card count and mean card size of the
         // first thinned level's source.
@@ -300,12 +452,21 @@ void generateLods(MeshData& mesh, const MeshLodSettings& settings)
             simplified.resize(source.size());
             f32 error = 0.0f;
             usize count = 0;
-            if (originalCards == 0)
+            if (assembly)
+            {
+                count = meshopt_simplifyWithAttributes(
+                    simplified.data(), source.data(), source.size(), &mesh.vertices[0].position.x,
+                    mesh.vertices.size(), sizeof(Vertex), input.attributes.data(),
+                    AssemblyInput::kAttributes * sizeof(f32), weights.data(), weights.size(),
+                    input.flags.data(), target, maxError,
+                    meshopt_SimplifyPermissive | meshopt_SimplifyErrorAbsolute, &error);
+            }
+            else if (originalCards == 0)
             {
                 count = meshopt_simplifyWithAttributes(
                     simplified.data(), source.data(), source.size(), &mesh.vertices[0].position.x,
                     mesh.vertices.size(), sizeof(Vertex), &mesh.vertices[0].normal.x, sizeof(Vertex),
-                    normalWeights.data(), normalWeights.size(), nullptr, target, maxError,
+                    weights.data(), 3, nullptr, target, maxError,
                     meshopt_SimplifyLockBorder | meshopt_SimplifyErrorAbsolute, &error);
             }
             if (count == 0 ||
@@ -313,11 +474,13 @@ void generateLods(MeshData& mesh, const MeshLodSettings& settings)
             {
                 // The simplifier is stuck: thin the cards if this is foliage. Skinned meshes are not thinned:
                 // the card copies would need their own skin stream.
-                if (!mesh.skin.empty())
+                if (assembly || !mesh.skin.empty() || (originalCards == 0 && isSolid(mesh, source)))
                 {
                     break;
                 }
-                const Cards cards = findCards(mesh, source);
+                std::vector<u32> weld(mesh.vertices.size());
+                std::iota(weld.begin(), weld.end(), 0u);
+                const Cards cards = findCards(mesh, source, weld);
                 if (cards.count < kMinCards || source.size() / 3 > usize{cards.count} * kMaxCardTriangles)
                 {
                     break;

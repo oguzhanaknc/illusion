@@ -4,11 +4,16 @@
 #include <illusion/assets/AssetFormat.hpp>
 #include <illusion/assets/ImportSettings.hpp>
 #include <illusion/assets/Mesh.hpp>
+#include <illusion/assets/Model.hpp>
 
 #include <doctest/doctest.h>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
+#include <map>
+#include <tuple>
+#include <utility>
 #include <vector>
 
 using namespace illusion;
@@ -87,6 +92,130 @@ f32 largestCard(const MeshData& mesh, std::span<const u32> indices)
         largest = std::max({largest, extent.x, extent.y, extent.z});
     }
     return largest;
+}
+
+// A wall of @p columns x @p rows stones without backs, laid with joints between them: each stone is a rounded
+// box, open at z = 0, with its own vertices. Every quad has vertices of its own when @p faceted.
+MeshData stoneWall(u32 columns, u32 rows, bool faceted)
+{
+    constexpr u32 kSteps = 6;
+    MeshData mesh;
+    for (u32 stone = 0; stone < columns * rows; ++stone)
+    {
+        const Vec3 corner(static_cast<f32>(stone % columns) * 0.5f, static_cast<f32>(stone / columns) * 0.3f,
+                          0.0f);
+        const auto vertexAt = [&](u32 column, u32 row) {
+            const Vec2 at(static_cast<f32>(column) / kSteps, static_cast<f32>(row) / kSteps);
+            const Vec2 fromMiddle = (at - Vec2(0.5f)) * 2.0f;
+            const f32 edge = std::max(std::abs(fromMiddle.x), std::abs(fromMiddle.y));
+            const f32 bump = 0.004f * std::sin(static_cast<f32>(7 * column + 5 * row + 3 * stone));
+            Vertex vertex;
+            vertex.position = corner + Vec3(at.x * 0.47f, at.y * 0.27f,
+                                            edge > 0.99f ? 0.0f : 0.1f * (1.0f - edge * edge) + 0.05f + bump);
+            vertex.normal = glm::normalize(Vec3(fromMiddle * edge, 1.0f));
+            vertex.uv = Vec2(vertex.position);
+            return vertex;
+        };
+        const u32 base = static_cast<u32>(mesh.vertices.size());
+        for (u32 row = 0; !faceted && row <= kSteps; ++row)
+        {
+            for (u32 column = 0; column <= kSteps; ++column)
+            {
+                mesh.vertices.push_back(vertexAt(column, row));
+            }
+        }
+        for (u32 row = 0; row < kSteps; ++row)
+        {
+            for (u32 column = 0; column < kSteps; ++column)
+            {
+                u32 a = base + row * (kSteps + 1) + column;
+                u32 b = a + 1;
+                u32 c = a + kSteps + 2;
+                u32 d = a + kSteps + 1;
+                if (faceted)
+                {
+                    a = static_cast<u32>(mesh.vertices.size());
+                    b = a + 1;
+                    c = a + 2;
+                    d = a + 3;
+                    std::array<Vertex, 4> quad{vertexAt(column, row), vertexAt(column + 1, row),
+                                               vertexAt(column + 1, row + 1), vertexAt(column, row + 1)};
+                    const Vec3 normal = glm::normalize(
+                        glm::cross(quad[1].position - quad[0].position, quad[3].position - quad[0].position));
+                    for (Vertex& vertex : quad)
+                    {
+                        vertex.normal = normal;
+                        mesh.vertices.push_back(vertex);
+                    }
+                }
+                mesh.indices.insert(mesh.indices.end(), {a, b, c, a, c, d});
+            }
+        }
+    }
+    Submesh submesh;
+    submesh.indexCount = static_cast<u32>(mesh.indices.size());
+    mesh.submeshes = {submesh};
+    mesh.computeBounds();
+    return mesh;
+}
+
+using Place = std::tuple<f32, f32, f32>;
+using Side = std::pair<Place, Place>;
+
+Place placeOf(const MeshData& mesh, u32 index, Vec3 offset = Vec3(0.0f))
+{
+    const Vec3 p = mesh.vertices[index].position + offset;
+    return {p.x, p.y, p.z};
+}
+
+// The open sides of the triangles of @p indices (no triangle runs back along them) on the plane x = @p x.
+std::vector<Side> openSidesAt(const MeshData& mesh, std::span<const u32> indices, f32 x)
+{
+    std::map<Side, u32> sides;
+    for (usize i = 0; i < indices.size(); ++i)
+    {
+        const u32 next = indices[i % 3 == 2 ? i - 2 : i + 1];
+        ++sides[{placeOf(mesh, indices[i]), placeOf(mesh, next)}];
+    }
+    std::vector<Side> open;
+    for (const auto& [side, count] : sides)
+    {
+        if (!sides.contains({side.second, side.first}) && std::get<0>(side.first) == x &&
+            std::get<0>(side.second) == x)
+        {
+            open.push_back(side);
+        }
+    }
+    return open;
+}
+
+// Cuts @p mesh along the triangles left and right of @p x into two meshes.
+std::array<MeshData, 2> cutAt(const MeshData& mesh, f32 x)
+{
+    std::array<MeshData, 2> halves;
+    for (MeshData& half : halves)
+    {
+        half.vertices = mesh.vertices;
+    }
+    for (usize i = 0; i + 2 < mesh.indices.size(); i += 3)
+    {
+        f32 middle = 0.0f;
+        for (usize corner = 0; corner < 3; ++corner)
+        {
+            middle += mesh.vertices[mesh.indices[i + corner]].position.x / 3.0f;
+        }
+        MeshData& half = halves.at(middle < x ? 0 : 1);
+        half.indices.insert(half.indices.end(), mesh.indices.begin() + static_cast<std::ptrdiff_t>(i),
+                            mesh.indices.begin() + static_cast<std::ptrdiff_t>(i) + 3);
+    }
+    for (MeshData& half : halves)
+    {
+        Submesh submesh;
+        submesh.indexCount = static_cast<u32>(half.indices.size());
+        half.submeshes = {submesh};
+        half.computeBounds();
+    }
+    return halves;
 }
 
 } // namespace
@@ -281,6 +410,170 @@ TEST_CASE("card thinning stops at the error limit and skips meshes that are not 
     generateLods(spheres);
     CHECK(spheres.submeshes[0].lodCount == kMaxSubmeshLods);
     CHECK(spheres.vertices.size() == vertices);
+}
+
+TEST_CASE("assembly levels keep every stone of a wall, also when its faces share no vertices")
+{
+    for (const bool faceted : {false, true})
+    {
+        CAPTURE(faceted);
+        MeshData wall = stoneWall(12, 8, faceted);
+        const Aabb bounds = wall.bounds;
+        const usize vertices = wall.vertices.size();
+        generateLods(wall, MeshLodSettings{.mode = MeshLodMode::Assembly});
+        const Submesh& submesh = wall.submeshes[0];
+        REQUIRE(submesh.lodCount == kMaxSubmeshLods);
+        CHECK(wall.vertices.size() == vertices);
+        // Errors are those of the stones, not of the wall.
+        CHECK(submesh.level(1).error < 0.02f);
+        for (u32 level = 1; level <= 2; ++level)
+        {
+            CAPTURE(level);
+            std::array<Aabb, 96> stones;
+            for (const u32 index : levelIndices(wall, submesh, level))
+            {
+                const Vec3 p = wall.vertices[index].position;
+                const u32 stone = static_cast<u32>(p.y / 0.3f) * 12 + static_cast<u32>(p.x / 0.5f);
+                stones.at(stone).expand(p);
+            }
+            for (const Aabb& stone : stones)
+            {
+                const Vec3 extent = stone.max - stone.min;
+                CHECK(extent.x > 0.38f);
+                CHECK(extent.y > 0.2f);
+            }
+        }
+        CHECK(submesh.bounds.min == bounds.min);
+        CHECK(submesh.bounds.max == bounds.max);
+    }
+    // The general mode takes the faces for cards and drops half of them, or keeps the borders of the stones.
+    MeshData general = stoneWall(12, 8, true);
+    generateLods(general);
+    MeshData assembly = stoneWall(12, 8, true);
+    generateLods(assembly, MeshLodSettings{.mode = MeshLodMode::Assembly});
+    CHECK(general.vertices.size() > assembly.vertices.size());
+}
+
+TEST_CASE("a wall cut into meshes stays closed whatever levels its pieces draw")
+{
+    const MeshData wall = stoneWall(12, 4, false);
+    // Through the middle of the sixth stones, along vertices.
+    const f32 cut = wall.vertices[5 * 49 + 3].position.x;
+    std::array<MeshData, 2> halves = cutAt(wall, cut);
+    const std::vector<Side> sides = openSidesAt(halves[0], halves[0].indices, cut);
+    REQUIRE(sides.size() == 4 * 6);
+
+    // The second piece has its own origin, as exporters like it.
+    const Vec3 origin(cut, 0.7f, 0.1f);
+    ModelData model;
+    for (Vertex& vertex : halves[1].vertices)
+    {
+        vertex.position -= origin;
+    }
+    halves[1].computeBounds();
+    model.meshes = {halves[0], halves[1]};
+    model.nodes.resize(2);
+    model.nodes[0].mesh = 0;
+    model.nodes[1].mesh = 1;
+    model.nodes[1].localMatrix = glm::translate(Mat4(1.0f), origin);
+    generateLods(model, MeshLodSettings{.mode = MeshLodMode::Assembly});
+    for (u32 half = 0; half < 2; ++half)
+    {
+        CAPTURE(half);
+        const MeshData& mesh = model.meshes[half];
+        REQUIRE(mesh.submeshes[0].lodCount == kMaxSubmeshLods);
+        const f32 at = half == 0 ? cut : cut - origin.x;
+        for (u32 level = 0; level <= kMaxSubmeshLods; ++level)
+        {
+            CHECK(openSidesAt(mesh, levelIndices(mesh, mesh.submeshes[0], level), at).size() == sides.size());
+        }
+    }
+    // Two submeshes of one mesh join in the same way.
+    MeshData both = wall;
+    both.indices = halves[0].indices;
+    both.indices.insert(both.indices.end(), halves[1].indices.begin(), halves[1].indices.end());
+    both.submeshes = {halves[0].submeshes[0], halves[1].submeshes[0]};
+    both.submeshes[1].indexOffset = both.submeshes[0].indexCount;
+    both.computeBounds();
+    generateLods(both, MeshLodSettings{.mode = MeshLodMode::Assembly});
+    for (const Submesh& submesh : both.submeshes)
+    {
+        REQUIRE(submesh.lodCount == kMaxSubmeshLods);
+        CHECK(openSidesAt(both, levelIndices(both, submesh, 3), cut).size() == sides.size());
+    }
+    // Alone, a piece has nothing to stay closed against.
+    generateLods(halves[0], MeshLodSettings{.mode = MeshLodMode::Assembly});
+    CHECK(openSidesAt(halves[0], levelIndices(halves[0], halves[0].submeshes[0], 3), cut).size() <
+          sides.size());
+}
+
+TEST_CASE("assembly levels keep texture seams and are deterministic")
+{
+    MeshData wall = stoneWall(6, 4, true);
+    // Every quad has its own place in the texture, so no edge between two may disappear.
+    for (usize v = 0; v < wall.vertices.size(); ++v)
+    {
+        wall.vertices[v].uv += Vec2(static_cast<f32>(v / 4), 0.0f);
+    }
+    MeshData again = wall;
+    MeshData smooth = stoneWall(6, 4, true);
+    const MeshLodSettings settings{.mode = MeshLodMode::Assembly};
+    generateLods(wall, settings);
+    generateLods(again, settings);
+    generateLods(smooth, settings);
+    CHECK(wall.indices == again.indices);
+    CHECK(smooth.submeshes[0].lodCount > wall.submeshes[0].lodCount);
+
+    // A wall far from the model's origin and one without colours or triangles are fine too.
+    MeshData empty;
+    generateLods(empty, settings);
+    CHECK(empty.indices.empty());
+    MeshData colored = stoneWall(6, 4, false);
+    colored.colors.assign(colored.vertices.size(), 0xFF808080u);
+    generateLods(colored, settings);
+    CHECK(colored.submeshes[0].lodCount == kMaxSubmeshLods);
+    CHECK(colored.colors.size() == colored.vertices.size());
+}
+
+TEST_CASE("generateLods never thins closed solids with hard edges")
+{
+    // Boxes, whose faces share no vertices: 24 vertices and 12 triangles each.
+    const MeshData cube = makeCube();
+    MeshData boxes;
+    for (u32 copy = 0; copy < 40; ++copy)
+    {
+        const u32 base = static_cast<u32>(boxes.vertices.size());
+        for (Vertex vertex : cube.vertices)
+        {
+            vertex.position =
+                vertex.position * 0.2f + Vec3(static_cast<f32>(copy % 8), static_cast<f32>(copy / 8), 0.0f);
+            boxes.vertices.push_back(vertex);
+        }
+        for (const u32 index : cube.indices)
+        {
+            boxes.indices.push_back(base + index);
+        }
+    }
+    Submesh all;
+    all.indexCount = static_cast<u32>(boxes.indices.size());
+    boxes.submeshes = {all};
+    boxes.computeBounds();
+    const usize vertices = boxes.vertices.size();
+    generateLods(boxes, MeshLodSettings{.maxError = 0.5f});
+    CHECK(boxes.submeshes[0].lodCount == 0);
+    CHECK(boxes.vertices.size() == vertices);
+
+    // Cards with a back side are closed as well, but hold no volume: they are still thinned.
+    MeshData cards = cardFoliage(2000);
+    const usize front = cards.indices.size();
+    for (usize i = 0; i < front; i += 3)
+    {
+        cards.indices.insert(cards.indices.end(),
+                             {cards.indices[i], cards.indices[i + 2], cards.indices[i + 1]});
+    }
+    cards.submeshes[0].indexCount = static_cast<u32>(cards.indices.size());
+    generateLods(cards, MeshLodSettings{.maxError = 0.5f});
+    CHECK(cards.submeshes[0].lodCount == kMaxSubmeshLods);
 }
 
 TEST_CASE("clearLods removes the levels and their indices")

@@ -25,10 +25,12 @@ constexpr u64 kMaxCodePoint = 0x10FFFF;
 constexpr usize kMaxSkinSettings = 256;
 constexpr usize kMaxJointNameLength = 256;
 constexpr u64 kFirstSkinsVersion = 3;
+constexpr u64 kFirstLodModeVersion = 4;
 
 constexpr std::array<std::string_view, 3> kColorSpaceNames{"auto", "srgb", "linear"};
 constexpr std::array<std::string_view, 6> kCompressionNames{"auto", "none", "bc7", "bc5", "bc4", "bc6h"};
 constexpr std::array<std::string_view, 3> kQualityNames{"fast", "normal", "high"};
+constexpr std::array<std::string_view, 2> kLodModeNames{"general", "assembly"};
 
 bool endsWithNoCase(std::string_view text, std::string_view suffix) noexcept
 {
@@ -419,6 +421,25 @@ Expected<void, ImportSettingsError> mergeModel(ModelImportSettings& model, const
             }
             merged.lodReduction = static_cast<f32>(*reduction);
         }
+        else if (member.key == "lodMode" && version >= kFirstLodModeVersion)
+        {
+            if (value.isNull())
+            {
+                merged.lodMode = defaults.lodMode;
+                continue;
+            }
+            const std::optional<usize> index = nameIndex(value, kLodModeNames);
+            if (!index)
+            {
+                return unexpected(fail(pointer, "must be \"general\" or \"assembly\""));
+            }
+            merged.lodMode = static_cast<MeshLodMode>(*index);
+        }
+        else if (member.key == "lodMode")
+        {
+            return unexpected(fail(
+                pointer, std::format("needs import settings version {} or later", kFirstLodModeVersion)));
+        }
         else if (member.key == "compressTextures")
         {
             if (value.isNull())
@@ -468,7 +489,7 @@ Expected<void, ImportSettingsError> mergeModel(ModelImportSettings& model, const
         }
         else
         {
-            return unexpected(fail(pointer, "is not a model setting (scale, lodCount, lodReduction, "
+            return unexpected(fail(pointer, "is not a model setting (scale, lodCount, lodReduction, lodMode, "
                                             "compressTextures, textureQuality, skins)"));
         }
     }
@@ -797,6 +818,11 @@ std::string writeImportSettings(const ImportSettings& settings, ImportSettingsKi
         {
             model.add("lodReduction", document.makeF32(settings.model.lodReduction));
         }
+        if (settings.model.lodMode != defaultModel.lodMode)
+        {
+            model.add("lodMode",
+                      document.makeString(kLodModeNames[static_cast<usize>(settings.model.lodMode)]));
+        }
         if (settings.model.compressTextures != defaultModel.compressTextures)
         {
             model.add("compressTextures", document.makeBool(settings.model.compressTextures));
@@ -877,6 +903,7 @@ std::string importSettingsValue(const ImportSettings& settings, ImportSettingsKi
         model.add("scale", document.makeF32(settings.model.scale));
         model.add("lodCount", document.makeU64(settings.model.lodCount));
         model.add("lodReduction", document.makeF32(settings.model.lodReduction));
+        model.add("lodMode", document.makeString(kLodModeNames[static_cast<usize>(settings.model.lodMode)]));
         model.add("compressTextures", document.makeBool(settings.model.compressTextures));
         model.add("textureQuality",
                   document.makeString(kQualityNames[static_cast<usize>(settings.model.textureQuality)]));

@@ -516,14 +516,15 @@ TEST_CASE("sidecar version 3 parses, merges and writes skin settings with JSON-p
     CHECK(skins[1].bones.empty());
 
     const std::string written = writeImportSettings(*parsed, ImportSettingsKind::Model);
-    CHECK(written.find("\"version\": 3") != std::string::npos);
+    CHECK(written.find("\"version\": 4") != std::string::npos);
     CHECK(written.find("\"generate\": false") != std::string::npos);
     CHECK(written.find("\"generate\": true") == std::string::npos);
     CHECK(parseImportSettings(written, ImportSettingsKind::Model).value() == *parsed);
-    CHECK(importSettingsValue(*parsed, ImportSettingsKind::Model) ==
-          R"({"model":{"scale":1.0,"lodCount":3,"lodReduction":0.5,"compressTextures":true,)"
-          R"("textureQuality":"normal","skins":[{"generate":true,"bones":{"head":"","spine_03":"chest"},)"
-          R"("translation":{"pelvis":"Animation"}},{"generate":false,"bones":{},"translation":{}}]}})");
+    CHECK(
+        importSettingsValue(*parsed, ImportSettingsKind::Model) ==
+        R"({"model":{"scale":1.0,"lodCount":3,"lodReduction":0.5,"lodMode":"general","compressTextures":true,)"
+        R"("textureQuality":"normal","skins":[{"generate":true,"bones":{"head":"","spine_03":"chest"},)"
+        R"("translation":{"pelvis":"Animation"}},{"generate":false,"bones":{},"translation":{}}]}})");
 
     // Merging replaces the list (JSON merge patch) and null resets it.
     ImportSettings merged = *parsed;

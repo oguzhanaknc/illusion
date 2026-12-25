@@ -19,6 +19,7 @@ add_library(illusion_assets STATIC
     src/ImportSettings.cpp
     src/MaterialAsset.cpp
     src/Mesh.cpp
+    src/MeshLods.cpp
     src/ModelImport.cpp
     src/ProbeData.cpp
     src/Rig.cpp

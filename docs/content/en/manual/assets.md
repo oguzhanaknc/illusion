@@ -142,8 +142,21 @@ All Meshes use counter-clockwise front faces in a right-handed, y-up space.
 [meshoptimizer](https://github.com/zeux/meshoptimizer): each level keeps the vertices, appends its own
 indices and records its error in object-space units. It keeps the borders between materials closed, stops
 when a level would remove less than a tenth of the triangles or exceed `MeshLodSettings::maxError`, and
-skips submeshes below `MeshLodSettings::minTriangles`. Model imports call it with the sidecar's `lodCount`
-and `lodReduction`; `clearLods()` removes the levels again.
+skips submeshes below `MeshLodSettings::minTriangles`. Model imports call it with the sidecar's `lodCount`,
+`lodReduction` and `lodMode`; `clearLods()` removes the levels again.
+
+Masonry, roof tiles, timber and paving are many solid parts in one Mesh, often cut into several Meshes for
+[culling](rendering.md#culling). Set `lodMode` to `"assembly"` for such models
+(`MeshLodMode::Assembly` in code):
+
+- No part is dropped. The general mode may take small loose parts for the cards of foliage, keep half of them
+  and enlarge those, which tears a wall apart.
+- Vertices where another submesh or Mesh of the model continues are kept in every level, so a wall stays
+  closed where it was cut, whatever level each piece draws. Other open edges, such as the back of a stone in
+  its mortar, are simplified like the rest.
+- Hard edges may disappear with the detail they belong to, but edges where the texture coordinates jump stay.
+  Give the faces of a stone continuous texture coordinates to save more.
+- Normals and vertex colours count by the size of the parts, not of the whole Mesh.
 
 ## Environments
 
@@ -490,6 +503,7 @@ only those settings:
 | Model (`.gltf`, `.glb`, `.fbx`) | `scale` | `1` | Uniform scale of positions and node translations (greater than 0, at most 1000). |
 | | `lodCount` | `3` | Coarser [levels of detail](rendering.md#levels-of-detail) generated per submesh (0 to 3; 0 turns them off). |
 | | `lodReduction` | `0.5` | Fraction of the previous level's triangles each level aims for (0.1 to 0.9). |
+| | `lodMode` | `"general"` | What the levels are made for: `"general"` for single objects and foliage, `"assembly"` for walls, roofs and other solid parts put together (sidecar version 4). |
 | | `compressTextures` | `true` | Compress the model's images by their use in its materials. |
 | | `textureQuality` | `"normal"` | Encoder effort for the model's images: `"fast"`, `"normal"` or `"high"`. |
 | | `skins` | none | The [rig map](#rig-maps) corrections per skin (sidecar version 3). |

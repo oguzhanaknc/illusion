@@ -2760,8 +2760,10 @@ change the image visibly.
   rectangles and the turning light tested on the CPU against a texture that remembers its texels; images compared
   with an uncached renderer while the camera walks and turns, casters move, stop, hide and are destroyed, the sun
   turns and the view zooms (GPU test); no casters drawn while nothing changes; benchmark `render/shadow-caches-10k`.
-- SHADOW-3: Levels of detail for merged architecture: simplification that keeps the shared edges of separate parts
-  closed, so that walls do not open.
+- ✅ SHADOW-3: Levels of detail for merged architecture (`MeshLodMode::Assembly`, sidecar `lodMode`; ADR 0052 addendum):
+  no part is dropped, errors are judged by the size of the parts, and only the edges where other pieces of the model
+  continue are kept, so that walls do not open. Done: every stone of a test wall in every level, cuts between meshes
+  with their own origins closed at every pair of levels, texture seams kept.
 - GPU grass follows as TERRAIN-6.
 
 ## M9 — Upscaling and frame generation
