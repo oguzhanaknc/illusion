@@ -30,6 +30,7 @@ world.create(illusion::Transform{.position = {0.0f, 1.5f, 0.0f}},
 | `normalBias` | 0.2 | Metres the lookup point moves along the surface normal before the probes are weighted. |
 | `viewBias` | 0.1 | Metres the lookup point moves towards the camera. |
 | `data` | none | Baked probes (a `.probes` file of kind `Irradiance`); without it the volume lights nothing. |
+| `live` | false | Light what the probes see again while the scene runs (see "Live volumes"). |
 
 Fit the box to the space it lights and keep probes on both sides of each wall: a wall thinner than half the
 probe spacing can still let light through. Raise the biases when dark blotches appear on flat surfaces near
@@ -82,6 +83,33 @@ A probe that sees mostly the back faces of one-sided geometry is inside a wall o
 marks it dead, and the lighting leaves it out. The `.probes` file of a volume holds the SH and the distance maps
 of every probe, uncompressed (`ProbeKind::Irradiance`, `<illusion/assets/ProbeData.hpp>`). The
 `RenderAssetResolver` loads it into the runtime `RenderIrradianceVolume` Component.
+
+## Live volumes
+
+A baked volume keeps the light of the moment of its bake. With `live` on, the renderer lights the probes again
+while the scene runs: the diffuse light in a room follows the lantern carried through it, the sun that moves on
+and the sky that darkens (ADR 0077). Set `live` before the bake, because the data of a live volume also holds the
+surfaces each probe sees (base colour, normal, distance and emission, 2,304 bytes per probe). A live volume whose
+data has none shows its bake until it is baked again.
+
+```cpp
+world.get<illusion::IrradianceVolume>(hall).live = true; // then bake it
+```
+
+Each frame a compute pass lights these surfaces with the directional lights, the sky, up to 64 `PointLight`s and
+`SpotLight`s that reach the volume, and the light the volumes held after the last frame, so that light goes on
+bouncing. Whether a surface sees the sun or a lamp with `castShadows` is taken from what the probes around it see,
+not from shadow maps: the light does not change when the camera turns away. A `SpotLight` and a lamp without
+`castShadows` shine through walls here as they do elsewhere.
+
+`IrradianceVolumeSettings` bounds the cost: `liveProbesPerFrame` (512) probes are lit per frame, and when more are
+resident they take turns; 0 shows every volume as baked. `liveSmoothing` (0.15) is the time in seconds in which
+the probes follow a change. `RenderStats::irradianceProbesRelit` counts the probes lit in a frame. Frames whose
+`RenderView::deltaSeconds` is 0 light none.
+
+What the probes see is fixed by the bake: a door that opens or a wall that falls does not let light through, and a
+material that changes keeps its old colour. Bake again after such changes. Captures of reflection probes show the
+light of the bake.
 
 ## Specular occlusion and normalised reflections
 

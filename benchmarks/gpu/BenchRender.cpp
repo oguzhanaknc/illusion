@@ -219,8 +219,8 @@ namespace
 {
 
 // Baked data for a volume of @p counts probes: grey light from above, every probe live and 2 m from its
-// walls.
-std::shared_ptr<const ProbeData> benchmarkVolumeData(std::array<u32, 3> counts)
+// walls; with @p surfaces a surface map of grey walls around each.
+std::shared_ptr<const ProbeData> benchmarkVolumeData(std::array<u32, 3> counts, bool surfaces = false)
 {
     ProbeData data;
     data.kind = ProbeKind::Irradiance;
@@ -228,7 +228,8 @@ std::shared_ptr<const ProbeData> benchmarkVolumeData(std::array<u32, 3> counts)
     data.mipCount = 1;
     data.probeCounts = counts;
     const u32 probes = irradianceProbeCount(counts);
-    data.payload.resize(irradiancePayloadBytes(probes));
+    data.surfaceTexels = surfaces ? kIrradianceSurfaceTexels : 0u;
+    data.payload.resize(irradiancePayloadBytes(probes, data.surfaceTexels));
     const usize distanceTexels = static_cast<usize>(kIrradianceDistanceTexels) * kIrradianceDistanceTexels;
     for (u32 p = 0; p < probes; ++p)
     {
@@ -247,6 +248,13 @@ std::shared_ptr<const ProbeData> benchmarkVolumeData(std::array<u32, 3> counts)
     {
         std::memcpy(data.payload.data() + probes * kIrradianceShTexels * sizeof(u64) + t * sizeof(u32),
                     &moments, sizeof(moments));
+    }
+    const ProbeSurface wall{.albedo = 0xFF808080u, .normal = 0x7FFF7FFFu, .distance = 2.0f, .emission = 0};
+    const usize surfaceTexels = static_cast<usize>(data.surfaceTexels) * data.surfaceTexels * probes;
+    const usize firstSurface = data.payload.size() - surfaceTexels * sizeof(wall);
+    for (usize t = 0; t < surfaceTexels; ++t)
+    {
+        std::memcpy(data.payload.data() + firstSurface + t * sizeof(wall), &wall, sizeof(wall));
     }
     return std::make_shared<const ProbeData>(std::move(data));
 }
@@ -316,6 +324,49 @@ ILL_BENCHMARK("render/irradiance-volume-1080p", 8'000'000.0)
             "%.3f ms on the GPU\n",
             static_cast<double>(withProbes), static_cast<double>(withoutProbes),
             static_cast<double>(withProbes - withoutProbes));
+    }
+}
+
+ILL_BENCHMARK("render/irradiance-relight-512", 5'000'000.0)
+{
+    Scene scene(UVec2(kWidth, kHeight), true);
+    // 1,024 live probes, 512 of them lit per frame by the sun and eight lamps, four of them with shadows.
+    Transform at;
+    at.position = Vec3(0.0f, 3.0f, 0.0f);
+    IrradianceVolume volume;
+    volume.size = Vec3(60.0f, 8.0f, 40.0f);
+    volume.probeCounts = {16, 4, 16};
+    volume.live = true;
+    const Entity entity = scene.world.create(
+        at, volume, RenderIrradianceVolume{benchmarkVolumeData(volume.probeCounts, true), 0});
+    for (u32 i = 0; i < 8; ++i)
+    {
+        Transform lamp;
+        lamp.position = Vec3(static_cast<f32>(i) * 6.0f - 21.0f, 2.0f, 0.0f);
+        PointLight light;
+        light.castShadows = i % 2 == 0;
+        scene.world.create(lamp, light);
+    }
+    const auto shading = [&] {
+        f32 sum = 0.0f;
+        for (u32 frame = 0; frame < 60; ++frame)
+        {
+            scene.frame();
+            sum += scene.renderer->gpuTimings().shading;
+        }
+        return sum / 60.0f;
+    };
+    const f32 live = shading();
+    ILL_CHECK(scene.renderer->stats().irradianceProbesRelit == 512, "the benchmark must light 512 probes");
+    bench.batch(1).unit("frame").run("512 of 1,024 live probes lit by the sun and 8 lamps",
+                                     [&] { scene.frame(); });
+    scene.world.get<IrradianceVolume>(entity).live = false;
+    const f32 baked = shading();
+    if (scene.renderer->gpuTimings().valid)
+    {
+        std::printf("render/irradiance-relight-512: shading %.3f ms live, %.3f ms baked: relighting %.3f ms "
+                    "on the GPU\n",
+                    static_cast<double>(live), static_cast<double>(baked), static_cast<double>(live - baked));
     }
 }
 

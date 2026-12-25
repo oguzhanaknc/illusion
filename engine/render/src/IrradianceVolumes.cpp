@@ -86,6 +86,7 @@ void IrradianceVolumeSet::add(Entity entity, const Transform& transform, const I
     added.viewBias = std::max(volume.viewBias, 0.0f);
     added.counts = volume.probeCounts;
     added.data = data;
+    added.live = volume.live && data->surfaceTexels != 0;
 }
 
 bool IrradianceVolumeSet::update()
@@ -109,7 +110,8 @@ bool IrradianceVolumeSet::update()
     bool same = count == m_packed.size();
     for (u32 i = 0; same && i < count; ++i)
     {
-        same = m_packed[i].entity == m_candidates[i].entity && m_packed[i].data == m_candidates[i].data.get();
+        same = m_packed[i].entity == m_candidates[i].entity &&
+               m_packed[i].data == m_candidates[i].data.get() && m_packed[i].live == m_candidates[i].live;
     }
     m_resident.assign(m_candidates.begin(), m_candidates.begin() + count);
     u32 first = 0;
@@ -133,7 +135,7 @@ void IrradianceVolumeSet::pack()
     m_probes = 0;
     for (const Volume& volume : m_resident)
     {
-        m_packed.push_back(Packed{volume.entity, volume.data.get()});
+        m_packed.push_back(Packed{volume.entity, volume.data.get(), volume.live});
         m_probes += irradianceProbeCount(volume.counts);
     }
     if (m_probes == 0)
@@ -189,16 +191,50 @@ u32 IrradianceVolumeSet::buildRecords(const Frustum& frustum, std::span<GpuIrrad
         {
             continue;
         }
-        const Mat3 toBox = glm::transpose(glm::mat3_cast(volume.rotation));
-        GpuIrradianceVolume& record = out[count++];
-        record.worldToBox = Mat4(toBox);
-        record.worldToBox[3] = Vec4(-(toBox * volume.position), 1.0f);
-        record.halfSize = Vec4(volume.halfSize, volume.blendDistance);
-        record.counts = Vec4(static_cast<f32>(volume.counts[0]), static_cast<f32>(volume.counts[1]),
-                             static_cast<f32>(volume.counts[2]), static_cast<f32>(volume.firstProbe));
-        record.params = Vec4(volume.intensity, volume.normalBias, volume.viewBias, 0.0f);
+        out[count++] = record(volume);
     }
     return count;
+}
+
+u32 IrradianceVolumeSet::buildAllRecords(std::span<GpuIrradianceVolume, kMaxVolumes> out) const
+{
+    for (usize i = 0; i < m_resident.size(); ++i)
+    {
+        out[i] = record(m_resident[i]);
+    }
+    return resident();
+}
+
+u32 IrradianceVolumeSet::liveVolumes(std::span<LiveIrradianceVolume, kMaxVolumes> out) const
+{
+    u32 count = 0;
+    for (u32 i = 0; i < resident(); ++i)
+    {
+        const Volume& volume = m_resident[i];
+        if (volume.live)
+        {
+            out[count++] = LiveIrradianceVolume{volume.entity,
+                                                i,
+                                                volume.firstProbe,
+                                                irradianceProbeCount(volume.counts),
+                                                Sphere{volume.position, glm::length(volume.halfSize)},
+                                                volume.data.get()};
+        }
+    }
+    return count;
+}
+
+GpuIrradianceVolume IrradianceVolumeSet::record(const Volume& volume) noexcept
+{
+    const Mat3 toBox = glm::transpose(glm::mat3_cast(volume.rotation));
+    GpuIrradianceVolume record;
+    record.worldToBox = Mat4(toBox);
+    record.worldToBox[3] = Vec4(-(toBox * volume.position), 1.0f);
+    record.halfSize = Vec4(volume.halfSize, volume.blendDistance);
+    record.counts = Vec4(static_cast<f32>(volume.counts[0]), static_cast<f32>(volume.counts[1]),
+                         static_cast<f32>(volume.counts[2]), static_cast<f32>(volume.firstProbe));
+    record.params = Vec4(volume.intensity, volume.normalBias, volume.viewBias, 0.0f);
+    return record;
 }
 
 Vec3 IrradianceVolumeSet::probeAverage(const Volume& volume, u32 probe) const noexcept

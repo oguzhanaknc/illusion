@@ -64,7 +64,7 @@ ProbeData makeProbe(u32 size = 16, u32 mips = 5)
 }
 
 // An irradiance volume of @p counts probes whose texels count up, every probe live.
-ProbeData makeVolume(std::array<u32, 3> counts = {3, 2, 2})
+ProbeData makeVolume(std::array<u32, 3> counts = {3, 2, 2}, u32 surfaceTexels = 0)
 {
     ProbeData data;
     data.kind = ProbeKind::Irradiance;
@@ -73,7 +73,8 @@ ProbeData makeVolume(std::array<u32, 3> counts = {3, 2, 2})
     data.faceSize = kIrradianceDistanceTexels;
     data.mipCount = 1;
     data.probeCounts = counts;
-    data.payload.resize(irradiancePayloadBytes(irradianceProbeCount(counts)));
+    data.surfaceTexels = surfaceTexels;
+    data.payload.resize(irradiancePayloadBytes(irradianceProbeCount(counts), surfaceTexels));
     for (usize i = 0; i + 1 < data.payload.size(); i += 2)
     {
         const u16 half = glm::packHalf1x16(static_cast<f32>(i % 97) * 0.25f);
@@ -100,7 +101,7 @@ void reseal(std::vector<std::byte>& bytes)
 constexpr usize kVersionOffset = 8;
 constexpr usize kKindOffset = 12;
 constexpr usize kFormatOffset = 13;
-constexpr usize kReservedOffset = 14;
+constexpr usize kSurfaceTexelsOffset = 14;
 constexpr usize kFaceSizeOffset = 64;
 constexpr usize kMipCountOffset = 68;
 constexpr usize kCountsOffset = 72;
@@ -132,6 +133,7 @@ void checkSame(const ProbeData& a, const ProbeData& b)
     CHECK(a.mipCount == b.mipCount);
     CHECK(a.format == b.format);
     CHECK(a.probeCounts == b.probeCounts);
+    CHECK(a.surfaceTexels == b.surfaceTexels);
     CHECK(a.payload == b.payload);
 }
 
@@ -177,6 +179,44 @@ TEST_CASE("irradiance volume data round-trips through its file")
     const Expected<ProbeData, ProbeDataError> readLargest = decodeProbeData(encoded(largest));
     REQUIRE(readLargest.hasValue());
     CHECK(readLargest->probeCounts == largest.probeCounts);
+}
+
+TEST_CASE("the surface maps of an irradiance volume round-trip and are checked")
+{
+    const ProbeData volume = makeVolume({3, 2, 2}, kIrradianceSurfaceTexels);
+    REQUIRE(isValidProbeData(volume));
+    CHECK(volume.payload.size() == makeVolume().payload.size() + 12u * 12u * 12u * sizeof(ProbeSurface));
+    const std::vector<std::byte> good = encoded(volume);
+    const Expected<ProbeData, ProbeDataError> read = decodeProbeData(good);
+    REQUIRE(read.hasValue());
+    checkSame(*read, volume);
+
+    ProbeData data = makeVolume({3, 2, 2}, 8); // another side than the renderer reads
+    CHECK_FALSE(isValidProbeData(data));
+    data = makeProbe(4, 3);
+    data.surfaceTexels = kIrradianceSurfaceTexels;
+    CHECK_FALSE(isValidProbeData(data));
+    std::vector<std::byte> bytes = good;
+    poke(bytes, kSurfaceTexelsOffset, u16{0}); // the payload no longer matches
+    CHECK(errorOf(bytes) == ProbeDataError::Invalid);
+    bytes = good;
+    poke(bytes, kSurfaceTexelsOffset, u16{0xFFFF});
+    CHECK(errorOf(bytes) == ProbeDataError::Invalid);
+}
+
+TEST_CASE("files of version 2, which had no surface maps, are still read")
+{
+    const ProbeData volume = makeVolume();
+    std::vector<std::byte> bytes = encoded(volume);
+    poke(bytes, kVersionOffset, u32{2});
+    const Expected<ProbeData, ProbeDataError> read = decodeProbeData(bytes);
+    REQUIRE(read.hasValue());
+    checkSame(*read, volume);
+    bytes = encoded(makeVolume({3, 2, 2}, kIrradianceSurfaceTexels));
+    poke(bytes, kVersionOffset, u32{2});
+    CHECK(errorOf(bytes) == ProbeDataError::Invalid);
+    poke(bytes, kVersionOffset, u32{1});
+    CHECK(errorOf(bytes) == ProbeDataError::Version);
 }
 
 TEST_CASE("irradiance volume counts and payloads are checked")
@@ -318,7 +358,7 @@ TEST_CASE("decodeProbeData names what is wrong with malformed bytes")
     poke(bytes, kFormatOffset, u8{2});
     CHECK(errorOf(bytes) == ProbeDataError::Invalid);
     bytes = good;
-    poke(bytes, kReservedOffset, u16{1});
+    poke(bytes, kSurfaceTexelsOffset, u16{1});
     CHECK(errorOf(bytes) == ProbeDataError::Invalid);
     bytes = good;
     poke(bytes, kFaceSizeOffset, u32{8}); // the payload no longer matches

@@ -82,6 +82,7 @@ Record (ADR) olarak kaydedilir. Her kayıt bağlamı, kararı ve sonuçlarını 
 | [0074](https://github.com/oguzhanaknc/illusion/blob/main/docs/adr/0074-terrain.md) | `.terrain` tile'larında heightmap terrain: `[Terrain]` material Shader'ları üzerinden CDLOD ile çizim, Jolt height field'ları, boyanan katmanlar, delikler, streaming, octahedral impostor'lu bitki örtüsü, GPU çimi |
 | [0075](https://github.com/oguzhanaknc/illusion/blob/main/docs/adr/0075-shadow-caster-culling-and-caching.md) | Gölgesi görünümde hiçbir şeye düşmeyen caster'ların atlanması; duran caster'ların gölgelerinin cascade başına kayan haritalarda saklanması |
 | [0076](https://github.com/oguzhanaknc/illusion/blob/main/docs/adr/0076-gpu-grass.md) | Her zemin Mesh'inde, görünüm başına bir compute geçişiyle sıradan Mesh'lerin instance'ları olarak yerleştirilen ve uzaklıkla seyrelen çimen |
+| [0077](https://github.com/oguzhanaknc/illusion/blob/main/docs/adr/0077-live-irradiance-volumes.md) | Probe'ları, bake'in gördüğü yüzeylerden sahne çalışırken yeniden aydınlatılan ışınım hacimleri |
 
 Yeni bir karar önermek için `docs/adr/0000-template.md` dosyasını kopyalayın ve
 [katkıda bulunma rehberini](../contributing.md#architecture-decision-recordlar) izleyin.

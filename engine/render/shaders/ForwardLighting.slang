@@ -205,7 +205,8 @@ float3 environmentLighting(Surface surfaceIn, float roughness, float occlusion, 
     surface.irradianceAverage = 0.0;
     if (g_view.volumes.x > 0.5)
     {
-        const VolumeIrradiance volumes = irradianceVolumes(surface.position, surface.normal, surface.view);
+        const VolumeIrradiance volumes = irradianceVolumes(
+            surface.position, surface.normal, surface.view, uint(g_view.volumes.x));
         const float rest = 1.0 - volumes.coverage;
         irradiance = irradianceFromTexels(volumes.texels, surface.normal) / kPi + irradiance * rest;
         if (transmits)

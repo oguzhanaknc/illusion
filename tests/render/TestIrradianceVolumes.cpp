@@ -237,3 +237,43 @@ TEST_CASE("the average irradiance interpolates live probes, blends volumes and l
     REQUIRE(set.update());
     CHECK(set.averageIrradiance(Vec3(0.0f), sky) == doctest::Approx(luminanceOf(5.0f)).epsilon(1e-3));
 }
+
+TEST_CASE("a volume is live only with surface maps, and switching it packs the baked light again")
+{
+    const std::array<u32, 3> counts{2, 2, 2};
+    ProbeData surfaces = *uniformData(counts, 1.0f);
+    surfaces.surfaceTexels = kIrradianceSurfaceTexels;
+    surfaces.payload.resize(irradiancePayloadBytes(8, kIrradianceSurfaceTexels));
+    const auto withSurfaces = std::make_shared<const ProbeData>(std::move(surfaces));
+    const auto without = uniformData(counts, 1.0f);
+    IrradianceVolume live = volumeOf(counts, Vec3(4.0f), 1);
+    live.live = true;
+
+    IrradianceVolumeSet set;
+    set.configure(4);
+    const auto frame = [&] {
+        set.beginFrame();
+        set.add(entityAt(1), at(Vec3(1.0f, 0.0f, 0.0f)), volumeOf(counts, Vec3(4.0f), 2), without);
+        set.add(entityAt(2), at(Vec3(2.0f, 0.0f, 0.0f)), live, withSurfaces);
+        IrradianceVolume noMaps = volumeOf(counts, Vec3(4.0f), 0);
+        noMaps.live = true;
+        set.add(entityAt(3), at(Vec3(3.0f, 0.0f, 0.0f)), noMaps, without);
+        return set.update();
+    };
+    CHECK(frame());
+    CHECK_FALSE(frame());
+    std::array<LiveIrradianceVolume, IrradianceVolumeSet::kMaxVolumes> volumes;
+    REQUIRE(set.liveVolumes(volumes) == 1);
+    CHECK(volumes[0].record == 1);
+    CHECK(volumes[0].firstProbe == 8);
+    CHECK(volumes[0].probes == 8);
+    CHECK(volumes[0].bounds.center.x == 2.0f);
+    CHECK(volumes[0].data == withSurfaces.get());
+    std::array<GpuIrradianceVolume, IrradianceVolumeSet::kMaxVolumes> records;
+    REQUIRE(set.buildAllRecords(records) == 3);
+    CHECK(records[1].counts.w == 8.0f);
+
+    live.live = false;
+    CHECK(frame());
+    CHECK(set.liveVolumes(volumes) == 0);
+}

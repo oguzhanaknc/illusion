@@ -103,6 +103,8 @@ enum class RenderDebugView : u32
     /// The diffuse light the irradiance volumes give each surface (their probes' irradiance along the
     /// normal), tinted magenta where no volume covers it.
     IrradianceProbes,
+    /// Light the surfaces give off themselves: their emission and, for unlit materials, their base colour.
+    Emission,
 };
 
 /// Borrowed targets of the last render(), valid until resize or renderer destruction. Record overlays
@@ -188,6 +190,8 @@ struct RenderStats
     u32 irradianceVolumeUploads = 0;
     /// Active IrradianceVolumes with baked data beyond IrradianceVolumeSettings::volumes.
     u32 irradianceVolumesDropped = 0;
+    /// Probes of live volumes lit again this frame (at most IrradianceVolumeSettings::liveProbesPerFrame).
+    u32 irradianceProbesRelit = 0;
 };
 
 /// Completed GPU pass measurements in milliseconds, obtained without blocking the graphics queue.
@@ -237,6 +241,11 @@ struct IrradianceVolumeSettings
     bool enabled = true;
     /// Volumes kept on the GPU at once, 1 to 8: those of the highest priority, then the smallest.
     u32 volumes = 8;
+    /// Probes of live volumes (IrradianceVolume::live) lit again per frame. When more are resident, each is
+    /// lit every few frames. 0 shows live volumes with the light of their bake.
+    u32 liveProbesPerFrame = 512;
+    /// Seconds over which live volumes follow a change of the light (time constant); 0 follows at once.
+    f32 liveSmoothing = 0.15f;
 };
 
 /// Creation parameters for SceneRenderer.

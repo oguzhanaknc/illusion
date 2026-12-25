@@ -250,7 +250,10 @@ void reflectRenderComponents(ComponentRegistry& registry)
                 .advanced = true})
         .field("data", &IrradianceVolume::data,
                {.description = "Baked .probes file of the volume; empty: it lights nothing.",
-                .assetKind = AssetKind::Probes});
+                .assetKind = AssetKind::Probes})
+        .field("live", &IrradianceVolume::live,
+               {.description = "Light what the probes see again while the scene runs, so that the indirect "
+                               "light follows the sun, the lamps and the sky. Set it before the bake."});
     reflect<Camera>("illusion.Camera", 4, registry)
         .meta({.displayName = "Camera",
                .category = "Rendering",

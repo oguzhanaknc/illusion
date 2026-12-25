@@ -42,6 +42,7 @@ struct BakeVolume
     Quat rotation{1.0f, 0.0f, 0.0f, 0.0f};
     Vec3 halfSize{0.0f};
     std::array<u32, 3> counts{0, 0, 0};
+    bool live = false;
 };
 
 bool finiteVolume(const Transform& transform, const IrradianceVolume& volume) noexcept
@@ -58,6 +59,13 @@ constexpr std::array<Vec3, 6> kFaceForward{Vec3(1, 0, 0),  Vec3(-1, 0, 0), Vec3(
                                            Vec3(0, -1, 0), Vec3(0, 0, 1),  Vec3(0, 0, -1)};
 constexpr std::array<Vec3, 6> kFaceUp{Vec3(0, 1, 0), Vec3(0, 1, 0), Vec3(0, 0, -1),
                                       Vec3(0, 0, 1), Vec3(0, 1, 0), Vec3(0, 1, 0)};
+
+// The layers of a capture and the views that show them; volumes that are not live take the first alone.
+constexpr std::array<std::pair<IrradianceBaker::Layer, RenderDebugView>, 4> kCaptureLayers{
+    std::pair{IrradianceBaker::Layer::Lit, RenderDebugView::Lit},
+    std::pair{IrradianceBaker::Layer::Unlit, RenderDebugView::Unlit},
+    std::pair{IrradianceBaker::Layer::Emission, RenderDebugView::Emission},
+    std::pair{IrradianceBaker::Layer::Normals, RenderDebugView::Normals}};
 
 } // namespace
 
@@ -185,7 +193,7 @@ bakeIrradianceVolumes(RenderDevice& device, RenderResources& resources, World& w
             {
                 volumes.push_back(BakeVolume{entity, transform.position, glm::normalize(transform.rotation),
                                              glm::abs(volume.size * transform.scale) * 0.5f,
-                                             volume.probeCounts});
+                                             volume.probeCounts, volume.live});
             }
         });
     std::sort(volumes.begin(), volumes.end(),
@@ -213,6 +221,7 @@ bakeIrradianceVolumes(RenderDevice& device, RenderResources& resources, World& w
     rendererDesc.gpuTimers = false;
     rendererDesc.backgroundPipelines = false;
     rendererDesc.reflectionProbes.capturesPerFrame = kBakeCapturesPerFrame;
+    rendererDesc.irradianceVolumes.liveProbesPerFrame = 0;
     const std::unique_ptr<SceneRenderer> renderer = SceneRenderer::create(device, resources, rendererDesc);
     nvrhi::TextureDesc targetDesc;
     targetDesc.width = IrradianceBaker::kCaptureSize;
@@ -294,7 +303,9 @@ bakeIrradianceVolumes(RenderDevice& device, RenderResources& resources, World& w
             const f32 nearPlane = std::min(0.05f, 0.1f * std::min({spacing.x, spacing.y, spacing.z}));
             // Points are looked up within a cell of a probe; what lies much farther counts as open space.
             const f32 maxDistance = 2.0f * glm::length(spacing);
-            if (!baker.prepare(probes))
+            // Live volumes also keep what the views show without light, which every pass sees the same.
+            const bool surfaces = volume.live && bounce + 1 == bounces;
+            if (!baker.prepare(probes, surfaces))
             {
                 restore();
                 return unexpected(IrradianceVolumeBakeError::Renderer);
@@ -311,17 +322,23 @@ bakeIrradianceVolumes(RenderDevice& device, RenderResources& resources, World& w
                 const Vec3 position = volume.position + volume.rotation * local;
                 for (u32 face = 0; face < 6; ++face)
                 {
-                    submit([&](nvrhi::ICommandList* commands) {
-                        view.view = glm::lookAt(position, position + kFaceForward[face], kFaceUp[face]);
-                        view.position = position;
-                        renderer->render(commands, target, world, view, desc.jobs);
-                        const RenderViewTargets& targets = renderer->viewTargets();
-                        baker.captureFace(commands, targets.hdr, targets.depth, face, nearPlane, maxDistance);
-                        if (face == 5)
-                        {
-                            baker.finishProbe(commands, probe);
-                        }
-                    });
+                    view.view = glm::lookAt(position, position + kFaceForward[face], kFaceUp[face]);
+                    view.position = position;
+                    const usize layers = surfaces ? kCaptureLayers.size() : 1u;
+                    for (usize layer = 0; layer < layers; ++layer)
+                    {
+                        renderer->setDebugView(kCaptureLayers[layer].second);
+                        submit([&](nvrhi::ICommandList* commands) {
+                            renderer->render(commands, target, world, view, desc.jobs);
+                            const RenderViewTargets& targets = renderer->viewTargets();
+                            baker.captureFace(commands, targets.hdr, targets.depth,
+                                              kCaptureLayers[layer].first, face, nearPlane, maxDistance);
+                            if (face == 5 && layer + 1 == layers)
+                            {
+                                baker.finishProbe(commands, probe);
+                            }
+                        });
+                    }
                 }
             }
             std::optional<std::vector<std::byte>> payload = baker.readPayload();
@@ -341,6 +358,7 @@ bakeIrradianceVolumes(RenderDevice& device, RenderResources& resources, World& w
             data.faceSize = kIrradianceDistanceTexels;
             data.mipCount = 1;
             data.probeCounts = volume.counts;
+            data.surfaceTexels = surfaces ? kIrradianceSurfaceTexels : 0u;
             data.payload = std::move(*payload);
             baked.push_back(BakedIrradianceVolume{volume.entity, std::move(data)});
         }

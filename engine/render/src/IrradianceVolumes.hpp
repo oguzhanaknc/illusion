@@ -30,6 +30,17 @@ struct GpuIrradianceVolume
 };
 static_assert(sizeof(GpuIrradianceVolume) == 112);
 
+// A resident volume that is lit while the scene runs (docs/adr/0077-live-irradiance-volumes.md).
+struct LiveIrradianceVolume
+{
+    Entity entity;
+    u32 record = 0;                  // its index in the records of buildAllRecords()
+    u32 firstProbe = 0;              // in the atlases
+    u32 probes = 0;                  // of the volume
+    Sphere bounds;                   // around its box
+    const ProbeData* data = nullptr; // with surface maps
+};
+
 class IrradianceVolumeSet
 {
 public:
@@ -67,9 +78,13 @@ public:
     // Writes the records of the resident volumes whose box may reach into @p frustum, in blending order, at
     // most @p out.size(); returns how many.
     [[nodiscard]] u32 buildRecords(const Frustum& frustum, std::span<GpuIrradianceVolume> out) const;
-    // Average irradiance (luminance of the SH's first coefficient) at @p point of the resident volumes
-    // blended as the forward passes blend them, plus the sky's first coefficient @p sky for the weight they
-    // leave; live probes are interpolated without visibility.
+    // Writes the records of all resident volumes, in blending order; returns how many.
+    [[nodiscard]] u32 buildAllRecords(std::span<GpuIrradianceVolume, kMaxVolumes> out) const;
+    // Writes the resident volumes that are live and whose data holds surface maps; returns how many.
+    [[nodiscard]] u32 liveVolumes(std::span<LiveIrradianceVolume, kMaxVolumes> out) const;
+    // Average irradiance of the baked data (luminance of the SH's first coefficient) at @p point of the
+    // resident volumes blended as the forward passes blend them, plus the sky's first coefficient @p sky for
+    // the weight they leave; live probes are interpolated without visibility.
     [[nodiscard]] f32 averageIrradiance(Vec3 point, Vec3 sky) const noexcept;
 
     // Volumes resident after update().
@@ -94,14 +109,17 @@ private:
         std::array<u32, 3> counts{0, 0, 0};
         std::shared_ptr<const ProbeData> data;
         u32 firstProbe = 0;
+        bool live = false;
     };
     struct Packed
     {
         Entity entity;
         const ProbeData* data = nullptr;
+        bool live = false; // the atlases then hold relit light, not the data's
     };
 
     void pack();
+    [[nodiscard]] static GpuIrradianceVolume record(const Volume& volume) noexcept;
     [[nodiscard]] Vec3 probeAverage(const Volume& volume, u32 probe) const noexcept;
 
     std::vector<Volume> m_candidates;

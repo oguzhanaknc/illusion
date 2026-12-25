@@ -30,6 +30,7 @@ world.create(illusion::Transform{.position = {0.0f, 1.5f, 0.0f}},
 | `normalBias` | 0.2 | Probe'lar ağırlıklandırılmadan önce arama noktasının yüzey normali boyunca kaydığı metre. |
 | `viewBias` | 0.1 | Arama noktasının kameraya doğru kaydığı metre. |
 | `data` | yok | Bake edilmiş probe'lar (`Irradiance` türünde bir `.probes` dosyası); o olmadan hacim hiçbir şeyi aydınlatmaz. |
+| `live` | false | Probe'ların gördüklerini sahne çalışırken yeniden aydınlat (bkz. "Canlı hacimler"). |
 
 Kutuyu aydınlattığı alana oturtun ve her duvarın iki yanında probe bulundurun: probe aralığının yarısından ince
 bir duvar yine de ışık geçirebilir. Duvarların yakınındaki düz yüzeylerde karanlık lekeler görünürse bias'ları
@@ -84,6 +85,33 @@ içindedir: bake onu ölü olarak işaretler ve aydınlatma onu dışarıda bır
 probe'un SH'sini ve uzaklık haritalarını sıkıştırılmadan tutar (`ProbeKind::Irradiance`,
 `<illusion/assets/ProbeData.hpp>`). `RenderAssetResolver` onu çalışma zamanı `RenderIrradianceVolume`
 Component'ine yükler.
+
+## Canlı hacimler
+
+Bake edilmiş bir hacim, bake anının ışığını saklar. `live` açıkken renderer probe'ları sahne çalışırken yeniden
+aydınlatır: bir odanın dağınık ışığı içinden geçirilen feneri, ilerleyen güneşi ve kararan gökyüzünü izler
+(ADR 0077). `live`'ı bake'ten önce açın; çünkü canlı bir hacmin verisi her probe'un gördüğü yüzeyleri de tutar
+(taban rengi, normal, uzaklık ve emission, probe başına 2.304 bayt). Verisinde bunlar olmayan canlı bir hacim,
+yeniden bake edilene kadar bake'ini gösterir.
+
+```cpp
+world.get<illusion::IrradianceVolume>(hall).live = true; // then bake it
+```
+
+Her karede bir compute geçişi bu yüzeyleri directional light'larla, gökyüzüyle, hacme ulaşan en fazla 64
+`PointLight` ve `SpotLight` ile ve hacimlerin son kareden sonra tuttuğu ışıkla aydınlatır; böylece ışık sekmeye
+devam eder. Bir yüzeyin güneşi ya da `castShadows` açık bir lambayı görüp görmediği shadow map'lerden değil,
+çevresindeki probe'ların gördüklerinden alınır: kamera başka yöne döndüğünde ışık değişmez. Bir `SpotLight` ve
+`castShadows`'u kapalı bir lamba, başka yerlerde olduğu gibi burada da duvarların içinden geçer.
+
+Maliyeti `IrradianceVolumeSettings` sınırlar: karede `liveProbesPerFrame` (512) probe aydınlatılır, daha fazlası
+yerleşikse sırayla aydınlatılırlar; 0 her hacmi bake edildiği gibi gösterir. `liveSmoothing` (0.15), probe'ların
+bir değişikliği izlediği saniye cinsinden süredir. `RenderStats::irradianceProbesRelit` bir karede aydınlatılan
+probe'ları sayar. `RenderView::deltaSeconds`'ı 0 olan kareler hiçbirini aydınlatmaz.
+
+Probe'ların gördüğü şeyi bake belirler: açılan bir kapı ya da yıkılan bir duvar ışığı içeri almaz, değişen bir
+Material eski rengini korur. Böyle değişikliklerden sonra yeniden bake edin. Yansıma probe'larının yakalamaları
+bake'in ışığını gösterir.
 
 ## Specular occlusion ve normalize edilmiş yansımalar
 

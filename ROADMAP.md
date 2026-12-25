@@ -2778,6 +2778,10 @@ change the image visibly.
   default; PROBE-4 gave them to the other lights only). Done: a small caster's contact shadow by day and by night, none
   while the atmosphere casts no shadows, none beyond `maxDistance` and none in probe bakes (GPU tests); the showcase
   sets the field.
+- ✅ GI-1: Irradiance volumes lit while the scene runs (`IrradianceVolume::live`, off by default; ADR 0077). Done: the
+  light of an unchanged scene stays that of its bake, a changed one reaches that of a new bake, also out of the
+  camera's view; closed rooms stay dark under a sun outside; probes beyond the budget take turns and end with the
+  same light (GPU tests); benchmark `render/irradiance-relight-512`.
 
 ## M9 — Upscaling and frame generation
 

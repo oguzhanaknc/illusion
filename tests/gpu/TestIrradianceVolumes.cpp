@@ -9,6 +9,7 @@
 #include <illusion/assets/Image.hpp>
 #include <illusion/assets/Mesh.hpp>
 #include <illusion/assets/ProbeData.hpp>
+#include <illusion/assets/ShaderAsset.hpp>
 #include <illusion/ecs/World.hpp>
 #include <illusion/platform/FileSystem.hpp>
 #include <illusion/render/Components.hpp>
@@ -24,15 +25,23 @@
 #include <glm/gtc/packing.hpp>
 
 #include <algorithm>
+#include <array>
 #include <cstdlib>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
+#include <limits>
 #include <memory>
 #include <sstream>
 #include <string>
 #include <string_view>
 #include <vector>
+
+namespace illusion::test_shaders
+{
+// tests/data/shaders/Unlit.shader, compiled at build time (tests/CMakeLists.txt).
+std::span<const std::byte> unlitShader() noexcept;
+} // namespace illusion::test_shaders
 
 using namespace illusion;
 
@@ -527,4 +536,282 @@ TEST_CASE("the bake restores the volumes' runtime data and turning volumes off l
     const auto none = bakeIrradianceVolumes(*fixture.device, *fixture.resources, empty, desc);
     REQUIRE(none.hasValue());
     CHECK(none->empty());
+}
+
+// --- live volumes (docs/adr/0077-live-irradiance-volumes.md)
+// ---------------------------------------------------
+
+namespace
+{
+
+// The faces of the middle wall in the left and in the right room, seen from inside the volume.
+constexpr Vec3 kLeftFace(-0.1f, 1.2f, 0.0f);
+constexpr Vec3 kRightFace(0.1f, 1.2f, 0.0f);
+
+// Luminance of @p point (a point of the middle wall) without point lights' direct light on it.
+f32 wallLight(Fixture& fixture, SceneRenderer& renderer, World& world, Vec3 point)
+{
+    fixture.lookFrom(Vec3(point.x < 0.0f ? -2.5f : 2.5f, 1.6f, 0.8f), point);
+    fixture.view.deltaSeconds = 0.0f; // looks without lighting the volumes again
+    fixture.render(renderer, world);
+    CHECK(renderer.stats().irradianceProbesRelit == 0);
+    return luminance(fixture.radiance(renderer, point));
+}
+
+// Renders @p frames frames of a tenth of a second.
+void run(Fixture& fixture, SceneRenderer& renderer, World& world, u32 frames)
+{
+    for (u32 i = 0; i < frames; ++i)
+    {
+        fixture.view.deltaSeconds = 0.1f;
+        fixture.render(renderer, world);
+        fixture.device->waitIdle(); // the constant buffers hold a few frames only
+        fixture.device->collectGarbage();
+    }
+}
+
+// A lamp under the ceiling whose light shines away from the middle wall, towards the outer wall of the room
+// on the side @p x points to.
+Entity addSpot(World& world, f32 x)
+{
+    Transform transform;
+    transform.position = Vec3(x > 0.0f ? 1.0f : -1.0f, 1.5f, 0.0f);
+    transform.rotation = glm::quatLookAt(Vec3(x > 0.0f ? 1.0f : -1.0f, 0.0f, 0.0f), Vec3(0, 1, 0));
+    SpotLight light;
+    light.intensity = 40.0f;
+    light.range = 12.0f;
+    return world.create(transform, light);
+}
+
+} // namespace
+
+TEST_CASE("a live volume whose light has not changed keeps the light of its bake")
+{
+    Fixture fixture;
+    World world;
+    fixture.addRooms(world);
+    const Entity volume = addRoomVolume(world);
+    world.get<IrradianceVolume>(volume).live = true;
+    addSpot(world, -1.0f);
+    const ProbeData data = bakeOne(fixture, world);
+    REQUIRE(isValidProbeData(data));
+    CHECK(data.surfaceTexels == kIrradianceSurfaceTexels);
+    attach(world, volume, data);
+    auto renderer = SceneRenderer::create(*fixture.device, *fixture.resources, description(false));
+    REQUIRE(renderer != nullptr);
+    const f32 baked = wallLight(fixture, *renderer, world, kLeftFace);
+    run(fixture, *renderer, world, 1);
+    CHECK(renderer->stats().irradianceProbesRelit == 36);
+    run(fixture, *renderer, world, 30);
+    const f32 live = wallLight(fixture, *renderer, world, kLeftFace);
+    const f32 dark = wallLight(fixture, *renderer, world, kRightFace);
+    MESSAGE("baked ", baked, " live ", live, " behind the wall ", dark);
+    CHECK(baked > 0.05f);
+    // The bake stops at its second bounce; the live light goes on and may be a little brighter.
+    CHECK(live > 0.9f * baked);
+    CHECK(live < 1.15f * baked);
+    CHECK(dark < 0.03f * live);
+}
+
+TEST_CASE("the indirect light of a live volume follows its lamps, that of a baked one does not")
+{
+    Fixture fixture;
+    World world;
+    fixture.addRooms(world);
+    const Entity volume = addRoomVolume(world);
+    world.get<IrradianceVolume>(volume).live = true;
+    const Entity left = addSpot(world, -1.0f);
+    const ProbeData before = bakeOne(fixture, world);
+    world.destroy(left);
+    addSpot(world, 1.0f);
+    const ProbeData after = bakeOne(fixture, world);
+    attach(world, volume, after);
+    auto reference = SceneRenderer::create(*fixture.device, *fixture.resources, description(false));
+    REQUIRE(reference != nullptr);
+    const f32 expectedLeft = wallLight(fixture, *reference, world, kLeftFace);
+    const f32 expectedRight = wallLight(fixture, *reference, world, kRightFace);
+
+    attach(world, volume, before);
+    auto renderer = SceneRenderer::create(*fixture.device, *fixture.resources, description(false));
+    REQUIRE(renderer != nullptr);
+    const f32 oldRight = wallLight(fixture, *renderer, world, kRightFace);
+    // The camera stays in the left room: the light behind the wall is followed out of sight.
+    fixture.lookFrom(Vec3(-2.5f, 1.6f, 0.8f), kLeftFace);
+    run(fixture, *renderer, world, 40);
+    const f32 liveLeft = wallLight(fixture, *renderer, world, kLeftFace);
+    const f32 liveRight = wallLight(fixture, *renderer, world, kRightFace);
+    MESSAGE("right wall: old ", oldRight, " live ", liveRight, " baked again ", expectedRight,
+            "; left wall: live ", liveLeft, " baked again ", expectedLeft);
+    CHECK(liveRight > 0.9f * expectedRight);
+    CHECK(liveRight < 1.15f * expectedRight);
+    // The panel of the left room still glows.
+    CHECK(liveLeft > 0.9f * expectedLeft);
+    CHECK(liveLeft < 1.15f * expectedLeft);
+    CHECK(oldRight < 0.2f * expectedRight);
+
+    // No longer live: the atlases go back to the light of the bake.
+    world.get<IrradianceVolume>(volume).live = false;
+    CHECK(wallLight(fixture, *renderer, world, kRightFace) == doctest::Approx(oldRight).epsilon(0.02));
+    run(fixture, *renderer, world, 1);
+    CHECK(renderer->stats().irradianceProbesRelit == 0);
+}
+
+TEST_CASE("live probes beyond the budget take turns and end with the same light")
+{
+    Fixture fixture;
+    World world;
+    fixture.addRooms(world);
+    const Entity volume = addRoomVolume(world);
+    world.get<IrradianceVolume>(volume).live = true;
+    attach(world, volume, bakeOne(fixture, world));
+    addSpot(world, 1.0f);
+    std::array<f32, 2> light{};
+    for (usize i = 0; i < light.size(); ++i)
+    {
+        SceneRendererDesc desc = description(false);
+        desc.irradianceVolumes.liveProbesPerFrame = i == 0 ? 512 : 10;
+        auto renderer = SceneRenderer::create(*fixture.device, *fixture.resources, desc);
+        REQUIRE(renderer != nullptr);
+        fixture.lookFrom(Vec3(2.5f, 1.6f, 0.8f), kRightFace);
+        u32 relit = 0;
+        for (u32 frame = 0; frame < 80; ++frame)
+        {
+            run(fixture, *renderer, world, 1);
+            CHECK(renderer->stats().irradianceProbesRelit <= desc.irradianceVolumes.liveProbesPerFrame);
+            relit += frame < 4 ? renderer->stats().irradianceProbesRelit : 0;
+        }
+        CHECK(relit == (i == 0 ? 4u * 36u : 36u));
+        light[i] = wallLight(fixture, *renderer, world, kRightFace);
+    }
+    CHECK(light[0] > 0.05f);
+    CHECK(light[1] == doctest::Approx(light[0]).epsilon(0.03));
+}
+
+TEST_CASE("a live volume in a closed room gets no light of the sun outside")
+{
+    Fixture fixture;
+    World world;
+    fixture.addRooms(world);
+    const Entity volume = addRoomVolume(world);
+    world.get<IrradianceVolume>(volume).live = true;
+    attach(world, volume, bakeOne(fixture, world));
+    auto renderer = SceneRenderer::create(*fixture.device, *fixture.resources, description(false));
+    REQUIRE(renderer != nullptr);
+    run(fixture, *renderer, world, 20);
+    const f32 before = wallLight(fixture, *renderer, world, kLeftFace);
+    Transform sun;
+    sun.rotation = glm::quatLookAt(glm::normalize(Vec3(-0.4f, -1.0f, -0.2f)), Vec3(0, 1, 0));
+    DirectionalLight light;
+    light.intensity = 20.0f;
+    light.castShadows = true;
+    world.create(sun, light);
+    run(fixture, *renderer, world, 20);
+    CHECK(wallLight(fixture, *renderer, world, kLeftFace) == doctest::Approx(before).epsilon(0.05));
+}
+
+TEST_CASE("the light of a live volume settles between white walls, whatever its intensity")
+{
+    Fixture fixture;
+    World world;
+    fixture.addRooms(world);
+    // The box reaches into the walls, so every surface takes light from the volume and gives it back.
+    Transform transform;
+    transform.position = Vec3(0.0f, 1.5f, 0.0f);
+    IrradianceVolume component;
+    component.size = Vec3(8.3f, 3.3f, 4.3f);
+    component.probeCounts = {6, 3, 4};
+    component.blendDistance = 0.0f;
+    component.intensity = 4.0f;
+    component.live = true;
+    const Entity volume = world.create(transform, component);
+    attach(world, volume, bakeOne(fixture, world));
+    SceneRendererDesc desc = description(false);
+    desc.irradianceVolumes.liveSmoothing = 0.0f;
+    desc.irradianceVolumes.liveProbesPerFrame = std::numeric_limits<u32>::max(); // no limit
+    auto renderer = SceneRenderer::create(*fixture.device, *fixture.resources, desc);
+    REQUIRE(renderer != nullptr);
+    run(fixture, *renderer, world, 60);
+    const f32 early = wallLight(fixture, *renderer, world, kLeftFace);
+    run(fixture, *renderer, world, 60);
+    const f32 late = wallLight(fixture, *renderer, world, kLeftFace);
+    INFO("after 60 frames ", early, ", after 120 ", late);
+    CHECK(early > 0.05f);
+    CHECK(late < 1.05f * early);
+}
+
+TEST_CASE("an unlit panel goes on lighting a live volume")
+{
+    Fixture fixture;
+    const std::optional<ShaderAsset> asset = deserializeShader(test_shaders::unlitShader());
+    REQUIRE(asset.has_value());
+    MaterialDesc panel;
+    panel.shader = fixture.resources->createShader(*asset, "Unlit");
+    World world;
+    fixture.addRooms(world);
+    // In the right room, whose walls nothing else lights.
+    fixture.addBox(world, Vec3(3.8f, 0.2f, -1.9f), Vec3(3.95f, 2.8f, 1.9f),
+                   fixture.resources->createMaterial(panel));
+    const Entity volume = addRoomVolume(world);
+    world.get<IrradianceVolume>(volume).live = true;
+    attach(world, volume, bakeOne(fixture, world));
+    auto renderer = SceneRenderer::create(*fixture.device, *fixture.resources, description(false));
+    REQUIRE(renderer != nullptr);
+    const f32 baked = wallLight(fixture, *renderer, world, kRightFace);
+    run(fixture, *renderer, world, 20);
+    CHECK(baked > 0.02f);
+    CHECK(wallLight(fixture, *renderer, world, kRightFace) == doctest::Approx(baked).epsilon(0.1));
+}
+
+TEST_CASE("without a sky the openings of a live volume keep the light of the background")
+{
+    Fixture fixture;
+    World world;
+    fixture.addBox(world, Vec3(-0.1f, 0.0f, -2.0f), Vec3(0.1f, 3.0f, 2.0f), fixture.white);
+    const Entity volume = addRoomVolume(world);
+    world.get<IrradianceVolume>(volume).live = true;
+    SceneRendererDesc desc = description(false);
+    desc.clearColor = Vec4(0.5f, 0.6f, 0.7f, 1.0f);
+    IrradianceVolumeBakeDesc bake;
+    bake.renderer = desc;
+    auto baked = bakeIrradianceVolumes(*fixture.device, *fixture.resources, world, bake);
+    REQUIRE(baked.hasValue());
+    REQUIRE(baked->size() == 1);
+    attach(world, volume, baked->front().data);
+    auto renderer = SceneRenderer::create(*fixture.device, *fixture.resources, desc);
+    REQUIRE(renderer != nullptr);
+    const f32 before = wallLight(fixture, *renderer, world, kLeftFace);
+    run(fixture, *renderer, world, 20);
+    CHECK(before > 0.2f);
+    CHECK(wallLight(fixture, *renderer, world, kLeftFace) == doctest::Approx(before).epsilon(0.1));
+}
+
+TEST_CASE("a live volume keeps its light while other volumes come and go")
+{
+    Fixture fixture;
+    World world;
+    fixture.addRooms(world);
+    const Entity volume = addRoomVolume(world);
+    world.get<IrradianceVolume>(volume).live = true;
+    const ProbeData data = bakeOne(fixture, world);
+    attach(world, volume, data);
+    addSpot(world, 1.0f);
+    auto renderer = SceneRenderer::create(*fixture.device, *fixture.resources, description(false));
+    REQUIRE(renderer != nullptr);
+    run(fixture, *renderer, world, 20);
+    const f32 lit = wallLight(fixture, *renderer, world, kRightFace);
+    CHECK(lit > 0.05f);
+
+    // A volume before it moves its probes in the atlas (from the first row across two), and one after the
+    // other the atlases are packed for both, then for it alone.
+    IrradianceVolume other = world.get<IrradianceVolume>(volume);
+    other.priority = 1;
+    Transform away;
+    away.position = Vec3(0.0f, 100.0f, 0.0f);
+    const Entity second = world.create(away, other);
+    attach(world, second, data);
+    CHECK(wallLight(fixture, *renderer, world, kRightFace) == doctest::Approx(lit).epsilon(0.01));
+    CHECK(renderer->stats().irradianceVolumeUploads == 1);
+    world.destroy(second);
+    CHECK(wallLight(fixture, *renderer, world, kRightFace) == doctest::Approx(lit).epsilon(0.01));
+    CHECK(renderer->stats().irradianceVolumeUploads == 1);
 }

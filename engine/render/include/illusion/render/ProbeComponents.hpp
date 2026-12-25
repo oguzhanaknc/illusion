@@ -72,6 +72,10 @@ struct IrradianceVolume
     f32 viewBias = 0.1f;   ///< Metres the lookup point moves towards the camera before sampling.
     /// Baked data (a `.probes` file of kind Irradiance); empty: the volume lights nothing.
     AssetRef data;
+    /// Light the surfaces the probes saw in the bake again while the scene runs, so that the indirect light
+    /// follows the sun, the lamps and the sky (docs/adr/0077-live-irradiance-volumes.md). Set it before the
+    /// bake: the data then also holds those surfaces. False shows the light of the bake.
+    bool live = false;
 };
 
 } // namespace illusion

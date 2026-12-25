@@ -82,6 +82,7 @@ records rather than user documentation.
 | [0074](https://github.com/oguzhanaknc/illusion/blob/main/docs/adr/0074-terrain.md) | Heightmap terrain in `.terrain` tiles drawn by CDLOD through `[Terrain]` material shaders, Jolt height fields, painted layers, holes, streaming, vegetation with octahedral impostors, GPU grass |
 | [0075](https://github.com/oguzhanaknc/illusion/blob/main/docs/adr/0075-shadow-caster-culling-and-caching.md) | Shadow casters left out when their shadow falls on nothing in the view; shadows of still casters kept in scrolling maps per cascade |
 | [0076](https://github.com/oguzhanaknc/illusion/blob/main/docs/adr/0076-gpu-grass.md) | Grass placed by a compute pass per view as instances of ordinary Meshes on any ground mesh, thinned with distance |
+| [0077](https://github.com/oguzhanaknc/illusion/blob/main/docs/adr/0077-live-irradiance-volumes.md) | Irradiance volumes whose probes are lit again while the scene runs, from the surfaces the bake saw |
 
 To propose a new decision, copy `docs/adr/0000-template.md` and follow the
 [contributing guide](../contributing.md#architecture-decision-records).

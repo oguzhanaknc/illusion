@@ -2,24 +2,10 @@
 // (docs/adr/0073-reflection-and-irradiance-probes.md).
 
 #include "IrradianceBakeCommon.slang"
+#include "Octahedral.slang"
 
 Texture2DArray<float> g_distanceCapture : register(t0);
 RWStructuredBuffer<float2> g_distanceOutput : register(u0); // kDistanceTexels squared per probe
-
-float2 signNotZero(float2 v)
-{
-    return float2(v.x >= 0.0 ? 1.0 : -1.0, v.y >= 0.0 ? 1.0 : -1.0);
-}
-
-float3 octahedralDecode(float2 e)
-{
-    float3 v = float3(e, 1.0 - abs(e.x) - abs(e.y));
-    if (v.z < 0.0)
-    {
-        v.xy = (1.0 - abs(v.yx)) * signNotZero(v.xy);
-    }
-    return normalize(v);
-}
 
 // The interior texel whose value the texel @p texel of the map holds: itself, or for a border texel the one
 // across the octahedron's fold, so that bilinear filtering is continuous over the edges.

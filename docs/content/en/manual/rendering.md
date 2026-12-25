@@ -766,7 +766,7 @@ the screen and 32 depth slices, and a pixel loops only over the lights of its cl
 hundreds of lamps and each costs only where it reaches (ADR 0072). `stats().localLights` counts the lights
 drawn and `stats().clusterLightsDropped` the cluster entries that did not fit (normally 0). The debug view
 `RenderDebugView::LightComplexity` colours each pixel by the number of lights it loops over, from blue (none)
-to red (32 or more). Spot lights cast no shadow maps; up to 4 point lights do (see above). Both can cast
+to red (32 or more), and `RenderDebugView::Emission` shows only the light surfaces give off. Spot lights cast no shadow maps; up to 4 point lights do (see above). Both can cast
 [contact shadows](#contact-shadows).
 
 ### Screen-space reflections

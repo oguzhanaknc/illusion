@@ -10,6 +10,10 @@ version changes are in the contributor guide ("Versions and releases"). The vers
 
 ### Added
 
+- Live irradiance volumes (GI-1, ADR 0077): with `IrradianceVolume::live` (off by default) the probes are lit again
+  while the scene runs, so the diffuse light in a room follows its lamps, the time of day and the sky.
+  `IrradianceVolumeSettings::liveProbesPerFrame` and `liveSmoothing`, `RenderStats::irradianceProbesRelit`, `RenderDebugView::Emission`,
+  `ProbeSurface`; `.probes` files are version 3 (version 2 is still read). The module API version is 29.
 - Contact shadows of the sun and moon of a `SkyAtmosphere` (SHADOW-5): `SkyAtmosphere::contactShadows`, on by default,
   so scenes with one get them now. The module API version is 28. Contact shadows of the sun and moon end at
   `ContactShadowSettings::maxDistance`, and probe captures and bakes draw none.

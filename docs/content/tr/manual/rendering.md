@@ -791,7 +791,8 @@ fazlası `stats().lightsDropped` içinde sayılır. Renderer onları her kare cl
 seviyede yüzlerce lamba olabilir ve her biri yalnızca ulaştığı yerde maliyet getirir (ADR 0072).
 `stats().localLights` çizilen ışıkları, `stats().clusterLightsDropped` sığmayan cluster girdilerini sayar
 (normalde 0). `RenderDebugView::LightComplexity` debug görünümü her pikseli dolaştığı ışık sayısına göre
-maviden (hiç) kırmızıya (32 ya da daha çok) boyar. Spot light'lar shadow map düşürmez; en çok 4 point light
+maviden (hiç) kırmızıya (32 ya da daha çok) boyar; `RenderDebugView::Emission` yalnızca yüzeylerin yaydığı ışığı
+gösterir. Spot light'lar shadow map düşürmez; en çok 4 point light
 düşürür (yukarıya bakın). İkisi de [contact shadow](#contact-shadows) düşürebilir.
 
 ### Ekran uzayı yansımaları {#screen-space-reflections}

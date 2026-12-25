@@ -1,6 +1,7 @@
 #include "EnvironmentBaker.hpp"
 #include "GpuCulling.hpp"
 #include "GrassRenderer.hpp"
+#include "IrradianceRelighter.hpp"
 #include "IrradianceVolumes.hpp"
 #include "LightClusters.hpp"
 #include "ParticleRenderer.hpp"
@@ -725,7 +726,14 @@ struct SceneRenderer::Impl
     nvrhi::BufferHandle volumeBuffer;
     bool volumePlaceholdersCleared = false;
     bool volumeResourcesFailed = false; // logged once, then volumes are skipped
+    IrradianceRelighter relighter;      // of the live volumes (docs/adr/0077-live-irradiance-volumes.md)
+    std::vector<IrradianceRelighter::Light> relightLights;
     void updateIrradianceVolumes(World& world, nvrhi::ICommandList* commandList);
+    // The light of volumes that were live before their atlas was packed again, from the texels of @p source.
+    void keepLiveLight(nvrhi::ICommandList* commandList, nvrhi::ITexture* source,
+                       std::span<const LiveIrradianceVolume> before);
+    void relightIrradianceVolumes(World& world, const RenderView& view, EnvironmentHandle environment,
+                                  bool hasSky, nvrhi::ICommandList* commandList);
     // With ReflectionProbeSettings::capturesSeeProbes, the owner whose probes a capture renderer samples.
     const Impl* probeSource = nullptr;
     std::vector<u32> probeOrder; // scratch of the records written from probeSource
@@ -1213,6 +1221,11 @@ bool SceneRenderer::Impl::initialize()
     }
     volumeRecords.resize(IrradianceVolumeSet::kMaxVolumes);
     volumeSet.configure(desc.irradianceVolumes.volumes);
+    relightLights.reserve(IrradianceRelighter::kMaxLights);
+    if (desc.irradianceVolumes.liveProbesPerFrame > 0 && !relighter.initialize(device))
+    {
+        return false;
+    }
     probeRecords.resize(SceneRenderer::kMaxVisibleReflectionProbes);
     probeScheduler.configure(desc.reflectionProbes.slots, desc.reflectionProbes.capturesPerFrame);
     localLights.reserve(SceneRenderer::kMaxLocalLights);
@@ -3050,6 +3063,21 @@ void setWind(World& world, GpuViewConstants& constants)
     });
 }
 
+// The lights without their shadow slot and contact shadows.
+GpuLocalLight pointLightRecord(const Transform& transform, const PointLight& light, f32 range) noexcept
+{
+    return GpuLocalLight{Vec4(transform.position, range), Vec4(light.color * light.intensity, 0.0f),
+                         Vec4(0.0f, 0.0f, -1.0f, kPointLightCone), Vec4(0.0f)};
+}
+
+GpuLocalLight spotLightRecord(const Transform& transform, const SpotLight& light, f32 range,
+                              const SpotCone& cone) noexcept
+{
+    return GpuLocalLight{Vec4(transform.position, range), Vec4(light.color * light.intensity, 0.0f),
+                         Vec4(transform.forward(), cone.cosOuter),
+                         Vec4(1.0f / (cone.cosInner - cone.cosOuter), 0.0f, 0.0f, 0.0f)};
+}
+
 } // namespace
 
 i32 SceneRenderer::Impl::gatherLights(World& world, const RenderView& view,
@@ -3129,10 +3157,7 @@ i32 SceneRenderer::Impl::gatherLights(World& world, const RenderView& view,
         [&](const Transform& transform, const PointLight& light) {
             const f32 range = std::max(light.range, 1e-3f);
             const auto index = static_cast<u32>(localLights.size());
-            if (!addLight(Sphere{transform.position, range},
-                          GpuLocalLight{Vec4(transform.position, range),
-                                        Vec4(light.color * light.intensity, 0.0f),
-                                        Vec4(0.0f, 0.0f, -1.0f, kPointLightCone), Vec4(0.0f)}))
+            if (!addLight(Sphere{transform.position, range}, pointLightRecord(transform, light, range)))
             {
                 return;
             }
@@ -3153,11 +3178,8 @@ i32 SceneRenderer::Impl::gatherLights(World& world, const RenderView& view,
                                                                                  const SpotLight& light) {
         const f32 range = std::max(light.range, 1e-3f);
         const SpotCone cone = spotCone(light);
-        const Vec3 direction = transform.forward();
-        if (addLight(spotBounds(transform.position, direction, range, cone.cosOuter),
-                     GpuLocalLight{Vec4(transform.position, range), Vec4(light.color * light.intensity, 0.0f),
-                                   Vec4(direction, cone.cosOuter),
-                                   Vec4(1.0f / (cone.cosInner - cone.cosOuter), 0.0f, 0.0f, 0.0f)}))
+        if (addLight(spotBounds(transform.position, transform.forward(), range, cone.cosOuter),
+                     spotLightRecord(transform, light, range, cone)))
         {
             localLights.back().params.y = localContactShadowFlag(light.contactShadows, transform.position);
         }
@@ -3319,6 +3341,7 @@ bool SceneRenderer::Impl::createCaptureRenderer()
     views.backgroundPipelines = false;
     views.reflectionProbes.enabled = false;
     views.irradianceVolumes = desc.irradianceVolumes;
+    views.irradianceVolumes.liveProbesPerFrame = 0; // a capture may come once: it holds the bake's light
     views.backFaceMask = desc.backFaceMask;
     std::unique_ptr<SceneRenderer> renderer(new SceneRenderer());
     Impl& capture = *renderer->m_impl;
@@ -3559,6 +3582,11 @@ void SceneRenderer::Impl::updateIrradianceVolumes(World& world, nvrhi::ICommandL
     {
         return;
     }
+    // Volumes that stay keep the light they were lit with; without it they would flash back to their bake.
+    std::array<LiveIrradianceVolume, IrradianceVolumeSet::kMaxVolumes> before;
+    const usize beforeCount = relighter.live().size();
+    std::ranges::copy(relighter.live(), before.begin());
+    nvrhi::TextureHandle previousSh = volumeSh;
     const UVec3 shSize = volumeSet.shAtlasSize();
     const UVec2 distanceSize = volumeSet.distanceAtlasSize();
     if (volumeSet.probes() > 0 &&
@@ -3572,6 +3600,7 @@ void SceneRenderer::Impl::updateIrradianceVolumes(World& world, nvrhi::ICommandL
         shDesc.height = shSize.y;
         shDesc.depth = shSize.z;
         shDesc.format = kHdrFormat;
+        shDesc.isUAV = true;
         shDesc.debugName = "Irradiance volume SH";
         shDesc.enableAutomaticStateTracking(nvrhi::ResourceStates::ShaderResource);
         nvrhi::TextureDesc distanceDesc;
@@ -3599,11 +3628,123 @@ void SceneRenderer::Impl::updateIrradianceVolumes(World& world, nvrhi::ICommandL
     {
         return;
     }
+    if (beforeCount > 0 && previousSh == volumeSh)
+    {
+        nvrhi::TextureDesc copy = volumeSh->getDesc();
+        copy.isUAV = false;
+        copy.debugName = "Irradiance volume SH of the last frame";
+        previousSh = device->createTexture(copy);
+        if (previousSh)
+        {
+            commandList->copyTexture(previousSh, nvrhi::TextureSlice(), volumeSh, nvrhi::TextureSlice());
+        }
+    }
     commandList->writeTexture(volumeSh, 0, 0, volumeSet.shTexels().data(), static_cast<usize>(shSize.x) * 8u,
                               static_cast<usize>(shSize.x) * shSize.y * 8u);
     commandList->writeTexture(volumeDistance, 0, 0, volumeSet.distanceTexels().data(),
                               static_cast<usize>(distanceSize.x) * 4u);
     ++stats.irradianceVolumeUploads;
+    if (desc.irradianceVolumes.liveProbesPerFrame > 0)
+    {
+        static_cast<void>(relighter.upload(commandList, volumeSet));
+        if (previousSh)
+        {
+            keepLiveLight(commandList, previousSh, std::span(before).first(beforeCount));
+        }
+    }
+}
+
+void SceneRenderer::Impl::keepLiveLight(nvrhi::ICommandList* commandList, nvrhi::ITexture* source,
+                                        std::span<const LiveIrradianceVolume> before)
+{
+    constexpr u32 kRow = IrradianceVolumeSet::kShProbesX;
+    constexpr u32 kRows = IrradianceVolumeSet::kShProbesY;
+    const auto slice = [](u32 probe, u32 probes) {
+        return nvrhi::TextureSlice()
+            .setOrigin((probe % kRow) * kIrradianceShTexels, (probe / kRow) % kRows, probe / (kRow * kRows))
+            .setSize(probes * kIrradianceShTexels, 1, 1);
+    };
+    for (const LiveIrradianceVolume& now : relighter.live())
+    {
+        const auto old = std::ranges::find_if(before, [&now](const LiveIrradianceVolume& volume) {
+            return volume.entity == now.entity && volume.data == now.data && volume.probes == now.probes;
+        });
+        if (old == before.end())
+        {
+            continue;
+        }
+        // Row by row: a run ends where either atlas starts a new row.
+        for (u32 done = 0; done < now.probes;)
+        {
+            const u32 from = old->firstProbe + done;
+            const u32 to = now.firstProbe + done;
+            const u32 run = std::min({now.probes - done, kRow - from % kRow, kRow - to % kRow});
+            commandList->copyTexture(volumeSh, slice(to, run), source, slice(from, run));
+            done += run;
+        }
+    }
+}
+
+// Lights the live volumes for this view's sun and sky and for the lamps that reach them, on screen or not.
+void SceneRenderer::Impl::relightIrradianceVolumes(World& world, const RenderView& view,
+                                                   EnvironmentHandle environment, bool hasSky,
+                                                   nvrhi::ICommandList* commandList)
+{
+    std::array<LiveIrradianceVolume, IrradianceVolumeSet::kMaxVolumes> live;
+    const u32 liveCount = volumeSet.liveVolumes(live);
+    const IrradianceVolumeSettings& settings = desc.irradianceVolumes;
+    if (liveCount == 0 || settings.liveProbesPerFrame == 0 || !std::isfinite(view.deltaSeconds) ||
+        view.deltaSeconds <= 0.0f)
+    {
+        return;
+    }
+    ILL_PROFILE_SCOPE();
+    relightLights.clear();
+    const auto addLight = [&](const Sphere& bounds, const GpuLocalLight& light, bool castShadows) {
+        // Probes also see surfaces around their volume: as far out as the volume is wide.
+        const bool reaches = std::any_of(live.begin(), live.begin() + liveCount, [&](const auto& volume) {
+            return glm::length(volume.bounds.center - bounds.center) <=
+                   volume.bounds.radius * 2.0f + bounds.radius;
+        });
+        if (reaches && relightLights.size() < IrradianceRelighter::kMaxLights)
+        {
+            relightLights.push_back(
+                IrradianceRelighter::Light{light.positionRange, light.color, light.spot,
+                                           Vec4(light.params.x, 0.0f, castShadows ? 1.0f : 0.0f, 0.0f)});
+        }
+    };
+    world.query<const Transform, const PointLight>().without<Inactive>().each(
+        [&](const Transform& transform, const PointLight& light) {
+            const f32 range = std::max(light.range, 1e-3f);
+            if (light.intensity > 0.0f)
+            {
+                addLight(Sphere{transform.position, range}, pointLightRecord(transform, light, range),
+                         light.castShadows);
+            }
+        });
+    world.query<const Transform, const SpotLight>().without<Inactive>().each(
+        [&](const Transform& transform, const SpotLight& light) {
+            const f32 range = std::max(light.range, 1e-3f);
+            const SpotCone cone = spotCone(light);
+            if (light.intensity > 0.0f)
+            {
+                addLight(spotBounds(transform.position, transform.forward(), range, cone.cosOuter),
+                         spotLightRecord(transform, light, range, cone), false);
+            }
+        });
+    commandList->beginMarker("Live irradiance");
+    IrradianceRelighter::Frame frame;
+    frame.viewConstants = viewConstants;
+    frame.environment = resources->environment(environment).specular;
+    frame.sh = volumeSh;
+    frame.distances = volumeDistance;
+    frame.lights = relightLights;
+    frame.probes = settings.liveProbesPerFrame;
+    frame.deltaSeconds = view.deltaSeconds;
+    frame.smoothing = settings.liveSmoothing;
+    frame.background = hasSky ? Vec4(0.0f) : Vec4(Vec3(desc.clearColor), 1.0f);
+    stats.irradianceProbesRelit = relighter.relight(commandList, volumeSet, frame);
+    commandList->endMarker();
 }
 
 void SceneRenderer::Impl::updateAtmosphere(nvrhi::ICommandList* commandList, const SkyAtmosphere& atmosphere,
@@ -4914,6 +5055,8 @@ void SceneRenderer::render(nvrhi::ICommandList* commandList, nvrhi::ITexture* co
     }
     endPass(6);
     beginPass(3);
+    impl.relightIrradianceVolumes(world, view, environment, skyLight != nullptr || atmosphere != nullptr,
+                                  commandList);
     impl.fog.compute(commandList, impl.viewConstants, impl.shadowMap, impl.pointShadowMap,
                      impl.localLightBuffer, impl.lightGridBuffer);
     commandList->beginMarker("Shading");
@@ -4957,7 +5100,7 @@ void SceneRenderer::render(nvrhi::ICommandList* commandList, nvrhi::ITexture* co
     }
     // Decal emission after the sky and before the fog, which covers it; timed inside the shading.
     beginPass(7);
-    if (impl.decalEmissionPass)
+    if (impl.decalEmissionPass && impl.debugView != RenderDebugView::Normals)
     {
         commandList->beginMarker("Decal emission");
         drawDecals(true, impl.hdrFramebuffer);
@@ -4973,8 +5116,12 @@ void SceneRenderer::render(nvrhi::ICommandList* commandList, nvrhi::ITexture* co
             drawItem(MaterialPipeline::Forward, MaterialFragment::Blend, framebuffer, i, kForwardFog);
     }
     // Particles after the blended geometry, into the HDR colour so bright ones feed bloom.
-    impl.particles.draw(commandList, impl.hdr, impl.depth, viewport, particleView);
-    impl.stats.drawCalls += impl.particles.drawCalls();
+    // The normals of the surfaces behind them stay readable.
+    if (impl.debugView != RenderDebugView::Normals)
+    {
+        impl.particles.draw(commandList, impl.hdr, impl.depth, viewport, particleView);
+        impl.stats.drawCalls += impl.particles.drawCalls();
+    }
     if (impl.wireframe)
     {
         forEachGroup(sameWireframe, [&](u32 first, u32 count, const DrawItem& item) {

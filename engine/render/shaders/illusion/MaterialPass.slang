@@ -614,13 +614,14 @@ float3 shadeSurface(VertexOutput input, SurfaceInput surfaceIn, SurfaceOutput ou
         volumes.coverage = 0.0;
         if (g_view.volumes.x > 0.5)
         {
-            volumes = irradianceVolumes(input.worldPosition, surface.normal, surface.view);
+            volumes = irradianceVolumes(input.worldPosition, surface.normal, surface.view, uint(g_view.volumes.x));
         }
         const float3 volumeLight = volumes.coverage > 0.0 ? irradianceFromTexels(volumes.texels, surface.normal) / kPi
                                                           : float3(0.0, 0.0, 0.0);
         color = volumeLight + float3(0.4, 0.0, 0.4) * (1.0 - volumes.coverage);
         break;
     }
+    case 14: color = kShadingModel == kShadingModelUnlit ? baseColor + emission : emission; break;
     }
     if ((g_push.flags & 2u) != 0u && uint(g_view.effects.y) == 0u)
     {

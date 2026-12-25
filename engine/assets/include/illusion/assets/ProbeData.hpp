@@ -31,8 +31,9 @@ namespace illusion
 /// File extension of baked probe data.
 inline constexpr std::string_view kProbeDataExtension = ".probes";
 
-/// Version of the `.probes` container that encodeProbeData() writes and decodeProbeData() reads.
-inline constexpr u32 kProbeDataFormatVersion = 2;
+/// Version of the `.probes` container that encodeProbeData() writes. decodeProbeData() also reads version 2,
+/// whose irradiance volumes have no surface maps.
+inline constexpr u32 kProbeDataFormatVersion = 3;
 
 /// Import key of the cooked (BC6H) `.probes` files in the import cache (AssetType::Probes): the key that
 /// cookAssets() writes and the renderer looks up with AssetStreamer::loadCooked().
@@ -45,6 +46,8 @@ inline constexpr u32 kMaxProbeFaceSize = 2048;
 inline constexpr u32 kIrradianceShTexels = 7;
 /// Side in texels of one irradiance probe's octahedral distance map, its one-texel border included.
 inline constexpr u32 kIrradianceDistanceTexels = 16;
+/// Side in texels of one irradiance probe's octahedral surface map (ProbeSurface), without a border.
+inline constexpr u32 kIrradianceSurfaceTexels = 12;
 /// Fewest probes along one axis of an irradiance volume.
 inline constexpr u32 kMinIrradianceProbesPerAxis = 2;
 /// Most probes along one axis of an irradiance volume.
@@ -66,6 +69,18 @@ enum class ProbeFormat : u8
     BC6H,    ///< Unsigned BC6H blocks, after cooking.
 };
 
+/// What an irradiance probe saw in the direction of one texel of its surface map (octahedral, world space,
+/// rows from the top): enough to light that surface again while the game runs (IrradianceVolume::live).
+struct ProbeSurface
+{
+    u32 albedo = 0;   ///< RGBA8 unorm, red in the low byte: linear base colour; alpha: the share of the
+                      ///< texel that a surface covers, the rest is sky.
+    u32 normal = 0;   ///< World normal, octahedral, two 16-bit unorm values, x in the low half.
+    f32 distance = 0; ///< Metres to the surface along the texel's direction.
+    u32 emission = 0; ///< Emitted radiance: R11G11B10 float (glm::packF2x11_1x10).
+};
+static_assert(sizeof(ProbeSurface) == 16);
+
 /// The baked data of one probe or probe grid.
 ///
 /// The payload of a reflection probe holds every mip of every face: mips in order, faces in cube map order
@@ -77,8 +92,9 @@ enum class ProbeFormat : u8
 /// coefficients convolved with the cosine lobe (the order of ShIrradiance) as 27 floats, then 1 for a live
 /// probe or 0 for a dead one (inside geometry); then for every probe in the same order its octahedral map of
 /// the mean and the mean squared distance in metres to what it sees (RG16F, kIrradianceDistanceTexels
-/// square with a one-texel border, rows from the top). Probes sit at the corners of the grid cells of the
-/// box; their directions are in world space.
+/// square with a one-texel border, rows from the top). With `surfaceTexels` set, the surface maps of every
+/// probe follow in the same order, `surfaceTexels` squared ProbeSurface records each. Probes sit at the
+/// corners of the grid cells of the box; their directions are in world space.
 struct ProbeData
 {
     ProbeKind kind = ProbeKind::Reflection; ///< What the payload holds.
@@ -93,6 +109,8 @@ struct ProbeData
     /// Irradiance: probes along x, y and z, each kMinIrradianceProbesPerAxis to kMaxIrradianceProbesPerAxis,
     /// at most kMaxIrradianceProbes in all. Reflection: zero.
     std::array<u32, 3> probeCounts{0, 0, 0};
+    /// Irradiance: side of each probe's surface map, kIrradianceSurfaceTexels, or 0 without surface maps.
+    u32 surfaceTexels = 0;
     std::vector<std::byte> payload; ///< probeDataPayloadBytes() bytes.
 };
 
@@ -136,15 +154,17 @@ enum class ProbeDataError : u8
 /// are more than kMaxIrradianceProbes).
 [[nodiscard]] u32 irradianceProbeCount(const std::array<u32, 3>& counts) noexcept;
 
-/// Bytes of the payload of an irradiance volume of @p probes probes: its SH texels and its distance maps.
-[[nodiscard]] usize irradiancePayloadBytes(u32 probes) noexcept;
+/// Bytes of the payload of an irradiance volume of @p probes probes: its SH texels, its distance maps and,
+/// with @p surfaceTexels, its surface maps of that side.
+[[nodiscard]] usize irradiancePayloadBytes(u32 probes, u32 surfaceTexels = 0) noexcept;
 
 /// Bytes the payload of @p data must have for its kind, format and sizes.
 [[nodiscard]] usize probeDataPayloadBytes(const ProbeData& data) noexcept;
 
 /// True when @p data is consistent: a known kind and format, a finite box and the payload size its fields
-/// give. Reflection: a power-of-two face size up to kMaxProbeFaceSize, a mip count within its chain and zero
-/// probe counts. Irradiance: Rgba16F, face size kIrradianceDistanceTexels, one mip and probe counts in range.
+/// give. Reflection: a power-of-two face size up to kMaxProbeFaceSize, a mip count within its chain, zero
+/// probe counts and no surface maps. Irradiance: Rgba16F, face size kIrradianceDistanceTexels, one mip, probe
+/// counts in range and surface maps of kIrradianceSurfaceTexels or none.
 [[nodiscard]] bool isValidProbeData(const ProbeData& data) noexcept;
 
 /// True when @p data is in its cooked form (cookAssets()): BC6H for a reflection probe, as baked for an
@@ -158,7 +178,8 @@ enum class ProbeDataError : u8
 /// xxhash64 checksum. Fails with ProbeDataError::Invalid when isValidProbeData() is false.
 [[nodiscard]] Expected<std::vector<std::byte>, ProbeDataError> encodeProbeData(const ProbeData& data);
 
-/// Reads a `.probes` file written by encodeProbeData(). Never asserts on malformed bytes.
+/// Reads a `.probes` file written by encodeProbeData(), of this version or of version 2. Never asserts on
+/// malformed bytes.
 [[nodiscard]] Expected<ProbeData, ProbeDataError> decodeProbeData(std::span<const std::byte> bytes);
 
 } // namespace illusion
