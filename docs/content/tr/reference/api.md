@@ -97,6 +97,6 @@ doxygen docs/Doxyfile
 | `illusion/render/Shadows.hpp` | `ShadowSettings`, `ShadowCascades`, `computeShadowCascades`, `ShadowCasterVolume`, `directionalCasterVolume`, `pointCasterVolume`, `pointShadowFaceMatrix`, `pointShadowFace` |
 | `illusion/render/UploadQueue.hpp` | `UploadQueue`: streaming ile gelen modellerin byte bütçeli GPU yüklemesi |
 | `illusion/render/PostProcess.hpp` | `PostProcessSettings` (ambient occlusion, bloom, TAA), `temporalJitter` |
-| `illusion/render/SceneComponents.hpp` | Kaydedilen render Component'leri: `MeshRenderer`, `Camera`, `DirectionalLight`, `PointLight`, `SkyLight`, `ProceduralSky` |
+| `illusion/render/SceneComponents.hpp` | Kaydedilen render Component'leri: `MeshRenderer`, `ShadowMobility`, `Camera`, `DirectionalLight`, `PointLight`, `SkyLight`, `ProceduralSky` |
 | `illusion/render/Components.hpp` | Çalışma zamanı `RenderMesh`, `RenderSky`; `spawnModel` |
 | `illusion/render/RenderAssets.hpp` | `RenderAssetCache`, `RenderAssetResolver`: Asset referanslarından GPU kaynaklarına |

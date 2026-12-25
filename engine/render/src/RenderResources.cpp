@@ -996,6 +996,7 @@ struct RenderResources::Impl
         if (&materialDescs[index] != &desc)
         {
             materialDescs[index] = desc;
+            ++material.revision;
         }
     }
 

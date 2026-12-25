@@ -47,6 +47,9 @@ struct LodOptions
     f32 lodPixelError = 1.0f;
     f32 lodFadeSeconds = 0.0f;
     f32 deltaSeconds = 1.0f / 60.0f;
+    Vec3 camera{0.0f, 0.0f, 5.0f};
+    f32 yaw = 0.0f;
+    f32 fovY = Camera{}.fovY;
 };
 
 std::vector<u8> renderScene(RenderDevice& device, SceneRenderer& renderer, World& world, JobSystem* jobs,
@@ -67,8 +70,11 @@ std::vector<u8> renderScene(RenderDevice& device, SceneRenderer& renderer, World
         gpu->createStagingTexture(readbackDesc, nvrhi::CpuAccessMode::Read);
 
     Transform cameraTransform;
-    cameraTransform.position = Vec3(0.0f, 0.0f, 5.0f);
-    RenderView view = RenderView::fromCamera(cameraTransform, Camera{}, 1.0f);
+    cameraTransform.position = lod.camera;
+    cameraTransform.rotation = glm::angleAxis(lod.yaw, Vec3(0.0f, 1.0f, 0.0f));
+    Camera camera;
+    camera.fovY = lod.fovY;
+    RenderView view = RenderView::fromCamera(cameraTransform, camera, 1.0f);
     view.lodPixelError = lod.lodPixelError;
     view.lodFadeSeconds = lod.lodFadeSeconds;
     view.deltaSeconds = lod.deltaSeconds;
@@ -2041,6 +2047,158 @@ TEST_CASE("leaving out casters whose shadow is not seen does not change the imag
             CHECK(stats[1].pointShadowCasters > 0);
             CHECK(stats[1].pointShadowCasters < stats[0].pointShadowCasters * 3 / 4);
         }
+    }
+    device->waitIdle();
+    CHECK(device->validationErrorCount() == 0);
+}
+
+TEST_CASE("cached cascades draw what changed and show the shadows of an uncached renderer")
+{
+    auto device = RenderDevice::create(headless());
+    REQUIRE(device != nullptr);
+    {
+        RenderResources resources(*device);
+        SceneRendererDesc desc = fogTarget(Vec3(0.02f));
+        desc.shadows.maxDistance = 40.0f;
+        auto cached = SceneRenderer::create(*device, resources, desc);
+        desc.shadows.caching = false;
+        auto plain = SceneRenderer::create(*device, resources, desc);
+        REQUIRE(cached != nullptr);
+        REQUIRE(plain != nullptr);
+
+        World world;
+        Transform ground;
+        ground.position = Vec3(0.0f, -1.0f, 0.0f);
+        world.create(ground,
+                     RenderMesh{resources.createMesh(makePlane(80.0f, 1), "Ground"), 0, MaterialHandle{}});
+        const MeshHandle cube = resources.createMesh(makeCube(0.7f), "Block");
+        std::vector<Entity> blocks;
+        for (i32 x = -8; x <= 8; ++x)
+        {
+            for (i32 z = -8; z <= 8; ++z)
+            {
+                Transform place;
+                place.position =
+                    Vec3(static_cast<f32>(x) * 2.0f + 0.7f, static_cast<f32>((x * 5 + z * 3) & 3),
+                         static_cast<f32>(z) * 2.0f + 0.3f);
+                blocks.push_back(world.create(place, RenderMesh{cube, 0, MaterialHandle{}}));
+            }
+        }
+        const Entity mover = blocks.at(17 * 6 + 8);
+        Transform sunTransform;
+        sunTransform.rotation =
+            glm::quatLookAt(glm::normalize(Vec3(-0.6f, -0.8f, -0.3f)), Vec3(0.0f, 1.0f, 0.0f));
+        const Entity sun = world.create(sunTransform, DirectionalLight{Vec3(1.0f), 2.0f});
+
+        LodOptions view;
+        // Renders a frame with both and returns how many pixels differ visibly. The caches rasterize with
+        // other matrices, so single pixels on shadow edges may differ.
+        const auto differences = [&] {
+            const std::vector<u8> a = renderScene(*device, *cached, world, nullptr, view);
+            const std::vector<u8> b = renderScene(*device, *plain, world, nullptr, view);
+            u32 count = 0;
+            for (usize i = 0; i < a.size(); i += 4)
+            {
+                count += std::abs(static_cast<int>(a[i]) - static_cast<int>(b[i])) > 12 ? 1u : 0u;
+            }
+            return count;
+        };
+        constexpr u32 kFewPixels = kSize * kSize / 200;
+
+        // Everything is still after a few frames; then the cascades cost nothing while nothing changes.
+        for (u32 i = 0; i < 12; ++i)
+        {
+            CHECK(differences() <= kFewPixels);
+        }
+        CHECK(cached->stats().cachedShadowCasters == blocks.size() + 1);
+        CHECK(cached->stats().shadowCasters == 0);
+        CHECK(cached->stats().shadowDrawCalls == 0);
+        CHECK(plain->stats().cachedShadowCasters == 0);
+        CHECK(plain->stats().shadowCasters > 100);
+
+        // A walk with turns draws a part of the casters.
+        u32 cachedCasters = 0;
+        u32 plainCasters = 0;
+        for (u32 i = 0; i < 40; ++i)
+        {
+            view.camera += Vec3(0.09f, 0.0f, -0.07f);
+            view.yaw += i < 20 ? 0.02f : -0.03f;
+            CAPTURE(i);
+            CHECK(differences() <= kFewPixels);
+            cachedCasters += cached->stats().shadowCasters;
+            plainCasters += plain->stats().shadowCasters;
+        }
+        CHECK(cachedCasters < plainCasters / 2);
+
+        // A block that moves leaves the caches, is drawn every frame and comes back when it stops; hiding and
+        // destroying blocks removes their shadows.
+        view = LodOptions{};
+        static_cast<void>(differences());
+        for (u32 i = 0; i < 6; ++i)
+        {
+            world.get<Transform>(mover).position += Vec3(0.13f, 0.05f, 0.0f);
+            CHECK(differences() <= kFewPixels);
+            CHECK(cached->stats().cachedShadowCasters == blocks.size());
+            CHECK(cached->stats().shadowCasters >= 1);
+        }
+        for (u32 i = 0; i < 12; ++i)
+        {
+            CHECK(differences() <= kFewPixels);
+        }
+        CHECK(cached->stats().cachedShadowCasters == blocks.size() + 1);
+        CHECK(cached->stats().shadowCasters == 0);
+        world.get<RenderMesh>(blocks.at(17 * 7 + 8)).flags &= ~RenderMesh::kCastShadows;
+        world.destroy(blocks.at(17 * 8 + 7));
+        world.emplace<Inactive>(blocks.at(17 * 9 + 6));
+        CHECK(differences() <= kFewPixels);
+        CHECK(cached->stats().cachedShadowCasters == blocks.size() - 2);
+        CHECK(cached->stats().shadowCacheCasters > 0);
+        CHECK(cached->stats().shadowCacheCasters < plain->stats().shadowCasters);
+
+        // ShadowMobility::Moving is never cached.
+        world.get<RenderMesh>(mover).flags |= RenderMesh::kShadowMoving;
+        for (u32 i = 0; i < 12; ++i)
+        {
+            static_cast<void>(differences());
+        }
+        CHECK(cached->stats().cachedShadowCasters == blocks.size() - 3);
+        CHECK(cached->stats().shadowCasters >= 1);
+
+        // The sun moves on in small steps and stops: the shadows follow and end up exact.
+        for (u32 i = 0; i < 30; ++i)
+        {
+            world.get<Transform>(sun).rotation =
+                glm::angleAxis(0.0005f, Vec3(0.0f, 0.0f, 1.0f)) * world.get<Transform>(sun).rotation;
+            static_cast<void>(differences());
+        }
+        for (u32 i = 0; i < 5; ++i)
+        {
+            static_cast<void>(differences());
+        }
+        CHECK(differences() <= kFewPixels);
+        CHECK(cached->stats().shadowCacheCasters == 0);
+
+        // During a zoom nothing is cached, since each frame has cascades of another size.
+        for (u32 i = 0; i < 4; ++i)
+        {
+            view.fovY -= 0.04f;
+            CHECK(differences() <= kFewPixels);
+            CHECK(cached->stats().cachedShadowCasters == 0);
+            CHECK(cached->stats().shadowCasters == plain->stats().shadowCasters);
+        }
+        CHECK(differences() <= kFewPixels);
+        CHECK(cached->stats().cachedShadowCasters == blocks.size() - 3);
+
+        // Without shadows, and with them again.
+        world.get<DirectionalLight>(sun).castShadows = false;
+        CHECK(differences() <= kFewPixels);
+        CHECK(cached->stats().shadowCasters == 0);
+        world.get<DirectionalLight>(sun).castShadows = true;
+        for (u32 i = 0; i < 12; ++i)
+        {
+            CHECK(differences() <= kFewPixels);
+        }
+        CHECK(cached->stats().cachedShadowCasters == blocks.size() - 3);
     }
     device->waitIdle();
     CHECK(device->validationErrorCount() == 0);

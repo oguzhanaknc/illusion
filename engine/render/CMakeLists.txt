@@ -26,6 +26,7 @@ add_library(illusion_render STATIC
     src/RenderDevice.cpp
     src/RenderResources.cpp
     src/SceneRenderer.cpp
+    src/ShadowCache.cpp
     src/Shadows.cpp
     src/Swapchain.cpp
     src/TextureStreamingPolicy.cpp
@@ -98,6 +99,7 @@ illusion_add_shaders(illusion_render
         particleSimulate shaders/ParticleSimulate.slang simulateMain compute
         particleSpawn shaders/ParticleSimulate.slang spawnMain compute
         particleFinish shaders/ParticleSimulate.slang finishMain compute
+        shadowClearVertex shaders/ShadowClear.slang vertexMain vertex
         skyboxVertex shaders/Skybox.slang vertexMain vertex
         skyboxFragment shaders/Skybox.slang fragmentMain fragment
         iblEquirectToCube shaders/IblEquirectToCube.slang equirectToCube compute

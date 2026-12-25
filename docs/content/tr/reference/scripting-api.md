@@ -68,7 +68,7 @@ void update(illusion::ModuleContext& context, illusion::f64)
 - **Maliyet.** Bir çağrı tek bir dolaylı çağrıdır; `services/virtual-call` Benchmark'ı onu 10 ns'nin
   altında tutar.
 - **Uyumluluk.** Arayüzler modül ABI'sinin parçasıdır: bir fonksiyon eklemek veya değiştirmek
-  `kModuleApiVersion`'ı değiştirir (26 `ProbeService`'i ekledi; `SceneService::fileSize()` ve `readFile()` ile birlikte 22; 21 `AudioService::playMusic()`'i ve mikser snapshot'larını ekledi; 20 `Collider`, `RaycastHit`, `ShapeCastHit` ve `ContactEvent`'in yüzey türlerini ekledi; 19 `SettingsService`'i ekledi; 18 `SceneService::loadScene()`'i ve hazır olmayı ekledi; 17 oyun saatini ve `SceneService::find()`'ı ekledi; 16 `CameraService::setFocusDistance()`'ı ekledi; 15 `DecalService`'i ekledi; 14 `AnimationService::setAimTarget()`'ı ekledi) ve modüller yeniden Build edilmelidir.
+  `kModuleApiVersion`'ı değiştirir (27 `MeshRenderer::shadowMobility`'yi ekledi; 26 `ProbeService`'i ekledi; `SceneService::fileSize()` ve `readFile()` ile birlikte 22; 21 `AudioService::playMusic()`'i ve mikser snapshot'larını ekledi; 20 `Collider`, `RaycastHit`, `ShapeCastHit` ve `ContactEvent`'in yüzey türlerini ekledi; 19 `SettingsService`'i ekledi; 18 `SceneService::loadScene()`'i ve hazır olmayı ekledi; 17 oyun saatini ve `SceneService::find()`'ı ekledi; 16 `CameraService::setFocusDistance()`'ı ekledi; 15 `DecalService`'i ekledi; 14 `AnimationService::setAimTarget()`'ı ekledi) ve modüller yeniden Build edilmelidir.
 
 ## Kapsam
 

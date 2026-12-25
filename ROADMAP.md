@@ -2755,8 +2755,11 @@ change the image visibly.
   the point lights' cube maps. Done: volumes tested against random receivers on the CPU; the same image bit for bit
   with and without it for lights in, behind and beside the view (GPU test); benchmark
   `render/shadow-caster-volumes-10k`.
-- SHADOW-2: Cached cascades. Casters that do not move stay in a map per cascade that scrolls with the camera; moving
-  ones are drawn on a copy.
+- ✅ SHADOW-2: Cached cascades. Casters that do not move stay in a map per cascade that scrolls with the camera; moving
+  ones are drawn on a copy (`MeshRenderer::shadowMobility` for shapes that a shader changes). Done: scrolling, dirty
+  rectangles and the turning light tested on the CPU against a texture that remembers its texels; images compared
+  with an uncached renderer while the camera walks and turns, casters move, stop, hide and are destroyed, the sun
+  turns and the view zooms (GPU test); no casters drawn while nothing changes; benchmark `render/shadow-caches-10k`.
 - SHADOW-3: Levels of detail for merged architecture: simplification that keeps the shared edges of separate parts
   closed, so that walls do not open.
 - GPU grass follows as TERRAIN-6.

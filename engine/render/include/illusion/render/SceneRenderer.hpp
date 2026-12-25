@@ -123,11 +123,16 @@ struct RenderViewTargets
 /// Counters from the last SceneRenderer::render() call.
 struct RenderStats
 {
-    u32 candidates = 0;           ///< RenderMesh entities considered.
-    u32 visible = 0;              ///< Entities that passed frustum culling.
-    u32 drawCalls = 0;            ///< Instanced draw calls issued.
-    u64 triangles = 0;            ///< Triangles submitted.
-    u32 shadowCasters = 0;        ///< Shadow-caster instances, summed over cascades.
+    u32 candidates = 0;    ///< RenderMesh entities considered.
+    u32 visible = 0;       ///< Entities that passed frustum culling.
+    u32 drawCalls = 0;     ///< Instanced draw calls issued.
+    u64 triangles = 0;     ///< Triangles submitted.
+    u32 shadowCasters = 0; ///< Shadow-caster instances, summed over cascades.
+    /// Casters whose shadows the cached cascades keep (ShadowSettings::caching).
+    u32 cachedShadowCasters = 0;
+    /// Of shadowCasters, those drawn into the cached cascades (what scrolled in or changed; 0 while nothing
+    /// does).
+    u32 shadowCacheCasters = 0;
     u32 shadowDrawCalls = 0;      ///< Instanced draw calls issued for the directional light's cascades.
     u32 shadowedPointLights = 0;  ///< Point lights that got a cube shadow map this frame (ADR 0051).
     u32 pointShadowCasters = 0;   ///< Shadow-caster instances, summed over the cube faces of point lights.

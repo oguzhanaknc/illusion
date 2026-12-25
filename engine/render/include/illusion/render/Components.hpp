@@ -26,14 +26,16 @@ struct Entity;
 /// procedural code writes it directly (leave sourceKey at 0 so no resolver touches it).
 struct RenderMesh
 {
-    static constexpr u32 kVisible = 1u << 0;     ///< flags: drawn at all.
-    static constexpr u32 kCastShadows = 1u << 1; ///< flags: drawn into shadow maps.
+    static constexpr u32 kVisible = 1u << 0;      ///< flags: drawn at all.
+    static constexpr u32 kCastShadows = 1u << 1;  ///< flags: drawn into shadow maps.
+    static constexpr u32 kShadowStill = 1u << 2;  ///< flags: ShadowMobility::Still.
+    static constexpr u32 kShadowMoving = 1u << 3; ///< flags: ShadowMobility::Moving.
 
     MeshHandle mesh{};                     ///< Mesh to draw (none: nothing is drawn).
     u32 submesh = 0;                       ///< Submesh index.
     MaterialHandle material{};             ///< Material (0 = default material).
     u32 layers = 1;                        ///< Render layer bits (see MeshRenderer::layers).
-    u32 flags = kVisible | kCastShadows;   ///< kVisible, kCastShadows.
+    u32 flags = kVisible | kCastShadows;   ///< kVisible, kCastShadows, kShadowStill, kShadowMoving.
     u64 sourceKey = 0;                     ///< Key of the MeshRenderer it was resolved from; 0 for code.
     f32 lodBias = 1.0f;                    ///< Level-of-detail error multiplier (see MeshRenderer::lodBias).
     u32 decalLayers = kDefaultDecalLayers; ///< Decal layers it receives on (see MeshRenderer::decalLayers).

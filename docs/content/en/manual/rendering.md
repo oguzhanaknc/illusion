@@ -164,7 +164,8 @@ resolver.update(world, &jobs);
 
 - `MeshRenderer` holds `mesh`, `submesh`, `material` (empty: the model's material for that submesh),
   `layers`, `decalLayers` (the [decal layers](decals.md#decal-layers) it receives decals on), `castShadows`,
-  `visible` and `lodBias` (see [levels of detail](#levels-of-detail)). Every `update()` compares each one with the key its `RenderMesh`
+  `visible`, `lodBias` (see [levels of detail](#levels-of-detail)) and `shadowMobility` (see
+  [still and moving casters](#still-and-moving-casters)). Every `update()` compares each one with the key its `RenderMesh`
   was resolved from (in parallel, without allocating) and resolves only those that changed.
 - Assets load in the background: a renderer keeps drawing what it drew before until its new assets are
   on the GPU (new renderers draw nothing until then). Streamed models are uploaded within
@@ -631,6 +632,41 @@ renderer->setShadowSettings(shadows);
   their casters, lower them.
 - `stats()` reports `shadowCasters` and `shadowDrawCalls`; `shadowCascades()` returns the cascades of
   the last frame.
+
+#### Still and moving casters
+
+Buildings, rocks and ground cast the same shadow in every frame, so the renderer keeps the sun's shadows of
+casters that do not change. Each cascade has a cached map that scrolls with the camera: a frame draws only the
+strips that come into it, copies the cascade out of it, and draws the moving casters on top. A caster that has
+not changed for a few frames goes into the caches by itself, and one that moves, hides or disappears leaves
+them in the same frame.
+
+```cpp
+// A wall whose material shader bends its shape only while the level is being built:
+illusion::MeshRenderer& wall = world.get<illusion::MeshRenderer>(wallEntity);
+wall.shadowMobility = illusion::ShadowMobility::Still;
+
+illusion::ShadowSettings shadows = renderer->shadowSettings();
+shadows.caching = true;           // the default
+shadows.cachedLightStep = 0.002f; // the default: radians the sun may turn before a cascade follows
+renderer->setShadowSettings(shadows);
+```
+
+- `MeshRenderer::shadowMobility` is `Auto` by default. A renderer whose Material Shader has `worldOffset()`, or is
+  alpha-masked and not the standard shader, is then drawn every frame, because its shape may depend on time.
+  Set `Still` when it does not, and `Moving` for a caster that stops and starts often.
+  Skinned Meshes, terrain and casters that cross-fade between levels of detail are always drawn.
+- With `Still`, a shape that the shader changes by itself keeps its old shadow. Set `Moving` while it changes.
+- A sun that turns slowly takes the shadows along in steps of `cachedLightStep`, one cascade per frame, and
+  exactly once it stops. While it turns faster than four steps per frame, or a zoom changes the field of view,
+  every caster is drawn as if `caching` were off.
+- Cached casters choose their level of detail by its error in shadow map texels, not by the distance to the
+  camera.
+- The caches take one more depth map per cascade, a little larger than `resolution`². `caching` needs an even
+  `resolution` of at least 64. Point light shadows are not cached.
+- `stats()` reports `cachedShadowCasters`, the casters that are kept, and `shadowCacheCasters`, those of
+  `shadowCasters` that were drawn into the caches in the last frame; it is 0 while nothing changes.
+  See [ADR 0075](https://github.com/oguzhanaknc/illusion/blob/main/docs/adr/0075-shadow-caster-culling-and-caching.md).
 
 ### Point light shadows
 

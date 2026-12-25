@@ -6,6 +6,7 @@
 #include "PostProcessor.hpp"
 #include "ReflectionProbes.hpp"
 #include "RenderResourcesImpl.hpp"
+#include "ShadowCache.hpp"
 #include "VolumetricFogRenderer.hpp"
 
 #include <illusion/animation/AnimationComponents.hpp>
@@ -349,6 +350,14 @@ constexpr f32 kCascadeBlendStart = 0.9f;
 constexpr f32 kPointShadowBorder = 1.0f / 32.0f;
 constexpr f32 kFogNear = 0.1f; // of the near plane
 
+// Frames a caster must not change before its shadow is cached.
+constexpr u32 kStillFrames = 8;
+constexpr u32 kNotStill = ~0u;
+constexpr u32 kMinCachedResolution = 64;
+// Cached casters choose their level of detail by its error in texels of the cascade, not by the camera, which
+// would change it as the camera moves. The receivers' normal bias hides this much.
+constexpr f32 kCachedLodTexels = 0.5f;
+
 struct ShadowPush
 {
     u32 instanceOffset;
@@ -453,6 +462,7 @@ struct SceneRenderer::Impl
     RenderResources* resources = nullptr;
     SceneRendererDesc desc;
 
+    nvrhi::ShaderHandle shadowClearShader;
     nvrhi::ShaderHandle skyboxVertexShader;
     nvrhi::ShaderHandle skyboxFragmentShader;
     // The engine's fragment shaders that run with a material shader's vertex shader (MaterialPrepass.slang).
@@ -552,6 +562,7 @@ struct SceneRenderer::Impl
     }
     u32 resourceGeneration = ~0u;
     nvrhi::GraphicsPipelineHandle skyboxPipeline;
+    nvrhi::GraphicsPipelineHandle shadowClearPipeline;
     nvrhi::SamplerHandle clampSampler;
     nvrhi::SamplerHandle shadowSampler;
     nvrhi::InputLayoutHandle inputLayout; // Vertex in slot 0, the vertex colours in slot 1
@@ -571,6 +582,50 @@ struct SceneRenderer::Impl
     std::array<nvrhi::FramebufferHandle, kMaxShadowCascades> shadowFramebuffers{};
     bool shadowResourcesDirty = true;
     ShadowCascades cascades;
+    // Cached cascades (ADR 0075): the casters that did not change for kStillFrames frames, drawn into a map
+    // per cascade that scrolls with the camera. A frame copies the cascade out of it and draws the moving
+    // casters on top.
+    struct StillCaster
+    {
+        GpuInstance instance;
+        MeshHandle mesh;
+        MaterialHandle material;
+        u32 submesh = 0;
+        f32 scale = 1.0f;   // of its bounds in the world
+        f32 lodBias = 1.0f; // RenderMesh::lodBias
+        Sphere bounds;
+        u64 seen = 0;       // casterFrame of the last frame it was still in
+        bool drawn = false; // in the caches that are valid
+    };
+    std::vector<StillCaster> stillCasters; // the first stillCount are used
+    std::atomic<u32> stillCount{0};
+    u64 casterFrame = 0; // counts rendered frames; unlike motionFrame, a camera cut does not restart it
+    bool shadowCaching = false; // this frame draws the cascades from the caches
+    std::array<ShadowCascadeCache, kMaxShadowCascades> shadowCaches;
+    ShadowDirectionTracker shadowDirections;
+    // The light direction each cascade was fitted for, and its size in the last frame.
+    std::array<Vec3, kMaxShadowCascades> cascadeDirections{};
+    std::array<f32, kMaxShadowCascades> cascadeSizes{};
+    nvrhi::TextureHandle shadowCacheMap; // a layer per cascade; none while caching is off
+    std::array<nvrhi::FramebufferHandle, kMaxShadowCascades> shadowCacheFramebuffers{};
+    nvrhi::BufferHandle shadowCacheConstants; // the view constants with a cache's tile matrices as cascades
+    nvrhi::BindingSetHandle shadowCacheSet;
+    std::array<bool, kMaxShadowCascades>
+        cascadeCopied{}; // the cascade's layer still equals its cache's window
+    struct ShadowCacheDraw
+    {
+        ShadowCachePiece piece;
+        u32 cascade = 0;
+        bool clear = false; // draws the piece again; otherwise adds casters to it
+        u32 begin = 0;      // range of shadowCacheOrder
+        u32 end = 0;
+    };
+    std::vector<ShadowCacheDraw> shadowCacheDraws;
+    usize shadowCacheItems = 0;        // items of the frame before those of the caches
+    std::vector<u32> shadowCacheOrder; // items of the draws
+    // Of each still caster in the cascade being gathered: its item and the texels it covers.
+    std::vector<u32> stillItems;
+    std::vector<ShadowTexelRect> stillCovers;
     // Point light shadows (ADR 0051): six layers (cube faces) per slot, reversed depth (a 1x1 placeholder
     // while point shadows are off).
     nvrhi::TextureHandle pointShadowMap;
@@ -768,6 +823,12 @@ struct SceneRenderer::Impl
         u32 lod = 0;
         u32 previousLod = 0;
         f32 fade = 1.0f;
+        // As a shadow caster (ADR 0075): what it drew in frame `casterFrame`, how long that has not changed,
+        // and its place in stillCasters.
+        u64 casterKey = 0;
+        u64 casterFrame = 0;
+        u32 stillFrames = 0;
+        u32 stillSlot = kNotStill;
     };
     std::vector<MotionEntry> motionHistory;
     u64 motionFrame = 0;
@@ -898,8 +959,21 @@ struct SceneRenderer::Impl
                    ? shadowView < cascades.count
                    : shadowView - kMaxShadowCascades < pointShadowCount * kPointShadowFaces;
     }
-    void sortShadowCasters(u32 shadowView);
-    void drawShadows(nvrhi::ICommandList* commandList, u32 shadowView, u32 instanceOffset);
+    void sortShadowCasters(std::span<u32> order) const;
+    // Draws the casters `order` (items), whose instances start at `instanceOffset`, into `framebuffer`
+    // through `scissor`, with the matrix of `shadowView` in the view constants of `bindings`. Returns the
+    // draw calls.
+    u32 drawShadows(nvrhi::ICommandList* commandList, std::span<const u32> order, u32 instanceOffset,
+                    u32 shadowView, nvrhi::IFramebuffer* framebuffer, nvrhi::IBindingSet* bindings,
+                    const nvrhi::Rect* scissor);
+    // Fits the cascades of the frame, through the caches when this frame uses them.
+    void placeCascades(const RenderView& view, Vec3 lightDirection);
+    // After cull(): lists what the caches draw this frame.
+    void gatherShadowCacheDraws();
+    void drawShadowCaches(nvrhi::ICommandList* commandList, const GpuViewConstants& constants,
+                          u32 instanceOffset);
+    void copyCachedCascade(nvrhi::ICommandList* commandList, u32 cascade);
+    void forgetStillCasters() noexcept;
 };
 
 void SceneRenderer::Impl::pollTimers()
@@ -953,6 +1027,8 @@ bool SceneRenderer::Impl::initialize()
 {
     const RenderResources::GpuShader* standard = resources->shader(resources->standardShader().index);
     ILL_ASSERT(standard != nullptr, "RenderResources always has the standard shader");
+    shadowClearShader =
+        createShader(device, nvrhi::ShaderType::Vertex, shaders::shadowClearVertex(), "Shadow clear VS");
     skyboxVertexShader =
         createShader(device, nvrhi::ShaderType::Vertex, shaders::skyboxVertex(), "Skybox VS");
     skyboxFragmentShader =
@@ -961,7 +1037,7 @@ bool SceneRenderer::Impl::initialize()
         desc.decals ? (desc.entityIds ? shaders::prepassIdsMaskFragment() : shaders::prepassMaskFragment())
                     : (desc.entityIds ? shaders::prepassIdsFragment() : shaders::prepassFragment());
     prepassShader = createShader(device, nvrhi::ShaderType::Pixel, prepass, "Prepass FS");
-    if (!skyboxVertexShader || !skyboxFragmentShader || !prepassShader)
+    if (!shadowClearShader || !skyboxVertexShader || !skyboxFragmentShader || !prepassShader)
     {
         return false;
     }
@@ -1055,6 +1131,8 @@ bool SceneRenderer::Impl::initialize()
     }
     viewConstants = device->createBuffer(nvrhi::utils::CreateVolatileConstantBufferDesc(
         sizeof(GpuViewConstants), "View constants", constantVersions));
+    shadowCacheConstants = device->createBuffer(nvrhi::utils::CreateVolatileConstantBufferDesc(
+        sizeof(GpuViewConstants), "Shadow cache constants", constantVersions * kMaxShadowCascades));
     nvrhi::BufferDesc lightsDesc;
     lightsDesc.byteSize = static_cast<u64>(SceneRenderer::kMaxLocalLights) * sizeof(GpuLocalLight);
     lightsDesc.structStride = sizeof(GpuLocalLight);
@@ -1188,6 +1266,18 @@ bool SceneRenderer::Impl::initialize()
         {
             return false;
         }
+    }
+
+    nvrhi::GraphicsPipelineDesc shadowClear;
+    shadowClear.primType = nvrhi::PrimitiveType::TriangleList;
+    shadowClear.VS = shadowClearShader;
+    shadowClear.renderState.rasterState.setCullNone();
+    shadowClear.renderState.depthStencilState.setDepthTestEnable(true).setDepthWriteEnable(true).setDepthFunc(
+        nvrhi::ComparisonFunc::Always);
+    shadowClearPipeline = device->createGraphicsPipeline(shadowClear, shadowInfo);
+    if (!shadowClearPipeline)
+    {
+        return false;
     }
 
     nvrhi::GraphicsPipelineDesc skybox;
@@ -1661,6 +1751,32 @@ bool SceneRenderer::Impl::updateShadowResources()
             shadowMap, nvrhi::TextureSubresourceSet(0, 1, layer, 1)));
     }
 
+    // Cascades of an odd size are not centred on a texel.
+    const bool caching = settings.enabled && settings.caching &&
+                         settings.resolution >= kMinCachedResolution && settings.resolution % 2 == 0;
+    for (ShadowCascadeCache& cache : shadowCaches)
+    {
+        cache.configure(size, (std::max(settings.casterDistance, 0.0f) + settings.maxDistance) / 16.0f);
+    }
+    cascadeCopied = {};
+    shadowCacheMap = nullptr;
+    shadowCacheFramebuffers = {};
+    if (caching)
+    {
+        nvrhi::TextureDesc cacheDesc = mapDesc;
+        cacheDesc.width = ShadowCascadeCache::textureSize(size);
+        cacheDesc.height = cacheDesc.width;
+        cacheDesc.debugName = "Shadow cache";
+        cacheDesc.enableAutomaticStateTracking(nvrhi::ResourceStates::CopySource);
+        shadowCacheMap = device->createTexture(cacheDesc);
+        for (u32 layer = 0; shadowCacheMap && layer < layers; ++layer)
+        {
+            shadowCacheFramebuffers[layer] =
+                device->createFramebuffer(nvrhi::FramebufferDesc().setDepthAttachment(
+                    shadowCacheMap, nvrhi::TextureSubresourceSet(0, 1, layer, 1)));
+        }
+    }
+
     // Shadow caster pipelines carry the slope bias.
     for (ShaderPipelines& pipelines : shaderPipelines)
     {
@@ -1709,6 +1825,8 @@ void SceneRenderer::Impl::ensureInstanceCapacity(u32 count)
         nvrhi::BindingSetItem::PushConstants(1, sizeof(ShadowPush)),
     };
     shadowSet = device->createBindingSet(shadowSetDesc, shadowLayout);
+    shadowSetDesc.bindings[0] = nvrhi::BindingSetItem::ConstantBuffer(0, shadowCacheConstants);
+    shadowCacheSet = device->createBindingSet(shadowSetDesc, shadowLayout);
 }
 
 void SceneRenderer::Impl::ensureSkinnedCapacity(u32 vertices)
@@ -2087,6 +2205,74 @@ void SceneRenderer::Impl::cull(World& world, const RenderView& view, f32 viewpor
     {
         motionHistory.resize(historySize);
     }
+    ++casterFrame;
+    const bool keepStill = shadowCacheMap != nullptr && cascadeCount > 0;
+    if (keepStill && stillCasters.size() < static_cast<usize>(stillCount.load()) + candidates)
+    {
+        stillCasters.resize(static_cast<usize>(stillCount.load()) + candidates);
+    }
+    // Follows how long a caster has not changed; true when the caches hold its shadow this frame. One that
+    // has just been still for long enough is added to the caches in the next frame.
+    const auto isStill = [&](Entity entity, const Mat4& matrix, const RenderMesh& renderer,
+                             const RenderResources::GpuMesh& mesh,
+                             const RenderResources::GpuMaterial& material, const Sphere& placed, f32 scale,
+                             MotionEntry& state, bool posed) {
+        const bool custom = material.shader != resources->standardShader().index;
+        const bool changesShape = material.moves || (custom && material.alphaMode == AlphaMode::Mask);
+        if (posed || (renderer.flags & RenderMesh::kShadowMoving) != 0 ||
+            (changesShape && (renderer.flags & RenderMesh::kShadowStill) == 0))
+        {
+            state.stillFrames = 0;
+            state.casterFrame = 0;
+            state.stillSlot = kNotStill;
+            return false;
+        }
+        u64 key = hashCombine((u64{renderer.mesh.index} << 32) | renderer.mesh.generation, renderer.submesh);
+        key = hashCombine(key, (u64{mesh.vertexOffset} << 32) | mesh.indexOffset);
+        key = hashCombine(key, std::bit_cast<u32>(renderer.lodBias));
+        if (material.alphaMode == AlphaMode::Mask || material.moves)
+        {
+            key = hashCombine(key, (u64{material.index} << 32) | material.revision);
+            key = hashCombine(key, resources->shader(material.shader)->revision);
+            // Streaming the mask's texture changes its edge.
+            key = hashCombine(key,
+                              changesShape ? 0u : std::bit_cast<std::uintptr_t>(material.bindingSet.Get()));
+        }
+        const bool unchanged = state.casterFrame + 1 == casterFrame &&
+                               state.generation == entity.generation && state.casterKey == key &&
+                               state.matrix == matrix;
+        state.casterKey = key;
+        state.casterFrame = casterFrame;
+        if (!unchanged)
+        {
+            state.stillFrames = 0;
+            state.stillSlot = kNotStill;
+            return false;
+        }
+        if (state.stillSlot != kNotStill)
+        {
+            stillCasters[state.stillSlot].seen = casterFrame;
+            return true;
+        }
+        if (++state.stillFrames >= kStillFrames)
+        {
+            state.stillSlot = stillCount.fetch_add(1, std::memory_order_relaxed);
+            Mat4 normalMatrix = glm::transpose(glm::inverse(matrix));
+            normalMatrix[3] = Vec4(0.0f);
+            stillCasters[state.stillSlot] = StillCaster{
+                GpuInstance{
+                    matrix, normalMatrix, matrix, {material.index, entity.index, entity.generation, 0}},
+                renderer.mesh,
+                renderer.material,
+                renderer.submesh,
+                scale,
+                renderer.lodBias,
+                placed,
+                casterFrame,
+                false};
+        }
+        return false;
+    };
     // Tests one entity; `previous` is its world matrix from the last frame (equal to `matrix` when new).
     // `state` holds its level of detail from the last frame (`known`: it was drawn then) and is updated.
     // A posed skinned instance is culled by the world bounds of its pose (`posed`). Returns the slot of its
@@ -2112,10 +2298,13 @@ void SceneRenderer::Impl::cull(World& world, const RenderView& view, f32 viewpor
         const Sphere local = Sphere::fromAabb(submesh.bounds);
         const Sphere placed = local.transformed(matrix);
         const Sphere bounds = posed != nullptr ? Sphere::fromAabb(*posed) : placed;
+        const f32 scale = local.radius > 0.0f ? placed.radius / local.radius : 1.0f;
         u32 passes = frustum.intersects(bounds) ? kCameraPass : 0u;
         if (material->alphaMode != AlphaMode::Blend && (renderer.flags & RenderMesh::kCastShadows) != 0)
         {
-            for (u32 c = 0; c < cascadeCount; ++c)
+            const bool cached = keepStill && isStill(entity, matrix, renderer, *mesh, *material, placed,
+                                                     scale, state, posed != nullptr);
+            for (u32 c = 0; c < cascadeCount && !(cached && shadowCaching); ++c)
             {
                 passes |= bounds.radius >= minCasterRadius[c] && cascadeFrusta[c].intersects(bounds)
                               ? (2u << c)
@@ -2147,7 +2336,6 @@ void SceneRenderer::Impl::cull(World& world, const RenderView& view, f32 viewpor
         u32 lod = 0;
         if (submesh.lodCount != 0 && lodPixelError > 0.0f && renderer.lodBias > 0.0f)
         {
-            const f32 scale = local.radius > 0.0f ? placed.radius / local.radius : 1.0f;
             const f32 distance = std::max(glm::length(offset) - bounds.radius, kLodMinDistance);
             lod = selectLod(submesh, scale * (orthographic ? pixelsPerUnit : pixelsPerUnit / distance),
                             lodPixelError * renderer.lodBias);
@@ -2315,6 +2503,7 @@ void SceneRenderer::Impl::cull(World& world, const RenderView& view, f32 viewpor
             }
         }
     }
+    shadowCacheItems = itemCount;
     stats.visible = static_cast<u32>(cameraOrder.size());
     for (const u32 index : cameraOrder)
     {
@@ -3028,9 +3217,8 @@ void SceneRenderer::Impl::prepareCasterVolumes(const RenderView& view, const Gpu
         const ShadowCascade& cascade = cascades.cascades[c];
         // The volumetric fog reads the first cascade in front of the near plane too.
         const f32 nearest = c == 0 ? kFogNear * cascade.splitNear : receiverNear;
-        cascadeCasters[c] = directionalCasterVolume(
-            view.view, view.projection, nearest, cascade.splitFar,
-            Vec3(constants.directional[static_cast<usize>(constants.shadow.y)].direction));
+        cascadeCasters[c] = directionalCasterVolume(view.view, view.projection, nearest, cascade.splitFar,
+                                                    cascadeDirections[c]);
         // The widest blocker search, the receiver's normal offset, a texel of rounding on each side and the
         // sub-pixel jitter of temporal anti-aliasing.
         const f32 search = std::min(tanHalfAngle * cascade.depthRange, kMaxShadowFilter * cascade.worldSize);
@@ -3092,6 +3280,7 @@ bool SceneRenderer::Impl::createCaptureRenderer()
     views.shadows = desc.shadows;
     views.shadows.cascadeCount = std::min(views.shadows.cascadeCount, 2u);
     views.shadows.resolution = std::min(views.shadows.resolution, 1024u);
+    views.shadows.caching = false; // the six views of a capture never follow each other
     views.shadows.pointLightCount = std::min(views.shadows.pointLightCount, 1u);
     views.shadows.pointResolution = std::min(views.shadows.pointResolution, 512u);
     views.post = desc.post;
@@ -3423,9 +3612,9 @@ void SceneRenderer::Impl::updateAtmosphere(nvrhi::ICommandList* commandList, con
     ++stats.atmosphereUpdates;
 }
 
-void SceneRenderer::Impl::sortShadowCasters(u32 shadowView)
+void SceneRenderer::Impl::sortShadowCasters(std::span<u32> order) const
 {
-    std::sort(shadowOrders[shadowView].begin(), shadowOrders[shadowView].end(), [&](u32 a, u32 b) {
+    std::sort(order.begin(), order.end(), [&](u32 a, u32 b) {
         const DrawItem& x = items[a];
         const DrawItem& y = items[b];
         if (shadowMaterial(x) != shadowMaterial(y))
@@ -3448,12 +3637,12 @@ void SceneRenderer::Impl::sortShadowCasters(u32 shadowView)
     });
 }
 
-void SceneRenderer::Impl::drawShadows(nvrhi::ICommandList* commandList, u32 shadowView, u32 instanceOffset)
+u32 SceneRenderer::Impl::drawShadows(nvrhi::ICommandList* commandList, std::span<const u32> order,
+                                     u32 instanceOffset, u32 shadowView, nvrhi::IFramebuffer* framebuffer,
+                                     nvrhi::IBindingSet* bindings, const nvrhi::Rect* scissor)
 {
-    const std::vector<u32>& order = shadowOrders[shadowView];
+    u32 drawCalls = 0;
     const bool point = shadowView >= kMaxShadowCascades;
-    nvrhi::IFramebuffer* framebuffer = point ? pointShadowFramebuffers[shadowView - kMaxShadowCascades].Get()
-                                             : shadowFramebuffers[shadowView].Get();
     const nvrhi::Viewport viewport = framebuffer->getFramebufferInfo().getViewport();
     const u32 count = static_cast<u32>(order.size());
     u32 begin = 0;
@@ -3490,13 +3679,17 @@ void SceneRenderer::Impl::drawShadows(nvrhi::ICommandList* commandList, u32 shad
         state.pipeline = pipeline;
         state.framebuffer = framebuffer;
         // The others draw with the default material: the standard shader's parameters, without wind.
-        state.bindings = {shadowSet, own != nullptr
-                                         ? own->bindingSet
-                                         : resources->material(resources->defaultMaterial())->bindingSet};
+        state.bindings = {bindings, own != nullptr
+                                        ? own->bindingSet
+                                        : resources->material(resources->defaultMaterial())->bindingSet};
         state.vertexBuffers = {vertexBinding(first), colorBinding(first)};
         state.indexBuffer =
             nvrhi::IndexBufferBinding().setBuffer(resources->indexPool()).setFormat(nvrhi::Format::R32_UINT);
         state.viewport.addViewportAndScissorRect(viewport);
+        if (scissor != nullptr)
+        {
+            state.viewport.scissorRects[0] = *scissor;
+        }
         commandList->setGraphicsState(state);
         const ShadowPush push{instanceOffset + begin, shadowView};
         commandList->setPushConstants(&push, sizeof(push));
@@ -3506,9 +3699,254 @@ void SceneRenderer::Impl::drawShadows(nvrhi::ICommandList* commandList, u32 shad
                                      .setInstanceCount(end - begin)
                                      .setStartIndexLocation(first.mesh->indexOffset + range.indexOffset)
                                      .setStartVertexLocation(baseVertex(first)));
-        ++(point ? stats.pointShadowDrawCalls : stats.shadowDrawCalls);
+        ++drawCalls;
         begin = end;
     }
+    return drawCalls;
+}
+
+void SceneRenderer::Impl::forgetStillCasters() noexcept
+{
+    stillCount = 0;
+    for (MotionEntry& entry : motionHistory)
+    {
+        entry.stillSlot = kNotStill;
+        entry.stillFrames = 0;
+        entry.casterFrame = 0;
+    }
+    for (ShadowCascadeCache& cache : shadowCaches)
+    {
+        cache.invalidate();
+    }
+}
+
+void SceneRenderer::Impl::placeCascades(const RenderView& view, Vec3 lightDirection)
+{
+    cascadeDirections.fill(lightDirection);
+    cascades = computeShadowCascades(view.view, view.projection, lightDirection, desc.shadows);
+    // While the light turns fast or a zoom changes the size of the cascades, the caches would be drawn whole
+    // in every frame: that costs more than the casters over the view.
+    bool steady = shadowDirections.follows(lightDirection, desc.shadows.cachedLightStep);
+    for (u32 c = 0; c < kMaxShadowCascades; ++c)
+    {
+        const f32 size = c < cascades.count ? cascades.cascades[c].worldSize : 0.0f;
+        steady = steady && size == cascadeSizes[c];
+        cascadeSizes[c] = size;
+    }
+    shadowCaching = shadowCacheMap != nullptr && stillCount.load() > 0 && steady;
+    if (!shadowCaching)
+    {
+        for (ShadowCascadeCache& cache : shadowCaches)
+        {
+            cache.invalidate();
+        }
+        return;
+    }
+    cascadeDirections = shadowDirections.update(std::span(shadowCaches).first(cascades.count), lightDirection,
+                                                desc.shadows.cachedLightStep);
+    for (u32 c = 0; c < cascades.count; ++c)
+    {
+        ShadowCascade& cascade = cascades.cascades[c];
+        if (cascadeDirections[c] != lightDirection)
+        {
+            cascade = computeShadowCascades(view.view, view.projection, cascadeDirections[c], desc.shadows)
+                          .cascades[c];
+        }
+        cascade = shadowCaches[c].place(cascade, cascadeDirections[c]);
+    }
+}
+
+void SceneRenderer::Impl::gatherShadowCacheDraws()
+{
+    ILL_PROFILE_SCOPE_N("SceneRenderer::gatherShadowCacheDraws");
+    shadowCacheDraws.clear();
+    shadowCacheOrder.clear();
+    // Casters that changed or left: their texels are drawn again without them.
+    u32 used = stillCount.load();
+    for (u32 i = 0; i < used;)
+    {
+        if (stillCasters[i].seen == casterFrame)
+        {
+            ++i;
+            continue;
+        }
+        for (u32 c = 0; c < cascades.count && shadowCaching && stillCasters[i].drawn; ++c)
+        {
+            shadowCaches[c].markDirty(stillCasters[i].bounds);
+        }
+        --used;
+        if (i != used)
+        {
+            stillCasters[i] = stillCasters[used];
+            // The last one may itself have left; then its entry no longer refers to it.
+            MotionEntry& entry = motionHistory[stillCasters[i].instance.extra[1]];
+            if (entry.stillSlot == used)
+            {
+                entry.stillSlot = i;
+            }
+        }
+    }
+    stillCount = used;
+    stats.cachedShadowCasters = shadowCaching ? used : 0u;
+    if (!shadowCaching)
+    {
+        return;
+    }
+    usize itemCount = shadowCacheItems;
+    for (u32 c = 0; c < cascades.count; ++c)
+    {
+        const ShadowCascadeCache& cache = shadowCaches[c];
+        const auto firstDraw = static_cast<u32>(shadowCacheDraws.size());
+        const auto addPieces = [&](const ShadowTexelRect& rect, bool clear) {
+            std::array<ShadowCachePiece, ShadowCascadeCache::kTiles> pieces;
+            const u32 count = cache.split(rect, pieces);
+            for (u32 i = 0; i < count; ++i)
+            {
+                shadowCacheDraws.push_back(ShadowCacheDraw{pieces[i], c, clear, 0, 0});
+            }
+        };
+        for (const ShadowTexelRect& rect : cache.rects())
+        {
+            addPieces(rect, true);
+        }
+        ShadowTexelRect added;
+        for (u32 i = 0; i < used; ++i)
+        {
+            if (!stillCasters[i].drawn)
+            {
+                const ShadowTexelRect rect = cache.cover(stillCasters[i].bounds);
+                added = rect.empty() ? added : (added.empty() ? rect : added.hull(rect));
+            }
+        }
+        // Casters that have just become still are drawn over what is there, unless all of it is drawn anyway.
+        const bool everything = !cache.rects().empty() && cache.rects().front().contains(cache.region());
+        if (!added.empty() && !everything)
+        {
+            addPieces(added, false);
+        }
+        if (firstDraw == shadowCacheDraws.size())
+        {
+            continue;
+        }
+        stillItems.assign(used, kNotStill);
+        stillCovers.resize(used);
+        for (u32 i = 0; i < used; ++i)
+        {
+            stillCovers[i] = cache.cover(stillCasters[i].bounds);
+        }
+        for (usize d = firstDraw; d < shadowCacheDraws.size(); ++d)
+        {
+            ShadowCacheDraw& draw = shadowCacheDraws[d];
+            draw.begin = static_cast<u32>(shadowCacheOrder.size());
+            for (u32 i = 0; i < used; ++i)
+            {
+                const StillCaster& caster = stillCasters[i];
+                if ((!draw.clear && caster.drawn) || stillCovers[i].intersection(draw.piece.light).empty())
+                {
+                    continue;
+                }
+                if (stillItems[i] == kNotStill)
+                {
+                    const RenderResources::GpuMesh* mesh = resources->mesh(caster.mesh);
+                    const f32 error = kCachedLodTexels * caster.lodBias;
+                    const u32 lod = error > 0.0f ? selectLod(mesh->submeshes[caster.submesh],
+                                                             caster.scale / cache.texel(), error)
+                                                 : 0u;
+                    if (items.size() <= itemCount)
+                    {
+                        items.resize(itemCount + 1);
+                    }
+                    items[itemCount] = DrawItem{caster.instance,
+                                                mesh,
+                                                resources->material(caster.material),
+                                                caster.submesh,
+                                                lod,
+                                                0u,
+                                                0.0f,
+                                                caster.bounds,
+                                                kRigid};
+                    items[itemCount].instance.extra[3] = lodFadeCode(lod, 1.0f, false, false);
+                    stillItems[i] = static_cast<u32>(itemCount++);
+                }
+                shadowCacheOrder.push_back(stillItems[i]);
+            }
+            draw.end = static_cast<u32>(shadowCacheOrder.size());
+            sortShadowCasters(std::span(shadowCacheOrder).subspan(draw.begin));
+        }
+    }
+    for (u32 i = 0; i < used; ++i)
+    {
+        stillCasters[i].drawn = true;
+    }
+    stats.shadowCacheCasters = static_cast<u32>(shadowCacheOrder.size());
+    stats.shadowCasters += stats.shadowCacheCasters;
+}
+
+void SceneRenderer::Impl::drawShadowCaches(nvrhi::ICommandList* commandList,
+                                           const GpuViewConstants& constants, u32 instanceOffset)
+{
+    u32 written = kMaxShadowCascades; // the cascade whose tile matrices are in the constants
+    for (const ShadowCacheDraw& draw : shadowCacheDraws)
+    {
+        cascadeCopied[draw.cascade] = false;
+        const ShadowTexelRect& pixels = draw.piece.pixels;
+        const nvrhi::Rect scissor(static_cast<int>(pixels.left), static_cast<int>(pixels.right),
+                                  static_cast<int>(pixels.top), static_cast<int>(pixels.bottom));
+        nvrhi::IFramebuffer* framebuffer = shadowCacheFramebuffers[draw.cascade];
+        if (draw.clear)
+        {
+            nvrhi::GraphicsState state;
+            state.pipeline = shadowClearPipeline;
+            state.framebuffer = framebuffer;
+            state.viewport.addViewportAndScissorRect(framebuffer->getFramebufferInfo().getViewport());
+            state.viewport.scissorRects[0] = scissor;
+            commandList->setGraphicsState(state);
+            commandList->draw(nvrhi::DrawArguments().setVertexCount(3));
+        }
+        if (draw.begin == draw.end)
+        {
+            continue;
+        }
+        if (written != draw.cascade)
+        {
+            written = draw.cascade;
+            GpuViewConstants tiles = constants;
+            for (u32 tile = 0; tile < ShadowCascadeCache::kTiles; ++tile)
+            {
+                tiles.cascades[tile].viewProjection = shadowCaches[draw.cascade].tileMatrix(tile);
+            }
+            commandList->writeBuffer(shadowCacheConstants, &tiles, sizeof(tiles));
+        }
+        stats.shadowDrawCalls +=
+            drawShadows(commandList, std::span(shadowCacheOrder).subspan(draw.begin, draw.end - draw.begin),
+                        instanceOffset + draw.begin, draw.piece.tile, framebuffer, shadowCacheSet, &scissor);
+    }
+}
+
+void SceneRenderer::Impl::copyCachedCascade(nvrhi::ICommandList* commandList, u32 cascade)
+{
+    const ShadowCascadeCache& cache = shadowCaches[cascade];
+    if (!cascadeCopied[cascade] || cache.moved())
+    {
+        std::array<ShadowCachePiece, ShadowCascadeCache::kTiles> pieces;
+        const u32 count = cache.split(cache.window(), pieces);
+        for (u32 i = 0; i < count; ++i)
+        {
+            const ShadowCachePiece& piece = pieces[i];
+            nvrhi::TextureSlice from;
+            from.x = static_cast<u32>(piece.pixels.left);
+            from.y = static_cast<u32>(piece.pixels.top);
+            from.width = static_cast<u32>(piece.pixels.right - piece.pixels.left);
+            from.height = static_cast<u32>(piece.pixels.bottom - piece.pixels.top);
+            from.arraySlice = cascade;
+            nvrhi::TextureSlice to = from;
+            to.x = static_cast<u32>(piece.light.left - cache.window().left);
+            to.y = static_cast<u32>(piece.light.top - cache.window().top);
+            commandList->copyTexture(shadowMap, to, shadowCacheMap, from);
+        }
+    }
+    // Moving casters are drawn on the copy next.
+    cascadeCopied[cascade] = shadowOrders[cascade].empty();
 }
 
 SceneRenderer::SceneRenderer()
@@ -3571,6 +4009,10 @@ void SceneRenderer::render(nvrhi::ICommandList* commandList, nvrhi::ITexture* co
     if (impl.motionWorld != &world || view.cameraCut)
     {
         resetTemporalHistory();
+        if (impl.motionWorld != &world)
+        {
+            impl.forgetStillCasters();
+        }
         impl.motionWorld = &world;
     }
     // Probe uploads come first, so captures that sample probes see them; captures draw whole views of their
@@ -3698,10 +4140,11 @@ void SceneRenderer::render(nvrhi::ICommandList* commandList, nvrhi::ITexture* co
     // Shadow cascades for the first shadow-casting directional light.
     const ShadowSettings& shadowSettings = impl.desc.shadows;
     impl.cascades = ShadowCascades{};
+    impl.shadowCaching = false;
     if (shadowSettings.enabled && shadowedLight >= 0)
     {
         const Vec3 lightDirection = Vec3(constants.directional[shadowedLight].direction);
-        impl.cascades = computeShadowCascades(view.view, view.projection, lightDirection, shadowSettings);
+        impl.placeCascades(view, lightDirection);
         for (u32 c = 0; c < impl.cascades.count; ++c)
         {
             const ShadowCascade& cascade = impl.cascades.cascades[c];
@@ -3809,13 +4252,20 @@ void SceneRenderer::render(nvrhi::ICommandList* commandList, nvrhi::ITexture* co
         {
             continue;
         }
-        impl.sortShadowCasters(v);
+        impl.sortShadowCasters(impl.shadowOrders[v]);
         shadowOffsets[v] = instanceCount;
         const auto casters = static_cast<u32>(impl.shadowOrders[v].size());
         instanceCount += casters;
         (v < kMaxShadowCascades ? impl.stats.shadowCasters : impl.stats.pointShadowCasters) += casters;
     }
+    impl.gatherShadowCacheDraws();
+    const u32 shadowCacheOffset = instanceCount;
+    instanceCount += static_cast<u32>(impl.shadowCacheOrder.size());
     impl.instances.resize(instanceCount);
+    for (usize i = 0; i < impl.shadowCacheOrder.size(); ++i)
+    {
+        impl.instances[shadowCacheOffset + i] = impl.items[impl.shadowCacheOrder[i]].instance;
+    }
     for (u32 i = 0; i < visibleCount; ++i)
     {
         impl.instances[i] = impl.items[impl.cameraOrder[i]].instance;
@@ -4112,13 +4562,27 @@ void SceneRenderer::render(nvrhi::ICommandList* commandList, nvrhi::ITexture* co
     impl.post.beginFrame(commandList, postFrame, post);
 
     beginPass(0);
-    commandList->clearDepthStencilTexture(impl.shadowMap, nvrhi::AllSubresources, true, 1.0f, false, 0);
+    if (!impl.shadowCaching)
+    {
+        commandList->clearDepthStencilTexture(impl.shadowMap, nvrhi::AllSubresources, true, 1.0f, false, 0);
+        impl.cascadeCopied = {};
+    }
     if (impl.cascades.count > 0)
     {
         commandList->beginMarker("Shadows");
+        if (impl.shadowCaching)
+        {
+            impl.drawShadowCaches(commandList, constants, shadowCacheOffset);
+        }
         for (u32 c = 0; c < impl.cascades.count; ++c)
         {
-            impl.drawShadows(commandList, c, shadowOffsets[c]);
+            if (impl.shadowCaching)
+            {
+                impl.copyCachedCascade(commandList, c);
+            }
+            impl.stats.shadowDrawCalls +=
+                impl.drawShadows(commandList, impl.shadowOrders[c], shadowOffsets[c], c,
+                                 impl.shadowFramebuffers[c], impl.shadowSet, nullptr);
         }
         commandList->endMarker();
     }
@@ -4138,8 +4602,10 @@ void SceneRenderer::render(nvrhi::ICommandList* commandList, nvrhi::ITexture* co
             false, 0);
         for (u32 face = 0; face < impl.pointShadowCount * kPointShadowFaces; ++face)
         {
-            impl.drawShadows(commandList, kMaxShadowCascades + face,
-                             shadowOffsets[kMaxShadowCascades + face]);
+            const u32 shadowView = kMaxShadowCascades + face;
+            impl.stats.pointShadowDrawCalls +=
+                impl.drawShadows(commandList, impl.shadowOrders[shadowView], shadowOffsets[shadowView],
+                                 shadowView, impl.pointShadowFramebuffers[face], impl.shadowSet, nullptr);
         }
         commandList->endMarker();
     }
