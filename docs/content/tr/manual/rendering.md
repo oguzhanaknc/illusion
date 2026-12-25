@@ -817,7 +817,8 @@ Shadow map'ler en küçük gölgeler için fazla kabadır: masadaki bir fincan, 
 aralık. `contactShadows` açık bir ışık, gölgelendirilen her pikselden kendisine doğru depth buffer içinde kısa
 bir ışın ilerletir ve ışının bir yüzeyin hemen arkasından geçtiği pikseli karartır.
 `DirectionalLight::contactShadows` varsayılan olarak açıktır ve gölgeli güneşe (`castShadows` açık ilk ışık),
-shadow map'inin üstüne uygulanır; `PointLight` ve `SpotLight`'ta kapalıdır, açıldığında bu ışıklar shadow map
+shadow map'inin üstüne uygulanır; [gece ve gündüz göğünün](#gece-ve-gunduz) güneşi ve ayı için
+`SkyAtmosphere::contactShadows` aynı işi yapar. `PointLight` ve `SpotLight`'ta kapalıdır, açıldığında bu ışıklar shadow map
 olmadan da küçük gölgeler alır.
 
 ```cpp
@@ -835,7 +836,9 @@ renderer->setPostProcessSettings(post);
 
 - `PostProcessSettings::contactShadows` (`ContactShadowSettings`): `enabled`, `length` (0.3 m), `steps` (8 ile
   32 arası, varsayılan 12), `thickness` (depth buffer'daki bir yüzeyin arkasında ışını hâlâ kesen metre) ve
-  `maxDistance` (kameradan daha uzaktaki point ve spot light'lar ilerletmeyi atlar, varsayılan 30 m).
+  `maxDistance` (varsayılan 30 m: kameradan daha uzaktaki point ve spot light'lar ilerletmeyi atlar; güneş ve ay
+  için daha uzaktaki yüzeyler de atlar ve gölgeleri o uzaklığa varmadan söner; orthographic
+  görüşte onlar için sınır yoktur). Probe capture'larında ve bake'lerinde yokturlar.
 - Ekran uzayındadırlar: yalnızca ekrandakiler onları düşürür; blended yüzeyler onları ne düşürür ne alır. Işın
   yüzeyin biraz dışından, bir pikselin boyuyla ölçeklenerek başlar; böylece düz ve eğri yüzeyler kendilerini
   gölgelemez.

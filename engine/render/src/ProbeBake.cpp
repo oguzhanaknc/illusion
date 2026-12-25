@@ -204,6 +204,8 @@ bakeIrradianceVolumes(RenderDevice& device, RenderResources& resources, World& w
     rendererDesc.post.temporalAntiAliasing.enabled = false;
     rendererDesc.post.bloom.enabled = false;
     rendererDesc.post.reflections.enabled = false;
+    // They see one face at a time: a blocker across the edge of a face would leave a seam in the probe.
+    rendererDesc.post.contactShadows.enabled = false;
     rendererDesc.post.depthOfField = false;
     rendererDesc.post.motionBlur = false;
     rendererDesc.occlusionCulling = false;

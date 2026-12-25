@@ -791,7 +791,8 @@ them for the renderer:
 Shadow maps are too coarse for the smallest shadows: a cup on a table, a foot on the floor, the gap under a
 door. A light with `contactShadows` marches a short ray from every shaded pixel towards it through the depth
 buffer and darkens the pixel where the ray passes just behind a surface. `DirectionalLight::contactShadows` is
-on by default and applies to the shadowed sun (the first with `castShadows`), on top of its shadow map;
+on by default and applies to the shadowed sun (the first with `castShadows`), on top of its shadow map, as does
+`SkyAtmosphere::contactShadows` for the sun and moon of a [day and night sky](#day-and-night);
 `PointLight` and `SpotLight` have it off, and with it on they get small shadows even without a shadow map.
 
 ```cpp
@@ -809,7 +810,9 @@ renderer->setPostProcessSettings(post);
 
 - `PostProcessSettings::contactShadows` (`ContactShadowSettings`): `enabled`, `length` (0.3 m), `steps` (8 to
   32, 12 by default), `thickness` (metres behind a surface of the depth buffer that still block the ray) and
-  `maxDistance` (point and spot lights farther from the camera skip the march, 30 m by default).
+  `maxDistance` (30 m by default: point and spot lights farther from the camera skip the march, and so do surfaces
+  farther away for the sun or moon, whose contact shadows fade out before it, except in an
+  orthographic view, which has no limit for them). Probe captures and bakes have none.
 - They are screen-space: only what is on screen casts them, and blended surfaces neither cast nor receive them.
   The ray starts a little off the surface, scaled with the size of a pixel, so flat and curved surfaces do
   not shadow themselves.

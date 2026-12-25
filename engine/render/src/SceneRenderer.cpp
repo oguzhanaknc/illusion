@@ -115,7 +115,7 @@ struct GpuViewConstants
     Vec4 reflectionParams; // x: thickness, y: intensity
     Vec4 probes;           // x: reflection probe records, y: last mip of their cube maps
     Vec4 volumes;          // x: irradiance volume records, yz: 1 / distance atlas size
-    Vec4 contactShadows;   // x: steps (0: off), y: length, z: thickness
+    Vec4 contactShadows;   // x: steps (0: off), y: length, z: thickness, w: max distance
     Vec4 pixelFootprint; // x: a pixel's size in metres per metre of view depth, y: its size in an ortho view
 };
 static_assert(offsetof(GpuViewConstants, directional) == 112);
@@ -3069,13 +3069,15 @@ i32 SceneRenderer::Impl::gatherLights(World& world, const RenderView& view,
     // The sun or moon of a SkyAtmosphere comes first and casts the shadows.
     if (atmosphere != nullptr && sky.light.intensity > 0.0f)
     {
+        f32 contactShadows = 0.0f;
         if (atmosphere->castShadows)
         {
             shadowed = 0;
             angularDiameter = sky.light.moon ? 0.009f : 0.0093f;
+            contactShadows = contactShadowFlag(atmosphere->contactShadows);
         }
         constants.directional[constants.directionalCount++] = GpuDirectionalLight{
-            Vec4(sky.light.direction, 0.0f), Vec4(sky.light.color * sky.light.intensity, 0.0f)};
+            Vec4(sky.light.direction, contactShadows), Vec4(sky.light.color * sky.light.intensity, 0.0f)};
     }
     world.query<const Transform, const DirectionalLight>().without<Inactive>().each(
         [&](const Transform& transform, const DirectionalLight& light) {
@@ -3298,6 +3300,7 @@ bool SceneRenderer::Impl::createCaptureRenderer()
     views.post.temporalAntiAliasing.enabled = false;
     views.post.bloom.enabled = false;
     views.post.reflections.enabled = false;
+    views.post.contactShadows.enabled = false; // blockers across the edge of a face would leave seams
     views.post.depthOfField = false;
     views.post.motionBlur = false;
     views.occlusionCulling = false;
@@ -4102,11 +4105,14 @@ void SceneRenderer::render(nvrhi::ICommandList* commandList, nvrhi::ITexture* co
     const ContactShadowSettings& contact = post.contactShadows;
     const bool contactShadows = contact.enabled && impl.contactShadowLights > 0 && contact.length > 0.0f &&
                                 std::isfinite(contact.length);
+    // Infinity means no limit; the shader divides by the distance, so it must be finite.
+    const f32 contactDistance =
+        std::isnan(contact.maxDistance) ? 0.0f : std::clamp(contact.maxDistance, 0.0f, 1e30f);
     constants.contactShadows =
-        contactShadows
-            ? Vec4(static_cast<f32>(std::clamp(contact.steps, 8u, 32u)), contact.length,
-                   std::isfinite(contact.thickness) ? std::max(contact.thickness, 0.0f) : 0.0f, 0.0f)
-            : Vec4(0.0f);
+        contactShadows ? Vec4(static_cast<f32>(std::clamp(contact.steps, 8u, 32u)), contact.length,
+                              std::isfinite(contact.thickness) ? std::max(contact.thickness, 0.0f) : 0.0f,
+                              contactDistance)
+                       : Vec4(0.0f);
     const f32 pixelSize = 2.0f / (std::max(std::abs(view.projection[1][1]), 1e-6f) * size.y);
     constants.pixelFootprint =
         view.projection[3][3] != 0.0f ? Vec4(0.0f, pixelSize, 0.0f, 0.0f) : Vec4(pixelSize, 0.0f, 0.0f, 0.0f);

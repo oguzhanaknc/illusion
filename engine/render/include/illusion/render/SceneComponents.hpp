@@ -290,6 +290,9 @@ struct SkyAtmosphere
     f32 starIntensity = 1.0f;  ///< Brightness of the stars at night (0: none).
     Vec3 groundAlbedo{0.2f, 0.18f, 0.15f}; ///< Colour of the ground seen below the horizon.
     bool castShadows = true;               ///< The sun or moon light casts shadows.
+    /// The sun or moon marches contact shadows (ContactShadowSettings) for small shadows its map misses, when
+    /// it casts shadows.
+    bool contactShadows = true;
     u32 lightingResolution = 64; ///< Face size of the reflection cube map (a power of two, 16 to 256).
     /// Image-based light from the sky or from the scene's SkyLight; with SkyLight, a SkyLight whose
     /// `background` is set is also drawn behind the scene instead of the atmosphere.

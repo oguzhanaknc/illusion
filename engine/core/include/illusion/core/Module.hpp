@@ -73,8 +73,8 @@ class World;
 /// joint and offsets of LookAt and TwoBoneIk; version 24 added binding capture, labels and persistence to
 /// InputService and UiService::setImage() and reloadImage(); version 25 added
 /// InputService::setCursorCaptured() and isCursorCaptured(); version 26 added ProbeService; version 27
-/// added MeshRenderer::shadowMobility.
-inline constexpr u32 kModuleApiVersion = 27;
+/// added MeshRenderer::shadowMobility; version 28 added SkyAtmosphere::contactShadows.
+inline constexpr u32 kModuleApiVersion = 28;
 
 /// What a World attached to a ModuleHost is for.
 enum class WorldRole : u8

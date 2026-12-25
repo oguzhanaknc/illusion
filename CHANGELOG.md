@@ -10,6 +10,9 @@ version changes are in the contributor guide ("Versions and releases"). The vers
 
 ### Added
 
+- Contact shadows of the sun and moon of a `SkyAtmosphere` (SHADOW-5): `SkyAtmosphere::contactShadows`, on by default,
+  so scenes with one get them now. The module API version is 28. Contact shadows of the sun and moon end at
+  `ContactShadowSettings::maxDistance`, and probe captures and bakes draw none.
 - Grass scattered by the GPU (GRASS-1, ADR 0076): the `Grass` Component covers a ground mesh with instances of a tuft
   around the camera in every frame, thinned with distance without popping, culled by frustum and Hi-Z, with levels of
   detail, density from a vertex colour (`GrassDensity`), slope limit and any material, wind included; nothing is stored

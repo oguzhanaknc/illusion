@@ -517,8 +517,8 @@ float3 shadeSurface(VertexOutput input, SurfaceInput surfaceIn, SurfaceOutput ou
             if (contactShadows && light.direction.w > 0.5 && visibility > 0.0 &&
                 dot(surfaceIn.normal, -light.direction.xyz) > 0.0)
             {
-                visibility *= contactShadow(input.worldPosition, surfaceIn.normal, -light.direction.xyz, 1e30,
-                                            input.position.xy);
+                visibility *= directionalContactShadow(input.worldPosition, surfaceIn.normal, -light.direction.xyz,
+                                                       input.position.xy);
             }
             color += shade(surface, -light.direction.xyz, light.color.rgb * visibility);
         }

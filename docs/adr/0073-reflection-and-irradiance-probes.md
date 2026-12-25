@@ -158,6 +158,9 @@ Chebyshev's inequality) removes for a few more texture reads.
   0.3 m, `steps` 8 to 32, default 12) from the shaded point towards the light through the depth copy that the
   screen-space reflections use (made also when they are off), and multiplies its visibility by the result.
   `PostProcessSettings::contactShadows` and the project's `RenderSettings` turn it off.
+- `SkyAtmosphere::contactShadows` (on by default, SHADOW-5) does the same for its sun and moon, which are the
+  shadowed directional light of the scenes that have one. Surfaces beyond `maxDistance` skip the march of the
+  shadowed directional light, and probe captures and bakes draw no contact shadows, whose rays end at a face's edge.
 
 ### Editor and scripting (PROBE-5)
 
