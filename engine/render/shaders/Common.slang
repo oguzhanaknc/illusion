@@ -156,7 +156,7 @@ struct ViewConstants
     float4 fogScreen; // xy: 1 / render size, zw: render size in pixels
     PointShadowData pointShadows[kMaxShadowedPointLights]; // the shadowed point lights of the frame
     float4 reflections;      // screen-space reflections: x: 1 when on, y: max roughness, z: max distance (m), w: steps
-    float4 reflectionParams; // x: thickness (m), y: intensity
+    float4 reflectionParams; // x: thickness (m), y: intensity, z: 1 when water reflects the screen (WaterShading.slang)
     float4 probes;  // reflection probes (ReflectionProbes.slang): x: records in the list, y: last mip
     float4 volumes; // irradiance volumes (IrradianceVolumes.slang): x: records, yz: 1 / distance atlas size
     float4 contactShadows; // ContactShadows.slang: x: steps (0: off), y: length (m), z: thickness (m), w: max distance (m)

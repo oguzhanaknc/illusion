@@ -23,6 +23,11 @@
 #include "Surface.slang"
 #include "MaterialVaryings.slang"
 
+// The forward passes of the Water shading model (5, kShadingModelWater), the only ones that look behind a surface.
+#if ILLUSION_SHADING_MODEL == 5 && (defined(ILLUSION_PASS_FORWARD) || defined(ILLUSION_PASS_FORWARD_BINDLESS))
+#define ILLUSION_SHADES_WATER 1
+#endif
+
 #if defined(ILLUSION_PASS_SHADOW_CASTER)
 
 struct ShadowPush
@@ -40,6 +45,9 @@ StructuredBuffer<InstanceData> g_instances : register(t0, space0);
 #include "../ForwardLighting.slang"
 #include "../ScreenSpaceReflections.slang"
 #include "../ContactShadows.slang"
+#if defined(ILLUSION_SHADES_WATER)
+#include "../WaterShading.slang"
+#endif
 
 #endif
 
@@ -368,6 +376,15 @@ SurfaceInput surfaceInput(VertexOutput input, bool frontFace)
         const float invMax = rsqrt(max(max(dot(t, t), dot(b, b)), 1e-12));
         t *= invMax;
         b *= -invMax; // UV origin is top-left
+#if defined(ILLUSION_SHADES_WATER)
+        // Ripples need a frame on meshes without UVs too: world X, or Z where the surface faces along X.
+        if (dot(cross(t, b), cross(t, b)) < 1e-8)
+        {
+            const float3 axis = abs(n.x) < 0.9 ? float3(1.0, 0.0, 0.0) : float3(0.0, 0.0, 1.0);
+            t = normalize(axis - n * dot(n, axis));
+            b = cross(n, t);
+        }
+#endif
     }
     SurfaceInput surface;
     surface.worldPosition = input.worldPosition;
@@ -381,6 +398,11 @@ SurfaceInput surfaceInput(VertexOutput input, bool frontFace)
     surface.time = g_view.windGusts.w;
     surface.customData = input.customData;
     surface.frontFace = frontFace;
+#if defined(ILLUSION_SHADES_WATER)
+    surface.waterDepth = frontFace ? waterDepthAt(input.worldPosition, n, input.position.xy) : kNoWaterBed;
+#else
+    surface.waterDepth = kNoWaterBed;
+#endif
     surface.material = input.material;
     return surface;
 }
@@ -444,6 +466,73 @@ void applyDecals(float2 position, inout SurfaceOutput output, inout float3 norma
 }
 #endif
 
+#if defined(ILLUSION_SHADES_WATER)
+// The light that reaches the viewer from behind the water surface, and how much of it the surface lets through.
+struct WaterLight
+{
+    WaterColumn column;
+    float3 radiance; // from what lies behind, and scattered by the water; the lights add theirs
+    float share;     // of it that passes the surface
+};
+
+// Prepares @p surface (whose albedo becomes the foam's) and @p output's water for the frame's lights and returns the
+// light of the surroundings on the surface: what it mirrors and the lit foam.
+float3 waterSurroundings(VertexOutput input, SurfaceInput surfaceIn, SurfaceOutput output, float roughness,
+                         inout Surface surface, out WaterLight water)
+{
+    const float3 side = surfaceIn.normal;
+    const float3 view = surface.view;
+    const float2 pixel = input.position.xy;
+    const float foam = saturate(output.foam);
+    // Ripples that would mirror the view into the water lean back until they mirror the horizon.
+    const float3 mirrored = aboveSurface(reflect(-view, surface.normal), side);
+    surface.normal = normalize(mirrored + view);
+    surface.bentNormal = surface.normal;
+    surface.albedo *= foam;
+    surface.f0 = kWaterF0.xxx;
+    const float cosine = max(dot(surface.normal, view), 1e-3);
+    const float3 ambient = waterAmbient(surface.position, side, view);
+    const float4 reflection = waterReflection(surface.position, side, mirrored, roughness, pixel);
+
+    water.column.scattering = max(output.scattering, 0.0);
+    water.column.extinction = max(output.absorption, 0.0) + water.column.scattering;
+    if (!surfaceIn.frontFace)
+    {
+        // From below: the world above within a cone of 49 degrees, and around it the water, mirrored.
+        water.column.distance = 0.0;
+        water.column.viewCosine = 0.0;
+        const float3 outside = refract(-view, surface.normal, kWaterIor);
+        const float reflectance = reflectanceFromBelow(cosine, -dot(outside, surface.normal));
+        WaterColumn depths = water.column;
+        depths.distance = kNoWaterBed;
+        depths.viewCosine = 0.5;
+        const float3 below = 2.0 * kPi * ambient * waterScatter(depths, 0.6);
+        water.radiance = lerp(below, reflection.rgb, reflection.a) * reflectance;
+        if (reflectance < 1.0)
+        {
+            water.radiance += lookThrough(surface.position, side, outside, kWaterLookup, pixel).radiance * (1.0 - reflectance);
+        }
+        water.share = 1.0 - foam;
+        return surface.albedo * ambient;
+    }
+
+    const float3 bent = refract(-view, surface.normal, 1.0 / kWaterIor);
+    const float3 direction = normalize(lerp(-view, bent, saturate(output.refraction)));
+    const float down = max(-dot(direction, side), 0.05);
+    const WaterView seen =
+        lookThrough(surface.position, side, direction, min(surfaceIn.waterDepth / down, kWaterLookup), pixel);
+    water.column.distance = seen.distance;
+    water.column.viewCosine = down;
+    // Light passes the water twice, down to the bed and up along the view.
+    water.radiance = seen.radiance * exp(-water.column.extinction * seen.distance * (1.0 + down));
+    // The sky over the whole hemisphere, as one light at its mean height.
+    water.radiance += 2.0 * kPi * ambient * waterScatter(water.column, 0.6);
+    const float2 brdf = g_brdfLut.SampleLevel(g_clampSampler, float2(cosine, roughness), 0.0).xy;
+    water.share = (1.0 - kWaterF0 * brdf.x - brdf.y) * (1.0 - foam);
+    return environmentLighting(surface, roughness, 1.0, reflection);
+}
+#endif
+
 // Lit colour of @p output with the world normal @p normal: image-based light, the frame's lights and shadows,
 // then emission, a debug view (ViewConstants::effects.y) and, for blended surfaces, the fog.
 float3 shadeSurface(VertexOutput input, SurfaceInput surfaceIn, SurfaceOutput output, float3 normal)
@@ -496,7 +585,12 @@ float3 shadeSurface(VertexOutput input, SurfaceInput surfaceIn, SurfaceOutput ou
             reflection =
                 screenSpaceReflection(input.worldPosition, surface.normal, surface.view, roughness, input.position.xy);
         }
+#if defined(ILLUSION_SHADES_WATER)
+        WaterLight water;
+        color = waterSurroundings(input, surfaceIn, output, roughness, surface, water);
+#else
         color = environmentLighting(surface, roughness, ambientOcclusion, reflection);
+#endif
         // Contact shadows read the depth copy of opaque surfaces, which blended ones are not part of.
         const bool contactShadows = (g_push.flags & 1u) != 0u && g_view.contactShadows.x > 0.5;
         const uint shadowedLight = uint(g_view.shadow.y);
@@ -517,6 +611,10 @@ float3 shadeSurface(VertexOutput input, SurfaceInput surfaceIn, SurfaceOutput ou
                                                        input.position.xy);
             }
             color += shade(surface, -light.direction.xyz, light.color.rgb * visibility);
+#if defined(ILLUSION_SHADES_WATER)
+            water.radiance += waterScatteredLight(water.column, surfaceIn.normal, -light.direction.xyz,
+                                                  light.color.rgb * visibility);
+#endif
         }
         const float viewDepth = dot(input.worldPosition - g_view.cameraPosition.xyz, g_view.cameraForward.xyz);
         const uint2 list =
@@ -543,8 +641,15 @@ float3 shadeSurface(VertexOutput input, SurfaceInput surfaceIn, SurfaceOutput ou
                         contactShadow(input.worldPosition, surfaceIn.normal, direction, lightDistance, input.position.xy);
                 }
                 color += shade(surface, direction, light.color.rgb * attenuation);
+#if defined(ILLUSION_SHADES_WATER)
+                water.radiance += waterScatteredLight(water.column, surfaceIn.normal, direction,
+                                                      light.color.rgb * attenuation);
+#endif
             }
         }
+#if defined(ILLUSION_SHADES_WATER)
+        color += water.radiance * water.share;
+#endif
     }
     color += emission;
 

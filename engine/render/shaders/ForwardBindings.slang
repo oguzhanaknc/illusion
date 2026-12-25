@@ -46,7 +46,8 @@ Texture2D<float4> g_decalOrm : register(t14, space0);
 StructuredBuffer<LocalLightData> g_localLights : register(t7, space0);
 StructuredBuffer<uint> g_lightGrid : register(t15, space0);
 // Screen-space reflections (ScreenSpaceReflections.slang) and contact shadows (ContactShadows.slang): this frame's
-// depth after the prepass; the reflections also read the previous frame's HDR colour.
+// depth after the prepass; the reflections also read the previous frame's HDR colour. When water is in the view, the
+// colour is replaced by this frame's behind the water before the blended surfaces are drawn (WaterShading.slang).
 Texture2D<float> g_reflectionDepth : register(t16, space0);
 Texture2D<float4> g_previousColor : register(t17, space0);
 // Reflection probes (ReflectionProbes.slang): the prefiltered cube maps of their slots and the view's records.

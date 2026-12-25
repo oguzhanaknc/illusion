@@ -331,8 +331,10 @@ pays nothing for the others; Materials of different models mix freely in a frame
 | `Subsurface` | the above, `subsurfaceColor`, `thickness` | Diffuse light wraps past the terminator; the light beyond Lambert's is tinted by `subsurfaceColor`. A `thickness` of 1 wraps nothing (like `Default`), 0 wraps the light around the whole surface. |
 | `TwoSidedFoliage` | the above, `subsurfaceColor`, `thickness` | [Translucency](#translucency): `1 - thickness` of the diffuse light passes to the other side, tinted by `subsurfaceColor`. |
 | `ClearCoat` | the above, `clearCoat`, `clearCoatRoughness` | A second, dielectric specular lobe over the base along the geometric normal, with its own roughness; the base loses the light the coat reflects. A `clearCoat` of 0 is `Default`. |
+| `Water` | normal, roughness, emission, opacity, `absorption`, `scattering`, `refraction`, `foam` and the foam's base colour | [Water](#water): what lies behind the surface, bent, absorbed and lit on its way, under a dielectric reflection. |
 
-The extra fields default to values that leave a surface as it was: `thickness` 1, `clearCoat` 0. Wrapped light
+The extra fields default to values that leave a surface as it was: `thickness` 1, `clearCoat` 0, no absorption, scattering
+or foam. Wrapped light
 reaches only where a light reaches the surface: a shadowed side stays dark, so the scatter shows most in the
 penumbra and under lights without shadows.
 
@@ -512,6 +514,81 @@ world.create(illusion::Grass{.mesh = illusion::AssetRef("game:/models/tuft.glb#m
   `SceneRenderer::readGrassInstances()` the tufts drawn.
 
 See [ADR 0076](https://github.com/oguzhanaknc/illusion/blob/main/docs/adr/0076-gpu-grass.md).
+
+### Water
+
+A Mesh whose Material names the shader `builtin:/shader/water` is a water surface: you see its bed, bent by the
+ripples and darker and greener with the depth, the shore fades in softly, and the surface mirrors the sky and what
+stands around it. Lay a flat Mesh at the height of the water, let it reach into the shore, and give the Material some
+parameters:
+
+```json
+{
+  "shader": "builtin:/shader/water",
+  "parameters": {
+    "clearColor": [0.42, 0.6, 0.44], "clearDepth": 2.5,
+    "murkColor": [0.24, 0.3, 0.18], "murk": 0.3,
+    "waveSize": 0.8, "waveSteepness": 0.1,
+    "flow": [0.4, 0.1]
+  }
+}
+```
+
+| Parameter | Default | Meaning |
+| --- | --- | --- |
+| `clearColor`, `clearDepth` | grey green, 3 | What is left of white light after `clearDepth` metres of water. A larger depth makes clearer water. |
+| `murkColor`, `murk` | green, 0.2 | The light that floating particles scatter, and how much of it per metre. 0 is spring water, 1 a muddy pond. |
+| `refraction` | 1 | How far the ripples bend the view of the bed (0: not at all). |
+| `roughness` | 0.05 | Of the surface between the ripples. |
+| `shoreFade` | 0.1 | Metres of depth over which the surface fades in at the shore. |
+| `waveSize`, `waveSteepness`, `waveSpeed` | 1.2, 0.12, 1 | Metres from crest to crest of the longest ripples, their slope and the speed of their time. |
+| `flow` | 0, 0 | A current that carries the ripples, in metres per second along the world's X and Z. |
+| `flowMap`, `flowMapSpeed` | none, 0 | A Texture whose red and green hold the current along X and Z (0.5: none) and its speed where the Texture is full, for streams that bend. |
+
+- **The ripples run with the scene's `Wind`**, whose clock moves them. A scene without a `Wind` has water that stands
+  still.
+- **Reflections** use the settings of the [screen-space reflections](#screen-space-reflections); what is not on the screen
+  comes from [reflection probes](reflection-probes.md) and the sky. Place a probe near water that stands under trees or
+  between walls. `PostProcessSettings::reflections` turned off leaves the probes and the sky.
+- **Light in the water**: the sun and every lamp light the murk, with their shadows.
+- **From below**, the world above shows in a round window and the rest of the surface mirrors the water. Make the Material
+  `doubleSided` for that, and fill the space under the surface with a `VolumetricFog` in a scene under water.
+- Water is drawn after all opaque surfaces, whatever the Material's `alphaMode` is. It casts no shadow, receives no decals,
+  and it writes no depth: depth of field and motion blur follow the bed. Particles are drawn over the water, also those
+  below its surface. Other blended Meshes show through it only when they are farther away than its Mesh, and of two
+  waters behind each other the nearer one hides the farther one's surface. Cut long rivers into pieces, so that they are
+  sorted well.
+- A view without water costs nothing extra. One with water copies the depth and the colour once and shades the pixels of
+  the water about as much as a reflecting opaque surface. `RenderStats::waterSurfaces` counts the Submeshes drawn.
+
+The surface can be written anew, for rapids or a magic pool, with the `Water` [shading model](#shading-models) and the
+ripples of `illusion/Water.slang`:
+
+```slang
+#include "illusion/Water.slang"
+
+[ShadingModel("Water")]
+struct Parameters
+{
+    [Color(0.4, 0.6, 0.45, 1)] float3 clearColor;
+    [Default(0.3)] [Range(0, 2)] float foamDepth;
+};
+
+SurfaceOutput surface(SurfaceInput input)
+{
+    const Parameters p = parameters(input);
+    const WaterSlope ripples = waterRipples(input.worldPosition.xz, input.time, 0.8, 0.1, waterFootprint(input));
+    SurfaceOutput output = defaultSurface();
+    output.normal = waterNormal(input, ripples.slope);
+    output.roughness = waterRoughness(0.05, ripples.lost);
+    output.absorption = waterAbsorption(p.clearColor, 2.5);
+    output.foam = 1.0 - smoothstep(0.0, p.foamDepth, input.waterDepth); // white where the water is shallow
+    output.opacity = smoothstep(0.0, 0.05, input.waterDepth);
+    return output;
+}
+```
+
+See [ADR 0078](https://github.com/oguzhanaknc/illusion/blob/main/docs/adr/0078-water.md).
 
 ### Translucency
 

@@ -233,12 +233,12 @@ MaterialDesc shaded(ShaderHandle shader, std::vector<ShaderParameterValue> param
 } // namespace
 
 TEST_CASE(
-    "the standard, error, foliage, decal and terrain shaders are built in and the default material uses "
-    "the standard one")
+    "the standard, error, foliage, decal, terrain and water shaders are built in and the default material "
+    "uses the standard one")
 {
     Fixture fixture;
     RenderResources& resources = *fixture.resources;
-    CHECK(resources.shaderCount() == 5);
+    CHECK(resources.shaderCount() == 6);
     CHECK(resources.isValid(resources.standardShader()));
     CHECK(resources.isValid(resources.terrainShader()));
     CHECK(resources.isValid(resources.errorShader()));
@@ -302,6 +302,12 @@ TEST_CASE(
     REQUIRE(terrain->findTexture(kTerrainHolesTexture) != nullptr);
     CHECK(terrain->findTexture(kTerrainHolesTexture)->usage == ShaderTextureUsage::Linear);
 
+    const ShaderAsset* water = resources.shaderLayout(resources.waterShader());
+    REQUIRE(water != nullptr);
+    CHECK(water->source == "builtin:/shader/water");
+    CHECK(water->shadingModel == ShadingModel::Water);
+    CHECK_FALSE(water->worldOffset);
+
 #if ILL_ASSERTS_ENABLED
     test::ScopedAssertCatcher catcher;
     CHECK_THROWS_AS(resources.releaseShader(resources.standardShader()), test::AssertionFailure);
@@ -309,7 +315,8 @@ TEST_CASE(
     CHECK_THROWS_AS(resources.releaseShader(resources.foliageShader()), test::AssertionFailure);
     CHECK_THROWS_AS(resources.releaseShader(resources.decalShader()), test::AssertionFailure);
     CHECK_THROWS_AS(resources.releaseShader(resources.terrainShader()), test::AssertionFailure);
-    CHECK(resources.shaderCount() == 5);
+    CHECK_THROWS_AS(resources.releaseShader(resources.waterShader()), test::AssertionFailure);
+    CHECK(resources.shaderCount() == 6);
 #endif
 }
 
@@ -319,7 +326,7 @@ TEST_CASE("a custom emissive shader renders its golden image in the bound and th
     RenderResources& resources = *fixture.resources;
     const ShaderHandle glow = resources.createShader(loadShader(test_shaders::glowShader()), "Glow");
     REQUIRE(resources.isValid(glow));
-    CHECK(resources.shaderCount() == 6);
+    CHECK(resources.shaderCount() == 7);
     const ShaderAsset* layout = resources.shaderLayout(glow);
     REQUIRE(layout != nullptr);
     CHECK(layout->source == "game:/shaders/glow.shader");

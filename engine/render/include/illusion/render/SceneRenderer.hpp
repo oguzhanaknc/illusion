@@ -161,8 +161,9 @@ struct RenderStats
     /// Pipelines of material shaders built this frame: on a shader's first draw in a state, after a hot
     /// reload (RenderResources::updateShader()) or new shadow settings; 0 in steady state (ADR 0063).
     u32 pipelinesBuilt = 0;
-    u32 grassFields = 0; ///< Grass Components whose ground is within reach of the view (ADR 0076).
-    u32 decals = 0;      ///< Decals drawn (visible, resolved, within SceneRenderer::kMaxVisibleDecals).
+    u32 grassFields = 0;   ///< Grass Components whose ground is within reach of the view (ADR 0076).
+    u32 waterSurfaces = 0; ///< Visible surfaces in the Water shading model (ADR 0078).
+    u32 decals = 0;        ///< Decals drawn (visible, resolved, within SceneRenderer::kMaxVisibleDecals).
     /// Instanced draw calls of the decal pass and the decal emission pass: one per run of decals with one
     /// material and one sort order, in each pass the material's shader writes.
     u32 decalDrawCalls = 0;

@@ -442,14 +442,15 @@ add_executable(illusion_gpu_tests
     gpu/TestTextureStreaming.cpp
     gpu/TestTextureUpload.cpp
     gpu/TestUiRenderer.cpp
-    gpu/TestUploadQueue.cpp)
+    gpu/TestUploadQueue.cpp
+    gpu/TestWater.cpp)
 target_include_directories(illusion_gpu_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(illusion_gpu_tests PRIVATE illusion::render illusion::save illusion::doctest)
 target_compile_definitions(illusion_gpu_tests PRIVATE ILLUSION_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data"
     ILLUSION_TEST_FONT="${ILLUSION_TEST_FONT}" ILLUSION_TEST_SLANGC="${ILLUSION_SLANGC}"
     ILLUSION_TEST_SHADER_LIBRARY="${ILLUSION_SHADER_LIBRARY_DIR}")
 illusion_configure_target(illusion_gpu_tests)
-# Material shaders of TestMaterialShaders.cpp and TestDecals.cpp, compiled at build time like the engine's built-in ones.
+# Material shaders of TestMaterialShaders.cpp, TestDecals.cpp and TestWater.cpp, compiled at build time like the engine's built-in ones.
 illusion_add_material_shaders(illusion_gpu_tests
     NAMESPACE illusion::test_shaders
     SHADERS
@@ -459,6 +460,7 @@ illusion_add_material_shaders(illusion_gpu_tests
         unlitShader data/shaders/Unlit.shader game:/shaders/unlit.shader
         skinShader data/shaders/Skin.shader game:/shaders/skin.shader
         coatShader data/shaders/Coat.shader game:/shaders/coat.shader
+        foamShader data/shaders/Foam.shader game:/shaders/foam.shader
         manyTexturesShader data/shaders/ManyTextures.shader game:/shaders/many_textures.shader
         decalManyTexturesShader data/shaders/DecalManyTextures.shader game:/shaders/decal_many_textures.shader
         decalPaintShader data/shaders/DecalPaint.shader game:/shaders/decal_paint.shader

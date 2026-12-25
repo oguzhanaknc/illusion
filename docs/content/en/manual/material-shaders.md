@@ -73,6 +73,7 @@ the material to a `MeshRenderer`.
 | `time` | Seconds, the same in every pass of a frame. |
 | `customData` | The Entity's custom data (zero until `MeshRenderer` carries it; `x` is a random number per tuft of [grass](rendering.md#grass)). |
 | `frontFace` | True when the front of the triangle faces the camera. |
+| `waterDepth` | Water model: metres of water behind the pixel, along the normal (1000 where nothing is behind it, from below and in every other model). |
 
 ### SurfaceOutput
 
@@ -87,6 +88,8 @@ Start from `defaultSurface()` (white, dielectric, roughness 0.5, opaque) and cha
 | `opacity`, `opacityMask` | Blended materials: coverage. Masked materials: a pixel is cut away where `opacity` is below `opacityMask`. |
 | `subsurfaceColor`, `thickness` | Subsurface and TwoSidedFoliage models. |
 | `clearCoat`, `clearCoatRoughness` | ClearCoat model. |
+| `absorption`, `scattering` | Water model: the fraction of light per metre and colour that the water swallows and that it scatters (default 0). |
+| `refraction`, `foam` | Water model: how far the ripples bend the view (0 to 1, default 1) and the share of the surface that `baseColor` covers (default 0). |
 
 ### WorldOffsetInput
 
@@ -143,7 +146,8 @@ index a second descriptor array (space 2) by the same texture slot.
 ## Shading models
 
 `[ShadingModel("...")]` on `Parameters` picks how the lighting code uses the output. The models differ in what
-the lighting does, not in the passes, so every model works with every alpha mode.
+the lighting does, not in the passes, so every model works with every alpha mode, except that materials of the `Water`
+model are always blended.
 
 | Model | Lighting |
 | --- | --- |
@@ -152,6 +156,7 @@ the lighting does, not in the passes, so every model works with every alpha mode
 | `Subsurface` | Diffuse light wraps past the terminator by `1 - thickness`, tinted by `subsurfaceColor` (skin, wax). |
 | `TwoSidedFoliage` | Leaf translucency: light passes through thin surfaces, tinted by `subsurfaceColor`. |
 | `ClearCoat` | A second specular lobe along the geometric normal with `clearCoat` and `clearCoatRoughness` (car paint). |
+| `Water` | The bed seen through a rippled surface, coloured by its depth, under reflections ([Water](rendering.md#water)). |
 
 ## Decal shaders
 

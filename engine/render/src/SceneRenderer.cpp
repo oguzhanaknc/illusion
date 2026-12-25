@@ -112,7 +112,7 @@ struct GpuViewConstants
     Vec4 fogScreen;      // xy: 1 / render size, zw: render size
     GpuPointShadow pointShadows[kMaxShadowedPointLights]; // the shadowed point lights (ADR 0051)
     Vec4 reflections;      // x: 1 with screen-space reflections, y: max roughness, z: max distance, w: steps
-    Vec4 reflectionParams; // x: thickness, y: intensity
+    Vec4 reflectionParams; // x: thickness, y: intensity, z: 1 when water reflects the screen
     Vec4 probes;           // x: reflection probe records, y: last mip of their cube maps
     Vec4 volumes;          // x: irradiance volume records, yz: 1 / distance atlas size
     Vec4 contactShadows;   // x: steps (0: off), y: length, z: thickness, w: max distance
@@ -670,15 +670,16 @@ struct SceneRenderer::Impl
     nvrhi::BufferHandle localLightBuffer;
     nvrhi::BufferHandle lightGridBuffer;
     // Screen-space reflections (ADR 0072): a copy of the depth after the prepass, made at render size while
-    // reflections or contact shadows (ADR 0073) are on, and the HDR colour of the last frame, made while
-    // reflections are on; 1x1 placeholders are bound otherwise.
+    // reflections or contact shadows (ADR 0073) are on or water is in view, and the HDR colour of the last
+    // frame, made while reflections are on. For water (ADR 0078) the colour is replaced by this frame's
+    // before the blended surfaces are drawn. 1x1 placeholders are bound otherwise.
     nvrhi::TextureHandle reflectionDepth;
     nvrhi::TextureHandle previousColor;
     nvrhi::TextureHandle reflectionPlaceholderDepth;
     nvrhi::TextureHandle reflectionPlaceholderColor;
     bool reflectionPlaceholdersCleared = false;
     bool previousColorValid = false; // previousColor holds the last frame of this view
-    void ensureReflectionTargets(bool reflections, bool depthCopy);
+    void ensureReflectionTargets(bool colorCopy, bool depthCopy);
     u32 contactShadowLights = 0; // lights of the frame that march contact shadows
 
     // Reflection probes (docs/adr/0073-reflection-and-irradiance-probes.md): the slots' prefiltered cube
@@ -2952,12 +2953,8 @@ void SceneRenderer::Impl::gatherDecals(World& world, const RenderView& view, Job
     stats.decals = decalCount;
 }
 
-void SceneRenderer::Impl::ensureReflectionTargets(bool reflections, bool depthCopy)
+void SceneRenderer::Impl::ensureReflectionTargets(bool colorCopy, bool depthCopy)
 {
-    if (!reflections)
-    {
-        previousColorValid = false;
-    }
     const nvrhi::TextureDesc& size = hdr->getDesc();
     nvrhi::TextureDesc depthDesc;
     depthDesc.width = size.width;
@@ -2971,7 +2968,7 @@ void SceneRenderer::Impl::ensureReflectionTargets(bool reflections, bool depthCo
         reflectionDepth = device->createTexture(depthDesc);
         viewSets.clear();
     }
-    if (reflections && !previousColor)
+    if (colorCopy && !previousColor)
     {
         nvrhi::TextureDesc colorDesc = depthDesc;
         colorDesc.format = kHdrFormat;
@@ -4096,7 +4093,8 @@ void SceneRenderer::render(nvrhi::ICommandList* commandList, nvrhi::ITexture* co
                                       : 1.0f;
         }
     });
-    constants.reflectionParams = Vec4(std::max(reflections.thickness, 0.0f), reflectionIntensity, 0.0f, 0.0f);
+    constants.reflectionParams = Vec4(std::max(reflections.thickness, 0.0f), reflectionIntensity,
+                                      reflections.enabled ? 1.0f : 0.0f, 0.0f);
     // The first active SkyAtmosphere draws the sky and its sun or moon is the main light.
     const SkyAtmosphere* atmosphere = nullptr;
     world.query<const SkyAtmosphere>().without<Inactive>().each([&](const SkyAtmosphere& candidate) {
@@ -4124,7 +4122,6 @@ void SceneRenderer::render(nvrhi::ICommandList* commandList, nvrhi::ITexture* co
     const f32 pixelSize = 2.0f / (std::max(std::abs(view.projection[1][1]), 1e-6f) * size.y);
     constants.pixelFootprint =
         view.projection[3][3] != 0.0f ? Vec4(0.0f, pixelSize, 0.0f, 0.0f) : Vec4(pixelSize, 0.0f, 0.0f, 0.0f);
-    impl.ensureReflectionTargets(post.reflections.enabled, post.reflections.enabled || contactShadows);
     setWind(world, constants);
     // The first active VolumetricFog fills the air; diagnostic views show the surfaces without it.
     VolumetricFogRenderer::Frame fogFrame;
@@ -4414,6 +4411,18 @@ void SceneRenderer::render(nvrhi::ICommandList* commandList, nvrhi::ITexture* co
     {
         ++opaqueCount;
     }
+    u32 firstWater = visibleCount;
+    for (u32 i = visibleCount; i > opaqueCount; --i)
+    {
+        if (impl.items[impl.cameraOrder[i - 1]].material->water)
+        {
+            firstWater = i - 1;
+            ++impl.stats.waterSurfaces;
+        }
+    }
+    const bool water = impl.stats.waterSurfaces > 0;
+    const bool depthCopy = post.reflections.enabled || contactShadows || water;
+    impl.ensureReflectionTargets(post.reflections.enabled || water, depthCopy);
     impl.cullCandidates.resize(culledCount);
     impl.cullBatches.clear();
     impl.batchStarts.clear();
@@ -4843,7 +4852,7 @@ void SceneRenderer::render(nvrhi::ICommandList* commandList, nvrhi::ITexture* co
         impl.culling.buildHiZ(commandList);
     }
     commandList->endMarker();
-    if (post.reflections.enabled || constants.contactShadows.x > 0.0f)
+    if (depthCopy)
     {
         commandList->copyTexture(impl.reflectionDepth, nvrhi::TextureSlice(), impl.depth,
                                  nvrhi::TextureSlice());
@@ -4969,6 +4978,13 @@ void SceneRenderer::render(nvrhi::ICommandList* commandList, nvrhi::ITexture* co
     // Blended items one by one, back to front.
     for (u32 i = opaqueCount; i < visibleCount; ++i)
     {
+        if (i == firstWater)
+        {
+            // What lies behind the water (ADR 0078). The opaque surfaces have read the last frame's colour by
+            // now, so its texture is free until the end of the frame.
+            commandList->copyTexture(impl.previousColor, nvrhi::TextureSlice(), impl.hdr,
+                                     nvrhi::TextureSlice());
+        }
         impl.stats.triangles +=
             drawItem(MaterialPipeline::Forward, MaterialFragment::Blend, framebuffer, i, kForwardFog);
     }

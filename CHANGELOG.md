@@ -13,6 +13,11 @@ version changes are in the contributor guide ("Versions and releases"). The vers
 - Contact shadows of the sun and moon of a `SkyAtmosphere` (SHADOW-5): `SkyAtmosphere::contactShadows`, on by default,
   so scenes with one get them now. The module API version is 28. Contact shadows of the sun and moon end at
   `ContactShadowSettings::maxDistance`, and probe captures and bakes draw none.
+- Water (WATER-1, ADR 0078): the material shader `builtin:/shader/water` for lakes and streams on any mesh, seen through to
+  the bed with refraction, coloured by its depth, with soft shores, reflections, wind ripples and currents, lit by every
+  light of the scene. It is a shader of the new shading model `Water` (`ShadingModel::Water`; `SurfaceInput::waterDepth`,
+  `SurfaceOutput::absorption`, `scattering`, `refraction` and `foam`), which games can use with the ripples of
+  `illusion/Water.slang`; `RenderResources::waterShader()`, `RenderStats::waterSurfaces`; benchmark `render/water-1080p`.
 - Sixteen textures per material shader instead of eight (MAT-5, ADR 0063 addendum): `kMaxShaderTextures` is 16 and
   `shaderTextureBindings()` tells how many the bound passes bind. Shaders with up to eight textures compile to the same
   code and bind as many as before.

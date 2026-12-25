@@ -20,38 +20,23 @@ float reflectionDepthAt(float2 uv)
     return g_reflectionDepth.Load(int3(clamp(int2(uv * g_view.fogScreen.zw), int2(0, 0), last), 0));
 }
 
-// The reflection of the surface at @p position with normal @p normal, seen along @p view (towards the eye), for
-// pixel @p pixel: rgb the radiance found on screen, a its weight against the environment's reflection (0: none).
-float4 screenSpaceReflection(float3 position, float3 normal, float3 view, float roughness, float2 pixel)
+// Where a ray of traceScreen() meets the depth buffer.
+struct ScreenHit
 {
-    const float maxRoughness = g_view.reflections.y;
-    if (g_view.reflections.x < 0.5 || roughness >= maxRoughness)
-    {
-        return float4(0.0, 0.0, 0.0, 0.0);
-    }
-    const float frame = g_view.effects.w;
-    // A microfacet normal sampled from the GGX distribution of the surface's roughness: over frames, temporal
-    // anti-aliasing averages the rays into a glossy reflection.
-    float3 facet = normal;
-    const float alpha = roughness * roughness;
-    if (alpha > 1e-3)
-    {
-        const float u = interleavedGradientNoise(floor(pixel), frame);
-        const float v = interleavedGradientNoise(floor(pixel.yx) + float2(17.0, 31.0), frame + 3.0);
-        const float phi = 2.0 * kPi * u;
-        const float cosTheta = sqrt((1.0 - v) / (1.0 + (alpha * alpha - 1.0) * v));
-        const float sinTheta = sqrt(saturate(1.0 - cosTheta * cosTheta));
-        const float3 up = abs(normal.y) < 0.999 ? float3(0.0, 1.0, 0.0) : float3(1.0, 0.0, 0.0);
-        const float3 tangent = normalize(cross(up, normal));
-        const float3 bitangent = cross(normal, tangent);
-        facet = normalize(tangent * (cos(phi) * sinTheta) + bitangent * (sin(phi) * sinTheta) + normal * cosTheta);
-    }
-    float3 ray = reflect(-view, facet);
-    if (dot(ray, normal) <= 0.0)
-    {
-        ray = reflect(-view, normal);
-    }
+    float2 uv;
+    float depth;  // of the depth buffer at uv
+    float weight; // of what is seen there, fading towards the edges of the screen and the end of the ray (0: no hit)
+};
 
+// Follows @p ray (unit length) from the surface at @p position with normal @p normal through the depth buffer, for
+// pixel @p pixel. @p nearer packs the steps towards the surface, for smooth surfaces that stand among small things;
+// otherwise all steps are equally long.
+ScreenHit traceScreen(float3 position, float3 normal, float3 ray, float2 pixel, bool nearer)
+{
+    ScreenHit hit;
+    hit.uv = float2(0.0, 0.0);
+    hit.depth = 0.0;
+    hit.weight = 0.0;
     const float3 camera = g_view.cameraPosition.xyz;
     const float3 forward = g_view.cameraForward.xyz;
     const float3 start = position + normal * (0.01 + 0.002 * length(position - camera));
@@ -65,22 +50,23 @@ float4 screenSpaceReflection(float3 position, float3 normal, float3 view, float 
     }
     if (travel <= 1e-3)
     {
-        return float4(0.0, 0.0, 0.0, 0.0);
+        return hit;
     }
     const float3 end = start + ray * travel;
     const float4 clipStart = mul(g_view.viewProjection, float4(start, 1.0));
     const float4 clipEnd = mul(g_view.viewProjection, float4(end, 1.0));
     const uint steps = uint(g_view.reflections.w);
-    const float jitter = interleavedGradientNoise(floor(pixel) + float2(7.0, 3.0), frame + 7.0);
+    const float jitter = interleavedGradientNoise(floor(pixel) + float2(7.0, 3.0), g_view.effects.w + 7.0);
     // A ray hits within the thickness behind a surface, and within the depth one step covers.
     const float stepDepth = abs(along) * travel / float(steps);
-    const float thickness = g_view.reflectionParams.x + stepDepth;
 
     float previous = 0.0;
     float hitT = -1.0;
     for (uint i = 0; i < steps; ++i)
     {
-        const float t = (float(i) + jitter) / float(steps);
+        const float even = (float(i) + jitter) / float(steps);
+        const float t = nearer ? even * even : even;
+        const float thickness = g_view.reflectionParams.x + stepDepth * (nearer ? 2.0 * even : 1.0);
         const float4 clip = lerp(clipStart, clipEnd, t);
         if (clip.w <= 1e-4)
         {
@@ -126,7 +112,7 @@ float4 screenSpaceReflection(float3 position, float3 normal, float3 view, float 
     }
     if (hitT < 0.0)
     {
-        return float4(0.0, 0.0, 0.0, 0.0);
+        return hit;
     }
 
     const float4 hitClip = lerp(clipStart, clipEnd, hitT);
@@ -134,10 +120,55 @@ float4 screenSpaceReflection(float3 position, float3 normal, float3 view, float 
     const float hitDepth = reflectionDepthAt(hitUv);
     if (hitDepth <= 0.0)
     {
+        return hit;
+    }
+    // Fade out towards the screen's edges and the end of the ray, where rays start to miss.
+    const float2 border = min(hitUv, 1.0 - hitUv);
+    hit.uv = hitUv;
+    hit.depth = hitDepth;
+    hit.weight = saturate(min(border.x, border.y) * 10.0) * (1.0 - smoothstep(0.75, 1.0, hitT));
+    return hit;
+}
+
+// The reflection of the surface at @p position with normal @p normal, seen along @p view (towards the eye), for
+// pixel @p pixel: rgb the radiance found on screen, a its weight against the environment's reflection (0: none).
+float4 screenSpaceReflection(float3 position, float3 normal, float3 view, float roughness, float2 pixel)
+{
+    const float maxRoughness = g_view.reflections.y;
+    if (g_view.reflections.x < 0.5 || roughness >= maxRoughness)
+    {
+        return float4(0.0, 0.0, 0.0, 0.0);
+    }
+    const float frame = g_view.effects.w;
+    // A microfacet normal sampled from the GGX distribution of the surface's roughness: over frames, temporal
+    // anti-aliasing averages the rays into a glossy reflection.
+    float3 facet = normal;
+    const float alpha = roughness * roughness;
+    if (alpha > 1e-3)
+    {
+        const float u = interleavedGradientNoise(floor(pixel), frame);
+        const float v = interleavedGradientNoise(floor(pixel.yx) + float2(17.0, 31.0), frame + 3.0);
+        const float phi = 2.0 * kPi * u;
+        const float cosTheta = sqrt((1.0 - v) / (1.0 + (alpha * alpha - 1.0) * v));
+        const float sinTheta = sqrt(saturate(1.0 - cosTheta * cosTheta));
+        const float3 up = abs(normal.y) < 0.999 ? float3(0.0, 1.0, 0.0) : float3(1.0, 0.0, 0.0);
+        const float3 tangent = normalize(cross(up, normal));
+        const float3 bitangent = cross(normal, tangent);
+        facet = normalize(tangent * (cos(phi) * sinTheta) + bitangent * (sin(phi) * sinTheta) + normal * cosTheta);
+    }
+    float3 ray = reflect(-view, facet);
+    if (dot(ray, normal) <= 0.0)
+    {
+        ray = reflect(-view, normal);
+    }
+
+    const ScreenHit hit = traceScreen(position, normal, ray, pixel, false);
+    if (hit.weight <= 0.0)
+    {
         return float4(0.0, 0.0, 0.0, 0.0);
     }
     // The hit point where the previous frame saw it.
-    const float4 previousClip = mul(g_view.previousViewProjection, float4(reflectionWorld(hitUv, hitDepth), 1.0));
+    const float4 previousClip = mul(g_view.previousViewProjection, float4(reflectionWorld(hit.uv, hit.depth), 1.0));
     if (previousClip.w <= 1e-4)
     {
         return float4(0.0, 0.0, 0.0, 0.0);
@@ -149,11 +180,8 @@ float4 screenSpaceReflection(float3 position, float3 normal, float3 view, float 
         return float4(0.0, 0.0, 0.0, 0.0);
     }
     const float3 radiance = g_previousColor.SampleLevel(g_clampSampler, previousUv, 0.0).rgb;
-    // Fade out towards the screen's edges, the end of the ray and the roughness limit, where rays start to miss.
-    const float2 border = min(hitUv, 1.0 - hitUv);
-    const float edge = saturate(min(border.x, border.y) * 10.0);
-    const float distance = 1.0 - smoothstep(0.75, 1.0, hitT);
+    // Fade out towards the roughness limit.
     const float rough = 1.0 - smoothstep(maxRoughness * 0.6, maxRoughness, roughness);
-    const float weight = saturate(edge * distance * rough * g_view.reflectionParams.y);
+    const float weight = saturate(hit.weight * rough * g_view.reflectionParams.y);
     return float4(max(radiance, 0.0) * (weight > 0.0 ? 1.0 : 0.0), weight);
 }

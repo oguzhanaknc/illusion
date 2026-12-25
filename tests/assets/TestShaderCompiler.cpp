@@ -1001,4 +1001,9 @@ TEST_CASE("the terrain shader compiles opaque and masked surface variants and ne
         "[Terrain]\nstruct Parameters\n{\n    [Texture(\"black\", \"linear\")] Texture2DSlot heights;\n};\n\n"
         "SurfaceOutput surface(SurfaceInput input)\n{\n    return defaultSurface();\n}\n",
         1, 2, "Texture2DSlot holes;");
+    checkError("[Terrain]\n[ShadingModel(\"Water\")]\nstruct Parameters\n{\n"
+               "    [Texture(\"black\", \"linear\")] Texture2DSlot heights;\n"
+               "    [Texture(\"white\", \"linear\")] Texture2DSlot holes;\n};\n\n"
+               "SurfaceOutput surface(SurfaceInput input)\n{\n    return defaultSurface();\n}\n",
+               1, 2, "cannot use the shading model Water");
 }

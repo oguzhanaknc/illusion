@@ -348,7 +348,7 @@ float3 worldOffset(WorldOffsetInput input)
 - `worldOffset()` isteğe bağlıdır ve vertex'leri dünya uzayında kaydırır; imzası tam olarak yukarıdaki gibi
   olmalıdır.
 - `Parameters` üzerindeki `[ShadingModel("...")]` shading model'i adlandırır: `Default`, `Unlit`, `Subsurface`,
-  `TwoSidedFoliage` veya `ClearCoat`. Yazılmazsa shader `Default` kullanır. Her modelin `SurfaceOutput`'tan
+  `TwoSidedFoliage`, `ClearCoat` veya `Water`. Yazılmazsa shader `Default` kullanır. Her modelin `SurfaceOutput`'tan
   ne okuduğu rendering kılavuzunun [Shading model'leri](rendering.md#shading-models) bölümündedir.
 
 | Attribute | Üzerinde | Anlamı |

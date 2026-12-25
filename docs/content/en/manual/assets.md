@@ -340,7 +340,7 @@ float3 worldOffset(WorldOffsetInput input)
   `sampleTexture()` and start the result from `defaultSurface()`.
 - `worldOffset()` is optional and moves vertices in world space; it must have exactly the signature above.
 - `[ShadingModel("...")]` on `Parameters` names the shading model: `Default`, `Unlit`, `Subsurface`,
-  `TwoSidedFoliage` or `ClearCoat`. Without it the shader uses `Default`. What each model reads from
+  `TwoSidedFoliage`, `ClearCoat` or `Water`. Without it the shader uses `Default`. What each model reads from
   `SurfaceOutput` is in [Shading models](rendering.md#shading-models) of the rendering manual.
 
 | Attribute | On | Meaning |

@@ -73,6 +73,7 @@ Material'ı bir `MeshRenderer`'a verin.
 | `time` | Saniye; bir karenin her pass'inde aynıdır. |
 | `customData` | Entity'nin özel verisi (`MeshRenderer` taşıyana kadar sıfır; `x`, [çimenin](rendering.md#grass) her öbeği için rastgele bir sayıdır). |
 | `frontFace` | Üçgenin ön yüzü kameraya bakıyorsa true. |
+| `waterDepth` | Water modeli: pikselin arkasındaki suyun normal boyunca metresi (arkasında bir şey yoksa, aşağıdan bakınca ve diğer bütün modellerde 1000). |
 
 ### SurfaceOutput
 
@@ -87,6 +88,8 @@ Material'ı bir `MeshRenderer`'a verin.
 | `opacity`, `opacityMask` | Blended Material'lar: kapsama. Masked Material'lar: `opacity`'nin `opacityMask`'in altında olduğu yerde piksel kesilir. |
 | `subsurfaceColor`, `thickness` | Subsurface ve TwoSidedFoliage modelleri. |
 | `clearCoat`, `clearCoatRoughness` | ClearCoat modeli. |
+| `absorption`, `scattering` | Water modeli: suyun metre ve renk başına yuttuğu ve saçtığı ışık oranı (varsayılan 0). |
+| `refraction`, `foam` | Water modeli: dalgacıkların görüntüyü ne kadar büktüğü (0 ile 1 arası, varsayılan 1) ve yüzeyin `baseColor` ile kaplı payı (varsayılan 0). |
 
 ### WorldOffsetInput
 
@@ -145,7 +148,8 @@ dizisini (space 2) indeksler.
 ## Shading modelleri
 
 `Parameters` üzerindeki `[ShadingModel("...")]`, aydınlatma kodunun çıktıyı nasıl kullanacağını seçer. Modeller
-pass'lerde değil aydınlatmanın yaptığında ayrışır; bu yüzden her model her alpha moduyla çalışır.
+pass'lerde değil aydınlatmanın yaptığında ayrışır; bu yüzden her model her alpha moduyla çalışır; yalnızca `Water` modelinin
+Material'ları her zaman blended'dır.
 
 | Model | Aydınlatma |
 | --- | --- |
@@ -154,6 +158,7 @@ pass'lerde değil aydınlatmanın yaptığında ayrışır; bu yüzden her model
 | `Subsurface` | Diffuse ışık terminatörün ötesine `1 - thickness` kadar sarar, `subsurfaceColor` ile boyanır (deri, mum). |
 | `TwoSidedFoliage` | Yaprak yarı saydamlığı: ışık ince yüzeylerden geçer, `subsurfaceColor` ile boyanır. |
 | `ClearCoat` | `clearCoat` ve `clearCoatRoughness` ile geometrik normal boyunca ikinci bir specular lob (araba boyası). |
+| `Water` | Dalgacıklı bir yüzeyin içinden görünen, derinliğiyle renklenen yatak, yansımaların altında ([Su](rendering.md#water)). |
 
 ## Decal shader'ları {#decal-shaders}
 

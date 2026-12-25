@@ -1,7 +1,7 @@
 // The surface API of material shaders (ADR 0063). A `.shader` file is Slang that the shader compiler places
 // between this file and the engine's passes (illusion/MaterialPass.slang); it declares
 //
-//     [ShadingModel("Default")]           // optional: Default, Unlit, Subsurface, TwoSidedFoliage, ClearCoat
+//     [ShadingModel("Default")]           // optional: Default, Unlit, Subsurface, TwoSidedFoliage, ClearCoat, Water
 //     struct Parameters                   // required, may be empty: the material's parameters, at most 256 bytes
 //     {
 //         [Color(1, 0.5, 0.2, 1)] float4 tint;               // colour (float3 or float4)
@@ -109,8 +109,13 @@ struct SurfaceInput
     float time;           // seconds, the same in every pass of a frame
     float4 customData;    // the Entity's custom data (zero; x: a random number per tuft of Grass)
     bool frontFace;
+    float waterDepth;     // Water: metres of water under the surface, along its normal (kNoWaterBed: no bed in sight)
     uint material;        // used by parameters() and sampleTexture()
 };
+
+// SurfaceInput::waterDepth where the pass does not know what lies under the water, there is only sky behind it, or
+// the surface is seen from below.
+static const float kNoWaterBed = 1000.0;
 
 // What the surface function returns; start from defaultSurface().
 struct SurfaceOutput
@@ -127,6 +132,10 @@ struct SurfaceOutput
     float thickness;        // Subsurface and TwoSidedFoliage: 0 (thin, much light through) to 1 (opaque)
     float clearCoat;        // ClearCoat: strength of the second specular lobe
     float clearCoatRoughness;
+    float3 absorption; // Water: light the water absorbs per metre
+    float3 scattering; // Water: light the water scatters per metre, which gives deep water its colour
+    float refraction;  // Water: how far the water bends the view, 0 (not at all) to 1 (as water does)
+    float foam;        // Water: share of the surface covered by foam or leaves of baseColor, which light does not pass
 };
 
 // What worldOffset() knows about the vertex it moves. It runs for the current and the previous frame, with
@@ -158,6 +167,10 @@ SurfaceOutput defaultSurface()
     output.thickness = 1.0;
     output.clearCoat = 0.0;
     output.clearCoatRoughness = 0.1;
+    output.absorption = float3(0.0, 0.0, 0.0);
+    output.scattering = float3(0.0, 0.0, 0.0);
+    output.refraction = 1.0;
+    output.foam = 0.0;
     return output;
 }
 
