@@ -377,9 +377,13 @@ public:
     [[nodiscard]] const GpuMaterial* material(MaterialHandle handle) const noexcept;
     // The binding set of @p handle's material (the default material's for an invalid or released handle).
     [[nodiscard]] nvrhi::IBindingSet* materialBindingSet(MaterialHandle handle) const noexcept;
+    // The standard or the error shader's set with its default parameters, for draws with that shader in place
+    // of the material's own; unlike the default material's it always fits the shader's pipelines.
+    [[nodiscard]] nvrhi::IBindingSet* defaultBindingSet(ShaderHandle shader) const noexcept;
     // The texture of @p handle, or nullptr for an invalid or released handle.
     [[nodiscard]] nvrhi::ITexture* texture(TextureHandle handle) const noexcept;
-    [[nodiscard]] nvrhi::IBindingLayout* materialBindingLayout() const noexcept;
+    // The binding layout of the materials that use a shader with the layout @p shader.
+    [[nodiscard]] nvrhi::IBindingLayout* materialBindingLayout(const ShaderAsset& shader) const noexcept;
     /// The environment of @p handle, or a black environment for an invalid handle.
     [[nodiscard]] const GpuEnvironment& environment(EnvironmentHandle handle) const noexcept;
     [[nodiscard]] nvrhi::ITexture* brdfLut() const noexcept;

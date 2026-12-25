@@ -334,7 +334,7 @@ float3 worldOffset(WorldOffsetInput input)
 }
 ```
 
-- `struct Parameters` is required and may be empty. It holds at most 256 bytes and at most eight textures.
+- `struct Parameters` is required and may be empty. It holds at most 256 bytes and at most sixteen textures.
   Fields are `float`, `float2`, `float3`, `float4`, `int`, `bool` or `Texture2DSlot` (with `[Texture]`).
 - `surface()` is required. Read the parameters with `parameters(input)`, sample a texture with
   `sampleTexture()` and start the result from `defaultSurface()`.

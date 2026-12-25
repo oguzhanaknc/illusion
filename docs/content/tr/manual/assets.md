@@ -341,7 +341,7 @@ float3 worldOffset(WorldOffsetInput input)
 }
 ```
 
-- `struct Parameters` zorunludur ve boş olabilir. En fazla 256 bayt ve en fazla sekiz Texture tutar. Alanlar
+- `struct Parameters` zorunludur ve boş olabilir. En fazla 256 bayt ve en fazla on altı Texture tutar. Alanlar
   `float`, `float2`, `float3`, `float4`, `int`, `bool` veya `Texture2DSlot` (`[Texture]` ile) olabilir.
 - `surface()` zorunludur. Parametreleri `parameters(input)` ile okuyun, bir Texture'ı `sampleTexture()` ile
   örnekleyin ve sonucu `defaultSurface()` ile başlatın.

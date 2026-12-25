@@ -127,13 +127,19 @@ bildiğini belirler:
 Attribute'suz bir alanın varsayılanı sıfırdır. Bir texture'ın ilk argümanı varsayılanıdır: `"white"`, `"black"`,
 `"normal"` (düz bir normal map) ya da bir görüntünün yolu; ikincisi kullanımıdır ve görüntünün nasıl import
 edileceğini belirler: `"color"` (sRGB, BC7), `"linear"` (BC7), `"normal"` (BC5) veya `"mask"` (tek kanal, BC4).
-`Parameters` en çok 256 bayttır ve bir shader'ın en çok sekiz texture'ı olur.
+`Parameters` en çok 256 bayttır ve bir shader'ın en çok on altı texture'ı olur.
+
+Bir texture 256 baytın dördünü, her `sampleTexture()` da piksel başına bir okuma harcar: dörder haritalı dört
+boyanmış zemin katmanı sığar, ama on altısını da her yerde okuyan bir shader yavaştır. Bir katmanı yalnızca ağırlığı
+sıfırdan büyük olduğu yerde okuyun ve tek kanallı haritaları tek görüntüde toplayın. En çok sekiz texture'ı olan bir
+shader, sınır sekizken ne harcıyorsa onu harcar; dokuzuncudan sonra material'ları bound geçişlerde on altı texture
+bağlar.
 
 Bir texture dizisi (texture array), aynı boyutta birçok görüntüyü tutar ve katman indeksiyle örneklenir. Bir
 shader'ın en çok dört tane olur; tek argümanları kullanımdır, `"color"`, `"linear"` veya `"normal"`, ve dizi
 yoksa beyaz örneklerler (`"normal"` için düz bir normal). Material dosyaları onları ayarlayamaz: motor doldurur,
 tıpkı bir [arazinin](terrain.md#painted-layers) boyanmış katmanlarını doldurduğu gibi. Bound geçişler onları
-space 1'in `t8` ile `t11` arasına bağlar; bindless geçişler aynı texture yuvasıyla ikinci bir descriptor
+space 1'deki texture'ların hemen arkasına bağlar; bindless geçişler aynı texture yuvasıyla ikinci bir descriptor
 dizisini (space 2) indeksler.
 
 ## Shading modelleri

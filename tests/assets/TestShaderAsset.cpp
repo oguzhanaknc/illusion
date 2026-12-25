@@ -190,10 +190,10 @@ TEST_CASE("shader data with values outside their limits is rejected")
         shader.textures[1].slot = 3;
         CHECK_FALSE(deserializeShader(serializeShader(shader)).has_value());
     }
-    SUBCASE("more than eight textures")
+    SUBCASE("more textures than a shader may have")
     {
         ShaderAsset shader = sampleShader();
-        shader.parameterBytes = 64;
+        shader.parameterBytes = 96;
         shader.textures.clear();
         for (u32 slot = 0; slot <= kMaxShaderTextures; ++slot)
         {
@@ -205,6 +205,10 @@ TEST_CASE("shader data with values outside their limits is rejected")
                                                     .defaultTexture = {}});
         }
         CHECK_FALSE(deserializeShader(serializeShader(shader)).has_value());
+        shader.textures.pop_back();
+        const std::optional<ShaderAsset> read = deserializeShader(serializeShader(shader));
+        REQUIRE(read.has_value());
+        CHECK(read->textures == shader.textures);
     }
     SUBCASE("variants out of order")
     {
@@ -244,6 +248,14 @@ TEST_CASE("a shader finds its variants, parameters and textures by key and name"
     REQUIRE(shader.findTexture("detail") != nullptr);
     CHECK(shader.findTexture("detail")->slot == 1);
     CHECK(shader.findTexture("tint") == nullptr);
+}
+
+TEST_CASE("shaders with up to eight textures bind eight, the others as many as a shader may have")
+{
+    CHECK(shaderTextureBindings(0) == 8);
+    CHECK(shaderTextureBindings(8) == 8);
+    CHECK(shaderTextureBindings(9) == kMaxShaderTextures);
+    CHECK(shaderTextureBindings(kMaxShaderTextures) == kMaxShaderTextures);
 }
 
 TEST_CASE("the default parameter block holds every default and the texture slots")
