@@ -41,6 +41,8 @@ struct ShadowSettings
     /// kMaxShadowedPointLights); the ones nearest the camera win.
     u32 pointLightCount = kMaxShadowedPointLights;
     u32 pointResolution = 512; ///< Width and height of each cube face of a point light's shadow map.
+    /// Leave out casters whose shadow falls on nothing in the view (ADR 0075); the image does not change.
+    bool casterCulling = true;
 };
 
 /// One cascade: an orthographic light-space box covering a slice of the view frustum.
@@ -69,6 +71,41 @@ struct ShadowCascades
 [[nodiscard]] ShadowCascades computeShadowCascades(const Mat4& view, const Mat4& projection,
                                                    Vec3 lightDirection,
                                                    const ShadowSettings& settings) noexcept;
+
+/// The region of space that can cast a shadow into a part of the view (ADR 0075): a convex volume bounded by
+/// inward-facing planes (xyz: normal, w: distance).
+struct ShadowCasterVolume
+{
+    /// At most five faces of the view part and six planes through its outline as seen from the light.
+    std::array<Vec4, 12> planes{};
+    u32 count = 0; ///< Number of planes; a volume without planes holds everything.
+
+    /// Returns false only if @p sphere, grown by @p margin, is entirely outside the volume.
+    [[nodiscard]] bool intersects(const Sphere& sphere, f32 margin) const noexcept
+    {
+        for (u32 i = 0; i < count; ++i)
+        {
+            const Vec4& plane = planes[i];
+            if (glm::dot(Vec3(plane), sphere.center) + plane.w < -(sphere.radius + margin))
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+};
+
+/// The casters whose shadow, thrown along @p lightDirection, can fall into the part of the view between the
+/// view distances @p nearDistance and @p farDistance. @p view and @p projection are those of
+/// computeShadowCascades().
+[[nodiscard]] ShadowCasterVolume directionalCasterVolume(const Mat4& view, const Mat4& projection,
+                                                         f32 nearDistance, f32 farDistance,
+                                                         Vec3 lightDirection) noexcept;
+
+/// The casters whose shadow from a point light at @p position can fall into the view within @p range of the
+/// light. While the light is inside the view, these are the casters in the view itself.
+[[nodiscard]] ShadowCasterVolume pointCasterVolume(const Mat4& view, const Mat4& projection, Vec3 position,
+                                                   f32 range) noexcept;
 
 /// World to shadow clip space of cube @p face (see kPointShadowFaces) of a point light at @p position.
 ///

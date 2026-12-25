@@ -2746,6 +2746,21 @@ covered with grass and trees, queried by game code.
   waves, foam, LOD grid), lit by the sky, probes and fog; buoyancy for physics bodies; water as MAT
   materials
 
+## SHADOW — Shadow and geometry cost of large static scenes
+
+Requested by the owner for a game whose shadows take half of the frame (ADR 0075). One PR per item; none may
+change the image visibly.
+
+- ✅ SHADOW-1: Caster culling. Casters whose shadow falls on nothing in the view are left out of the cascades and of
+  the point lights' cube maps. Done: volumes tested against random receivers on the CPU; the same image bit for bit
+  with and without it for lights in, behind and beside the view (GPU test); benchmark
+  `render/shadow-caster-volumes-10k`.
+- SHADOW-2: Cached cascades. Casters that do not move stay in a map per cascade that scrolls with the camera; moving
+  ones are drawn on a copy.
+- SHADOW-3: Levels of detail for merged architecture: simplification that keeps the shared edges of separate parts
+  closed, so that walls do not open.
+- GPU grass follows as TERRAIN-6.
+
 ## M9 — Upscaling and frame generation
 
 - Render resolution decoupled from output resolution; one upscaler interface (quality modes, jitter,

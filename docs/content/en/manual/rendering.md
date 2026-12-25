@@ -622,7 +622,11 @@ renderer->setShadowSettings(shadows);
 - `angularDiameter` is the apparent size of the light in radians (the sun is about 0.0093). Shadows
   are sharp where the caster touches the receiver and grow softer with distance, like real shadows
   (percentage-closer soft shadows). Penumbrae are limited to 5% of a cascade's width.
-- Objects outside the view still cast shadows into it, up to `casterDistance` towards the light.
+- Objects outside the view still cast shadows into it, up to `casterDistance` towards the light. Casters
+  whose shadow falls on nothing in the view are left out (`casterCulling`, on by default), for the sun and for
+  point lights; the image does not change. Splitting very large Meshes into parts of a few metres makes both
+  this and the camera's culling more effective. See
+  [ADR 0075](https://github.com/oguzhanaknc/illusion/blob/main/docs/adr/0075-shadow-caster-culling-and-caching.md).
 - If you see acne (stripes on lit surfaces) raise `depthBias` or `normalBias`; if shadows detach from
   their casters, lower them.
 - `stats()` reports `shadowCasters` and `shadowDrawCalls`; `shadowCascades()` returns the cascades of

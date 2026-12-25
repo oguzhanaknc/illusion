@@ -3,6 +3,7 @@
 #include <doctest/doctest.h>
 
 #include <cmath>
+#include <random>
 
 using namespace illusion;
 
@@ -211,4 +212,82 @@ TEST_CASE("the six point shadow faces cover every direction with a border past 9
     }
     // Out-of-range faces clamp to the last one instead of reading past the table.
     CHECK(pointShadowFaceMatrix(light, 99, 0.1f) == pointShadowFaceMatrix(light, 5, 0.1f));
+}
+
+TEST_CASE("a caster volume holds everything between the light and the part of the view it covers")
+{
+    // Points of the view part, moved any distance towards the light, never leave the volume.
+    std::mt19937 random(7);
+    std::uniform_real_distribution<f32> unit(0.0f, 1.0f);
+    const auto between = [&](f32 low, f32 high) {
+        return low + (high - low) * unit(random);
+    };
+    const f32 tanY = std::tan(kFovY * 0.5f);
+    const Mat4 projection = perspectiveReversedZ(kFovY, kAspect, kNear);
+    for (u32 round = 0; round < 200; ++round)
+    {
+        const Vec3 eye(between(-500.0f, 500.0f), between(-20.0f, 80.0f), between(-500.0f, 500.0f));
+        const Mat4 view = viewMatrix(eye, between(0.0f, 6.28f));
+        const Mat4 cameraToWorld = glm::inverse(view);
+        const f32 nearDistance = between(0.1f, 20.0f);
+        const f32 farDistance = nearDistance + between(1.0f, 60.0f);
+        const auto receiver = [&](f32 low, f32 high) {
+            const f32 depth = between(low, high);
+            return Vec3(cameraToWorld * Vec4(between(-1.0f, 1.0f) * depth * tanY * kAspect,
+                                             between(-1.0f, 1.0f) * depth * tanY, -depth, 1.0f));
+        };
+        const Vec3 sun =
+            glm::normalize(Vec3(between(-1.0f, 1.0f), between(-1.0f, -0.02f), between(-1.0f, 1.0f)));
+        const Vec3 lamp = eye + Vec3(between(-8.0f, 8.0f), between(-4.0f, 4.0f), between(-8.0f, 8.0f));
+        const f32 range = between(2.0f, 15.0f);
+        const ShadowCasterVolume sunCasters =
+            directionalCasterVolume(view, projection, nearDistance, farDistance, sun);
+        const ShadowCasterVolume lampCasters = pointCasterVolume(view, projection, lamp, range);
+        CHECK(sunCasters.count > 0);
+        CHECK(lampCasters.count > 0);
+        bool sunHolds = true;
+        bool lampHolds = true;
+        for (u32 i = 0; i < 100; ++i)
+        {
+            const Vec3 towardsSun = receiver(nearDistance, farDistance) - sun * between(0.0f, 200.0f);
+            sunHolds = sunHolds && sunCasters.intersects(Sphere{towardsSun, 0.0f}, 0.01f);
+            const Vec3 lit = receiver(kNear, 25.0f);
+            if (glm::length(lit - lamp) <= range)
+            {
+                const Vec3 towardsLamp = glm::mix(lit, lamp, unit(random));
+                lampHolds = lampHolds && lampCasters.intersects(Sphere{towardsLamp, 0.0f}, 0.01f);
+            }
+        }
+        CHECK(sunHolds);
+        CHECK(lampHolds);
+    }
+}
+
+TEST_CASE("a caster volume leaves out casters whose shadow misses the view")
+{
+    const Mat4 view = viewMatrix(Vec3(0.0f), 0.0f); // looks along -z
+    const Mat4 projection = perspectiveReversedZ(kFovY, kAspect, kNear);
+    const Vec3 sun(0.0f, -1.0f, 0.0f);
+    const ShadowCasterVolume casters = directionalCasterVolume(view, projection, 10.0f, 20.0f, sun);
+    CHECK(casters.intersects(Sphere{Vec3(0.0f, 60.0f, -15.0f), 1.0f}, 0.0f));   // above the part of the view
+    CHECK(!casters.intersects(Sphere{Vec3(0.0f, -60.0f, -15.0f), 1.0f}, 0.0f)); // below it
+    CHECK(!casters.intersects(Sphere{Vec3(0.0f, 5.0f, -5.0f), 1.0f}, 0.0f));    // in front of it
+    CHECK(!casters.intersects(Sphere{Vec3(0.0f, 5.0f, -25.0f), 1.0f}, 0.0f));   // beyond it
+    CHECK(!casters.intersects(Sphere{Vec3(25.0f, 5.0f, -15.0f), 1.0f}, 0.0f));  // beside it
+    CHECK(casters.intersects(Sphere{Vec3(25.0f, 5.0f, -15.0f), 1.0f}, 10.0f));  // within the margin
+
+    // A light in the view: only what is in the view throws shadows into it.
+    const ShadowCasterVolume inside = pointCasterVolume(view, projection, Vec3(0.3f, -0.3f, -0.7f), 10.0f);
+    CHECK(inside.intersects(Sphere{Vec3(0.0f, 0.0f, -5.0f), 0.5f}, 0.0f));
+    CHECK(!inside.intersects(Sphere{Vec3(0.0f, 0.0f, 3.0f), 0.5f}, 0.0f));
+    CHECK(!inside.intersects(Sphere{Vec3(4.0f, 0.0f, -1.0f), 0.5f}, 0.0f));
+
+    // A light behind the camera also needs the casters between it and the view.
+    const ShadowCasterVolume behind = pointCasterVolume(view, projection, Vec3(0.0f, 0.0f, 5.0f), 15.0f);
+    CHECK(behind.intersects(Sphere{Vec3(0.0f, 0.0f, 3.0f), 0.5f}, 0.0f));
+    CHECK(!behind.intersects(Sphere{Vec3(0.0f, 0.0f, 7.0f), 0.5f}, 0.0f));
+    CHECK(!behind.intersects(Sphere{Vec3(9.0f, 0.0f, 3.0f), 0.5f}, 0.0f));
+
+    // A volume without planes holds everything.
+    CHECK(ShadowCasterVolume{}.intersects(Sphere{Vec3(1e6f), 0.0f}, 0.0f));
 }

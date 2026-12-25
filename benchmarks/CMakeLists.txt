@@ -24,6 +24,7 @@ add_executable(illusion_benchmarks
     BenchReflection.cpp
     BenchRuntime.cpp
     BenchSave.cpp
+    BenchShadows.cpp
     BenchTerrain.cpp
     BenchText.cpp
     BenchTextureCompression.cpp

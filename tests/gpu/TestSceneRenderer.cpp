@@ -1977,6 +1977,75 @@ TEST_CASE("a point light casts soft shadows of casters in its range in every dir
     CHECK(device->validationErrorCount() == 0);
 }
 
+TEST_CASE("leaving out casters whose shadow is not seen does not change the image")
+{
+    auto device = RenderDevice::create(headless());
+    REQUIRE(device != nullptr);
+    {
+        RenderResources resources(*device);
+        SceneRendererDesc desc = fogTarget(Vec3(0.02f));
+        desc.shadows.pointResolution = 128;
+        auto renderer = SceneRenderer::create(*device, resources, desc);
+        REQUIRE(renderer != nullptr);
+
+        // Blocks all around the camera at (0, 0, 5), which looks along -z, on a floor at y = -1, in thin fog.
+        World world;
+        Transform ground;
+        ground.position = Vec3(0.0f, -1.0f, 0.0f);
+        world.create(ground,
+                     RenderMesh{resources.createMesh(makePlane(80.0f, 1), "Ground"), 0, MaterialHandle{}});
+        const MeshHandle block = resources.createMesh(makeCube(0.7f), "Block");
+        for (i32 x = -8; x <= 8; ++x)
+        {
+            for (i32 z = -8; z <= 8; ++z)
+            {
+                Transform place;
+                place.position =
+                    Vec3(static_cast<f32>(x) * 2.0f + 0.7f, static_cast<f32>((x * 5 + z * 3) & 3),
+                         static_cast<f32>(z) * 2.0f + 0.3f);
+                if (glm::length(place.position - Vec3(0.0f, 0.0f, 5.0f)) > 1.5f)
+                {
+                    world.create(place, RenderMesh{block, 0, MaterialHandle{}});
+                }
+            }
+        }
+        world.create(evenFog(0.02f));
+        const Entity sun = world.create(Transform{}, DirectionalLight{Vec3(1.0f), 2.0f});
+        const Entity lamp = world.create(Transform{}, shadowedLamp());
+        // The lamp in the view (carried by the player), behind the camera and beside the view.
+        const std::array<Vec3, 3> lamps{Vec3(0.3f, -0.3f, 4.2f), Vec3(0.5f, 1.5f, 8.0f),
+                                        Vec3(-5.0f, 0.5f, 1.0f)};
+        const std::array<Vec3, 3> suns{Vec3(0.3f, -1.0f, -0.4f), Vec3(-1.0f, -0.35f, 0.2f),
+                                       Vec3(0.1f, -0.3f, 1.0f)};
+        for (usize i = 0; i < lamps.size(); ++i)
+        {
+            CAPTURE(i);
+            world.get<Transform>(lamp).position = lamps.at(i);
+            world.get<Transform>(sun).rotation =
+                glm::quatLookAt(glm::normalize(suns.at(i)), Vec3(0.0f, 1.0f, 0.0f));
+            std::array<std::vector<u8>, 2> images;
+            std::array<RenderStats, 2> stats;
+            for (usize culled = 0; culled < 2; ++culled)
+            {
+                ShadowSettings shadows = renderer->shadowSettings();
+                shadows.casterCulling = culled == 1;
+                renderer->setShadowSettings(shadows);
+                renderer->resetTemporalHistory();
+                images.at(culled) = renderScene(*device, *renderer, world, nullptr);
+                stats.at(culled) = renderer->stats();
+            }
+            CHECK(images[0] == images[1]);
+            CHECK(stats[1].visible == stats[0].visible);
+            CHECK(stats[1].shadowCasters > 0);
+            CHECK(stats[1].shadowCasters < stats[0].shadowCasters * 3 / 4);
+            CHECK(stats[1].pointShadowCasters > 0);
+            CHECK(stats[1].pointShadowCasters < stats[0].pointShadowCasters * 3 / 4);
+        }
+    }
+    device->waitIdle();
+    CHECK(device->validationErrorCount() == 0);
+}
+
 TEST_CASE("point light shadows go to the lights nearest the view, up to the budget of the settings")
 {
     auto device = RenderDevice::create(headless());
