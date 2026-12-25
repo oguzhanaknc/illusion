@@ -14,8 +14,8 @@ import sys
 import time
 from collections.abc import Callable, Sequence
 
-# Longer together than the five minutes for which the host's cache repeats an error.
-PAUSES = (30, 60, 120, 240)
+# The host's cache repeats an error for up to five minutes, and more than one file can meet one.
+PAUSES = (30, 60, 120, 240, 300, 300)
 # CMake's wording when no attempt to fetch a file succeeded, not when a file had the wrong hash.
 DOWNLOAD_ERRORS = ("Each download failed!", "Failed to clone repository")
 
