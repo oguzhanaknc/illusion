@@ -39,6 +39,7 @@ second copy of engine state (see "Process-wide services" below).
    of the skinned vertex buffers. Skin matrices are uploaded once per frame into one buffer.
 3. **Shadows**: cascades and point light cube faces.
 4. **Depth prepass** with GPU occlusion culling in two phases, writing depth, motion vectors and Entity IDs.
+   Grass is placed between them, by a compute pass that reads the depth of the first.
 5. **Ambient occlusion** (GTAO), then **shading**: volumetric fog, opaque surfaces, the sky, blended
    surfaces back to front and particles.
 6. **Post-processing**: temporal anti-aliasing, bloom, exposure and tonemapping.

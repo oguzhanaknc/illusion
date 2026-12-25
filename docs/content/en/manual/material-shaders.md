@@ -71,7 +71,7 @@ the material to a `MeshRenderer`.
 | `color` | Vertex colour (white for meshes without colours). |
 | `viewDirection` | From the surface to the camera, normalized. |
 | `time` | Seconds, the same in every pass of a frame. |
-| `customData` | The Entity's custom data (zero until `MeshRenderer` carries it). |
+| `customData` | The Entity's custom data (zero until `MeshRenderer` carries it; `x` is a random number per tuft of [grass](rendering.md#grass)). |
 | `frontFace` | True when the front of the triangle faces the camera. |
 
 ### SurfaceOutput

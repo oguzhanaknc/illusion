@@ -1,5 +1,6 @@
 #include "EnvironmentBaker.hpp"
 #include "GpuCulling.hpp"
+#include "GrassRenderer.hpp"
 #include "IrradianceVolumes.hpp"
 #include "LightClusters.hpp"
 #include "ParticleRenderer.hpp"
@@ -767,6 +768,7 @@ struct SceneRenderer::Impl
     bool postDirty = true;
     GpuCulling culling;
     ParticleRenderer particles;
+    GrassRenderer grass;
     VolumetricFogRenderer fog;
     std::vector<GpuCulling::Candidate> cullCandidates;
     std::vector<GpuCulling::Batch> cullBatches;
@@ -1317,7 +1319,7 @@ bool SceneRenderer::Impl::initialize()
         nvrhi::ComputePipelineDesc().setComputeShader(skinningShader).addBindingLayout(skinningLayout));
     ensureSkinnedCapacity(1024);
     if (!skinningPipeline || !post.initialize(device, desc.colorFormat, constantVersions) ||
-        !culling.initialize(device, constantVersions) ||
+        !culling.initialize(device, constantVersions) || !grass.initialize(device, constantVersions) ||
         !particles.initialize(device, *resources, kHdrFormat, constantVersions) ||
         !fog.initialize(device, constantVersions))
     {
@@ -1474,8 +1476,8 @@ void SceneRenderer::Impl::updateWarmups(World& world, JobSystem* jobs)
         }
     }
 
-    world.query<const RenderMesh>().without<Inactive>().each([&](const RenderMesh& renderer) {
-        const RenderResources::GpuMaterial* material = resources->material(renderer.material);
+    const auto warm = [&](MaterialHandle handle) {
+        const RenderResources::GpuMaterial* material = resources->material(handle);
         const u32 shader = surfaceShader(material->shader);
         const u32 key = warmKey(shader, material->alphaMode, material->doubleSided);
         if (key >= warmth.size() || warmth[key] != Warmth::Cold)
@@ -1528,7 +1530,11 @@ void SceneRenderer::Impl::updateWarmups(World& world, JobSystem* jobs)
             build();
         }
         warmups.push_back(std::move(warmup));
-    });
+    };
+    world.query<const RenderMesh>().without<Inactive>().each(
+        [&](const RenderMesh& renderer) { warm(renderer.material); });
+    world.query<const RenderGrass>().without<Inactive>().each(
+        [&](const RenderGrass& tuft) { warm(tuft.material); });
 }
 
 void SceneRenderer::Impl::waitWarmups()
@@ -1813,6 +1819,7 @@ void SceneRenderer::Impl::ensureInstanceCapacity(u32 count)
     nvrhi::BufferDesc bufferDesc;
     bufferDesc.byteSize = static_cast<u64>(instanceCapacity) * sizeof(GpuInstance);
     bufferDesc.structStride = sizeof(GpuInstance);
+    bufferDesc.canHaveUAVs = true; // the grass placement appends to it
     bufferDesc.debugName = "Instances";
     bufferDesc.enableAutomaticStateTracking(nvrhi::ResourceStates::ShaderResource);
     instanceBuffer = device->createBuffer(bufferDesc);
@@ -4282,7 +4289,15 @@ void SceneRenderer::render(nvrhi::ICommandList* commandList, nvrhi::ITexture* co
             impl.instances[shadowOffsets[v] + i] = impl.items[order[i]].instance;
         }
     }
-    impl.ensureInstanceCapacity(instanceCount);
+    // Grass is placed by the GPU after them. Probe captures leave it out: its thinning follows one camera.
+    if (!impl.captureView && impl.desc.maxGrassInstances > 0)
+    {
+        impl.grass.gather(
+            world, *impl.resources, view, static_cast<f32>(size.y), impl.desc.maxGrassInstances,
+            [&impl](const RenderResources::GpuMaterial& material) { return impl.surfaceWarm(material); });
+    }
+    impl.stats.grassFields = impl.grass.fields();
+    impl.ensureInstanceCapacity(instanceCount + impl.grass.instances());
 
     // A SkyAtmosphere draws the sky and lights the scene with it, or with the first SkyLight whose
     // environment is loaded when its `lighting` says so (ADR 0072). Without a SkyAtmosphere that SkyLight
@@ -4425,9 +4440,12 @@ void SceneRenderer::render(nvrhi::ICommandList* commandList, nvrhi::ITexture* co
     cullFrame.previousViewProjection = constants.previousViewProjection;
     cullFrame.occlusion = impl.desc.occlusionCulling;
     cullFrame.firstInstanceOffsets = bindless;
-    impl.culling.begin(commandList, impl.cullCandidates, impl.cullBatches, visibleCount - culledCount,
-                       cullFrame);
+    const u32 cpuSlots = visibleCount - culledCount;
+    impl.culling.begin(commandList, impl.cullCandidates, impl.cullBatches,
+                       cpuSlots + impl.grass.drawListSlots(), cullFrame);
     const u32 blendedSlotBase = 2 * culledCount;
+    const GrassRenderer::Target grassTarget{impl.instanceBuffer, impl.culling.drawList(), instanceCount,
+                                            blendedSlotBase + cpuSlots, bindless};
     impl.culling.writeDrawList(commandList, blendedSlotBase, impl.blendedSlots);
     if (impl.culling.takeBuffersChanged() || impl.resourceGeneration != impl.resources->generation())
     {
@@ -4518,6 +4536,7 @@ void SceneRenderer::render(nvrhi::ICommandList* commandList, nvrhi::ITexture* co
         commandList->writeBuffer(impl.decalRecords, impl.decalRecordData.data(),
                                  static_cast<usize>(impl.decalCount) * sizeof(GpuDecalRecord));
     }
+    impl.grass.prepare(commandList, *impl.resources, grassTarget);
     PostProcessor::Frame postFrame;
     postFrame.projection = projection;
     postFrame.viewProjection = constants.viewProjection;
@@ -4615,12 +4634,12 @@ void SceneRenderer::render(nvrhi::ICommandList* commandList, nvrhi::ITexture* co
     // `first` is the item drawn by a single draw, or the first item of the indirect draws. Pipelines of the
     // bindless kinds read the material table and the texture descriptor array instead of the material's set.
     const auto setDrawState = [&](nvrhi::IGraphicsPipeline* pipeline, bool bindlessMaterials,
-                                  nvrhi::IFramebuffer* target, const DrawItem& first, bool indirect, u32 slot,
-                                  u32 flags) {
+                                  nvrhi::IFramebuffer* target, const DrawItem& first,
+                                  nvrhi::IBuffer* indirect, u32 slot, u32 flags) {
         nvrhi::GraphicsState state;
         state.pipeline = pipeline;
         state.framebuffer = target;
-        const bool skinned = !indirect && first.isSkinned();
+        const bool skinned = indirect == nullptr && first.isSkinned();
         const u32 previousWindow = skinned ? impl.previousWindows.window(first.skinned) : 0u;
         nvrhi::IBindingSet* itemViewSet = skinned ? impl.viewSetFor(environment, previousWindow) : viewSet;
         if (bindlessMaterials)
@@ -4637,10 +4656,7 @@ void SceneRenderer::render(nvrhi::ICommandList* commandList, nvrhi::ITexture* co
                                 .setBuffer(impl.resources->indexPool())
                                 .setFormat(nvrhi::Format::R32_UINT);
         state.viewport.addViewportAndScissorRect(viewport);
-        if (indirect)
-        {
-            state.indirectParams = impl.culling.arguments();
-        }
+        state.indirectParams = indirect;
         commandList->setGraphicsState(state);
         const u32 previousVertex =
             skinned ? first.skinned - static_cast<u32>(impl.previousWindows.start(previousWindow)) : 0u;
@@ -4663,7 +4679,7 @@ void SceneRenderer::render(nvrhi::ICommandList* commandList, nvrhi::ITexture* co
         {
             return 0;
         }
-        setDrawState(pipeline, false, target, item, false, blendedSlotBase + (index - culledCount), flags);
+        setDrawState(pipeline, false, target, item, nullptr, blendedSlotBase + (index - culledCount), flags);
         const SubmeshLod range = item.range();
         commandList->drawIndexed(nvrhi::DrawArguments()
                                      .setVertexCount(range.indexCount)
@@ -4701,7 +4717,8 @@ void SceneRenderer::render(nvrhi::ICommandList* commandList, nvrhi::ITexture* co
         // Single draws carry their draw-list offset in a push constant; multi-draws in each draw's
         // first-instance field.
         const u32 slot = bindless ? 0u : (phase == 1 ? 0u : impl.culling.phase2Offset()) + start;
-        setDrawState(pipeline, bindlessMaterials, target, batchFirst(firstBatch), true, slot, flags);
+        setDrawState(pipeline, bindlessMaterials, target, batchFirst(firstBatch), impl.culling.arguments(),
+                     slot, flags);
         commandList->drawIndexedIndirect(impl.culling.argumentOffset(firstBatch, phase), count);
         ++impl.stats.drawCalls;
     };
@@ -4739,6 +4756,35 @@ void SceneRenderer::render(nvrhi::ICommandList* commandList, nvrhi::ITexture* co
             bindless, framebuffer, first, count, phase, kForwardAmbientOcclusion);
     };
 
+    // The grass, one draw per tuft and level of detail, from the arguments its placement wrote.
+    const auto drawGrass = [&](MaterialPipeline bound, MaterialPipeline indexed, nvrhi::IFramebuffer* target,
+                               u32 flags) {
+        const bool prepass = bound == MaterialPipeline::Prepass;
+        const std::span<const GrassRenderer::Batch> tufts = impl.grass.batches();
+        for (u32 batch = 0; batch < tufts.size(); ++batch)
+        {
+            DrawItem item{};
+            item.mesh = tufts[batch].mesh;
+            item.material = tufts[batch].material;
+            const bool bindlessMaterials = prepass ? !boundPrepass(item) : bindless;
+            const MaterialFragment fragment = prepass ? prepassFragment(item)
+                                              : bound == MaterialPipeline::Wireframe
+                                                  ? MaterialFragment::Engine
+                                                  : materialFragment(item.material->alphaMode);
+            nvrhi::IGraphicsPipeline* pipeline =
+                impl.materialPipeline(item.material->shader, bindlessMaterials ? indexed : bound, fragment,
+                                      item.material->doubleSided);
+            if (pipeline == nullptr)
+            {
+                continue;
+            }
+            const u32 slot = bindless ? 0u : grassTarget.firstSlot + tufts[batch].slot;
+            setDrawState(pipeline, bindlessMaterials, target, item, impl.grass.arguments(), slot, flags);
+            commandList->drawIndexedIndirect(GrassRenderer::argumentOffset(batch), 1);
+            ++impl.stats.drawCalls;
+        }
+    };
+
     // Depth prepass in two culling phases: draw what last frame's depth does not hide, build a Hi-Z of
     // that, then draw what it does not hide among the rest. The final Hi-Z serves the next frame.
     beginPass(1);
@@ -4770,6 +4816,13 @@ void SceneRenderer::render(nvrhi::ICommandList* commandList, nvrhi::ITexture* co
         forEachGroup(samePrepass, [&](u32 first, u32 count, const DrawItem& item) {
             drawPrepassGroup(first, count, item, 2);
         });
+    }
+    // Grass goes behind the depth of the first phase, which holds nearly everything; it needs no second one.
+    impl.grass.place(commandList, grassTarget, constants.unjitteredViewProjection, impl.culling.hiz(),
+                     impl.culling.hizInfo(), impl.desc.occlusionCulling);
+    drawGrass(MaterialPipeline::Prepass, MaterialPipeline::PrepassBindless, impl.prepassFramebuffer, 0);
+    if (impl.desc.occlusionCulling)
+    {
         impl.culling.buildHiZ(commandList);
     }
     commandList->endMarker();
@@ -4857,6 +4910,8 @@ void SceneRenderer::render(nvrhi::ICommandList* commandList, nvrhi::ITexture* co
             drawShadingGroup(first, count, item, 2);
         }
     });
+    drawGrass(MaterialPipeline::Forward, MaterialPipeline::ForwardBindless, framebuffer,
+              kForwardAmbientOcclusion);
     for (u32 batch = 0; batch < batchCount; ++batch)
     {
         const u32 instances =
@@ -4916,6 +4971,7 @@ void SceneRenderer::render(nvrhi::ICommandList* commandList, nvrhi::ITexture* co
                 drawGroup(pipeline, bindless, framebuffer, first, count, 2, 0);
             }
         });
+        drawGrass(MaterialPipeline::Wireframe, MaterialPipeline::WireframeBindless, framebuffer, 0);
         for (u32 i = culledCount; i < opaqueCount; ++i)
         {
             static_cast<void>(
@@ -4940,6 +4996,7 @@ void SceneRenderer::render(nvrhi::ICommandList* commandList, nvrhi::ITexture* co
     impl.previousColorValid = post.reflections.enabled;
     commandList->endMarker();
     impl.culling.finish(commandList);
+    impl.grass.finish(commandList);
 
     endPass(3);
     if (impl.captureView)
@@ -5086,6 +5143,11 @@ void SceneRenderer::setOcclusionCulling(bool enabled) noexcept
 u32 SceneRenderer::readGpuDrawnInstances() const
 {
     return m_impl->culling.readDrawnInstances();
+}
+
+u32 SceneRenderer::readGrassInstances() const
+{
+    return m_impl->grass.readInstances();
 }
 
 void SceneRenderer::resetTemporalHistory() noexcept

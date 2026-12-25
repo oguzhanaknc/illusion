@@ -2502,6 +2502,59 @@ struct RenderAssetResolver::Impl
         }
     }
 
+    // Keeps the RenderGrass of Grass with a mesh in step with it, as updateMeshes() does for MeshRenderers.
+    void updateGrass(World& world, bool everything)
+    {
+        scratch.clear();
+        world.query<const Grass>().without<RenderGrass, Inactive>().each(
+            [this](Entity entity, const Grass& grass) {
+                if (grass.mesh)
+                {
+                    scratch.push_back(entity);
+                }
+            });
+        for (const Entity entity : scratch)
+        {
+            world.emplace<RenderGrass>(entity, RenderGrass{});
+        }
+        scratch.clear();
+        world.query<const RenderGrass>().without<Grass>().each(
+            [this](Entity entity, const RenderGrass& tuft) {
+                if (tuft.sourceKey != 0)
+                {
+                    scratch.push_back(entity);
+                }
+            });
+        world.query<const Grass, RenderGrass>().without<Inactive>().each(
+            [this, everything](Entity entity, const Grass& grass, RenderGrass& target) {
+                if (!grass.mesh)
+                {
+                    if (target.sourceKey != 0)
+                    {
+                        scratch.push_back(entity); // the mesh was cleared: the RenderGrass was ours
+                    }
+                    return;
+                }
+                MeshRenderer renderer;
+                renderer.mesh = grass.mesh;
+                renderer.material = grass.material;
+                if (renderSourceKey(renderer) == target.sourceKey && !everything)
+                {
+                    return;
+                }
+                RenderMesh tuft;
+                resolve(renderer, tuft);
+                if (tuft.sourceKey != 0)
+                {
+                    target = RenderGrass{tuft.mesh, tuft.material, tuft.sourceKey};
+                }
+            });
+        for (const Entity entity : scratch)
+        {
+            world.remove<RenderGrass>(entity);
+        }
+    }
+
     // Keeps the RenderLensDirt of PostEffects with a lens dirt texture in step with it, as updateSkies()
     // does: a texture that failed to load (logged once by the cache) leaves no dirt.
     void updateLensDirt(World& world, bool everything)
@@ -3490,6 +3543,23 @@ struct RenderAssetResolver::Impl
         {
             query.each(report);
         }
+        // The nearest tufts stand at the camera's feet.
+        world.query<const RenderGrass>().without<Inactive>().each([&](Entity, const RenderGrass& tuft) {
+            const Aabb& bounds = cache->resources->submeshBounds(tuft.mesh, 0);
+            if (tuft.material.index == 0 || tuft.material.index >= cache->materialDemandCapacity ||
+                !bounds.isValid())
+            {
+                return;
+            }
+            for (const TextureStreamingView& view : views)
+            {
+                const f32 size = glm::length(bounds.max - bounds.min) * view.pixelsPerUnit;
+                if (std::isfinite(size))
+                {
+                    raiseDemand(cache->materialDemand[tuft.material.index], std::min(size, kMaxDemand));
+                }
+            }
+        });
     }
 
     u32 releaseUnused(World& world)
@@ -3514,6 +3584,10 @@ struct RenderAssetResolver::Impl
         world.query<const MeshRenderer>().each([&](Entity, const MeshRenderer& renderer) {
             meshesInUse.insert(renderer.mesh.id.value);
             materialsInUse.insert(renderer.material.id.value);
+        });
+        world.query<const Grass>().each([&](Entity, const Grass& grass) {
+            meshesInUse.insert(grass.mesh.id.value);
+            materialsInUse.insert(grass.material.id.value);
         });
         world.query<const Decal>().each(
             [&](Entity, const Decal& decal) { materialsInUse.insert(decal.material.id.value); });
@@ -3619,6 +3693,7 @@ void RenderAssetResolver::update(World& world, JobSystem* jobs, std::span<const 
     impl.updateSkies(world, everything);
     impl.updateParticles(world, everything);
     impl.updateLensDirt(world, everything);
+    impl.updateGrass(world, everything);
     impl.updateDecals(world, everything);
     impl.updateProbes(world, everything);
     impl.updateTerrain(world, everything);

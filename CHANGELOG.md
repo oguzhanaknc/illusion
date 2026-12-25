@@ -10,6 +10,12 @@ version changes are in the contributor guide ("Versions and releases"). The vers
 
 ### Added
 
+- Grass scattered by the GPU (GRASS-1, ADR 0076): the `Grass` Component covers a ground mesh with instances of a tuft
+  around the camera in every frame, thinned with distance without popping, culled by frustum and Hi-Z, with levels of
+  detail, density from a vertex colour (`GrassDensity`), slope limit and any material, wind included; nothing is stored
+  per tuft. `RenderGrass`, `SceneRendererDesc::maxGrassInstances`, `RenderStats::grassFields`,
+  `SceneRenderer::readGrassInstances()`; `SurfaceInput::customData.x` is a random number per tuft; benchmark
+  `render/grass-placement-64`.
 - Levels of detail for architecture (SHADOW-3, ADR 0052): `MeshLodMode::Assembly` and the model import setting `lodMode`
   (`"general"`, `"assembly"`; sidecar version 4) for walls, roofs and other solid parts put together: no part is
   dropped, and pieces of a wall that was cut into meshes stay closed against each other in every level

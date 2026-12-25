@@ -291,7 +291,7 @@ resources.releaseShader(glow); // its materials draw with the standard shader fr
   this frame's time and the previous frame's, so the shape, its shadow and its motion agree. Shadow casters
   whose vertices do not move draw with the standard shader.
 - Meshes keep glTF vertex colours (`COLOR_0`, `MeshData::colors`) for `SurfaceInput.color`; meshes without
-  them read white. `SurfaceInput.customData` is zero for now.
+  them read white. `SurfaceInput.customData` is zero for now, except on [grass](#grass).
 
 ### Decal shader
 
@@ -475,6 +475,43 @@ illusion::advanceWind(world, deltaSeconds); // GameSession and the editor call t
 
 The wind's clock is the runtime `WindState`; `advanceWind()` adds and advances it. `windVelocity()` gives
 the air's velocity at a point for gameplay, matching what the renderer shows.
+
+### Grass
+
+A `Grass` Component covers a ground with small plants. The GPU scatters them around the camera in every frame, so
+nothing is stored per plant and a meadow of any size costs only what is seen of it.
+
+```cpp
+// The ground's mesh paints its paths into the green vertex colour (0: no grass).
+world.create(illusion::Grass{.mesh = illusion::AssetRef("game:/models/tuft.glb#mesh/0"),
+                             .ground = meadow,
+                             .density = 12.0f,      // tufts per square metre
+                             .distance = 70.0f,     // metres from the camera
+                             .fullDistance = 12.0f, // beyond, fewer and wider tufts
+                             .minScale = 0.7f,
+                             .maxScale = 1.3f,
+                             .densitySource = illusion::GrassDensity::VertexGreen});
+```
+
+- **The tuft** is an ordinary Mesh that stands on its origin (its first Submesh is drawn) with an opaque or masked
+  material: wind, `worldOffset()` and custom surface shaders work as on any Mesh, and
+  `SurfaceInput.customData.x` is a random number from 0 to 1 per tuft, for varied colours. Make a tuft of several blades
+  rather than one. Import it with levels of detail; distant tufts use them.
+- **The ground** is the uppermost surface of the Meshes of `ground` and its descendants; empty means the Entity itself.
+  Several `Grass` Entities may share one ground, for example grass and two kinds of flowers with different `seed`
+  values. Ground steeper than `slopeLimit` stays bare, and `densitySource` thins the grass by a vertex colour of the
+  ground. The renderer keeps a height map of each ground and draws it again when the ground changes, so use `Grass` on
+  ground that stands still.
+- **Distance**: up to `fullDistance` metres every tuft is drawn. Beyond, fewer and wider ones cover the same ground,
+  and at `distance` the last ones shrink into it. A smaller `fullDistance` is the first thing to try when grass costs too
+  much.
+- Tufts receive shadows, light, probes and fog. They cast no shadows except
+  [contact shadows](#contact-shadows), receive no decals and are not in reflection probe captures.
+- `SceneRendererDesc::maxGrassInstances` limits the tufts of one view (131,072 by default). Grass that would need more
+  gets evenly thinner. `RenderStats::grassFields` counts the `Grass` in reach, and
+  `SceneRenderer::readGrassInstances()` the tufts drawn.
+
+See [ADR 0076](https://github.com/oguzhanaknc/illusion/blob/main/docs/adr/0076-gpu-grass.md).
 
 ### Translucency
 

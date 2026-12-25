@@ -107,7 +107,7 @@ struct SurfaceInput
     float4 color;         // vertex colour (MeshData::colors; white for meshes without colours)
     float3 viewDirection; // from the surface to the camera, normalized
     float time;           // seconds, the same in every pass of a frame
-    float4 customData;    // the Entity's custom data (zero until the renderer provides it)
+    float4 customData;    // the Entity's custom data (zero; x: a random number per tuft of Grass)
     bool frontFace;
     uint material;        // used by parameters() and sampleTexture()
 };

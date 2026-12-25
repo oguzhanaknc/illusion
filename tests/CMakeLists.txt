@@ -138,6 +138,7 @@ add_executable(illusion_tests
     render/TestReflectionProbes.cpp
     render/TestRenderComponents.cpp
     render/TestShadowCache.cpp
+    render/TestGrassPlacement.cpp
     render/TestShadows.cpp
     render/TestSkyAtmosphere.cpp
     render/TestTextureStreamingPolicy.cpp
@@ -421,6 +422,7 @@ add_executable(illusion_gpu_tests
     AllocationCounter.cpp
     gpu/TestContactShadows.cpp
     gpu/TestDecals.cpp
+    gpu/TestGrass.cpp
     gpu/TestDepthOfField.cpp
     gpu/TestIrradianceVolumes.cpp
     gpu/TestLensFlares.cpp

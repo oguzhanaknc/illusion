@@ -71,7 +71,7 @@ Material'ı bir `MeshRenderer`'a verin.
 | `color` | Vertex rengi (renksiz Mesh'ler için beyaz). |
 | `viewDirection` | Yüzeyden kameraya, normalize. |
 | `time` | Saniye; bir karenin her pass'inde aynıdır. |
-| `customData` | Entity'nin özel verisi (`MeshRenderer` taşıyana kadar sıfır). |
+| `customData` | Entity'nin özel verisi (`MeshRenderer` taşıyana kadar sıfır; `x`, [çimenin](rendering.md#grass) her öbeği için rastgele bir sayıdır). |
 | `frontFace` | Üçgenin ön yüzü kameraya bakıyorsa true. |
 
 ### SurfaceOutput

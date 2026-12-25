@@ -161,7 +161,8 @@ struct RenderStats
     /// Pipelines of material shaders built this frame: on a shader's first draw in a state, after a hot
     /// reload (RenderResources::updateShader()) or new shadow settings; 0 in steady state (ADR 0063).
     u32 pipelinesBuilt = 0;
-    u32 decals = 0; ///< Decals drawn (visible, resolved, within SceneRenderer::kMaxVisibleDecals).
+    u32 grassFields = 0; ///< Grass Components whose ground is within reach of the view (ADR 0076).
+    u32 decals = 0;      ///< Decals drawn (visible, resolved, within SceneRenderer::kMaxVisibleDecals).
     /// Instanced draw calls of the decal pass and the decal emission pass: one per run of decals with one
     /// material and one sort order, in each pass the material's shader writes.
     u32 decalDrawCalls = 0;
@@ -265,6 +266,9 @@ struct SceneRendererDesc
     ReflectionProbeSettings reflectionProbes;
     /// IrradianceVolume sampling; the atlases are created when the first volume with baked data is seen.
     IrradianceVolumeSettings irradianceVolumes;
+    /// Room for tufts of Grass (ADR 0076) in one view, 208 bytes each, allocated when a view has some. When
+    /// the grass around the camera would need more, all of it grows evenly thinner. 0 draws no grass.
+    u32 maxGrassInstances = 131072;
     /// Draw back faces of one-sided surfaces too, black with alpha -1 in the HDR colour, so that a capture
     /// can tell that it looks at the inside of geometry (bakeIrradianceVolumes()).
     bool backFaceMask = false;
@@ -356,6 +360,10 @@ public:
     /// Opaque instances the GPU drew in the last render() (after occlusion culling). Maps a readback
     /// buffer, so call it only when the GPU has finished that frame (tools, tests, statistics overlays).
     [[nodiscard]] u32 readGpuDrawnInstances() const;
+
+    /// Tufts of Grass (ADR 0076) the last finished frame drew. Maps a GPU buffer: call it when the GPU is
+    /// idle.
+    [[nodiscard]] u32 readGrassInstances() const;
 
     /// True if the last render() used bindless materials and multi-draw indirect.
     [[nodiscard]] bool usesBindless() const noexcept;

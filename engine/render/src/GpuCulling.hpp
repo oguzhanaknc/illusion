@@ -73,6 +73,14 @@ public:
     [[nodiscard]] u32 readDrawnInstances() const;
 
     [[nodiscard]] nvrhi::IBuffer* drawList() const noexcept { return m_drawList; }
+    // The pyramid that buildHiZ() fills, and its size for occluded() in HiZTest.slang (xy: level 0, z:
+    // levels).
+    [[nodiscard]] nvrhi::ITexture* hiz() const noexcept { return m_hiz; }
+    [[nodiscard]] Vec4 hizInfo() const noexcept
+    {
+        return Vec4(static_cast<f32>(m_hiz->getDesc().width), static_cast<f32>(m_hiz->getDesc().height),
+                    static_cast<f32>(m_hizLevels), 0.0f);
+    }
     [[nodiscard]] nvrhi::IBuffer* arguments() const noexcept { return m_arguments; }
     // Byte offset of a batch's indirect arguments in `arguments()`.
     [[nodiscard]] u32 argumentOffset(u32 batch, u32 phase) const noexcept

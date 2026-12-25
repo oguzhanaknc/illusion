@@ -303,7 +303,7 @@ resources.releaseShader(glow); // its materials draw with the standard shader fr
   vektörleri) bu karenin ve önceki karenin zamanı için çalışır; böylece şekil, gölgesi ve hareketi uyuşur.
   Vertex'leri hareket etmeyen gölge düşürenler standart shader'la çizilir.
 - Mesh'ler glTF vertex renklerini (`COLOR_0`, `MeshData::colors`) `SurfaceInput.color` için saklar; vertex
-  rengi olmayan Mesh'ler beyaz okur. `SurfaceInput.customData` şimdilik sıfırdır.
+  rengi olmayan Mesh'ler beyaz okur. `SurfaceInput.customData`, [çimen](#grass) dışında şimdilik sıfırdır.
 
 ### Decal shader {#decal-shader}
 
@@ -492,6 +492,42 @@ illusion::advanceWind(world, deltaSeconds); // GameSession and the editor call t
 
 Rüzgarın saati çalışma zamanı durumu olan `WindState`'tir; `advanceWind()` onu ekler ve ilerletir.
 `windVelocity()` oyun kodu için bir noktadaki havanın hızını, renderer'ın gösterdiğiyle aynı şekilde verir.
+
+### Çimen {#grass}
+
+`Grass` Component'i bir zemini küçük bitkilerle kaplar. GPU onları her karede kameranın çevresine serper; bitki başına
+hiçbir şey saklanmaz ve ne kadar büyük olursa olsun bir çayır yalnızca görünen kadarına mal olur.
+
+```cpp
+// The ground's mesh paints its paths into the green vertex colour (0: no grass).
+world.create(illusion::Grass{.mesh = illusion::AssetRef("game:/models/tuft.glb#mesh/0"),
+                             .ground = meadow,
+                             .density = 12.0f,      // tufts per square metre
+                             .distance = 70.0f,     // metres from the camera
+                             .fullDistance = 12.0f, // beyond, fewer and wider tufts
+                             .minScale = 0.7f,
+                             .maxScale = 1.3f,
+                             .densitySource = illusion::GrassDensity::VertexGreen});
+```
+
+- **Öbek**, kendi başlangıç noktasında duran sıradan bir Mesh'tir (ilk Submesh'i çizilir); opak veya maskeli bir
+  Material kullanır: rüzgâr, `worldOffset()` ve özel yüzey Shader'ları her Mesh'teki gibi çalışır.
+  `SurfaceInput.customData.x`, renkleri çeşitlendirmek için öbek başına 0 ile 1 arasında rastgele bir sayıdır. Tek bir
+  yaprak yerine birkaç yapraklı bir öbek yapın. Onu ayrıntı düzeyleriyle içe aktarın; uzaktaki öbekler bunları kullanır.
+- **Zemin**, `ground` ile alt Entity'lerinin Mesh'lerinin en üst yüzeyidir; boşsa Entity'nin kendisidir. Birden çok
+  `Grass` Entity'si aynı zemini paylaşabilir; örneğin farklı `seed` değerleriyle çimen ve iki tür çiçek. `slopeLimit`
+  değerinden dik zemin çıplak kalır, `densitySource` ise çimeni zeminin bir vertex rengine göre seyreltir. Renderer her
+  zeminin bir yükseklik haritasını tutar ve zemin değişince yeniden çizer; bu yüzden `Grass`'ı duran zeminde kullanın.
+- **Uzaklık**: `fullDistance` metreye kadar her öbek çizilir. Ötesinde daha az ve daha geniş öbekler aynı zemini kaplar,
+  `distance` uzaklığında da sonuncular zemine doğru küçülür. Çimen pahalıya gelirse ilk denenecek şey daha küçük bir
+  `fullDistance` değeridir.
+- Öbekler gölge, ışık, probe ve sis alır. [Temas gölgeleri](#contact-shadows) dışında gölge düşürmez, decal almaz ve
+  yansıma probe'u çekimlerinde yer almazlar.
+- `SceneRendererDesc::maxGrassInstances` bir görünümdeki öbekleri sınırlar (varsayılan 131.072). Daha fazlasına ihtiyaç
+  duyan çimen eşit biçimde seyrelir. `RenderStats::grassFields` erişimdeki `Grass` sayısını,
+  `SceneRenderer::readGrassInstances()` çizilen öbekleri verir.
+
+Bkz. [ADR 0076](https://github.com/oguzhanaknc/illusion/blob/main/docs/adr/0076-gpu-grass.md).
 
 ### Yarı saydamlık {#translucency}
 
