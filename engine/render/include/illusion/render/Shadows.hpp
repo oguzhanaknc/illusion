@@ -43,6 +43,14 @@ struct ShadowSettings
     u32 pointResolution = 512; ///< Width and height of each cube face of a point light's shadow map.
     /// Leave out casters whose shadow falls on nothing in the view (ADR 0075); the image does not change.
     bool casterCulling = true;
+    /// Keep the casters that do not move in a cached map per cascade that follows the camera (ADR 0075), so
+    /// that a frame draws only moving ones and what came into the cascade. Needs an even resolution of at
+    /// least 64.
+    bool caching = true;
+    /// With caching, how far a turning directional light may get ahead of a cascade's shadows, in radians:
+    /// they follow in steps of this angle, one cascade per frame, and exactly once the light stops. While
+    /// it turns faster than four steps a frame (with 0: while it turns at all), nothing is cached.
+    f32 cachedLightStep = 0.002f;
 };
 
 /// One cascade: an orthographic light-space box covering a slice of the view frustum.
@@ -53,6 +61,9 @@ struct ShadowCascade
     f32 splitFar = 0.0f;       ///< End of the slice.
     f32 worldSize = 0.0f;      ///< Width (and height) of the box in world units.
     f32 depthRange = 0.0f;     ///< Depth of the box in world units.
+    /// Centre of the sphere around the slice in light space (x right, y up, z towards the light), with x and
+    /// y snapped to whole texels.
+    Vec3 centre{0.0f};
 };
 
 /// The cascades for one view.

@@ -10,6 +10,10 @@ version changes are in the contributor guide ("Versions and releases"). The vers
 
 ### Added
 
+- Cached shadow cascades (SHADOW-2, ADR 0075): the sun's shadows of casters that do not change are kept in a map per
+  cascade that scrolls with the camera (`ShadowSettings::caching`, on by default, and `cachedLightStep`), with
+  `MeshRenderer::shadowMobility` (`ShadowMobility::Auto`, `Still`, `Moving`), `RenderStats::cachedShadowCasters` and
+  `RenderStats::shadowCacheCasters`; benchmark `render/shadow-caches-10k`. The module API version is 27.
 - Shadow caster culling (SHADOW-1, ADR 0075): casters whose shadow falls on nothing in the view are no longer drawn
   into the cascades and the cube maps of point lights (`ShadowSettings::casterCulling`, on by default; the image
   does not change), with `ShadowCasterVolume`, `directionalCasterVolume()` and `pointCasterVolume()`; benchmark

@@ -96,6 +96,6 @@ Open `build/api/index.html` in a browser.
 | `illusion/render/Shadows.hpp` | `ShadowSettings`, `ShadowCascades`, `computeShadowCascades`, `ShadowCasterVolume`, `directionalCasterVolume`, `pointCasterVolume`, `pointShadowFaceMatrix`, `pointShadowFace` |
 | `illusion/render/UploadQueue.hpp` | `UploadQueue`: GPU uploads of streamed models with a byte budget |
 | `illusion/render/PostProcess.hpp` | `PostProcessSettings` (ambient occlusion, bloom, TAA), `temporalJitter` |
-| `illusion/render/SceneComponents.hpp` | Saved render Components: `MeshRenderer`, `Camera`, `DirectionalLight`, `PointLight`, `SkyLight`, `ProceduralSky` |
+| `illusion/render/SceneComponents.hpp` | Saved render Components: `MeshRenderer`, `ShadowMobility`, `Camera`, `DirectionalLight`, `PointLight`, `SkyLight`, `ProceduralSky` |
 | `illusion/render/Components.hpp` | Runtime `RenderMesh`, `RenderSky`; `spawnModel` |
 | `illusion/render/RenderAssets.hpp` | `RenderAssetCache`, `RenderAssetResolver`: asset references to GPU resources |

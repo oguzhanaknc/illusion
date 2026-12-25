@@ -118,6 +118,12 @@ void reflectRenderComponents(ComponentRegistry& registry)
                 .min = 0.0,
                 .max = static_cast<f64>(kAllDecalLayers),
                 .hint = FieldHint::LayerMask,
+                .advanced = true})
+        .field("shadowMobility", &MeshRenderer::shadowMobility,
+               {.description =
+                    "Whether its shadow may be kept between frames. Auto keeps it while the renderer does "
+                    "not change and its material cannot move or cut its shape by itself; Still says that "
+                    "a custom shader does neither; Moving draws it every frame.",
                 .advanced = true});
     reflect<Decal>("illusion.Decal", 1, registry)
         .meta({.displayName = "Decal",

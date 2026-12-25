@@ -30,6 +30,17 @@
 namespace illusion
 {
 
+/// Whether the renderer may keep the shadow of a MeshRenderer between frames (ShadowSettings::caching).
+enum class ShadowMobility : u8
+{
+    /// Kept while the renderer does not change, when its material cannot move or cut its shape by itself:
+    /// every material without wind or worldOffset() that is opaque or masked by the standard shader.
+    Auto,
+    Still,  ///< Kept while the renderer does not change: its custom shader neither moves nor cuts its shape
+            ///< over time.
+    Moving, ///< Drawn every frame.
+};
+
 /// Draws one submesh of a mesh asset with a material asset (reflected as "illusion.MeshRenderer").
 struct MeshRenderer
 {
@@ -50,6 +61,7 @@ struct MeshRenderer
     /// Decal layers it receives on (bits 0 to 7, Decal::receiverLayers); 0 receives no decals. Skinned meshes
     /// spawned from models start at 0, since box projections slide on them.
     u32 decalLayers = kDefaultDecalLayers;
+    ShadowMobility shadowMobility = ShadowMobility::Auto; ///< Whether its shadow may be kept between frames.
 };
 
 /// Projection used by a Camera.
@@ -268,6 +280,15 @@ struct SkyAtmosphere
 };
 
 } // namespace illusion
+
+/// Stable scene-file names of shadow mobilities.
+template <>
+struct illusion::EnumReflection<illusion::ShadowMobility>
+{
+    /// Value names.
+    static constexpr std::array kValues{illusion::EnumValue{"Auto", 0}, illusion::EnumValue{"Still", 1},
+                                        illusion::EnumValue{"Moving", 2}};
+};
 
 /// Stable scene-file names of tonemappers.
 template <>

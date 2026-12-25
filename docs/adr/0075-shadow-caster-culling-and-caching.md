@@ -50,9 +50,29 @@ Options considered for the second:
 - The planes are computed in view space and moved to world space, because the near face of the view is a few
   centimetres wide and loses its direction in world coordinates hundreds of metres from the origin.
 
-### Caching
+### Caching (`ShadowSettings::caching`, on by default)
 
-Cached cascades are the next step and get their own addendum here.
+- Every cascade has a second depth map, larger than the cascade by a sixteenth (8 to 128 texels), addressed by
+  light-space texel modulo its size (`ShadowCascadeCache`). When the camera moves, the texels that come in are
+  cleared and drawn with every still caster over them; the margin makes that a strip every few frames and not one
+  every frame. The frame copies its window into the cascade's layer of the shadow map, so `ShadowReceiver.slang` does
+  not know about the cache, and draws the other casters on the copy. Without such casters and without movement
+  nothing is copied either.
+- Cascades already kept their size and snapped to whole texels, so a cached texel is the texel the cascade would
+  have drawn. The depth range is widened by some slack and moves only when it is used up.
+- A caster is **still** after 8 frames with the same matrix, mesh, material state and flags. It is then added to the
+  caches; a caster that changes or leaves marks its texels, which are cleared and drawn again in the same frame. There
+  is no static flag to keep correct: a scene that never heard of caching profits.
+- `MeshRenderer::shadowMobility` exists for what the renderer cannot see: a material shader may move or cut its shape
+  by time or by a light. `Auto` treats shaders with `worldOffset()` and masked custom shaders as moving; the author
+  says `Still` where that is wrong.
+- A slowly turning light would invalidate everything in every frame. Cascades therefore follow it in steps of
+  `cachedLightStep` (0.002 rad, 0.11 degrees), one per frame, and exactly once it stops. The shadows lag by a few
+  hundredths of a degree while the sun moves. When the light turns faster, or the size of the cascades changes
+  from frame to frame (a zoom), the frame draws without the caches.
+- Cached casters choose the level of detail whose error stays within half a texel; the camera's choice would change
+  the cache as the camera moves.
+- Point lights are not cached: the light this work was asked for is carried by the player.
 
 ## Consequences
 
@@ -61,6 +81,12 @@ Cached cascades are the next step and get their own addendum here.
   that passed the frustum test; `render/shadow-caster-volumes-10k` sets the budget.
 - Vertices that `worldOffset()` moves out of a Mesh's bounds could already disappear from the camera's image; with
   the tighter volumes their shadows disappear in the same places. Bounds must hold the movement.
+- While nothing changes, the sun's shadows cost no geometry. A walk draws the strips; a jump of the camera, or the
+  first frame after a zoom, draws all casters of all cascades once, which costs more than a frame without caching
+  because the caches are not limited to the view.
+- One more depth map per cascade: 76 MB for the default four of 2048 texels.
+- Shadows that a material shader changes by itself under `ShadowMobility::Still` go stale; the manual says so.
+- `MeshRenderer` gained a field, so the module API version is 27 and modules are rebuilt.
 - The margins repeat constants of `ShadowReceiver.slang` in `SceneRenderer.cpp`; a filter change must update both.
 - Shadow views no longer hold every caster in reach of the light, so nothing else may sample them for points outside
   the view.

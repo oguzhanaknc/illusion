@@ -168,7 +168,8 @@ resolver.update(world, &jobs);
 
 - `MeshRenderer`; `mesh`, `submesh`, `material` (boşsa modelin o submesh için verdiği Material),
   `layers`, `decalLayers` (decal alacağı [decal katmanları](decals.md#decal-katmanlari)), `castShadows`,
-  `visible` ve `lodBias` (bkz. [levels of detail](#levels-of-detail)) alanlarını
+  `visible`, `lodBias` (bkz. [levels of detail](#levels-of-detail)) ve `shadowMobility` (bkz.
+  [duran ve hareketli nesneler](#still-and-moving-casters)) alanlarını
   tutar. Her `update()` her birini, `RenderMesh`'inin
   çözüldüğü anahtarla karşılaştırır (paralel ve bellek ayırmadan) ve yalnızca değişenleri yeniden çözer.
 - Asset'ler arka planda yüklenir: bir renderer, yeni Asset'leri GPU'ya ulaşana kadar önceden çizdiğini
@@ -655,6 +656,41 @@ renderer->setShadowSettings(shadows);
   artırın; gölgeler nesnelerden kopuyorsa azaltın.
 - `stats()`, `shadowCasters` ve `shadowDrawCalls` değerlerini raporlar; `shadowCascades()` son karenin
   cascade'lerini döndürür.
+
+#### Duran ve hareketli nesneler {#still-and-moving-casters}
+
+Binalar, kayalar ve zemin her karede aynı gölgeyi düşürür; bu yüzden renderer, değişmeyen nesnelerin güneş
+gölgelerini saklar. Her cascade'in kamerayla birlikte kayan, önbelleğe alınmış bir haritası vardır: bir kare
+yalnızca bu haritaya yeni giren şeritleri çizer, cascade'i ondan kopyalar ve hareketli nesneleri üstüne çizer.
+Birkaç kare boyunca değişmeyen bir nesne önbelleğe kendiliğinden girer; hareket eden, gizlenen ya da yok olan
+bir nesne ise aynı karede oradan çıkar.
+
+```cpp
+// A wall whose material shader bends its shape only while the level is being built:
+illusion::MeshRenderer& wall = world.get<illusion::MeshRenderer>(wallEntity);
+wall.shadowMobility = illusion::ShadowMobility::Still;
+
+illusion::ShadowSettings shadows = renderer->shadowSettings();
+shadows.caching = true;           // the default
+shadows.cachedLightStep = 0.002f; // the default: radians the sun may turn before a cascade follows
+renderer->setShadowSettings(shadows);
+```
+
+- `MeshRenderer::shadowMobility` varsayılan olarak `Auto`'dur. Material Shader'ında `worldOffset()` bulunan ya da
+  alpha-mask'li olup standart shader'ı kullanmayan bir renderer bu durumda her karede çizilir, çünkü şekli zamana
+  bağlı olabilir. Bağlı değilse `Still`, sık sık durup kalkan bir nesne için `Moving` verin.
+  Skinned Mesh'ler, arazi ve level of detail'leri arasında cross-fade yapan nesneler her zaman çizilir.
+- `Still` ile, shader'ın kendi başına değiştirdiği bir şekil eski gölgesini korur. Değiştiği sürece `Moving` verin.
+- Yavaş dönen bir güneş gölgeleri `cachedLightStep` büyüklüğünde adımlarla, kare başına bir cascade olmak üzere
+  peşinden götürür; durduğunda gölgeler tam yerindedir. Güneş kare başına dört adımdan hızlı dönerken ya da bir
+  zoom görüş açısını değiştirirken her nesne `caching` kapalıymış gibi çizilir.
+- Önbellekteki nesneler level of detail'lerini kameraya uzaklığa göre değil, shadow map texel'i cinsinden
+  hatasına göre seçer.
+- Önbellek, cascade başına `resolution`²'den biraz büyük bir derinlik haritası daha kullanır. `caching`, en az 64
+  olan çift bir `resolution` gerektirir. Noktasal ışık gölgeleri önbelleğe alınmaz.
+- `stats()`, saklanan nesneleri `cachedShadowCasters`, `shadowCasters` içinden son karede önbelleğe çizilenleri
+  `shadowCacheCasters` olarak raporlar; hiçbir şey değişmezken bu değer 0'dır.
+  Bkz. [ADR 0075](https://github.com/oguzhanaknc/illusion/blob/main/docs/adr/0075-shadow-caster-culling-and-caching.md).
 
 ### Noktasal ışık gölgeleri {#point-light-shadows}
 

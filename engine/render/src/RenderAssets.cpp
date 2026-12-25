@@ -2193,6 +2193,7 @@ u64 renderSourceKey(const MeshRenderer& renderer) noexcept
     key = hashCombine(key, (renderer.castShadows ? 1u : 0u) | (renderer.visible ? 2u : 0u));
     key = hashCombine(key, std::bit_cast<u32>(renderer.lodBias));
     key = hashCombine(key, renderer.decalLayers);
+    key = hashCombine(key, static_cast<u64>(renderer.shadowMobility));
     return key == 0 ? 1 : key;
 }
 
@@ -2329,7 +2330,9 @@ struct RenderAssetResolver::Impl
         target.material = material;
         target.layers = renderer.layers;
         target.flags = (renderer.visible ? RenderMesh::kVisible : 0u) |
-                       (renderer.castShadows ? RenderMesh::kCastShadows : 0u);
+                       (renderer.castShadows ? RenderMesh::kCastShadows : 0u) |
+                       (renderer.shadowMobility == ShadowMobility::Still ? RenderMesh::kShadowStill : 0u) |
+                       (renderer.shadowMobility == ShadowMobility::Moving ? RenderMesh::kShadowMoving : 0u);
         target.sourceKey = key;
         target.lodBias = std::isfinite(renderer.lodBias) ? std::max(renderer.lodBias, 0.0f) : 1.0f;
         target.decalLayers = renderer.decalLayers & kAllDecalLayers;

@@ -1,3 +1,5 @@
+#include "ShadowCache.hpp"
+
 #include <illusion/render/Shadows.hpp>
 
 #include <algorithm>
@@ -119,6 +121,13 @@ ShadowCasterVolume casterVolume(const Mat4& view, const Mat4& projection, f32 ne
 
 } // namespace
 
+Mat4 shadowLightRotation(Vec3 direction) noexcept
+{
+    const Vec3 forward = glm::normalize(direction);
+    const Vec3 up = std::abs(forward.y) > 0.99f ? Vec3(1.0f, 0.0f, 0.0f) : Vec3(0.0f, 1.0f, 0.0f);
+    return glm::lookAt(Vec3(0.0f), forward, up);
+}
+
 ShadowCascades computeShadowCascades(const Mat4& view, const Mat4& projection, Vec3 lightDirection,
                                      const ShadowSettings& settings) noexcept
 {
@@ -134,9 +143,7 @@ ShadowCascades computeShadowCascades(const Mat4& view, const Mat4& projection, V
     const Mat4 cameraToWorld = glm::inverse(view);
 
     // Light-space rotation: looks along the light direction.
-    const Vec3 direction = glm::normalize(lightDirection);
-    const Vec3 up = std::abs(direction.y) > 0.99f ? Vec3(1.0f, 0.0f, 0.0f) : Vec3(0.0f, 1.0f, 0.0f);
-    const Mat4 lightRotation = glm::lookAt(Vec3(0.0f), direction, up);
+    const Mat4 lightRotation = shadowLightRotation(lightDirection);
 
     f32 sliceNear = nearPlane;
     for (u32 i = 0; i < count; ++i)
@@ -186,6 +193,7 @@ ShadowCascades computeShadowCascades(const Mat4& view, const Mat4& projection, V
         cascade.splitFar = sliceFar;
         cascade.worldSize = 2.0f * radius;
         cascade.depthRange = nearZ - farZ;
+        cascade.centre = lightCentre;
         sliceNear = sliceFar;
     }
     result.count = count;

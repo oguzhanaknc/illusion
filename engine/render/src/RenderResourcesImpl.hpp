@@ -74,6 +74,7 @@ struct RenderResources::GpuMaterial
     bool doubleSided = false;
     // Its vertices move (wind, worldOffset()): it draws with its own material in shadow maps too.
     bool moves = false;
+    u32 revision = 0;          // changes with every updateMaterial() (not when only a texture was streamed)
     bool receiveDecals = true; // MaterialDesc::receiveDecals
     bool terrain = false;      // of a [Terrain] shader: draws only CDLOD nodes of TerrainTiles (ADR 0074)
 };
