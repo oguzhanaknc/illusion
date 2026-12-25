@@ -110,4 +110,4 @@ probe's box, and the debug view **Reflection probes** shows how many probes cove
 asks for a new capture with the [`ProbeService`](../reference/scripting-api.md#probeservice).
 
 Their reflections are scaled by the diffuse light around the shaded point ([irradiance volumes](irradiance-volumes.md)),
-and GTAO's bent normals occlude them in creases. Contact shadows follow in a later version (ROADMAP: PROBE).
+and GTAO's bent normals occlude them in creases. Small shadows come from [contact shadows](rendering.md#contact-shadows).

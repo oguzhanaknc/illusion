@@ -102,5 +102,3 @@ The [Lighting](editor/lighting.md) window bakes the volumes together with the re
 `"kind": "Irradiance"` bakes only the volumes, writes their `.probes` files and sets each volume's `data`. The
 Scene view draws a selected volume's box and a cross at each of its probes, and the debug view **Irradiance
 probes** shows the volume light along the surface normal.
-
-Contact shadows follow in a later version (ROADMAP: PROBE).

@@ -448,6 +448,8 @@ version changes are in the contributor guide ("Versions and releases"). The vers
 
 ### Fixed
 
+- The sampling noise of soft shadow edges (the sun's and point lights') moves every frame while temporal
+  anti-aliasing is on, which now averages it out; it stood still before and left dots in wide penumbrae (SHADOW-4).
 - A view drawn again at the same instant (`RenderView::deltaSeconds` 0) looks the same: film grain and
   twinkling stars move with the view's time instead of its frame count, screen-space reflections vary their rays
   per frame only with temporal anti-aliasing, and the editor's Game view passes the running game's time. Captures

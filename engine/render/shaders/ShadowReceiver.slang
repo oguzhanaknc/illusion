@@ -14,12 +14,6 @@ static const uint kPointFilterSamples = 16;
 static const float kPointShadowFaceScale = 16.0 / 15.0; // Shadows.hpp
 static const float kPointShadowBorder = 1.0 / 32.0;     // the border of a face beyond 90 degrees, in UV
 
-// Interleaved gradient noise (Jimenez 2014), stable per pixel.
-float interleavedGradientNoise(float2 pixel)
-{
-    return frac(52.9829189 * frac(dot(pixel, float2(0.06711056, 0.00583715))));
-}
-
 float2 vogelDisk(uint index, uint count, float rotation)
 {
     const float goldenAngle = 2.39996323;
@@ -100,7 +94,7 @@ float shadowVisibility(float3 position, float3 normal, float2 pixel)
     {
         ++cascade;
     }
-    const float noise = interleavedGradientNoise(pixel);
+    const float noise = interleavedGradientNoise(pixel, g_view.effects.w);
     // Dither into the next cascade over the last 10% of this one to hide the seam.
     const float splitFar = g_view.cascades[cascade].params.x;
     const float splitNear = cascade == 0 ? 0.0 : g_view.cascades[cascade - 1].params.x;
@@ -136,7 +130,7 @@ float pointShadowVisibility(uint slot, float3 position, float3 normal, float2 pi
     }
     const float receiverDepth = nearPlane / max(distance - data.params.x, nearPlane);
     const float layer = float(slot * kPointShadowFaces + face);
-    const float rotation = interleavedGradientNoise(pixel) * 6.2831853;
+    const float rotation = interleavedGradientNoise(pixel, g_view.effects.w) * 6.2831853;
 
     float blockerSum = 0.0;
     float blockerCount = 0.0;

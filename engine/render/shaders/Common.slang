@@ -104,6 +104,14 @@ static const uint kLodFadeActive = 1u << 17;
 static const uint kLodFadeOutgoing = 1u << 16;
 static const uint kLodFadeLevelShift = 20u;
 
+// Interleaved gradient noise (Jimenez 2014) in [0, 1): evenly spread values over neighbouring pixels. Each
+// @p frame shifts the pattern, so that temporal anti-aliasing averages it out; frame 0 is the plain pattern.
+float interleavedGradientNoise(float2 pixel, float frame)
+{
+    const float2 shifted = pixel + frame * 5.588238;
+    return frac(52.9829189 * frac(dot(shifted, float2(0.06711056, 0.00583715))));
+}
+
 // True if this copy of a cross-fading instance leaves pixel @p pixel to the other copy. Both copies test
 // the same noise against the same threshold, the incoming one keeping the pixels below it and the outgoing
 // one the rest, so every pixel is drawn exactly once.
@@ -114,8 +122,7 @@ bool lodFadeDiscard(uint code, float2 pixel)
         return false;
     }
     const float threshold = float(code & 0xFFFFu) / 65535.0;
-    // Interleaved gradient noise (Jimenez 2014): evenly spread values per pixel.
-    const float noise = frac(52.9829189 * frac(dot(floor(pixel), float2(0.06711056, 0.00583715))));
+    const float noise = interleavedGradientNoise(floor(pixel), 0.0);
     return (code & kLodFadeOutgoing) != 0u ? noise < threshold : noise >= threshold;
 }
 
@@ -123,7 +130,8 @@ struct ViewConstants
 {
     float4x4 viewProjection;
     float4 cameraPosition; // xyz
-    float4 effects;        // x: 1 if screen-space ambient occlusion is applied
+    float4 effects;        // x: 1 if screen-space ambient occlusion is applied, y: debug view, z: 1 for an
+                           // orthographic projection, w: noise frame (moves only with temporal anti-aliasing)
     uint directionalCount;
     uint localLightCount; // point and spot lights in the light list, at most kMaxLocalLights
     uint decals; // 1 in frames with a decal pass: the forward passes blend the decal buffer
@@ -148,10 +156,10 @@ struct ViewConstants
     float4 fogScreen; // xy: 1 / render size, zw: render size in pixels
     PointShadowData pointShadows[kMaxShadowedPointLights]; // the shadowed point lights of the frame
     float4 reflections;      // screen-space reflections: x: 1 when on, y: max roughness, z: max distance (m), w: steps
-    float4 reflectionParams; // x: thickness (m), y: intensity, z: frame index (ray noise)
+    float4 reflectionParams; // x: thickness (m), y: intensity
     float4 probes;  // reflection probes (ReflectionProbes.slang): x: records in the list, y: last mip
     float4 volumes; // irradiance volumes (IrradianceVolumes.slang): x: records, yz: 1 / distance atlas size
-    float4 contactShadows; // ContactShadows.slang: x: steps (0: off), y: length (m), z: thickness (m), w: noise frame
+    float4 contactShadows; // ContactShadows.slang: x: steps (0: off), y: length (m), z: thickness (m)
     float4 pixelFootprint; // x: a pixel's size in metres per metre of view depth, y: its size in an orthographic view
 };
 

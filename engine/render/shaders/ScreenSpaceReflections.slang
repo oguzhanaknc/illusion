@@ -7,13 +7,6 @@
 
 #include "ForwardBindings.slang"
 
-// Interleaved gradient noise (Jimenez 2014) of @p pixel, shifted per frame.
-float reflectionNoise(float2 pixel, float frame)
-{
-    const float2 shifted = floor(pixel) + frame * float2(5.588238, 5.588238);
-    return frac(52.9829189 * frac(dot(shifted, float2(0.06711056, 0.00583715))));
-}
-
 // World position of the depth-buffer sample @p depth at screen position @p uv.
 float3 reflectionWorld(float2 uv, float depth)
 {
@@ -36,15 +29,15 @@ float4 screenSpaceReflection(float3 position, float3 normal, float3 view, float 
     {
         return float4(0.0, 0.0, 0.0, 0.0);
     }
-    const float frame = g_view.reflectionParams.z;
+    const float frame = g_view.effects.w;
     // A microfacet normal sampled from the GGX distribution of the surface's roughness: over frames, temporal
     // anti-aliasing averages the rays into a glossy reflection.
     float3 facet = normal;
     const float alpha = roughness * roughness;
     if (alpha > 1e-3)
     {
-        const float u = reflectionNoise(pixel, frame);
-        const float v = reflectionNoise(pixel.yx + float2(17.0, 31.0), frame + 3.0);
+        const float u = interleavedGradientNoise(floor(pixel), frame);
+        const float v = interleavedGradientNoise(floor(pixel.yx) + float2(17.0, 31.0), frame + 3.0);
         const float phi = 2.0 * kPi * u;
         const float cosTheta = sqrt((1.0 - v) / (1.0 + (alpha * alpha - 1.0) * v));
         const float sinTheta = sqrt(saturate(1.0 - cosTheta * cosTheta));
@@ -78,7 +71,7 @@ float4 screenSpaceReflection(float3 position, float3 normal, float3 view, float 
     const float4 clipStart = mul(g_view.viewProjection, float4(start, 1.0));
     const float4 clipEnd = mul(g_view.viewProjection, float4(end, 1.0));
     const uint steps = uint(g_view.reflections.w);
-    const float jitter = reflectionNoise(pixel + float2(7.0, 3.0), frame + 7.0);
+    const float jitter = interleavedGradientNoise(floor(pixel) + float2(7.0, 3.0), frame + 7.0);
     // A ray hits within the thickness behind a surface, and within the depth one step covers.
     const float stepDepth = abs(along) * travel / float(steps);
     const float thickness = g_view.reflectionParams.x + stepDepth;

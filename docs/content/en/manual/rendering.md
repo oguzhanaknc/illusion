@@ -660,6 +660,8 @@ renderer->setShadowSettings(shadows);
 - `angularDiameter` is the apparent size of the light in radians (the sun is about 0.0093). Shadows
   are sharp where the caster touches the receiver and grow softer with distance, like real shadows
   (percentage-closer soft shadows). Penumbrae are limited to 5% of a cascade's width.
+- A soft edge is sampled with noise. With [temporal anti-aliasing](#hdr-and-post-processing) the noise changes every frame
+  and is averaged into a smooth edge; without it, it stands still and a wide edge shows fine dots.
 - Objects outside the view still cast shadows into it, up to `casterDistance` towards the light. Casters
   whose shadow falls on nothing in the view are left out (`casterCulling`, on by default), for the sun and for
   point lights; the image does not change. Splitting very large Meshes into parts of a few metres makes both

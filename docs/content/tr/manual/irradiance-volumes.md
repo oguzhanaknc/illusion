@@ -104,5 +104,3 @@ Component'ine yükler.
 ile `probe.bake` yalnızca volume'ları bake eder, `.probes` dosyalarını yazar ve her volume'un `data` alanını ayarlar.
 Scene view seçili bir volume'un kutusunu ve her probe'unun yerine bir artı çizer, **Irradiance probes** debug view'ı
 volume ışığını yüzey normali boyunca gösterir.
-
-Temas gölgeleri sonraki bir sürümde gelecek (ROADMAP: PROBE).
