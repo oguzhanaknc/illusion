@@ -646,7 +646,11 @@ renderer->setShadowSettings(shadows);
 - `angularDiameter`, ışığın radyan cinsinden görünür boyutudur (güneş yaklaşık 0.0093). Gölgeler,
   gölgeyi düşüren nesnenin yüzeye değdiği yerde keskindir ve uzaklaştıkça gerçek gölgeler gibi
   yumuşar (percentage-closer soft shadows). Yarı gölgeler bir cascade genişliğinin %5'iyle sınırlıdır.
-- Görüş dışındaki nesneler de ışığa doğru `casterDistance` mesafesine kadar görüşe gölge düşürür.
+- Görüş dışındaki nesneler de ışığa doğru `casterDistance` mesafesine kadar görüşe gölge düşürür. Gölgesi
+  görüşteki hiçbir yere düşmeyen nesneler, güneş için de noktasal ışıklar için de çizilmez (`casterCulling`,
+  varsayılan olarak açık); görüntü değişmez. Çok büyük Mesh'leri birkaç metrelik parçalara bölmek hem bunu hem
+  kameranın elemesini daha etkili yapar. Bkz.
+  [ADR 0075](https://github.com/oguzhanaknc/illusion/blob/main/docs/adr/0075-shadow-caster-culling-and-caching.md).
 - Aydınlık yüzeylerde çizgiler (shadow acne) görürseniz `depthBias` veya `normalBias` değerini
   artırın; gölgeler nesnelerden kopuyorsa azaltın.
 - `stats()`, `shadowCasters` ve `shadowDrawCalls` değerlerini raporlar; `shadowCascades()` son karenin

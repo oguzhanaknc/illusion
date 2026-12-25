@@ -6,6 +6,119 @@
 namespace illusion
 {
 
+namespace
+{
+
+// Corners of the part of the view between two view distances, in view space: corner 4 z + 2 x + y, where each
+// of z (far), x (right) and y (top) is 0 or 1. Each corner ray is reconstructed from the inverse projection
+// and intersected with the split planes, which also handles orthographic and off-centre projections.
+std::array<Vec3, 8> viewSliceCorners(const Mat4& inverseProjection, f32 nearDistance,
+                                     f32 farDistance) noexcept
+{
+    std::array<Vec3, 8> corners{};
+    usize index = 0;
+    for (const f32 z : {nearDistance, farDistance})
+    {
+        for (const f32 x : {-1.0f, 1.0f})
+        {
+            for (const f32 y : {-1.0f, 1.0f})
+            {
+                const Vec4 a = inverseProjection * Vec4(x, y, 1.0f, 1.0f);
+                const Vec4 b = inverseProjection * Vec4(x, y, 0.5f, 1.0f);
+                const Vec3 origin = Vec3(a) / a.w;
+                const Vec3 delta = Vec3(b) / b.w - origin;
+                corners[index++] = origin + delta * ((-z - origin.z) / delta.z);
+            }
+        }
+    }
+    return corners;
+}
+
+// The convex hull of a view part and the light it is lit by. `worldLight` is the light's position (w = 1) or
+// the direction towards it (w = 0); then the hull reaches infinitely far to the light. The planes are found
+// in view space, where the small near face keeps its precision far from the world's origin.
+ShadowCasterVolume casterVolume(const Mat4& view, const Mat4& projection, f32 nearDistance, f32 farDistance,
+                                const Vec4& worldLight) noexcept
+{
+    const std::array<Vec3, 8> corners = viewSliceCorners(glm::inverse(projection), nearDistance, farDistance);
+    const Vec4 light = view * worldLight;
+    Vec3 centre(0.0f);
+    for (const Vec3 corner : corners)
+    {
+        centre += corner / 8.0f;
+    }
+    ShadowCasterVolume volume;
+    // The plane through three points with the centre on its inner side; false when they are nearly in line.
+    const auto planeThrough = [&centre](Vec3 a, Vec3 ab, Vec3 ac, Vec4& plane) {
+        const Vec3 normal = glm::cross(ab, ac);
+        const f32 length = glm::length(normal);
+        if (!(length > 1e-6f * glm::length(ab) * glm::length(ac)))
+        {
+            return false;
+        }
+        const Vec3 unit = normal / length;
+        const f32 inside = glm::dot(unit, centre - a);
+        plane = (inside >= 0.0f ? 1.0f : -1.0f) * Vec4(unit, -glm::dot(unit, a));
+        return true;
+    };
+    // Corner index weights of the axes z, x and y. Face 2 * axis + side has that axis fixed to the side.
+    constexpr std::array<usize, 3> kWeights{4, 2, 1};
+    std::array<bool, 6> facesLight{};
+    for (usize axis = 0; axis < 3; ++axis)
+    {
+        const usize u = kWeights[(axis + 1) % 3];
+        const usize v = kWeights[(axis + 2) % 3];
+        for (usize side = 0; side < 2; ++side)
+        {
+            const usize base = side * kWeights[axis];
+            Vec4 plane(0.0f);
+            if (!planeThrough(corners[base], corners[base + u] - corners[base],
+                              corners[base + v] - corners[base], plane))
+            {
+                return {}; // a view without volume: keep every caster
+            }
+            // A face with the light on its inner side stays a face of the hull; the others are inside it.
+            facesLight[2 * axis + side] = glm::dot(plane, light) >= 0.0f;
+            if (facesLight[2 * axis + side])
+            {
+                volume.planes[volume.count++] = plane;
+            }
+        }
+    }
+    // The outline seen from the light: edges between a face of the hull and one inside it.
+    for (usize axis = 0; axis < 3; ++axis)
+    {
+        const usize a = (axis + 1) % 3;
+        const usize b = (axis + 2) % 3;
+        for (usize edge = 0; edge < 4; ++edge)
+        {
+            const usize sideA = edge & 1;
+            const usize sideB = edge >> 1;
+            if (facesLight[2 * a + sideA] == facesLight[2 * b + sideB])
+            {
+                continue;
+            }
+            const Vec3 from = corners[sideA * kWeights[a] + sideB * kWeights[b]];
+            const Vec3 to = corners[sideA * kWeights[a] + sideB * kWeights[b] + kWeights[axis]];
+            Vec4 plane(0.0f);
+            if (volume.count < volume.planes.size() &&
+                planeThrough(from, to - from, Vec3(light) - from * light.w, plane))
+            {
+                volume.planes[volume.count++] = plane;
+            }
+        }
+    }
+    // dot(plane, view * p) == dot(transpose(view) * plane, p)
+    const Mat4 planeToWorld = glm::transpose(view);
+    for (u32 i = 0; i < volume.count; ++i)
+    {
+        volume.planes[i] = planeToWorld * volume.planes[i];
+    }
+    return volume;
+}
+
+} // namespace
+
 ShadowCascades computeShadowCascades(const Mat4& view, const Mat4& projection, Vec3 lightDirection,
                                      const ShadowSettings& settings) noexcept
 {
@@ -33,26 +146,11 @@ ShadowCascades computeShadowCascades(const Mat4& view, const Mat4& projection, V
         const f32 logarithmic = nearPlane * std::pow(farPlane / nearPlane, t);
         const f32 sliceFar = i + 1 == count ? farPlane : glm::mix(uniform, logarithmic, settings.splitLambda);
 
-        // Reconstruct each corner ray from the inverse projection. Intersect it with the two
-        // view-space split planes; this also handles orthographic and off-centre projections.
-        std::array<Vec3, 8> corners{};
-        usize cornerIndex = 0;
+        const std::array<Vec3, 8> corners = viewSliceCorners(inverseProjection, sliceNear, sliceFar);
         Vec3 centreView(0.0f);
-        for (const f32 z : {sliceNear, sliceFar})
+        for (const Vec3 corner : corners)
         {
-            for (const f32 x : {-1.0f, 1.0f})
-            {
-                for (const f32 y : {-1.0f, 1.0f})
-                {
-                    const Vec4 a = inverseProjection * Vec4(x, y, 1.0f, 1.0f);
-                    const Vec4 b = inverseProjection * Vec4(x, y, 0.5f, 1.0f);
-                    const Vec3 origin = Vec3(a) / a.w;
-                    const Vec3 delta = Vec3(b) / b.w - origin;
-                    const Vec3 corner = origin + delta * ((-z - origin.z) / delta.z);
-                    corners[cornerIndex++] = corner;
-                    centreView += corner / 8.0f;
-                }
-            }
+            centreView += corner / 8.0f;
         }
         f32 radius = 0.0f;
         for (const Vec3 corner : corners)
@@ -92,6 +190,26 @@ ShadowCascades computeShadowCascades(const Mat4& view, const Mat4& projection, V
     }
     result.count = count;
     return result;
+}
+
+ShadowCasterVolume directionalCasterVolume(const Mat4& view, const Mat4& projection, f32 nearDistance,
+                                           f32 farDistance, Vec3 lightDirection) noexcept
+{
+    return casterVolume(view, projection, nearDistance, farDistance,
+                        Vec4(-glm::normalize(lightDirection), 0.0f));
+}
+
+ShadowCasterVolume pointCasterVolume(const Mat4& view, const Mat4& projection, Vec3 position,
+                                     f32 range) noexcept
+{
+    const Mat4 inverseProjection = glm::inverse(projection);
+    const Vec4 nearPoint = inverseProjection * Vec4(0.0f, 0.0f, 1.0f, 1.0f);
+    const f32 nearPlane = std::max(-nearPoint.z / nearPoint.w, 0.0001f);
+    // Nothing beyond the light's range along the view direction is lit; the volumetric fog is lit in front of
+    // the near plane too.
+    const f32 lightDistance = -(view * Vec4(position, 1.0f)).z;
+    return casterVolume(view, projection, nearPlane * 0.1f, std::max(lightDistance + range, nearPlane * 2.0f),
+                        Vec4(position, 1.0f));
 }
 
 Mat4 pointShadowFaceMatrix(Vec3 position, u32 face, f32 nearPlane) noexcept

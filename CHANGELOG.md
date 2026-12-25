@@ -10,6 +10,10 @@ version changes are in the contributor guide ("Versions and releases"). The vers
 
 ### Added
 
+- Shadow caster culling (SHADOW-1, ADR 0075): casters whose shadow falls on nothing in the view are no longer drawn
+  into the cascades and the cube maps of point lights (`ShadowSettings::casterCulling`, on by default; the image
+  does not change), with `ShadowCasterVolume`, `directionalCasterVolume()` and `pointCasterVolume()`; benchmark
+  `render/shadow-caster-volumes-10k`.
 - Terrain streaming (TERRAIN-4, ADR 0074): `Terrain::streamingDistance`, `TerrainStreaming` (the runtime
   Component `TerrainTileStreaming`: tiles within the distance of a view are resident and are released after a
   cooldown, ranked by distance; `GameSession` runs it from the main camera); the render and physics resolvers

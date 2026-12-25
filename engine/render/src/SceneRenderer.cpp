@@ -341,6 +341,14 @@ constexpr u32 kSkinningGroupSize = 64;
 static_assert(offsetof(Vertex, normal) == 12 && offsetof(Vertex, tangent) == 24 && offsetof(Vertex, uv) == 40,
               "Skinning.slang reads and writes this layout");
 
+// What the shadow filter of ShadowReceiver.slang reads around a receiver, which must match it: the largest
+// blocker search as a fraction of a cascade, where a cascade starts to blend into the next one, and the
+// border of a point light's cube face.
+constexpr f32 kMaxShadowFilter = 0.05f;
+constexpr f32 kCascadeBlendStart = 0.9f;
+constexpr f32 kPointShadowBorder = 1.0f / 32.0f;
+constexpr f32 kFogNear = 0.1f; // of the near plane
+
 struct ShadowPush
 {
     u32 instanceOffset;
@@ -585,6 +593,11 @@ struct SceneRenderer::Impl
     std::array<PointShadowCandidate, kMaxShadowedPointLights> pointShadows{};
     u32 pointShadowCount = 0;
     std::array<Frustum, kPointShadowViews> pointFaceFrusta{};
+    // The casters each cascade and each shadowed point light need for this view, and how far beyond a
+    // cascade's volume its filter reads (ADR 0075).
+    std::array<ShadowCasterVolume, kMaxShadowCascades> cascadeCasters{};
+    std::array<f32, kMaxShadowCascades> cascadeCasterMargin{};
+    std::array<ShadowCasterVolume, kMaxShadowedPointLights> pointCasters{};
     // The point and spot lights of the frame that reach into the view, their bounding spheres and their
     // clustered lists (ADR 0072); the buffers hold kMaxLocalLights lights and the largest grid.
     std::vector<GpuLocalLight> localLights;
@@ -874,6 +887,11 @@ struct SceneRenderer::Impl
     nvrhi::IBindingSet* viewSetFor(EnvironmentHandle environment, u32 previousWindow = 0);
     [[nodiscard]] const RenderResources::GpuMaterial* shadowMaterial(const DrawItem& item) const noexcept;
     void selectPointShadows(const RenderView& view, GpuViewConstants& constants);
+    // Fills the caster volumes of the frame's cascades and point lights; `pixelFootprint` as in the view
+    // constants.
+    void prepareCasterVolumes(const RenderView& view, const GpuViewConstants& constants);
+    // `passes` without the shadow views in which the shadow of a caster with these bounds is not seen.
+    [[nodiscard]] u32 dropUnseenShadows(u32 passes, const Sphere& bounds) const noexcept;
     [[nodiscard]] bool shadowViewActive(u32 shadowView) const noexcept
     {
         return shadowView < kMaxShadowCascades
@@ -2123,6 +2141,7 @@ void SceneRenderer::Impl::cull(World& world, const RenderView& view, f32 viewpor
                         pointFaceFrusta[index].intersects(bounds) ? (2u << (kMaxShadowCascades + index)) : 0u;
                 }
             }
+            passes = dropUnseenShadows(passes, bounds);
         }
         const Vec3 offset = bounds.center - view.position;
         u32 lod = 0;
@@ -2418,7 +2437,7 @@ void SceneRenderer::Impl::addTerrainNode(const RenderView& view, const Terrain& 
                            &material,
                            0,
                            0,
-                           node.passes,
+                           dropUnseenShadows(node.passes, bounds),
                            glm::dot(offset, offset),
                            bounds,
                            kRigid};
@@ -2991,6 +3010,75 @@ void SceneRenderer::Impl::selectPointShadows(const RenderView& view, GpuViewCons
         gpu.params = Vec4(candidate.bias, desc.shadows.normalBias, candidate.sourceRadius, resolution);
         localLights[candidate.light].color.w = static_cast<f32>(slot + 1);
     }
+}
+
+void SceneRenderer::Impl::prepareCasterVolumes(const RenderView& view, const GpuViewConstants& constants)
+{
+    cascadeCasters = {};
+    pointCasters = {};
+    if (!desc.shadows.casterCulling)
+    {
+        return;
+    }
+    const f32 resolution = static_cast<f32>(std::max(desc.shadows.resolution, 1u));
+    const f32 tanHalfAngle = constants.shadow.z;
+    f32 receiverNear = 0.0f; // where ShadowReceiver.slang starts to read the cascade
+    for (u32 c = 0; c < cascades.count; ++c)
+    {
+        const ShadowCascade& cascade = cascades.cascades[c];
+        // The volumetric fog reads the first cascade in front of the near plane too.
+        const f32 nearest = c == 0 ? kFogNear * cascade.splitNear : receiverNear;
+        cascadeCasters[c] = directionalCasterVolume(
+            view.view, view.projection, nearest, cascade.splitFar,
+            Vec3(constants.directional[static_cast<usize>(constants.shadow.y)].direction));
+        // The widest blocker search, the receiver's normal offset, a texel of rounding on each side and the
+        // sub-pixel jitter of temporal anti-aliasing.
+        const f32 search = std::min(tanHalfAngle * cascade.depthRange, kMaxShadowFilter * cascade.worldSize);
+        const f32 texel = cascade.worldSize / resolution;
+        cascadeCasterMargin[c] = search + (std::max(desc.shadows.normalBias, 0.0f) + 3.0f) * texel +
+                                 constants.pixelFootprint.x * cascade.splitFar + constants.pixelFootprint.y;
+        const f32 start = c == 0 ? 0.0f : cascade.splitNear;
+        receiverNear = glm::mix(start, cascade.splitFar, kCascadeBlendStart);
+    }
+    for (u32 light = 0; light < pointShadowCount; ++light)
+    {
+        pointCasters[light] = pointCasterVolume(view.view, view.projection, pointShadows[light].position,
+                                                pointShadows[light].range);
+    }
+}
+
+u32 SceneRenderer::Impl::dropUnseenShadows(u32 passes, const Sphere& bounds) const noexcept
+{
+    for (u32 c = 0; c < cascades.count; ++c)
+    {
+        const u32 bit = 2u << c;
+        if ((passes & bit) != 0 && !cascadeCasters[c].intersects(bounds, cascadeCasterMargin[c]))
+        {
+            passes &= ~bit;
+        }
+    }
+    constexpr u32 kFaces = (1u << kPointShadowFaces) - 1u;
+    const f32 resolution = static_cast<f32>(std::max(desc.shadows.pointResolution, 1u));
+    for (u32 light = 0; light < pointShadowCount; ++light)
+    {
+        const u32 bits = kFaces << (1u + kMaxShadowCascades + light * kPointShadowFaces);
+        if ((passes & bits) == 0)
+        {
+            continue;
+        }
+        // The filter reads up to the border of a face around the receiver, which grows with the distance; the
+        // receiver's normal offset with its own, at most the light's range.
+        const PointShadowCandidate& shadow = pointShadows[light];
+        const f32 reach = glm::length(bounds.center - shadow.position) + bounds.radius;
+        const f32 texel = 2.0f * kPointShadowFaceScale / resolution;
+        const f32 margin = reach * (kPointShadowBorder * 2.0f * kPointShadowFaceScale + 2.0f * texel) +
+                           shadow.range * (std::max(desc.shadows.normalBias, 0.0f) + 1.0f) * texel;
+        if (!pointCasters[light].intersects(bounds, margin))
+        {
+            passes &= ~bits;
+        }
+    }
+    return passes;
 }
 
 bool SceneRenderer::Impl::createCaptureRenderer()
@@ -3633,6 +3721,7 @@ void SceneRenderer::render(nvrhi::ICommandList* commandList, nvrhi::ITexture* co
     }
     impl.selectPointShadows(view, constants);
     impl.stats.shadowedPointLights = impl.pointShadowCount;
+    impl.prepareCasterVolumes(view, constants);
     impl.lightClusters.build(view.view, view.projection, impl.localLightBounds);
     impl.stats.clusterLightsDropped = impl.lightClusters.droppedIndices();
 
