@@ -384,8 +384,8 @@ TEST_CASE("texture statistics count compressed bytes and return to their value a
             CHECK(with.textureBytes - before.textureBytes == compressed->data.size());
             CHECK(with.textureBytesUncompressed - before.textureBytesUncompressed == source->data.size());
             resources.releaseTexture(texture);
+            settle(*device, resources); // the next measurement must not count this texture
         }
-        settle(*device, resources);
         CHECK(resources.statistics().textureBytes == before.textureBytes);
         CHECK(resources.statistics().textureBytesUncompressed == before.textureBytesUncompressed);
     }
