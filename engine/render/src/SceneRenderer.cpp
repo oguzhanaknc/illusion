@@ -2258,7 +2258,11 @@ void SceneRenderer::Impl::cull(World& world, const RenderView& view, f32 viewpor
         }
         if (state.stillSlot != kNotStill)
         {
-            stillCasters[state.stillSlot].seen = casterFrame;
+            StillCaster& caster = stillCasters[state.stillSlot];
+            caster.seen = casterFrame;
+            // The key leaves out materials that do not show in a shadow, so it may have another one by now.
+            caster.material = renderer.material;
+            caster.instance.extra[0] = material.index;
             return true;
         }
         if (++state.stillFrames >= kStillFrames)
