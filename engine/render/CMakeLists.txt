@@ -27,6 +27,8 @@ add_library(illusion_render STATIC
     src/RenderResources.cpp
     src/SceneRenderer.cpp
     src/ShadowCache.cpp
+    src/GrassPlacement.cpp
+    src/GrassRenderer.cpp
     src/Shadows.cpp
     src/Swapchain.cpp
     src/TextureStreamingPolicy.cpp
@@ -64,6 +66,9 @@ illusion_add_shaders(illusion_render
         prepassIdsMaskFragment shaders/MaterialPrepass.slang prepassIdsMaskMain fragment
         wireframeFragment shaders/MaterialPrepass.slang wireframeMain fragment
         occlusionCull shaders/OcclusionCull.slang cullMain compute
+        grassPlace shaders/Grass.slang placeMain compute
+        grassGroundVertex shaders/GrassGround.slang vertexMain vertex
+        grassGroundFragment shaders/GrassGround.slang fragmentMain fragment
         hizReduce shaders/HiZ.slang hizReduceMain compute
         skinning shaders/Skinning.slang skinMain compute
         gtao shaders/Gtao.slang gtaoMain compute

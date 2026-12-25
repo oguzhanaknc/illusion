@@ -672,6 +672,71 @@ void reflectRenderComponents(ComponentRegistry& registry)
                 .category = "Noise",
                 .min = 0.0,
                 .softMax = 4.0});
+    reflect<Grass>("illusion.Grass", 1, registry)
+        .meta({.displayName = "Grass",
+               .category = "Rendering",
+               .icon = "grass",
+               .description = "Small plants the GPU scatters over a ground mesh around the camera.",
+               .docsAnchor = "manual/rendering.md#grass"})
+        .field("mesh", &Grass::mesh,
+               {.description = "The tuft, standing on its origin.", .assetKind = AssetKind::Mesh})
+        .field("material", &Grass::material,
+               {.description = "Opaque or masked material; empty uses the mesh's own.",
+                .assetKind = AssetKind::Material})
+        .field("ground", &Grass::ground,
+               {.description = "Entity whose mesh and descendants are the ground; empty is this one."})
+        .field("density", &Grass::density,
+               {.description = "Tufts per square metre near the camera.",
+                .category = "Placement",
+                .min = 0.0,
+                .max = 400.0,
+                .softMax = 40.0})
+        .field("densitySource", &Grass::densitySource,
+               {.description = "Vertex colour of the ground that thins the grass.", .category = "Placement"})
+        .field("minScale", &Grass::minScale,
+               {.description = "Smallest size relative to the mesh.",
+                .category = "Placement",
+                .min = 0.01,
+                .softMax = 4.0})
+        .field("maxScale", &Grass::maxScale,
+               {.description = "Largest size relative to the mesh.",
+                .category = "Placement",
+                .min = 0.01,
+                .softMax = 4.0})
+        .field("slopeLimit", &Grass::slopeLimit,
+               {.description = "Steepest ground that carries grass.",
+                .category = "Placement",
+                .unit = Unit::Radians,
+                .displayUnit = Unit::Degrees,
+                .min = 0.0,
+                .max = 1.5707963,
+                .hint = FieldHint::Angle})
+        .field("alignToGround", &Grass::alignToGround,
+               {.description = "0 stands upright, 1 leans along the ground's normal.",
+                .category = "Placement",
+                .min = 0.0,
+                .max = 1.0,
+                .hint = FieldHint::Slider})
+        .field("seed", &Grass::seed, {.category = "Placement"})
+        .field("distance", &Grass::distance,
+               {.description = "Distance from the camera the grass reaches.",
+                .category = "Visibility",
+                .unit = Unit::Meters,
+                .min = 1.0,
+                .softMax = 200.0})
+        .field("fullDistance", &Grass::fullDistance,
+               {.description = "Every tuft is drawn up to here; beyond, fewer and wider ones.",
+                .category = "Visibility",
+                .unit = Unit::Meters,
+                .min = 0.1,
+                .softMax = 100.0})
+        .field("layers", &Grass::layers, {.category = "Visibility", .advanced = true})
+        .field("lodBias", &Grass::lodBias,
+               {.description = "Multiplies the allowed level-of-detail error; 0 draws full detail.",
+                .category = "Visibility",
+                .min = 0.0,
+                .softMax = 4.0})
+        .field("visible", &Grass::visible, {.category = "Visibility"});
     reflect<SkyAtmosphere>("illusion.SkyAtmosphere", 1, registry)
         .meta({.displayName = "Sky atmosphere",
                .category = "Rendering/Lights",
@@ -750,6 +815,10 @@ void reflectRenderComponents(ComponentRegistry& registry)
     reflectRuntime<RenderDecal>(
         "illusion.RenderDecal",
         {.displayName = "Render decal", .description = "GPU material of a Decal (runtime state)."}, registry);
+    reflectRuntime<RenderGrass>(
+        "illusion.RenderGrass",
+        {.displayName = "Render grass", .description = "GPU mesh and material of a Grass (runtime state)."},
+        registry);
     reflectRuntime<RenderReflectionProbe>(
         "illusion.RenderReflectionProbe",
         {.displayName = "Render reflection probe",

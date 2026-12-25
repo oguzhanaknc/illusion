@@ -76,6 +76,16 @@ struct RenderParticles
     u64 sourceKey = 0;       ///< Key of the texture it was resolved from.
 };
 
+/// The tuft of a Grass on the GPU (runtime state, reflected as "illusion.RenderGrass",
+/// TypeMeta::transient). A RenderAssetResolver writes it for every Grass with a mesh; code that makes its own
+/// tuft adds it next to a Grass without one.
+struct RenderGrass
+{
+    MeshHandle mesh{};         ///< The tuft (none: no grass is drawn).
+    MaterialHandle material{}; ///< Material (0 = default material).
+    u64 sourceKey = 0;         ///< Key of the Grass it was resolved from; 0 for code.
+};
+
 /// The loaded baked data of a ReflectionProbe (runtime state, reflected as "illusion.RenderReflectionProbe",
 /// TypeMeta::transient). A RenderAssetResolver writes it for a ReflectionProbe with `data`; the SceneRenderer
 /// uploads it into the probe's slot instead of capturing the probe. Code that bakes its own data adds it next
@@ -121,9 +131,9 @@ struct RenderTerrainOverview
 };
 
 /// Reflects the render Components of SceneComponents.hpp (MeshRenderer, Camera, DirectionalLight,
-/// PointLight, SkyLight and ProceduralSky as "illusion.<Name>"), Decal (DecalComponents.hpp),
+/// PointLight, SkyLight, ProceduralSky and Grass as "illusion.<Name>"), Decal (DecalComponents.hpp),
 /// ReflectionProbe and IrradianceVolume (ProbeComponents.hpp) and DepthOfField (CinematicEffects.hpp) with
-/// editor metadata, and RenderMesh, RenderSky, RenderParticles, RenderLensDirt, RenderDecal,
+/// editor metadata, and RenderMesh, RenderSky, RenderParticles, RenderLensDirt, RenderDecal, RenderGrass,
 /// RenderReflectionProbe, RenderIrradianceVolume, RenderTerrainTile and RenderTerrainOverview as runtime
 /// state (TypeMeta::transient), and the terrain Components (registerTerrainComponents()). Also reflects the
 /// structs ShadowSettings, PostProcessSettings (with AmbientOcclusionSettings, BloomSettings,

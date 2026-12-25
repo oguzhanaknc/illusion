@@ -2164,6 +2164,39 @@ TEST_CASE("cached cascades draw what changed and show the shadows of an uncached
         CHECK(cached->stats().cachedShadowCasters == blocks.size() - 3);
         CHECK(cached->stats().shadowCasters >= 1);
 
+        // The shadows are those of the material a block has now, not of the one it was cached with.
+        MaterialDesc first;
+        const MaterialHandle replaced = resources.createMaterial(first);
+        const auto paint = [&](MaterialHandle material, bool castShadows) {
+            world.query<RenderMesh>().each([&](RenderMesh& renderer) {
+                if (renderer.mesh == cube)
+                {
+                    renderer.material = material;
+                    renderer.flags = castShadows ? renderer.flags | RenderMesh::kCastShadows
+                                                 : renderer.flags & ~RenderMesh::kCastShadows;
+                }
+            });
+        };
+        paint(replaced, false);
+        static_cast<void>(differences());
+        paint(replaced, true);
+        for (u32 i = 0; i < 12; ++i)
+        {
+            static_cast<void>(differences());
+        }
+        const u64 all = cached->stats().cachedShadowCasters;
+        paint(MaterialHandle{}, true);
+        CHECK(differences() <= kFewPixels);
+        CHECK(cached->stats().cachedShadowCasters == all);
+        first.parameters.alphaMode = AlphaMode::Mask;
+        first.parameters.baseColorFactor.a = 0.0f;
+        resources.updateMaterial(replaced, first);
+        view.camera += Vec3(30.0f, 0.0f, 0.0f); // fills the caches again
+        static_cast<void>(differences());
+        view.camera -= Vec3(30.0f, 0.0f, 0.0f);
+        CHECK(differences() <= kFewPixels);
+        CHECK(cached->stats().cachedShadowCasters == all);
+
         // The sun moves on in small steps and stops: the shadows follow and end up exact.
         for (u32 i = 0; i < 30; ++i)
         {
@@ -2187,7 +2220,7 @@ TEST_CASE("cached cascades draw what changed and show the shadows of an uncached
             CHECK(cached->stats().shadowCasters == plain->stats().shadowCasters);
         }
         CHECK(differences() <= kFewPixels);
-        CHECK(cached->stats().cachedShadowCasters == blocks.size() - 3);
+        CHECK(cached->stats().cachedShadowCasters == all);
 
         // Without shadows, and with them again.
         world.get<DirectionalLight>(sun).castShadows = false;
@@ -2198,7 +2231,7 @@ TEST_CASE("cached cascades draw what changed and show the shadows of an uncached
         {
             CHECK(differences() <= kFewPixels);
         }
-        CHECK(cached->stats().cachedShadowCasters == blocks.size() - 3);
+        CHECK(cached->stats().cachedShadowCasters == all);
     }
     device->waitIdle();
     CHECK(device->validationErrorCount() == 0);

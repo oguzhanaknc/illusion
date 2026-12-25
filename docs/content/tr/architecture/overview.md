@@ -39,7 +39,7 @@ durumunun ikinci bir kopyasını asla barındırmaz (aşağıdaki "Süreç genel
    kendi aralığına yazar. Skin matrisleri karede bir kez tek bir tampona yüklenir.
 3. **Gölgeler**: kademeler ve nokta ışığı küp yüzleri.
 4. İki aşamalı GPU occlusion culling ile **depth prepass**; derinlik, hareket vektörleri ve Entity ID'leri
-   yazılır.
+   yazılır. Çimen ikisinin arasında, ilk aşamanın derinliğini okuyan bir compute geçişiyle yerleştirilir.
 5. **Ortam örtmesi** (GTAO), ardından **gölgelendirme**: hacimsel sis, opak yüzeyler, gökyüzü, arkadan öne
    harmanlanan yüzeyler ve parçacıklar.
 6. **Post-processing**: temporal anti-aliasing, bloom, pozlama ve tonemapping.

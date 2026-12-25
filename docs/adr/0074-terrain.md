@@ -207,6 +207,9 @@ CDLOD selection, height sampling and later the brushes and `TerrainService`.
 
 ### GPU grass (TERRAIN-6)
 
+Superseded by [ADR 0076](0076-gpu-grass.md): grass is scattered over any ground mesh as instances of ordinary Meshes;
+TERRAIN-6 feeds the terrain into it. The original plan:
+
 - `Terrain::grass`: up to four grass types (blade colour ramp, height and width ranges, density per m²,
   stiffness), placed from the `GRAS` chunk's density map (one byte per type at quarter height resolution).
   A compute pass fills a per-view buffer of blades for the cells (8 x 8 m) around the camera within

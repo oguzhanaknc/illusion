@@ -2723,9 +2723,9 @@ covered with grass and trees, queried by game code.
   `DrawItem`s with mesh LODs and cross-fades, trunk colliders, octahedral impostors baked in the editor and the
   cooker and drawn beyond `impostorDistance`. Done: 100,000 trees on 4 km² within the GPU budget; impostor views
   match the mesh within a tolerance (GPU test); golden `terrain-vegetation`; benchmark `render/vegetation-1080p`.
-- TERRAIN-6 (`implementer`): GPU grass. `Terrain::grass`, the `GRAS` chunk, the compute placement per view, wind,
-  `TerrainGrassInteraction`, distance thinning without popping. Done: blade placement deterministic across frames
-  and worker counts; grass flattened under an interaction sphere (GPU test); golden `terrain-grass`; benchmark
+- TERRAIN-6 (`implementer`): Grass on terrain. The placement exists (`Grass`, GRASS-1, ADR 0076); this draws the
+  tiles' heights and the painted density of a `GRAS` chunk into its ground maps and adds `TerrainGrassInteraction`.
+  Done: grass flattened under an interaction sphere (GPU test); golden `terrain-grass`; benchmark
   `render/grass-1080p`, terrain and grass together within 2 ms on the reference GPU.
 - TERRAIN-7 (`implementer`): Brushes and scripting. `TerrainBrush.hpp` (sculpt, smooth, flatten, noise, paint
   layer, holes, densities) over editable tile data with shared edges, live re-upload of changed tiles,
@@ -2764,7 +2764,10 @@ change the image visibly.
   no part is dropped, errors are judged by the size of the parts, and only the edges where other pieces of the model
   continue are kept, so that walls do not open. Done: every stone of a test wall in every level, cuts between meshes
   with their own origins closed at every pair of levels, texture seams kept.
-- GPU grass follows as TERRAIN-6.
+- ✅ GRASS-1: Grass scattered by the GPU over any ground mesh (`Grass`, ADR 0076). Done: tufts that stand still under a
+  moving camera, on the height, slope and vertex colours of their ground; thinning that keeps the ground covered;
+  the same image with and without occlusion culling and bindless rendering; levels of detail (GPU tests); benchmark
+  `render/grass-placement-64`. Grass on `Terrain` follows as TERRAIN-6.
 
 ## M9 — Upscaling and frame generation
 

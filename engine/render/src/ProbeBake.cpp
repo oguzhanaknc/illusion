@@ -104,6 +104,7 @@ bakeReflectionProbes(RenderDevice& device, RenderResources& resources, World& wo
     rendererDesc.reflectionProbes.slots = static_cast<u32>(probes.size());
     rendererDesc.reflectionProbes.capturesPerFrame = kBakeCapturesPerFrame;
     rendererDesc.reflectionProbes.capturesSeeProbes = true;
+    rendererDesc.maxGrassInstances = 0;
     rendererDesc.backgroundPipelines = false;
     const std::unique_ptr<SceneRenderer> renderer = SceneRenderer::create(device, resources, rendererDesc);
     nvrhi::TextureDesc targetDesc;
@@ -197,6 +198,8 @@ bakeIrradianceVolumes(RenderDevice& device, RenderResources& resources, World& w
 
     SceneRendererDesc rendererDesc = desc.renderer;
     rendererDesc.backFaceMask = true;
+    // Tufts around a probe are not the inside of geometry, and they follow one camera (ADR 0076).
+    rendererDesc.maxGrassInstances = 0;
     rendererDesc.post.ambientOcclusion.enabled = false;
     rendererDesc.post.temporalAntiAliasing.enabled = false;
     rendererDesc.post.bloom.enabled = false;

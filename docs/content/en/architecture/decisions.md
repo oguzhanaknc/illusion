@@ -80,6 +80,8 @@ records rather than user documentation.
 | [0072](https://github.com/oguzhanaknc/illusion/blob/main/docs/adr/0072-clustered-lights-reflections-and-sky-lighting.md) | Clustered forward lighting for up to 1024 point and spot lights, screen-space reflections in the forward pass, image-based light from the atmosphere or the SkyLight per scene |
 | [0073](https://github.com/oguzhanaknc/illusion/blob/main/docs/adr/0073-reflection-and-irradiance-probes.md) | Reflection probes as box-projected slots of a cube map array captured by the scene renderer, L2 SH irradiance volumes with visibility, contact shadows, baked `.probes` files |
 | [0074](https://github.com/oguzhanaknc/illusion/blob/main/docs/adr/0074-terrain.md) | Heightmap terrain in `.terrain` tiles drawn by CDLOD through `[Terrain]` material shaders, Jolt height fields, painted layers, holes, streaming, vegetation with octahedral impostors, GPU grass |
+| [0075](https://github.com/oguzhanaknc/illusion/blob/main/docs/adr/0075-shadow-caster-culling-and-caching.md) | Shadow casters left out when their shadow falls on nothing in the view; shadows of still casters kept in scrolling maps per cascade |
+| [0076](https://github.com/oguzhanaknc/illusion/blob/main/docs/adr/0076-gpu-grass.md) | Grass placed by a compute pass per view as instances of ordinary Meshes on any ground mesh, thinned with distance |
 
 To propose a new decision, copy `docs/adr/0000-template.md` and follow the
 [contributing guide](../contributing.md#architecture-decision-records).

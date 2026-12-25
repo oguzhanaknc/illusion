@@ -181,8 +181,7 @@ void GpuCulling::begin(nvrhi::ICommandList* commands, std::span<const Candidate>
     Constants constants{};
     constants.viewProjection = frame.viewProjection;
     constants.previousViewProjection = frame.previousViewProjection;
-    constants.hiz = Vec4(static_cast<f32>(m_hiz->getDesc().width), static_cast<f32>(m_hiz->getDesc().height),
-                         static_cast<f32>(m_hizLevels), 0.0f);
+    constants.hiz = hizInfo();
     constants.candidateCount = m_candidateCount;
     constants.batchCount = m_batchCount;
     constants.phase2Offset = m_candidateCount;

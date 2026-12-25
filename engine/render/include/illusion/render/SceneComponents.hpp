@@ -229,6 +229,42 @@ struct VolumetricFog
     f32 windFactor = 1.0f;   ///< How fast the Wind carries the patches (1: at the wind speed).
 };
 
+/// Where Grass takes its density from, on top of Grass::density.
+enum class GrassDensity : u8
+{
+    Uniform,     ///< Full density everywhere on the ground.
+    VertexRed,   ///< Multiplied by the red vertex colour of the ground's mesh (0: no grass, 1: full density).
+    VertexGreen, ///< Multiplied by the green vertex colour.
+    VertexBlue,  ///< Multiplied by the blue vertex colour.
+    VertexAlpha, ///< Multiplied by the alpha of the vertex colour.
+};
+
+/// Tufts of grass, flowers or other small plants that the GPU scatters over a ground mesh around the camera
+/// in every frame (reflected as "illusion.Grass", ADR 0076). Nothing is stored per tuft, so a meadow costs
+/// what is seen of it. Tufts are instances of an ordinary mesh with an ordinary material; they receive
+/// shadows but cast none.
+struct Grass
+{
+    AssetRef mesh{};     ///< The tuft, standing on its origin with +y up (its first submesh is drawn).
+    AssetRef material{}; ///< An opaque or masked material; empty uses the mesh's own.
+    /// The Entity whose mesh, with those of its descendants, is the ground; empty is this Entity. The tufts
+    /// stand on its uppermost surface.
+    Entity ground;
+    f32 density = 8.0f;   ///< Tufts per square metre near the camera.
+    f32 distance = 60.0f; ///< Metres from the camera the grass reaches, shrinking into the ground at its end.
+    /// Metres up to which every tuft is drawn. Beyond, fewer and wider ones cover the same ground.
+    f32 fullDistance = 15.0f;
+    f32 minScale = 0.8f;      ///< Smallest size of a tuft relative to its mesh.
+    f32 maxScale = 1.2f;      ///< Largest size.
+    f32 slopeLimit = 0.7f;    ///< Steepest ground that carries grass, in radians from level.
+    f32 alignToGround = 0.5f; ///< How far tufts lean with the ground: 0 upright, 1 along its normal.
+    GrassDensity densitySource = GrassDensity::Uniform; ///< What thins the grass over the ground.
+    u32 seed = 0;                                       ///< Another seed gives another arrangement.
+    u32 layers = 1;                                     ///< Render layer bits, as MeshRenderer::layers.
+    f32 lodBias = 1.0f;  ///< Level-of-detail error multiplier, as MeshRenderer::lodBias.
+    bool visible = true; ///< Drawn at all.
+};
+
 /// Where a SkyAtmosphere's scene takes its image-based light from (SkyAtmosphere::lighting).
 enum class SkyAtmosphereLighting : u8
 {
@@ -288,6 +324,17 @@ struct illusion::EnumReflection<illusion::ShadowMobility>
     /// Value names.
     static constexpr std::array kValues{illusion::EnumValue{"Auto", 0}, illusion::EnumValue{"Still", 1},
                                         illusion::EnumValue{"Moving", 2}};
+};
+
+/// Stable scene-file names of grass density sources.
+template <>
+struct illusion::EnumReflection<illusion::GrassDensity>
+{
+    /// Value names.
+    static constexpr std::array kValues{
+        illusion::EnumValue{"Uniform", 0}, illusion::EnumValue{"VertexRed", 1},
+        illusion::EnumValue{"VertexGreen", 2}, illusion::EnumValue{"VertexBlue", 3},
+        illusion::EnumValue{"VertexAlpha", 4}};
 };
 
 /// Stable scene-file names of tonemappers.

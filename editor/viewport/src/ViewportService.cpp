@@ -1176,6 +1176,7 @@ struct ViewportService::Impl
             desc.entityIds = true;
             desc.occlusionCulling = false;
             desc.shadows.enabled = false;
+            desc.maxGrassInstances = 0; // entities stand on the ground, not on its grass
             desc.post.ambientOcclusion.enabled = false;
             desc.post.bloom.enabled = false;
             desc.post.temporalAntiAliasing.enabled = false;

@@ -92,6 +92,13 @@ jobs:
           path: build/${{ matrix.preset }}/_deps/slang-subbuild/slang-populate-prefix/src/slang-*.tar.gz
           key: slang-${{ matrix.preset }}-${{ hashFiles('cmake/Dependencies.cmake') }}
           restore-keys: slang-${{ matrix.preset }}-
+      - name: Restore the font downloads
+        # raw.githubusercontent.com answers HTTP 503 for minutes at a time; as above.
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: build/${{ matrix.preset }}/_deps/font_*-subbuild/font_*-populate-prefix/src/*.*
+          key: fonts-${{ matrix.preset }}-${{ hashFiles('cmake/Dependencies.cmake') }}
+          restore-keys: fonts-${{ matrix.preset }}-
       - name: Configure
         run: python tools/ci/configure.py --preset ${{ matrix.preset }} 2>&1 | tee configure.log
       - name: Build (Release)

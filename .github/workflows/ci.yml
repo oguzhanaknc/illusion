@@ -135,6 +135,13 @@ jobs:
           path: build/${{ matrix.preset }}/_deps/slang-subbuild/slang-populate-prefix/src/slang-*.tar.gz
           key: slang-${{ matrix.preset }}-${{ hashFiles('cmake/Dependencies.cmake') }}
           restore-keys: slang-${{ matrix.preset }}-
+      - name: Restore the font downloads
+        # raw.githubusercontent.com answers HTTP 503 for minutes at a time; as above.
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: build/${{ matrix.preset }}/_deps/font_*-subbuild/font_*-populate-prefix/src/*.*
+          key: fonts-${{ matrix.preset }}-${{ hashFiles('cmake/Dependencies.cmake') }}
+          restore-keys: fonts-${{ matrix.preset }}-
       - name: Configure
         run: python tools/ci/configure.py --preset ${{ matrix.preset }} 2>&1 | tee configure.log
       - name: Build (Debug)
@@ -175,6 +182,13 @@ jobs:
           path: build/ci-linux-gcc/_deps/slang-subbuild/slang-populate-prefix/src/slang-*.tar.gz
           key: slang-ci-linux-gcc-${{ hashFiles('cmake/Dependencies.cmake') }}
           restore-keys: slang-ci-linux-gcc-
+      - name: Restore the font downloads
+        # raw.githubusercontent.com answers HTTP 503 for minutes at a time; as above.
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: build/ci-linux-gcc/_deps/font_*-subbuild/font_*-populate-prefix/src/*.*
+          key: test-font-ci-linux-gcc-${{ hashFiles('cmake/Dependencies.cmake') }}
+          restore-keys: test-font-ci-linux-gcc-
       - name: Configure (editor off)
         run: python tools/ci/configure.py --preset ci-linux-gcc -DILLUSION_BUILD_EDITOR=OFF 2>&1 | tee configure.log
       - name: No editor targets
@@ -223,6 +237,13 @@ jobs:
           path: build/${{ matrix.preset }}/_deps/slang-subbuild/slang-populate-prefix/src/slang-*.tar.gz
           key: slang-${{ matrix.preset }}-${{ hashFiles('cmake/Dependencies.cmake') }}
           restore-keys: slang-${{ matrix.preset }}-
+      - name: Restore the font downloads
+        # raw.githubusercontent.com answers HTTP 503 for minutes at a time; as above.
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: build/${{ matrix.preset }}/_deps/font_*-subbuild/font_*-populate-prefix/src/*.*
+          key: fonts-${{ matrix.preset }}-${{ hashFiles('cmake/Dependencies.cmake') }}
+          restore-keys: fonts-${{ matrix.preset }}-
       - name: Configure
         run: python tools/ci/configure.py --preset ${{ matrix.preset }} 2>&1 | tee configure.log
       - name: Build
@@ -263,6 +284,13 @@ jobs:
           path: build/ci-linux-clang/_deps/slang-subbuild/slang-populate-prefix/src/slang-*.tar.gz
           key: slang-ci-linux-clang-${{ hashFiles('cmake/Dependencies.cmake') }}
           restore-keys: slang-ci-linux-clang-
+      - name: Restore the font downloads
+        # raw.githubusercontent.com answers HTTP 503 for minutes at a time; as above.
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: build/ci-linux-clang/_deps/font_*-subbuild/font_*-populate-prefix/src/*.*
+          key: fonts-ci-linux-clang-${{ hashFiles('cmake/Dependencies.cmake') }}
+          restore-keys: fonts-ci-linux-clang-
       - name: Configure
         run: python tools/ci/configure.py --preset ci-linux-clang 2>&1 | tee configure.log
       - name: Build
