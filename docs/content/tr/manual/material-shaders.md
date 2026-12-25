@@ -90,6 +90,7 @@ Material'ı bir `MeshRenderer`'a verin.
 | `clearCoat`, `clearCoatRoughness` | ClearCoat modeli. |
 | `absorption`, `scattering` | Water modeli: suyun metre ve renk başına yuttuğu ve saçtığı ışık oranı (varsayılan 0). |
 | `refraction`, `foam` | Water modeli: dalgacıkların görüntüyü ne kadar büktüğü (0 ile 1 arası, varsayılan 1) ve yüzeyin `baseColor` ile kaplı payı (varsayılan 0). |
+| `caustics`, `causticsSize`, `causticsTime` | Water modeli: yataktaki güneş ışığı çizgilerinin gücü (varsayılan 0), aralarındaki metre (varsayılan 0,6) ve onları oynatan saniyeler (varsayılan 0; genellikle `SurfaceInput::time`). |
 
 ### WorldOffsetInput
 

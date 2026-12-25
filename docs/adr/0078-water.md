@@ -42,6 +42,12 @@ and currents. It works on any mesh, with every light, shadow, probe and fog the 
   murky water around it. The sky counts as one light at its mean height.
 - **Reflection** follows the screen's depth in the colour of this frame, with steps that grow with the distance. What stands
   farther away than the ray goes is looked up in the ray's direction. Probes and the sky fill in the rest.
+- **Caustics** are computed where the bed is found: the light of the sun is followed back from the bed to the surface, and a
+  small field of waves there (`waterCaustics()`) tells by the determinant of its lens how narrow the bundle gets. They
+  change the sun's share of the bed's light and keep its mean. The field is not that of the drawn ripples, whose shape is
+  up to the shader; nobody can see that they differ. No texture and no pass are needed.
+- **Foam** is a procedural lace in the built-in shader, by depth (`waterDepth` also finds the edges of stones and posts) and by a
+  map.
 - **From below**, the world shows within the critical angle and the water is mirrored beyond it.
 - `SurfaceInput::waterDepth` gives the water behind the pixel, for soft shores (`opacity`) and for foam (`foam`, the share
   that a diffuse `baseColor` covers).

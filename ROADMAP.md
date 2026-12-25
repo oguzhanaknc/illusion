@@ -2750,7 +2750,9 @@ covered with grass and trees, queried by game code.
   and sky, the view from below, wind ripples, currents and flow maps. Done: Snell's and Beer's laws, shore, mirror image,
   window from below, lamps, fog and foreground (GPU tests), the same image bound and bindless (golden `water`), nothing
   added to views without water; benchmark `render/water-1080p`.
-- WATER-2: Foam at shores and in currents, and caustics on the bed.
+- ✅ WATER-2: Foam at shores, around what stands in the water and by a map, carried by the current, and caustics of the sun on
+  the bed (`waterCaustics()`), both without textures. Done: lines that keep the bed's mean light, no caustics from lamps
+  and sky, foam by depth and map (GPU tests).
 - WATER-3: An ocean (FFT waves, foam, a grid with levels of detail) under the same shading model.
 - WATER-4: Buoyancy for physics bodies, and the fog of a camera under the surface.
 

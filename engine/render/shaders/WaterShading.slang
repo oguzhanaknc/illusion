@@ -7,6 +7,7 @@
 
 #include "ForwardLighting.slang"
 #include "ScreenSpaceReflections.slang"
+#include "illusion/WaterCaustics.slang"
 
 // Index of refraction and reflectance at normal incidence of water in air.
 static const float kWaterIor = 1.333;
@@ -47,9 +48,11 @@ WaterView lookThrough(float3 position, float3 side, float3 direction, float trav
     if (clip.w > 1e-4)
     {
         const float2 uv = float2(clip.x / clip.w * 0.5 + 0.5, 0.5 - clip.y / clip.w * 0.5);
-        // Nothing is known beyond the edge of the screen: the view straightens towards it.
-        const float2 border = min(uv, 1.0 - uv);
-        offset = (uv - straight) * saturate(min(border.x, border.y) * 20.0);
+        offset = uv - straight;
+        // Nothing is known beyond the edge of the screen: towards it the view straightens, slowly enough not to fold the
+        // image nor to smear it.
+        const float2 room = select(offset < 0.0, straight, 1.0 - straight);
+        offset *= saturate(room / max(3.0 * abs(offset), 1e-5));
     }
     const float surfaceDepth = viewDepthOf(position);
     float2 uv = straight;
@@ -108,6 +111,17 @@ float3 waterScatter(WaterColumn water, float cosine)
     const float inWater = sqrt(1.0 - (1.0 - cosine * cosine) / (kWaterIor * kWaterIor));
     const float3 rate = max(water.extinction * (1.0 + water.viewCosine / inWater), 1e-5);
     return water.scattering * (1.0 - exp(-rate * water.distance)) / (rate * 4.0 * kPi);
+}
+
+// How much brighter than evenly lit the bed seen as @p bed is, for a light from @p toLight that enters the water
+// through the surface of normal @p side at @p surface. @p size is that of the ripples at the time @p time, @p pixelSize
+// a pixel's there.
+float bedCaustics(float3 bed, float3 surface, float3 side, float3 toLight, float size, float time, float pixelSize)
+{
+    const float depth = dot(surface - bed, side);
+    const float3 up = -refract(-toLight, side, 1.0 / kWaterIor);
+    const float3 through = bed + up * (depth / max(dot(up, side), 0.1));
+    return waterCaustics(through.xz, depth, time, size, pixelSize);
 }
 
 // The same for a light of irradiance @p irradiance on a plane facing it, from direction @p toLight.
