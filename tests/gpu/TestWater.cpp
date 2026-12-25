@@ -427,6 +427,39 @@ TEST_CASE("water mirrors what stands behind it in the first frame")
     CHECK(without.x < 0.05f);
 }
 
+TEST_CASE("water mirrors what its rays pass behind without holes")
+{
+    Fixture fixture;
+    World world;
+    fixture.addBox(world, Vec3(-4.0f, -1.2f, -4.0f), Vec3(4.0f, -1.0f, 4.0f), fixture.matte(Vec3(0.0f)));
+    fixture.addBox(world, Vec3(-3.0f, 1.69f, -10.1f), Vec3(3.0f, 1.9f, -10.0f),
+                   fixture.matte(Vec3(0.0f), Vec3(10.0f, 0.0f, 0.0f)));
+    fixture.addWater(world, fixture.water({{"roughness", {0.0f}},
+                                           {"clearColor", {0.001f, 0.001f, 0.001f}},
+                                           {"clearDepth", {0.01f}}}));
+    const Vec3 eye(0.0f, 0.75f, 3.5f);
+    fixture.lookFrom(eye, Vec3(0.0f, 0.5f, -4.0f));
+    SceneRendererDesc desc = description(false);
+    desc.post.reflections.enabled = true;
+    desc.post.reflections.maxDistance = 60.0f;
+    auto renderer = SceneRenderer::create(*fixture.device, *fixture.resources, desc);
+    REQUIRE(renderer != nullptr);
+    fixture.render(*renderer, world);
+    // The rays from here pass below the board and are behind it on the screen two metres later, where steps
+    // of some pixels would hit it and those of others miss it.
+    f32 least = 1.0e9f;
+    f32 most = 0.0f;
+    for (int i = -12; i <= 12; ++i)
+    {
+        const f32 red = fixture.radiance(*renderer, Vec3(0.08f * static_cast<f32>(i), 0.0f, -1.0f)).x;
+        least = std::min(least, red);
+        most = std::max(most, red);
+    }
+    INFO("least ", least, ", most ", most);
+    CHECK(most > 0.3f);
+    CHECK(least > 0.8f * most);
+}
+
 TEST_CASE("from below, water shows the world above only within its window")
 {
     Fixture fixture;
