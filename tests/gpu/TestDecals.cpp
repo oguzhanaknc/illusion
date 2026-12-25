@@ -35,6 +35,7 @@
 
 namespace illusion::test_shaders
 {
+std::span<const std::byte> decalManyTexturesShader() noexcept;
 std::span<const std::byte> decalPaintShader() noexcept;
 std::span<const std::byte> decalBumpsShader() noexcept;
 std::span<const std::byte> decalMetalShader() noexcept;
@@ -532,6 +533,58 @@ TEST_CASE("a decal material on a mesh draws the error material, a surface materi
         }
     }
     CHECK(magenta > kSize * kSize / 10);
+}
+
+TEST_CASE(
+    "a decal shader with more than eight textures paints them, and a mesh with it draws the error material")
+{
+    Fixture fixture;
+    RenderResources& resources = *fixture.resources;
+    const ShaderHandle shader =
+        createShader(resources, test_shaders::decalManyTexturesShader(), "Many-texture decal");
+    REQUIRE(resources.shaderLayout(shader)->textures.size() > 8);
+    const MeshHandle plane = resources.createMesh(makePlane(6.0f), "Ground");
+    MaterialDesc dark;
+    dark.parameters.baseColorFactor = Vec4(0.02f, 0.02f, 0.02f, 1.0f);
+    const MaterialHandle ground = resources.createMaterial(dark);
+    const UVec2 centre = fixture.project(Vec3(0.0f));
+    // The cube map and cascade casters of a masked material bind its own set.
+    MaterialDesc masked;
+    masked.shader = shader;
+    masked.parameters.alphaMode = AlphaMode::Mask;
+    const MaterialHandle onMesh = resources.createMaterial(masked);
+    for (const bool bindless : {false, true})
+    {
+        CAPTURE(bindless);
+        auto renderer = SceneRenderer::create(*fixture.device, resources, description(bindless));
+        REQUIRE(renderer != nullptr);
+        World world;
+        addMesh(world, Vec3(0.0f), plane, ground);
+        addLight(world);
+        fixture.render(*renderer, world);
+        const Vec3 bare = pixel(fixture.image(), kSize, centre.x, centre.y);
+        addDecal(world, at(Vec3(0.0f)), Vec3(2.0f), fixture.material(shader));
+        fixture.render(*renderer, world);
+        const Vec3 painted = pixel(fixture.image(), kSize, centre.x, centre.y);
+        CHECK(renderer->stats().decals == 1);
+        CHECK(painted.g > bare.g + 60.0f);
+
+        World surface;
+        addMesh(surface, Vec3(0.0f), plane, onMesh);
+        addLight(surface);
+        fixture.render(*renderer, surface);
+        const std::vector<std::byte> image = fixture.image();
+        usize magenta = 0;
+        for (u32 y = 0; y < kSize; ++y)
+        {
+            for (u32 x = 0; x < kSize; ++x)
+            {
+                const Vec3 colour = pixel(image, kSize, x, y);
+                magenta += colour.r > 200.0f && colour.g < 60.0f && colour.b > 200.0f ? 1u : 0u;
+            }
+        }
+        CHECK(magenta > kSize * kSize / 10);
+    }
 }
 
 TEST_CASE("1,000 decals of four materials in two sort orders draw at 1920x1080 with one draw call per run")

@@ -1291,6 +1291,8 @@ ShaderCompileResult ShaderCompiler::compile(std::string_view virtualPath, std::s
         "-DILLUSION_PARAMETER_PADDING={}", (kMaxShaderParameterBytes - structuredParameterBytes(shader)) / 4);
     const std::string decalChannels =
         std::format("-DILLUSION_DECAL_CHANNELS={}", static_cast<u32>(shader.decalChannels));
+    const std::string textures =
+        std::format("-DILLUSION_MATERIAL_TEXTURES={}", shaderTextureBindings(shader.textures.size()));
     std::vector<std::filesystem::path> outputs(keys.size());
     bool compiled = true;
     for (usize first = 0; first < keys.size(); first += m_desc.maxProcesses)
@@ -1321,6 +1323,7 @@ ShaderCompileResult ShaderCompiler::compile(std::string_view virtualPath, std::s
             }
             arguments.push_back(shadingModel);
             arguments.push_back(padding);
+            arguments.push_back(textures);
             if (decal)
             {
                 arguments.push_back(decalChannels);

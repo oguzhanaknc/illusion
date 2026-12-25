@@ -10,6 +10,9 @@ version changes are in the contributor guide ("Versions and releases"). The vers
 
 ### Added
 
+- Sixteen textures per material shader instead of eight (MAT-5, ADR 0063 addendum): `kMaxShaderTextures` is 16 and
+  `shaderTextureBindings()` tells how many the bound passes bind. Shaders with up to eight textures compile to the same
+  code and bind as many as before.
 - Grass scattered by the GPU (GRASS-1, ADR 0076): the `Grass` Component covers a ground mesh with instances of a tuft
   around the camera in every frame, thinned with distance without popping, culled by frustum and Hi-Z, with levels of
   detail, density from a vertex colour (`GrassDensity`), slope limit and any material, wind included; nothing is stored

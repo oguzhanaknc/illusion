@@ -41,8 +41,6 @@ namespace
 
 // Slot of builtin:/shader/foliage (RenderResources::foliageShader()).
 constexpr u32 kFoliageShaderSlot = 3;
-// First register (t8 of space 1) of the texture arrays of bound passes (MaterialPass.slang).
-constexpr u32 kTextureArrayRegister = kMaxShaderTextures;
 
 // A factor of a hand-edited material file in [0, 1], with NaN read as 0.
 f32 unitFactor(f32 value) noexcept
@@ -211,7 +209,10 @@ struct RenderResources::Impl
 {
     nvrhi::IDevice* device = nullptr;
     nvrhi::CommandListHandle uploads;
+    // Binding layouts of materials whose shaders have few and many textures (shaderTextureBindings()).
     nvrhi::BindingLayoutHandle materialLayout;
+    nvrhi::BindingLayoutHandle largeMaterialLayout;
+    std::array<nvrhi::BindingSetHandle, 2> defaultSets; // of the standard and the error shader
     MeshHandle terrainPatch;
     std::array<nvrhi::SamplerHandle, 9> samplers{}; // [wrapU * 3 + wrapV]
 
@@ -747,7 +748,7 @@ struct RenderResources::Impl
                     item.resourceHandle = texture;
                 }
             }
-            material.bindingSet = device->createBindingSet(set, materialLayout);
+            material.bindingSet = device->createBindingSet(set, material.bindingSet->getLayout());
         }
     }
 
@@ -839,6 +840,13 @@ struct RenderResources::Impl
         bool moves = false;
         bool terrain = false;
     };
+
+    // The binding layout of the materials of a shader with layout @p shader.
+    [[nodiscard]] nvrhi::IBindingLayout* layoutOf(const ShaderAsset& shader) const noexcept
+    {
+        return shaderTextureBindings(shader.textures.size()) == kMaxShaderTextures ? largeMaterialLayout
+                                                                                   : materialLayout;
+    }
 
     // The parameter blocks, table record and binding set items of @p desc (item 0, the constant buffer, is
     // set by the caller).
@@ -937,7 +945,9 @@ struct RenderResources::Impl
         }
         parts.set.bindings = {nvrhi::BindingSetItem::ConstantBuffer(0, nullptr),
                               nvrhi::BindingSetItem::Sampler(0, samplers[sampler])};
-        for (u32 i = 0; i < kMaxShaderTextures; ++i)
+        // Bound passes find the texture arrays right behind the textures (MaterialTextures.slang).
+        const u32 textureBindings = shaderTextureBindings(layout.textures.size());
+        for (u32 i = 0; i < textureBindings; ++i)
         {
             parts.set.bindings.push_back(
                 nvrhi::BindingSetItem::Texture_SRV(0, textures[parts.textures[i]]).setArrayElement(i));
@@ -946,7 +956,7 @@ struct RenderResources::Impl
         {
             const u32 slot = parts.textureArrays[i];
             nvrhi::ITexture* array = textureInfos[slot].array ? textures[slot].Get() : fallbackArray(slot);
-            parts.set.bindings.push_back(nvrhi::BindingSetItem::Texture_SRV(kTextureArrayRegister, array)
+            parts.set.bindings.push_back(nvrhi::BindingSetItem::Texture_SRV(textureBindings, array)
                                              .setArrayElement(i)
                                              .setDimension(nvrhi::TextureDimension::Texture2DArray));
         }
@@ -967,6 +977,7 @@ struct RenderResources::Impl
         material.doubleSided = desc.parameters.doubleSided;
         material.moves = parts.moves;
         material.terrain = parts.terrain;
+        material.decal = shaders[parts.shader].layout.decalChannels != DecalChannels::None;
         material.receiveDecals = desc.receiveDecals;
         material.textures = parts.textures;
         if (!material.constants || material.constants->getDesc().byteSize != parts.blockBytes)
@@ -991,7 +1002,7 @@ struct RenderResources::Impl
         }
         if (!sameBindings)
         {
-            material.bindingSet = device->createBindingSet(parts.set, materialLayout);
+            material.bindingSet = device->createBindingSet(parts.set, layoutOf(shaders[parts.shader].layout));
         }
         if (&materialDescs[index] != &desc)
         {
@@ -1053,6 +1064,24 @@ struct RenderResources::Impl
         return true;
     }
 
+    // Makes the set defaultBindingSet() returns for shader slot @p shader, the standard or the error shader.
+    void makeDefaultSet(u32 shader)
+    {
+        MaterialDesc desc;
+        desc.shader = ShaderHandle{shader};
+        MaterialParts parts = materialParts(desc);
+        const nvrhi::BufferHandle constants = device->createBuffer(
+            nvrhi::utils::CreateStaticConstantBufferDesc(parts.blockBytes, "Default material parameters")
+                .setInitialState(nvrhi::ResourceStates::ConstantBuffer)
+                .setKeepInitialState(true));
+        uploads->open();
+        uploads->writeBuffer(constants, parts.block.data(), parts.blockBytes);
+        uploads->close();
+        device->executeCommandList(uploads);
+        parts.set.bindings[0].resourceHandle = constants;
+        defaultSets[shader - 1] = device->createBindingSet(parts.set, layoutOf(shaders[shader].layout));
+    }
+
     // Lays out every live material of shader slot @p shader again from its desc.
     void relayoutMaterials(u32 shader)
     {
@@ -1098,13 +1127,17 @@ RenderResources::RenderResources(RenderDevice& renderDevice)
     layout.visibility = nvrhi::ShaderType::All;
     layout.registerSpace = 1;
     layout.registerSpaceIsDescriptorSet = true;
-    layout.bindings = {
-        nvrhi::BindingLayoutItem::ConstantBuffer(0),
-        nvrhi::BindingLayoutItem::Sampler(0),
-        nvrhi::BindingLayoutItem::Texture_SRV(0).setSize(kMaxShaderTextures),
-        nvrhi::BindingLayoutItem::Texture_SRV(kTextureArrayRegister).setSize(kMaxShaderTextureArrays),
+    const auto createMaterialLayout = [&](u32 textures) {
+        layout.bindings = {
+            nvrhi::BindingLayoutItem::ConstantBuffer(0),
+            nvrhi::BindingLayoutItem::Sampler(0),
+            nvrhi::BindingLayoutItem::Texture_SRV(0).setSize(textures),
+            nvrhi::BindingLayoutItem::Texture_SRV(textures).setSize(kMaxShaderTextureArrays),
+        };
+        return impl.device->createBindingLayout(layout);
     };
-    impl.materialLayout = impl.device->createBindingLayout(layout);
+    impl.materialLayout = createMaterialLayout(shaderTextureBindings(0));
+    impl.largeMaterialLayout = createMaterialLayout(kMaxShaderTextures);
 
     impl.uploads->open();
     for (const ShaderTextureFallback fallback :
@@ -1154,6 +1187,8 @@ RenderResources::RenderResources(RenderDevice& renderDevice)
     ILL_CHECK(terrain.has_value(), "the embedded terrain shader is invalid");
     const ShaderHandle terrainHandle = createShader(*terrain, "Terrain shader");
     ILL_CHECK(terrainHandle == terrainShader(), "the terrain shader must be the fifth shader");
+    impl.makeDefaultSet(standardShader().index);
+    impl.makeDefaultSet(errorShader().index);
     const MaterialHandle defaultMaterial = createMaterial(MaterialDesc{});
     ILL_CHECK(defaultMaterial.index == 1, "default material must be the first material");
     impl.terrainPatch = createMesh(makeTerrainPatchMesh(), "Terrain patch");
@@ -1507,6 +1542,10 @@ bool RenderResources::updateShader(ShaderHandle shader, const ShaderAsset& asset
     gpu.revision = ++impl.shaderRevision;
     impl.shaders[shader.index] = std::move(gpu);
     impl.relayoutMaterials(shader.index);
+    if (shader == standardShader() || shader == errorShader())
+    {
+        impl.makeDefaultSet(shader.index);
+    }
     return true;
 }
 
@@ -2173,9 +2212,16 @@ u32 RenderResources::generation() const noexcept
     return m_impl->generation;
 }
 
-nvrhi::IBindingLayout* RenderResources::materialBindingLayout() const noexcept
+nvrhi::IBindingSet* RenderResources::defaultBindingSet(ShaderHandle shader) const noexcept
 {
-    return m_impl->materialLayout;
+    ILL_ASSERT(shader == standardShader() || shader == errorShader(),
+               "only the standard and the error shader have a default binding set");
+    return m_impl->defaultSets[shader.index - 1];
+}
+
+nvrhi::IBindingLayout* RenderResources::materialBindingLayout(const ShaderAsset& shader) const noexcept
+{
+    return m_impl->layoutOf(shader);
 }
 
 } // namespace illusion

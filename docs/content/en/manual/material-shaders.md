@@ -127,12 +127,17 @@ about it:
 A field without an attribute defaults to zero. A texture's first argument is its default: `"white"`, `"black"`,
 `"normal"` (a flat normal map) or the path of an image; the second is its usage, which decides how the image is
 imported: `"color"` (sRGB, BC7), `"linear"` (BC7), `"normal"` (BC5) or `"mask"` (one channel, BC4). `Parameters`
-is at most 256 bytes and a shader has at most eight textures.
+is at most 256 bytes and a shader has at most sixteen textures.
+
+A texture costs four of the 256 bytes, and every `sampleTexture()` a fetch per pixel: four painted ground layers of
+four maps each fit, but a shader that reads all sixteen everywhere is slow. Read a layer only where its weight is above
+zero, and pack single-channel maps into one image. A shader with up to eight textures costs what it did when eight were
+the limit; from the ninth on, its materials bind sixteen in the bound passes.
 
 A texture array holds many images of one size, sampled by layer index. A shader has at most four; their only
 argument is the usage, `"color"`, `"linear"` or `"normal"`, and without an array they sample white (a flat
 normal for `"normal"`). Material files cannot set them: the engine fills them, as it fills the painted layers
-of a [terrain](terrain.md#painted-layers). Bound passes bind them at `t8` to `t11` of space 1, bindless passes
+of a [terrain](terrain.md#painted-layers). Bound passes bind them right behind the textures of space 1, bindless passes
 index a second descriptor array (space 2) by the same texture slot.
 
 ## Shading models

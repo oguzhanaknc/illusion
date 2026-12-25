@@ -452,6 +452,25 @@ TEST_CASE("texture arrays compile with their usage and slot and are sampled by l
     CHECK(shader.variants.size() == 15);
 }
 
+TEST_CASE("a shader with as many textures as allowed compiles for every pass, next to a texture array")
+{
+    std::string fields;
+    for (u32 i = 0; i < kMaxShaderTextures; ++i)
+    {
+        fields += "    [Texture(\"white\", \"color\")] Texture2DSlot texture" + std::to_string(i) + ";\n";
+    }
+    fields += "    [TextureArray(\"color\")] Texture2DArraySlot layers;\n";
+    const ShaderCompileResult result = sharedCompiler().compile("game:/test.shader", withParameters(fields));
+    INFO(describe(result));
+    REQUIRE(result.succeeded());
+    const ShaderAsset& shader = *result.shader;
+    REQUIRE(shader.textures.size() == kMaxShaderTextures);
+    CHECK(shader.textures.back().slot == kMaxShaderTextures - 1);
+    CHECK(shader.textures.back().offset == (kMaxShaderTextures - 1) * 4);
+    CHECK(shader.textureArrays.size() == 1);
+    CHECK(shader.variants.size() == 15);
+}
+
 TEST_CASE("texture array attributes name the field's line and column")
 {
     SUBCASE("a texture array attribute on a float")
@@ -475,7 +494,7 @@ TEST_CASE("texture array attributes name the field's line and column")
     }
 }
 
-TEST_CASE("Parameters larger than 256 bytes, with more than eight textures or an unknown shading model fail")
+TEST_CASE("Parameters larger than 256 bytes, with too many textures or an unknown shading model fail")
 {
     SUBCASE("too many bytes")
     {
@@ -489,11 +508,11 @@ TEST_CASE("Parameters larger than 256 bytes, with more than eight textures or an
     SUBCASE("too many textures")
     {
         std::string fields;
-        for (u32 i = 0; i < 9; ++i)
+        for (u32 i = 0; i <= kMaxShaderTextures; ++i)
         {
             fields += "    [Texture(\"white\", \"color\")] Texture2DSlot texture" + std::to_string(i) + ";\n";
         }
-        checkError(withParameters(fields), 1, 8, "at most 8");
+        checkError(withParameters(fields), 1, 8, "at most 16");
     }
     SUBCASE("an unknown shading model")
     {

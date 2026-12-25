@@ -21,6 +21,7 @@
 #include <glm/gtc/packing.hpp>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
@@ -31,6 +32,7 @@
 #include <optional>
 #include <span>
 #include <sstream>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -42,6 +44,7 @@ std::span<const std::byte> swayShader() noexcept;
 std::span<const std::byte> unlitShader() noexcept;
 std::span<const std::byte> skinShader() noexcept;
 std::span<const std::byte> coatShader() noexcept;
+std::span<const std::byte> manyTexturesShader() noexcept;
 } // namespace illusion::test_shaders
 
 using namespace illusion;
@@ -538,6 +541,165 @@ TEST_CASE("hot reload builds a shader's pipelines again and keeps material param
     CHECK(resources.createShader(broken, "Broken") == ShaderHandle{});
     fixture.render(*renderer, world);
     CHECK(differingPixels(fixture.image(), after) == 0);
+}
+
+TEST_CASE("a shader with sixteen textures shows each of them in the bound and the bindless path")
+{
+    Fixture fixture;
+    RenderResources& resources = *fixture.resources;
+    const ShaderAsset many = loadShader(test_shaders::manyTexturesShader());
+    REQUIRE(many.textures.size() == kMaxShaderTextures);
+    const ShaderHandle shader = resources.createShader(many, "Many textures");
+    REQUIRE(resources.isValid(shader));
+
+    // A colour per texture; the last one is left to its fallback, which is black.
+    const auto colour = [](u32 texture) {
+        const auto step = [](u32 value) {
+            return static_cast<f32>(value) / 3.0f;
+        };
+        return Vec4(step(texture % 4), step(texture / 4), texture % 2 == 0 ? 1.0f : 0.0f, 1.0f);
+    };
+    std::vector<ShaderTextureValue> values;
+    for (u32 i = 0; i + 1 < kMaxShaderTextures; ++i)
+    {
+        values.push_back({"texture" + std::to_string(i),
+                          resources.createTexture(makeSolidImage(4, 4, colour(i), ImageFormat::RGBA8))});
+    }
+    MaterialDesc desc = shaded(shader);
+    desc.shaderTextures = values;
+    const MaterialHandle material = resources.createMaterial(desc);
+    // Next to it, a material whose shader binds eight textures: both kinds in one frame.
+    const MaterialHandle plain = resources.createMaterial(MaterialDesc{});
+    const MeshHandle quad = resources.createMesh(makePlane(4.0f), "Panel");
+    const MeshHandle cube = resources.createMesh(makeCube(0.2f), "Cube");
+
+    World world;
+    Transform panel; // the plane faces +y; turned to face the camera
+    panel.rotation = glm::angleAxis(std::numbers::pi_v<f32> / 2.0f, Vec3(1.0f, 0.0f, 0.0f));
+    world.create(panel, RenderMesh{quad, 0, material});
+    Transform corner;
+    corner.position = Vec3(2.2f, 2.2f, 0.0f);
+    world.create(corner, RenderMesh{cube, 0, plain});
+    addLight(world);
+
+    // The panel's cells and what each shows, read where the camera sees its centre.
+    const auto cells = [&](SceneRenderer& renderer) {
+        fixture.render(renderer, world);
+        const std::vector<std::byte> image = fixture.image();
+        std::vector<std::array<int, 3>> result;
+        for (u32 cell = 0; cell < kMaxShaderTextures; ++cell)
+        {
+            const Vec4 centre(-1.5f + static_cast<f32>(cell % 4), 1.5f - static_cast<f32>(cell / 4), 0.0f,
+                              1.0f);
+            const Vec4 clip = fixture.view.projection * fixture.view.view * centre;
+            const auto x = static_cast<u32>((clip.x / clip.w * 0.5f + 0.5f) * static_cast<f32>(kSize));
+            const auto y = static_cast<u32>((0.5f - clip.y / clip.w * 0.5f) * static_cast<f32>(kSize));
+            result.push_back({channel(image, x, y, 0), channel(image, x, y, 1), channel(image, x, y, 2)});
+        }
+        return result;
+    };
+    for (const bool bindless : {false, true})
+    {
+        CAPTURE(bindless);
+        auto renderer = SceneRenderer::create(*fixture.device, resources, description(bindless));
+        REQUIRE(renderer != nullptr);
+        const std::vector<std::array<int, 3>> seen = cells(*renderer);
+        for (u32 a = 0; a < kMaxShaderTextures; ++a)
+        {
+            CAPTURE(a);
+            // Tonemapping keeps the order of the channels, so black, dim and full steps stay apart.
+            const Vec4 expected = a + 1 < kMaxShaderTextures ? colour(a) : Vec4(0.0f);
+            for (u32 c = 0; c < 3; ++c)
+            {
+                CAPTURE(c);
+                const f32 value = expected[static_cast<glm::length_t>(c)];
+                CHECK((seen[a][c] > 60) == (value > 0.0f));
+            }
+            for (u32 b = 0; b < a; ++b)
+            {
+                CHECK(seen[a] != seen[b]);
+            }
+        }
+        // Rebinding one texture of the upper half changes its cell only.
+        MaterialDesc changed = desc;
+        changed.shaderTextures[12].texture = values[3].texture;
+        resources.updateMaterial(material, changed);
+        const std::vector<std::array<int, 3>> after = cells(*renderer);
+        CHECK(after[12] == seen[3]);
+        CHECK(after[11] == seen[11]);
+        resources.updateMaterial(material, desc);
+    }
+}
+
+TEST_CASE("hot reload across the eight-texture step gives materials the binding layout of the new version")
+{
+    Fixture fixture;
+    RenderResources& resources = *fixture.resources;
+    const ShaderAsset few = loadShader(test_shaders::unlitShader());
+    const ShaderAsset many = loadShader(test_shaders::manyTexturesShader());
+    const ShaderHandle shader = resources.createShader(few, "Reloaded");
+    MaterialDesc desc = shaded(shader);
+    desc.parameters.alphaMode = AlphaMode::Mask; // its own set in the prepass and the shadow maps too
+    const MaterialHandle material = resources.createMaterial(desc);
+    const MeshHandle cube = resources.createMesh(makeCube(2.0f), "Cube");
+    auto renderer = SceneRenderer::create(*fixture.device, resources, description(false));
+    REQUIRE(renderer != nullptr);
+    World world;
+    world.create(Transform{}, RenderMesh{cube, 0, material});
+    addLight(world);
+    fixture.render(*renderer, world);
+    const std::vector<std::byte> before = fixture.image();
+
+    CHECK(resources.updateShader(shader, many));
+    fixture.render(*renderer, world);
+    const std::vector<std::byte> white = fixture.image(); // no texture set: white cells
+    CHECK(channel(white, 20, 20, 0) > 200);
+    CHECK(channel(white, 20, 20, 2) > 200);
+
+    CHECK(resources.updateShader(shader, few));
+    fixture.render(*renderer, world);
+    CHECK(differingPixels(fixture.image(), before) == 0);
+
+    // A released shader's materials draw with the standard shader, which binds eight.
+    CHECK(resources.updateShader(shader, many));
+    resources.releaseShader(shader);
+    fixture.render(*renderer, world);
+    CHECK(resources.materialShader(material) == resources.standardShader());
+}
+
+TEST_CASE("a default material with sixteen textures leaves shadows and the error material as they are")
+{
+    Fixture fixture; // checks that the validation layers report nothing
+    RenderResources& resources = *fixture.resources;
+    const ShaderHandle many =
+        resources.createShader(loadShader(test_shaders::manyTexturesShader()), "Many textures");
+    const MaterialHandle wall = resources.createMaterial(MaterialDesc{});
+    MaterialDesc misused = shaded(resources.decalShader());
+    misused.parameters.alphaMode = AlphaMode::Mask;
+    const MaterialHandle decal = resources.createMaterial(misused);
+    const MeshHandle cube = resources.createMesh(makeCube(0.8f), "Cube");
+    const MeshHandle plane = resources.createMesh(makePlane(6.0f), "Wall");
+    auto renderer = SceneRenderer::create(*fixture.device, resources, description(false));
+    REQUIRE(renderer != nullptr);
+    World world;
+    Transform back;
+    back.position = Vec3(0.0f, 0.0f, -1.0f);
+    back.rotation = glm::angleAxis(std::numbers::pi_v<f32> / 2.0f, Vec3(1.0f, 0.0f, 0.0f));
+    world.create(back, RenderMesh{plane, 0, wall});
+    world.create(Transform{}, RenderMesh{cube, 0, wall});
+    Transform left;
+    left.position = Vec3(-1.4f, 0.0f, 0.0f);
+    world.create(left, RenderMesh{cube, 0, decal});
+    addLight(world);
+    fixture.render(*renderer, world);
+    const std::vector<std::byte> before = fixture.image();
+
+    // A new renderer, so that no shadow comes from the caches of the first.
+    resources.updateMaterial(resources.defaultMaterial(), shaded(many));
+    renderer = SceneRenderer::create(*fixture.device, resources, description(false));
+    REQUIRE(renderer != nullptr);
+    fixture.render(*renderer, world);
+    CHECK(differingPixels(fixture.image(), before) == 0);
 }
 
 TEST_CASE("released shaders fall back to the standard shader and the error shader draws a checker")

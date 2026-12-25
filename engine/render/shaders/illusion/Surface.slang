@@ -7,7 +7,7 @@
 //         [Color(1, 0.5, 0.2, 1)] float4 tint;               // colour (float3 or float4)
 //         [Default(2)] [Range(0, 10)] float intensity;      // float, int or bool
 //         [Default2(0.5, 0)] float2 scroll;                 // Default2/3/4 for float2/3/4
-//         [Texture("white", "color")] Texture2DSlot mask;   // at most 8 textures
+//         [Texture("white", "color")] Texture2DSlot mask;   // at most 16 textures
 //         [TextureArray("color")] Texture2DArraySlot layers; // at most 4 arrays, filled by the engine
 //     };
 //
