@@ -136,6 +136,9 @@ struct SurfaceOutput
     float3 scattering; // Water: light the water scatters per metre, which gives deep water its colour
     float refraction;  // Water: how far the water bends the view, 0 (not at all) to 1 (as water does)
     float foam;        // Water: share of the surface covered by foam or leaves of baseColor, which light does not pass
+    float caustics;     // Water: strength of the lines of sunlight on the bed (0: evenly lit, 1: as ripples make them)
+    float causticsSize; // Water: metres between them
+    float causticsTime; // Water: seconds that move them, usually SurfaceInput::time
 };
 
 // What worldOffset() knows about the vertex it moves. It runs for the current and the previous frame, with
@@ -171,6 +174,9 @@ SurfaceOutput defaultSurface()
     output.scattering = float3(0.0, 0.0, 0.0);
     output.refraction = 1.0;
     output.foam = 0.0;
+    output.caustics = 0.0;
+    output.causticsSize = 0.6;
+    output.causticsTime = 0.0;
     return output;
 }
 

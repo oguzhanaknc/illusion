@@ -77,6 +77,49 @@ float3 waterNormal(SurfaceInput input, float2 slope)
     return float3(inPlane, dot(normal, input.normal));
 }
 
+// Distance from @p p to the nearest edge between cells of size 1 whose points move with @p time.
+float waterCells(float2 p, float time)
+{
+    const float2 cell = floor(p);
+    float nearest = 9.0;
+    float second = 9.0;
+    for (int y = -1; y <= 1; ++y)
+    {
+        for (int x = -1; x <= 1; ++x)
+        {
+            const float2 corner = cell + float2(x, y);
+            const float2 turn = 6.28318531 * float2(hash12(corner), hash12(corner + float2(37.2, 17.7)));
+            const float2 offset = corner + 0.5 + 0.38 * float2(sin(time + turn.x), cos(time * 0.9 + turn.y)) - p;
+            const float squared = dot(offset, offset);
+            second = squared < nearest ? nearest : min(second, squared);
+            nearest = min(nearest, squared);
+        }
+    }
+    return sqrt(second) - sqrt(nearest);
+}
+
+// Share of the surface at @p position that foam covers where there is @p amount of it (0: none, 1: nearly closed):
+// lace of bubbles that tears into patches.
+float waterFoam(float2 position, float amount, float time, float footprint)
+{
+    if (amount <= 0.0)
+    {
+        return 0.0;
+    }
+    const float2 warp = float2(valueNoise(position * 5.0 + float2(3.0, 0.0)), valueNoise(position * 5.0 + float2(0.0, 9.0)));
+    const float2 p = position + 0.16 * (warp - 0.5);
+    const float patches = valueNoise(position * 2.6 + float2(7.0, 0.0)) * 0.6 +
+                          valueNoise(position * 6.5 + float2(0.0, 3.0)) * 0.4;
+    const float local = saturate(amount * 1.5 - 0.25 + (patches - 0.5) * 1.1) * saturate(amount * 8.0);
+    // The small bubbles, 5 cm wide, become even before they are smaller than a pixel, then the large ones do.
+    const float fine = smoothstep(0.008, 0.024, footprint);
+    const float small = fine < 1.0 ? saturate(1.0 - waterCells(p * 21.0 + float2(5.0, 0.0), time) * 2.0) : 0.0;
+    const float lace =
+        saturate(1.0 - waterCells(p * 7.0, time * 0.7) * 2.6) * 0.65 + lerp(small, 0.4, fine) * 0.35;
+    const float cover = smoothstep(0.0, 1.0, saturate((lace - (1.0 - local * 1.15)) / 0.32));
+    return lerp(cover, local * local, smoothstep(0.025, 0.07, footprint));
+}
+
 // Roughness of a surface of @p roughness whose pixels hide ripples of the slope variance @p lost.
 float waterRoughness(float roughness, float lost)
 {

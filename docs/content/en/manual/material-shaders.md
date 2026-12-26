@@ -90,6 +90,7 @@ Start from `defaultSurface()` (white, dielectric, roughness 0.5, opaque) and cha
 | `clearCoat`, `clearCoatRoughness` | ClearCoat model. |
 | `absorption`, `scattering` | Water model: the fraction of light per metre and colour that the water swallows and that it scatters (default 0). |
 | `refraction`, `foam` | Water model: how far the ripples bend the view (0 to 1, default 1) and the share of the surface that `baseColor` covers (default 0). |
+| `caustics`, `causticsSize`, `causticsTime` | Water model: strength of the lines of sunlight on the bed (default 0), metres between them (default 0.6) and the seconds that move them (default 0; usually `SurfaceInput::time`). |
 
 ### WorldOffsetInput
 
