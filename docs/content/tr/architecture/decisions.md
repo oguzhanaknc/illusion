@@ -84,6 +84,7 @@ Record (ADR) olarak kaydedilir. Her kayıt bağlamı, kararı ve sonuçlarını 
 | [0076](https://github.com/oguzhanaknc/illusion/blob/main/docs/adr/0076-gpu-grass.md) | Her zemin Mesh'inde, görünüm başına bir compute geçişiyle sıradan Mesh'lerin instance'ları olarak yerleştirilen ve uzaklıkla seyrelen çimen |
 | [0077](https://github.com/oguzhanaknc/illusion/blob/main/docs/adr/0077-point-light-shadow-geometry.md) | Her karede yeniden çizilen noktasal ışık gölgelerinde daha az geometri: küp yüzü başına sıkı kutular, 256 üçgenlik cluster'lar, ışığın texel'lerine göre ayrıntı seviyeleri |
 | [0078](https://github.com/oguzhanaknc/illusion/blob/main/docs/adr/0078-water.md) | Arkasındaki karenin derinliğini ve rengini okuyan, blended Material Shader'larının bir shading modeli olarak su |
+| [0079](https://github.com/oguzhanaknc/illusion/blob/main/docs/adr/0079-shader-globals.md) | Oyunun her Material Shader'ına verdiği, view sabitlerindeki sekiz değer |
 
 Yeni bir karar önermek için `docs/adr/0000-template.md` dosyasını kopyalayın ve
 [katkıda bulunma rehberini](../contributing.md#architecture-decision-recordlar) izleyin.

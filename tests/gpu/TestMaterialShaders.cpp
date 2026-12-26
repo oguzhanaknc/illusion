@@ -8,6 +8,7 @@
 #include <illusion/assets/Image.hpp>
 #include <illusion/assets/Mesh.hpp>
 #include <illusion/assets/ShaderAsset.hpp>
+#include <illusion/ecs/Hierarchy.hpp>
 #include <illusion/ecs/Wind.hpp>
 #include <illusion/ecs/World.hpp>
 #include <illusion/platform/FileSystem.hpp>
@@ -39,6 +40,7 @@
 namespace illusion::test_shaders
 {
 std::span<const std::byte> glowShader() noexcept;
+std::span<const std::byte> globalsShader() noexcept;
 std::span<const std::byte> glowEditedShader() noexcept;
 std::span<const std::byte> swayShader() noexcept;
 std::span<const std::byte> unlitShader() noexcept;
@@ -942,6 +944,67 @@ int brightest(const std::vector<std::byte>& image)
 }
 
 } // namespace
+
+TEST_CASE("the scene's ShaderGlobals reach colour and vertex offset of material shaders in both paths")
+{
+    Fixture fixture;
+    RenderResources& resources = *fixture.resources;
+    const ShaderHandle shader = resources.createShader(loadShader(test_shaders::globalsShader()), "Globals");
+    const MeshHandle cube = resources.createMesh(makeCube(1.0f), "Cube");
+    const MaterialHandle material = resources.createMaterial(shaded(shader));
+    for (const bool bindless : {false, true})
+    {
+        CAPTURE(bindless);
+        auto renderer = SceneRenderer::create(*fixture.device, resources, description(bindless));
+        REQUIRE(renderer != nullptr);
+        World world;
+        const Entity entity = world.create(Transform{}, RenderMesh{cube, 0, material});
+        const UVec2 id(entity.index, entity.generation);
+        // The mean column of the cube's Entity ids in the middle row.
+        const auto column = [&] {
+            const std::vector<UVec2> ids = fixture.ids(*renderer);
+            f32 sum = 0.0f;
+            f32 count = 0.0f;
+            for (u32 x = 0; x < kSize; ++x)
+            {
+                if (ids[static_cast<usize>(kSize / 2) * kSize + x] == id)
+                {
+                    sum += static_cast<f32>(x);
+                    count += 1.0f;
+                }
+            }
+            REQUIRE(count > 0.0f);
+            return sum / count;
+        };
+
+        // Without the Component every value is zero.
+        fixture.render(*renderer, world);
+        const std::vector<std::byte> dark = fixture.image();
+        CHECK(channel(dark, kSize / 2, kSize / 2, 0) < 8);
+        const f32 middle = column();
+
+        ShaderGlobals globals;
+        globals.values[0] = Vec4(1.0f, 0.0f, 0.0f, 0.0f);
+        globals.values[7] = Vec4(0.25f, 0.0f, 0.0f, 0.0f);
+        const Entity holder = world.create(globals);
+        fixture.render(*renderer, world);
+        const std::vector<std::byte> red = fixture.image();
+        CHECK(channel(red, kSize / 2, kSize / 2, 0) > channel(red, kSize / 2, kSize / 2, 1) + 60);
+        CHECK(column() > middle + 2.0f);
+
+        // The values of the frame count, not those of the first one.
+        world.get<ShaderGlobals>(holder).values[0] = Vec4(0.0f, 1.0f, 0.0f, 0.0f);
+        fixture.render(*renderer, world);
+        const std::vector<std::byte> green = fixture.image();
+        CHECK(channel(green, kSize / 2, kSize / 2, 1) > channel(green, kSize / 2, kSize / 2, 0) + 60);
+
+        world.emplace<Inactive>(holder);
+        fixture.render(*renderer, world);
+        const std::vector<std::byte> inactive = fixture.image();
+        CHECK(channel(inactive, kSize / 2, kSize / 2, 1) < 8);
+        CHECK(column() == doctest::Approx(middle));
+    }
+}
 
 TEST_CASE("the Unlit shading model shows its base colour whatever the light")
 {

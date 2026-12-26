@@ -128,6 +128,29 @@ not count. The attribute without `worldOffset()`, or with a value that is not ab
 | `valueNoise(p)`, `fractalNoise(p, octaves)` | Smooth noise in [0, 1], for `float2` or `float3` points. |
 | `hash12(p)`, `hash13(p)` | A cell hashed to [0, 1). |
 | `windOffset(input, sway, flutter)` | The scene's Wind at the vertex: bend by height and flutter, in metres per m/s. |
+| `shaderGlobal(index)` | Value 0 to 7 of the scene's [ShaderGlobals](#values-for-every-shader), four floats each. |
+
+### Values for every shader
+
+The `ShaderGlobals` Component holds eight `Vec4` values that every material shader of the scene reads with
+`shaderGlobal(index)`: what a game changes from frame to frame for many Materials at once, such as the centre and
+the radius of a wave that runs over the ground. It is runtime state, so a scene file does not store it; the game
+module creates it and writes the values, whose meaning is the game's. The renderer uses the first active one, and
+every value is zero without one.
+
+```cpp
+const illusion::Entity globals = world.create(illusion::ShaderGlobals{});
+// Each frame: the centre of the wave and how far it has run.
+world.get<illusion::ShaderGlobals>(globals).values[0] = illusion::Vec4(centre, radius);
+```
+
+```slang
+const float4 wave = shaderGlobal(0);
+const float ring = exp(-abs(distance(input.worldPosition, wave.xyz) - wave.w) * 8.0);
+```
+
+In `worldOffset()` the previous frame's offset sees this frame's values, so a vertex that they move has no motion
+vector of its own. A Mesh whose shape they change must not have the shadow mobility `Still`.
 
 ## Parameters
 

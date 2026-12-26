@@ -24,6 +24,7 @@
 #include <illusion/render/DecalComponents.hpp>
 #include <illusion/render/ProbeComponents.hpp>
 
+#include <array>
 #include <cmath>
 #include <numbers>
 
@@ -316,6 +317,19 @@ struct SkyAtmosphere
     {
         return pathDirection(timeOfDay + 12.0f + moonOffset);
     }
+};
+
+/// Values that every material shader of a scene can read with `shaderGlobal(index)` (runtime state, reflected
+/// as "illusion.ShaderGlobals", ADR 0079): what a game changes from frame to frame for many materials at
+/// once, such as the centre and the radius of a wave that runs over the ground. The meaning of each value is
+/// the game's.
+///
+/// The renderer uses the first active one; without one every value is zero.
+struct ShaderGlobals
+{
+    static constexpr usize kCount = 8; ///< Values, each of four floats.
+
+    std::array<Vec4, kCount> values{}; ///< Zero until the game writes them.
 };
 
 } // namespace illusion

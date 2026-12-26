@@ -459,6 +459,7 @@ illusion_add_material_shaders(illusion_gpu_tests
         glowEditedShader data/shaders/GlowEdited.shader game:/shaders/glow.shader
         swayShader data/shaders/Sway.shader game:/shaders/sway.shader
         unlitShader data/shaders/Unlit.shader game:/shaders/unlit.shader
+        globalsShader data/shaders/Globals.shader game:/shaders/globals.shader
         skinShader data/shaders/Skin.shader game:/shaders/skin.shader
         coatShader data/shaders/Coat.shader game:/shaders/coat.shader
         foamShader data/shaders/Foam.shader game:/shaders/foam.shader

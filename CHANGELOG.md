@@ -10,6 +10,8 @@ version changes are in the contributor guide ("Versions and releases"). The vers
 
 ### Added
 
+- Values for every material shader (MAT-6, ADR 0079): the runtime Component `ShaderGlobals` holds eight `Vec4` that a game
+  writes each frame and every `.shader` reads with `shaderGlobal(index)`; `kModuleApiVersion` 29: modules must be rebuilt.
 - Cheaper shadows of point lights (SHADOW-6, ADR 0077): casters are drawn only into the cube faces that their box
   touches, Meshes of 512 triangles or more only with the clusters that a face and the view need, and at the level of
   detail that the light's texels ask for (`ShadowSettings::pointLodTexels`). `[MaxWorldOffset(metres)]` on the
