@@ -798,6 +798,11 @@ void reflectRenderComponents(ComponentRegistry& registry)
         .field("lighting", &SkyAtmosphere::lighting,
                {.description = "Image-based light from the sky, or from the scene's SkyLight (an HDRI).",
                 .category = "Sky"});
+    reflectRuntime<ShaderGlobals>(
+        "illusion.ShaderGlobals",
+        {.displayName = "Shader globals",
+         .description = "Values that the game gives to every material shader (runtime state)."},
+        registry);
     reflectRuntime<RenderMesh>(
         "illusion.RenderMesh",
         {.displayName = "Render mesh",

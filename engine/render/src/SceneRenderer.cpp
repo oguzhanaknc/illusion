@@ -118,6 +118,7 @@ struct GpuViewConstants
     Vec4 volumes;          // x: irradiance volume records, yz: 1 / distance atlas size
     Vec4 contactShadows;   // x: steps (0: off), y: length, z: thickness, w: max distance
     Vec4 pixelFootprint; // x: a pixel's size in metres per metre of view depth, y: its size in an ortho view
+    std::array<Vec4, ShaderGlobals::kCount> shaderGlobals; // the scene's ShaderGlobals
 };
 static_assert(offsetof(GpuViewConstants, directional) == 112);
 static_assert(offsetof(GpuViewConstants, inverseViewProjection) == 240);
@@ -127,6 +128,8 @@ static_assert(offsetof(GpuViewConstants, cameraForward) == 880);
 static_assert(offsetof(GpuViewConstants, previousViewProjection) == 960);
 static_assert(offsetof(GpuViewConstants, wind) == 1024);
 static_assert(offsetof(GpuViewConstants, pointShadows) % 16 == 0);
+static_assert(offsetof(GpuViewConstants, shaderGlobals) % 16 == 0);
+static_assert(ShaderGlobals::kCount == 8); // shaderGlobals in Common.slang
 
 struct GpuInstance
 {
@@ -3118,6 +3121,20 @@ void setWind(World& world, GpuViewConstants& constants)
     });
 }
 
+// The values of the first active ShaderGlobals of the World, or zeros (ADR 0079).
+void setShaderGlobals(World& world, GpuViewConstants& constants)
+{
+    constants.shaderGlobals.fill(Vec4(0.0f));
+    bool found = false;
+    world.query<const ShaderGlobals>().without<Inactive>().each([&](const ShaderGlobals& globals) {
+        if (!found)
+        {
+            found = true;
+            constants.shaderGlobals = globals.values;
+        }
+    });
+}
+
 } // namespace
 
 i32 SceneRenderer::Impl::gatherLights(World& world, const RenderView& view,
@@ -4269,6 +4286,7 @@ void SceneRenderer::render(nvrhi::ICommandList* commandList, nvrhi::ITexture* co
     constants.pixelFootprint =
         view.projection[3][3] != 0.0f ? Vec4(0.0f, pixelSize, 0.0f, 0.0f) : Vec4(pixelSize, 0.0f, 0.0f, 0.0f);
     setWind(world, constants);
+    setShaderGlobals(world, constants);
     // The first active VolumetricFog fills the air; diagnostic views show the surfaces without it.
     VolumetricFogRenderer::Frame fogFrame;
     if (impl.debugView == RenderDebugView::Lit)

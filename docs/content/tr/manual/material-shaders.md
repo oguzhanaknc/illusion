@@ -128,6 +128,29 @@ kayarsa gölgesinin bazı parçaları eksik kalabilir. Shader'ın gizlemek için
 | `valueNoise(p)`, `fractalNoise(p, octaves)` | `float2` veya `float3` noktalar için [0, 1] aralığında yumuşak gürültü. |
 | `hash12(p)`, `hash13(p)` | Bir hücrenin [0, 1) aralığına hash'i. |
 | `windOffset(input, sway, flutter)` | Sahnenin Wind'i vertex'te: yüksekliğe göre eğilme ve çırpınma, m/s başına metre. |
+| `shaderGlobal(index)` | Sahnenin [ShaderGlobals](#values-for-every-shader) değerlerinden 0 ile 7 arasındaki biri, her biri dört float. |
+
+### Her Shader için değerler {#values-for-every-shader}
+
+`ShaderGlobals` Component'i, sahnedeki her Material Shader'ının `shaderGlobal(index)` ile okuduğu sekiz `Vec4` değer
+tutar: bir oyunun birçok Material için birden her karede değiştirdiği şeyler, örneğin zeminde yayılan bir dalganın
+merkezi ve yarıçapı. Çalışma zamanı durumudur, bu yüzden sahne dosyasında saklanmaz; oyun modülü onu oluşturur ve
+değerleri yazar, anlamlarını oyun belirler. Renderer etkin olan ilkini kullanır, hiç yoksa bütün değerler sıfırdır.
+
+```cpp
+const illusion::Entity globals = world.create(illusion::ShaderGlobals{});
+// Each frame: the centre of the wave and how far it has run.
+world.get<illusion::ShaderGlobals>(globals).values[0] = illusion::Vec4(centre, radius);
+```
+
+```slang
+const float4 wave = shaderGlobal(0);
+const float ring = exp(-abs(distance(input.worldPosition, wave.xyz) - wave.w) * 8.0);
+```
+
+`worldOffset()` içinde önceki karenin offset'i de bu karenin değerlerini görür; bu yüzden onların kaydırdığı bir
+vertex'in kendi motion vector'ü olmaz. Biçimini bu değerlerin değiştirdiği bir Mesh'in gölge hareketliliği `Still`
+olmamalıdır.
 
 ## Parametreler
 

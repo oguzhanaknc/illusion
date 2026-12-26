@@ -161,6 +161,7 @@ struct ViewConstants
     float4 volumes; // irradiance volumes (IrradianceVolumes.slang): x: records, yz: 1 / distance atlas size
     float4 contactShadows; // ContactShadows.slang: x: steps (0: off), y: length (m), z: thickness (m), w: max distance (m)
     float4 pixelFootprint; // x: a pixel's size in metres per metre of view depth, y: its size in an orthographic view
+    float4 shaderGlobals[8]; // the scene's ShaderGlobals, for material shaders (zero without one)
 };
 
 // A reflection probe of the view (docs/adr/0073-reflection-and-irradiance-probes.md), in the order it is blended.

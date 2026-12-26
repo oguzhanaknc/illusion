@@ -1558,6 +1558,9 @@ Today games can only set the parameters of the built-in PBR material.
 - ✅ MAT-5: Sixteen textures per material shader instead of eight (ADR 0063 addendum), at no cost for shaders with up to
   eight. Done: a second binding layout for the bound passes, picked by `shaderTextureBindings()`; every one of sixteen
   textures seen in the bound and the bindless path, hot reload across the step, decals with nine textures (GPU tests).
+- ✅ MAT-6: Values that the game gives to every material shader (ADR 0079): the runtime Component `ShaderGlobals`, read
+  with `shaderGlobal()`. Done: colour and vertex offset follow the values in the bound and the bindless path, zero
+  without the Component or with an inactive one (GPU test).
 - Material templates in Slang (scope): a surface function (base colour, normal, roughness, emission, opacity,
   world offset) compiled into the forward, prepass, shadow and bindless variants, with typed parameters and
   textures exposed to `.material` files and the Inspector; shader permutations cached and hot-reloaded

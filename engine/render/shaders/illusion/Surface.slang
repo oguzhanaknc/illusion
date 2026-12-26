@@ -207,6 +207,13 @@ float3 windOffset(WorldOffsetInput input, float sway, float flutter)
                       input.objectOrigin, input.worldPosition);
 }
 
+// Value @p index (0 to 7) of the scene's ShaderGlobals, which the game writes; zero without one. In
+// worldOffset() it is this frame's value for the previous frame as well.
+float4 shaderGlobal(uint index)
+{
+    return g_view.shaderGlobals[min(index, 7u)];
+}
+
 // Samples a texture of the material (with derivatives: only in surface()).
 float4 sampleTexture(SurfaceInput input, Texture2DSlot texture, float2 uv)
 {

@@ -84,6 +84,7 @@ records rather than user documentation.
 | [0076](https://github.com/oguzhanaknc/illusion/blob/main/docs/adr/0076-gpu-grass.md) | Grass placed by a compute pass per view as instances of ordinary Meshes on any ground mesh, thinned with distance |
 | [0077](https://github.com/oguzhanaknc/illusion/blob/main/docs/adr/0077-point-light-shadow-geometry.md) | Point light shadows drawn anew every frame with less geometry: tight boxes per cube face, clusters of 256 triangles, levels of detail by the light's texels |
 | [0078](https://github.com/oguzhanaknc/illusion/blob/main/docs/adr/0078-water.md) | Water as a shading model of blended material shaders that reads the depth and colour of the frame behind it |
+| [0079](https://github.com/oguzhanaknc/illusion/blob/main/docs/adr/0079-shader-globals.md) | Eight values in the view constants that the game gives to every material shader |
 
 To propose a new decision, copy `docs/adr/0000-template.md` and follow the
 [contributing guide](../contributing.md#architecture-decision-records).
