@@ -10,6 +10,11 @@ version changes are in the contributor guide ("Versions and releases"). The vers
 
 ### Added
 
+- Cheaper shadows of point lights (SHADOW-6, ADR 0077): casters are drawn only into the cube faces that their box
+  touches, Meshes of 512 triangles or more only with the clusters that a face and the view need, and at the level of
+  detail that the light's texels ask for (`ShadowSettings::pointLodTexels`). `[MaxWorldOffset(metres)]` on the
+  `Parameters` of a material shader (`ShaderAsset::maxWorldOffset`, shader format version 5) lets Meshes that it moves
+  take part; `RenderStats::pointShadowTriangles`; benchmark `render/point-shadow-clusters-100`.
 - Contact shadows of the sun and moon of a `SkyAtmosphere` (SHADOW-5): `SkyAtmosphere::contactShadows`, on by default,
   so scenes with one get them now. The module API version is 28. Contact shadows of the sun and moon end at
   `ContactShadowSettings::maxDistance`, and probe captures and bakes draw none.

@@ -98,6 +98,22 @@ Material'ı bir `MeshRenderer`'a verin.
 `customData`. `worldOffset()` zaman dışında zamanla değişen hiçbir şeye bağlı olmamalıdır; böylece önceki karenin
 offset'i (motion vector'ler için) önceki karenin zamanıyla aynı fonksiyondur.
 
+`Parameters` üzerindeki `[MaxWorldOffset(metre)]`, Material'ın parametreleri, rüzgar ve zaman ne olursa olsun
+`worldOffset()`'in bir vertex'i en çok ne kadar kaydırdığını söyler:
+
+```slang
+[MaxWorldOffset(0.06)]
+struct Parameters
+{
+    [Default(0.05)] [Range(0, 0.06)] float sway;
+};
+```
+
+İsteğe bağlıdır ve [noktasal ışıkların](rendering.md#point-light-shadows) gölgelerini ucuzlatır: renderer böylece büyük
+bir Mesh'in, ışığın haritasındaki bir yüzün gerektirmediği parçalarını çizmeyebilir. Bir vertex bildirilenden daha uzağa
+kayarsa gölgesinin bazı parçaları eksik kalabilir. Shader'ın gizlemek için tek noktaya topladığı üçgenler sayılmaz.
+`worldOffset()` olmadan ya da sıfırdan büyük olmayan bir değerle kullanılan attribute hatadır.
+
 ### Yardımcılar
 
 | Fonksiyon | Ne yapar |

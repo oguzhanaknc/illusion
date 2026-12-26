@@ -730,6 +730,21 @@ void readReflection(std::string_view json, const SourceLocator& locator, ShaderA
             readDecalAttribute(locator, attribute.arguments, shader, diagnostics);
             continue;
         }
+        if (attribute.name == "MaxWorldOffset")
+        {
+            shader.maxWorldOffset = static_cast<f32>(attribute.arguments[0].asF64().value_or(0.0));
+            if (!std::isfinite(shader.maxWorldOffset) || shader.maxWorldOffset <= 0.0f)
+            {
+                diagnostics.push_back(locator.attributeError(
+                    "MaxWorldOffset", "[MaxWorldOffset] needs a distance in metres above zero"));
+            }
+            else if (!shader.worldOffset)
+            {
+                diagnostics.push_back(locator.attributeError(
+                    "MaxWorldOffset", "[MaxWorldOffset] needs worldOffset(): this shader moves no vertices"));
+            }
+            continue;
+        }
         if (attribute.name != "ShadingModel")
         {
             diagnostics.push_back(

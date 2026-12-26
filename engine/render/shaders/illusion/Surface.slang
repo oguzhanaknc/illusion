@@ -2,6 +2,7 @@
 // between this file and the engine's passes (illusion/MaterialPass.slang); it declares
 //
 //     [ShadingModel("Default")]           // optional: Default, Unlit, Subsurface, TwoSidedFoliage, ClearCoat, Water
+//     [MaxWorldOffset(0.1)]               // optional: the farthest worldOffset() moves a vertex, in metres
 //     struct Parameters                   // required, may be empty: the material's parameters, at most 256 bytes
 //     {
 //         [Color(1, 0.5, 0.2, 1)] float4 tint;               // colour (float3 or float4)
@@ -29,6 +30,12 @@
 struct ShadingModelAttribute
 {
     string name;
+};
+
+[__AttributeUsage(_AttributeTargets.Struct)]
+struct MaxWorldOffsetAttribute
+{
+    float metres;
 };
 
 [__AttributeUsage(_AttributeTargets.Var)]

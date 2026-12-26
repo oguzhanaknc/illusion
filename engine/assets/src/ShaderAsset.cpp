@@ -11,10 +11,11 @@ namespace
 {
 
 constexpr u32 kMagic = 0x44485349; // "ISHD"
-// Version 2 added the decal channels (ADR 0066); version 1 shaders read as surface shaders.
-constexpr u32 kVersion = 4;
+// Version 2 added the decal channels (ADR 0066; version 1 shaders read as surface shaders), 3 the terrain
+// flag, 4 texture arrays and 5 maxWorldOffset (ADR 0077).
+constexpr u32 kVersion = 5;
+constexpr u32 kNoMaxWorldOffsetVersion = 4;
 constexpr u32 kNoTextureArraysVersion = 3;
-constexpr u32 kNoTerrainVersion = 2;
 constexpr u32 kSurfaceOnlyVersion = 1;
 constexpr u8 kWorldOffsetFlag = 1;
 constexpr u8 kTerrainFlag = 2;
@@ -245,6 +246,7 @@ std::vector<std::byte> serializeShader(const ShaderAsset& shader)
     writer.write(static_cast<u8>(shader.decalChannels));
     writer.write(
         static_cast<u8>((shader.worldOffset ? kWorldOffsetFlag : 0) | (shader.terrain ? kTerrainFlag : 0)));
+    writer.write(shader.maxWorldOffset);
     writer.write(shader.parameterBytes);
     writer.write(shader.libraryHash);
     writer.writeString(shader.compilerVersion);
@@ -288,9 +290,8 @@ std::optional<ShaderAsset> deserializeShader(std::span<const std::byte> bytes)
     BinaryReader reader(bytes);
     u32 magic = 0;
     u32 version = 0;
-    if (!reader.read(magic) || magic != kMagic || !reader.read(version) ||
-        (version != kVersion && version != kNoTextureArraysVersion && version != kNoTerrainVersion &&
-         version != kSurfaceOnlyVersion))
+    if (!reader.read(magic) || magic != kMagic || !reader.read(version) || version > kVersion ||
+        version < kSurfaceOnlyVersion)
     {
         return std::nullopt;
     }
@@ -304,6 +305,10 @@ std::optional<ShaderAsset> deserializeShader(std::span<const std::byte> bytes)
         reader.read(decalChannels);
     }
     reader.read(worldOffset);
+    if (version > kNoMaxWorldOffsetVersion)
+    {
+        reader.read(shader.maxWorldOffset);
+    }
     reader.read(shader.parameterBytes);
     reader.read(shader.libraryHash);
     reader.readString(shader.compilerVersion);
@@ -316,6 +321,8 @@ std::optional<ShaderAsset> deserializeShader(std::span<const std::byte> bytes)
     if (!reader.ok() || (worldOffset & ~flags) != 0 || decalChannels > static_cast<u8>(kAllDecalChannels) ||
         (decal && ((worldOffset & kWorldOffsetFlag) != 0 || shader.shadingModel != ShadingModel::Default)) ||
         (terrain && (decal || (worldOffset & kWorldOffsetFlag) != 0)) ||
+        !std::isfinite(shader.maxWorldOffset) || shader.maxWorldOffset < 0.0f ||
+        (shader.maxWorldOffset > 0.0f && (worldOffset & kWorldOffsetFlag) == 0) ||
         shader.parameterBytes > kMaxShaderParameterBytes || parameterCount > kMaxShaderParameterBytes / 4)
     {
         return std::nullopt;
@@ -372,7 +379,7 @@ std::optional<ShaderAsset> deserializeShader(std::span<const std::byte> bytes)
         return true;
     };
     if (!readTextures(shader.textures, kMaxShaderTextures) ||
-        (version == kVersion && !readTextures(shader.textureArrays, kMaxShaderTextureArrays)))
+        (version > kNoTextureArraysVersion && !readTextures(shader.textureArrays, kMaxShaderTextureArrays)))
     {
         return std::nullopt;
     }

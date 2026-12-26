@@ -824,9 +824,16 @@ renderer->setShadowSettings(shadows);
   `ShadowSettings::normalBias`.
 - The [volumetric fog](#volumetric-fog) reads the same shadow maps, so a shadowed light's glow stops at
   walls and casters cut shafts out of it.
-- `stats()` reports `shadowedPointLights`, `pointShadowCasters` and `pointShadowDrawCalls`. Turning
-  `ShadowSettings::enabled` off disables point light shadows too. See
-  [ADR 0051](https://github.com/oguzhanaknc/illusion/blob/main/docs/adr/0051-point-light-shadows.md).
+- The map is drawn anew every frame, so its cost is the triangles near the light. Every caster is drawn only
+  into the faces that its box touches, and Meshes of 512 triangles or more only with the parts that a face and
+  the view need. Skinned Meshes are drawn whole. So are Meshes whose Material Shader moves vertices, unless it
+  says how far with [`[MaxWorldOffset]`](material-shaders.md#worldoffsetinput).
+- A caster draws a coarser level of detail than the camera's where the error stays within
+  `ShadowSettings::pointLodTexels` (0.5) texels of the light's map; 0 always draws the camera's level.
+- `stats()` reports `shadowedPointLights`, `pointShadowCasters`, `pointShadowDrawCalls` and
+  `pointShadowTriangles`. Turning `ShadowSettings::enabled` off disables point light shadows too. See
+  [ADR 0051](https://github.com/oguzhanaknc/illusion/blob/main/docs/adr/0051-point-light-shadows.md) and
+  [ADR 0077](https://github.com/oguzhanaknc/illusion/blob/main/docs/adr/0077-point-light-shadow-geometry.md).
 
 ### Local lights
 

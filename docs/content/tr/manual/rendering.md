@@ -847,9 +847,17 @@ renderer->setShadowSettings(shadows);
   `ShadowSettings::normalBias` değerini artırın.
 - [Hacimsel sis](#hacimsel-sis) aynı shadow map'leri okur; böylece gölgeli bir ışığın parıltısı
   duvarlarda durur ve gölge düşüren nesneler içinde huzmeler oyar.
-- `stats()`, `shadowedPointLights`, `pointShadowCasters` ve `pointShadowDrawCalls` değerlerini raporlar.
-  `ShadowSettings::enabled` kapatılınca noktasal ışık gölgeleri de kapanır. Bkz.
-  [ADR 0051](https://github.com/oguzhanaknc/illusion/blob/main/docs/adr/0051-point-light-shadows.md).
+- Harita her karede yeniden çizilir; bu yüzden maliyeti ışığın yakınındaki üçgenlerdir. Gölge düşüren her nesne
+  yalnızca kutusunun değdiği yüzlere çizilir; 512 veya daha çok üçgenli Mesh'lerin ise yalnızca o yüzün ve
+  görüşün gerektirdiği parçaları çizilir. Skinned Mesh'ler bütün olarak çizilir. Material Shader'ı vertex'leri
+  kaydıran Mesh'ler de öyledir; shader ne kadar kaydırdığını
+  [`[MaxWorldOffset]`](material-shaders.md#worldoffsetinput) ile söylerse onlar da parça parça çizilir.
+- Gölge düşüren bir nesne, hatası ışığın haritasında `ShadowSettings::pointLodTexels` (0,5) texel'i aşmadıkça
+  kameranınkinden daha sade bir ayrıntı seviyesiyle çizilir; 0 her zaman kameranın seviyesini çizer.
+- `stats()`, `shadowedPointLights`, `pointShadowCasters`, `pointShadowDrawCalls` ve `pointShadowTriangles`
+  değerlerini raporlar. `ShadowSettings::enabled` kapatılınca noktasal ışık gölgeleri de kapanır. Bkz.
+  [ADR 0051](https://github.com/oguzhanaknc/illusion/blob/main/docs/adr/0051-point-light-shadows.md) ve
+  [ADR 0077](https://github.com/oguzhanaknc/illusion/blob/main/docs/adr/0077-point-light-shadow-geometry.md).
 
 ### Yerel ışıklar {#local-lights}
 

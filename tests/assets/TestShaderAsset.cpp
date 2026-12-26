@@ -5,6 +5,7 @@
 
 #include <cstddef>
 #include <cstring>
+#include <limits>
 #include <string_view>
 
 using namespace illusion;
@@ -110,8 +111,16 @@ usize decalChannelsOffset(std::string_view source)
     return 4 + 4 + 4 + source.size() + 1; // magic, version, source length and text, shading model
 }
 
-// serializeShader() of @p shader without the count of its texture arrays (which must be none): the layout of
-// format version 3.
+// Takes the maxWorldOffset behind the world offset flags, which version 4 did not have, out of the serialized
+// data of a shader whose source is @p source.
+void removeMaxWorldOffset(std::vector<std::byte>& bytes, std::string_view source)
+{
+    const auto at = bytes.begin() + static_cast<std::ptrdiff_t>(decalChannelsOffset(source) + 2);
+    bytes.erase(at, at + sizeof(f32));
+}
+
+// serializeShader() of @p shader without the count of its texture arrays (which must be none) and without its
+// maxWorldOffset: the layout of format version 3.
 std::vector<std::byte> withoutTextureArrayCount(const ShaderAsset& shader)
 {
     REQUIRE(shader.textureArrays.empty());
@@ -122,6 +131,7 @@ std::vector<std::byte> withoutTextureArrayCount(const ShaderAsset& shader)
     std::vector<std::byte> bytes = serializeShader(shader);
     bytes.erase(bytes.begin() + static_cast<std::ptrdiff_t>(count),
                 bytes.begin() + static_cast<std::ptrdiff_t>(count + sizeof(u32)));
+    removeMaxWorldOffset(bytes, shader.source);
     return bytes;
 }
 
@@ -478,9 +488,37 @@ TEST_CASE("shaders of the first format version read as surface shaders")
     CHECK(*read == shader);
     CHECK(read->decalChannels == DecalChannels::None);
 
-    const u32 future = 5;
+    const u32 future = 6;
     std::memcpy(bytes.data() + 4, &future, sizeof(future));
     CHECK_FALSE(deserializeShader(bytes).has_value());
+}
+
+TEST_CASE("the farthest world offset reads back equal, and version 4 shaders have none")
+{
+    ShaderAsset shader = sampleShader();
+    REQUIRE(shader.worldOffset);
+    shader.maxWorldOffset = 0.25f;
+    std::vector<std::byte> bytes = serializeShader(shader);
+    std::optional<ShaderAsset> read = deserializeShader(bytes);
+    REQUIRE(read.has_value());
+    CHECK(*read == shader);
+
+    removeMaxWorldOffset(bytes, shader.source);
+    const u32 version = 4;
+    std::memcpy(bytes.data() + 4, &version, sizeof(version));
+    read = deserializeShader(bytes);
+    REQUIRE(read.has_value());
+    CHECK(read->maxWorldOffset == 0.0f);
+    CHECK(read->worldOffset);
+
+    shader.maxWorldOffset = -1.0f;
+    CHECK_FALSE(deserializeShader(serializeShader(shader)).has_value());
+    shader.maxWorldOffset = std::numeric_limits<f32>::infinity();
+    CHECK_FALSE(deserializeShader(serializeShader(shader)).has_value());
+    // Only vertices that move can move far.
+    shader.maxWorldOffset = 0.25f;
+    shader.worldOffset = false;
+    CHECK_FALSE(deserializeShader(serializeShader(shader)).has_value());
 }
 
 TEST_CASE("texture arrays read back equal and are found by name, and version 3 shaders have none")

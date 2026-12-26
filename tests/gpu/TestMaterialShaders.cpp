@@ -508,6 +508,46 @@ TEST_CASE("a wind-offset shader moves colour, depth, Entity ids and motion vecto
     }
 }
 
+TEST_CASE("a shader that says how far it moves vertices is drawn in parts into a point light's map")
+{
+    Fixture fixture;
+    RenderResources& resources = *fixture.resources;
+    auto renderer = SceneRenderer::create(*fixture.device, resources, description(false));
+    REQUIRE(renderer != nullptr);
+
+    // A finely divided ball that bends over a wall behind it, with the lamp close in front of the ball.
+    ShaderAsset sway = loadShader(test_shaders::swayShader());
+    CHECK(sway.maxWorldOffset == 0.0f);
+    const ShaderHandle shader = resources.createShader(sway, "Sway");
+    MaterialDesc material;
+    material.shader = shader;
+    const MaterialHandle bending = resources.createMaterial(material);
+    World world;
+    Transform wall;
+    wall.position = Vec3(0.0f, 0.0f, -2.0f);
+    wall.rotation = glm::angleAxis(std::numbers::pi_v<f32> * 0.5f, Vec3(1.0f, 0.0f, 0.0f));
+    world.create(wall, RenderMesh{resources.createMesh(makePlane(12.0f, 1), "Wall"), 0, MaterialHandle{}});
+    const MeshData ball = makeSphere(1.2f, 96, 48);
+    world.create(Transform{}, RenderMesh{resources.createMesh(ball, "Ball"), 0, bending});
+    Transform lamp;
+    lamp.position = Vec3(0.6f, 0.2f, 1.6f);
+    PointLight light{Vec3(1.0f), 60.0f, 10.0f};
+    light.castShadows = true;
+    world.create(lamp, light);
+
+    fixture.render(*renderer, world);
+    const std::vector<std::byte> whole = fixture.image();
+    const u64 triangles = renderer->stats().pointShadowTriangles;
+    CHECK(triangles >= ball.indices.size() / 3);
+
+    // The shader bends a vertex by at most bend * height^2 = 0.4 * 1.2^2.
+    sway.maxWorldOffset = 0.58f;
+    resources.updateShader(shader, sway);
+    fixture.render(*renderer, world);
+    CHECK(fixture.image() == whole);
+    CHECK(renderer->stats().pointShadowTriangles < triangles);
+}
+
 TEST_CASE("hot reload builds a shader's pipelines again and keeps material parameters by name")
 {
     Fixture fixture;

@@ -137,6 +137,7 @@ struct RenderStats
     u32 shadowedPointLights = 0;  ///< Point lights that got a cube shadow map this frame (ADR 0051).
     u32 pointShadowCasters = 0;   ///< Shadow-caster instances, summed over the cube faces of point lights.
     u32 pointShadowDrawCalls = 0; ///< Instanced draw calls issued for point light shadows.
+    u64 pointShadowTriangles = 0; ///< Triangles of pointShadowCasters at the levels of detail they draw.
     /// Active lights beyond kMaxDirectionalLights, and visible point and spot lights beyond kMaxLocalLights.
     u32 lightsDropped = 0;
     /// Point and spot lights whose range reaches into the view (at most kMaxLocalLights).

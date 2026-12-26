@@ -41,6 +41,9 @@ struct ShadowSettings
     /// kMaxShadowedPointLights); the ones nearest the camera win.
     u32 pointLightCount = kMaxShadowedPointLights;
     u32 pointResolution = 512; ///< Width and height of each cube face of a point light's shadow map.
+    /// Casters of point lights use a coarser level of detail than the camera's where its error stays within
+    /// this many texels of the light's map (ADR 0077); 0 always draws the camera's level.
+    f32 pointLodTexels = 0.5f;
     /// Leave out casters whose shadow falls on nothing in the view (ADR 0075); the image does not change.
     bool casterCulling = true;
     /// Keep the casters that do not move in a cached map per cascade that follows the camera (ADR 0075), so

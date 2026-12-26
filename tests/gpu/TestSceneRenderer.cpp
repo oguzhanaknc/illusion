@@ -2143,6 +2143,216 @@ TEST_CASE("leaving out casters whose shadow is not seen does not change the imag
     CHECK(device->validationErrorCount() == 0);
 }
 
+TEST_CASE("casters of a point light draw a coarser level whose shadow looks the same")
+{
+    auto device = RenderDevice::create(headless());
+    REQUIRE(device != nullptr);
+    {
+        RenderResources resources(*device);
+        SceneRendererDesc desc = fogTarget(Vec3(0.02f));
+        auto renderer = SceneRenderer::create(*device, resources, desc);
+        REQUIRE(renderer != nullptr);
+
+        // Finely divided balls between the lamp and the floor.
+        MeshData ball = makeSphere(0.5f, 96, 48);
+        generateLods(ball);
+        REQUIRE(ball.submeshes[0].lodCount == 3);
+        World world;
+        Transform ground;
+        ground.position = Vec3(0.0f, -1.0f, 0.0f);
+        world.create(ground,
+                     RenderMesh{resources.createMesh(makePlane(40.0f, 1), "Ground"), 0, MaterialHandle{}});
+        const MeshHandle mesh = resources.createMesh(ball, "Ball");
+        std::array<Entity, 3> balls{};
+        for (usize i = 0; i < balls.size(); ++i)
+        {
+            Transform place;
+            place.position = Vec3(static_cast<f32>(i) * 1.6f - 1.6f, -0.4f, -0.5f);
+            balls.at(i) = world.create(place, RenderMesh{mesh, 0, MaterialHandle{}});
+        }
+        Transform lampTransform;
+        lampTransform.position = Vec3(0.4f, 3.0f, 0.5f);
+        const Entity lamp = world.create(lampTransform, shadowedLamp());
+
+        const auto draw = [&](f32 texels, f32 cameraPixels) {
+            ShadowSettings shadows = renderer->shadowSettings();
+            shadows.pointLodTexels = texels;
+            renderer->setShadowSettings(shadows);
+            renderer->resetTemporalHistory();
+            return renderScene(*device, *renderer, world, nullptr, {.lodPixelError = cameraPixels});
+        };
+        const std::vector<u8> full = draw(0.0f, 0.01f);
+        const RenderStats before = renderer->stats();
+        const std::vector<u8> coarse = draw(ShadowSettings{}.pointLodTexels, 0.01f);
+        const RenderStats after = renderer->stats();
+        CHECK(after.pointShadowCasters == before.pointShadowCasters);
+        CHECK(after.pointShadowTriangles < before.pointShadowTriangles / 2);
+        CHECK(after.lodInstances == before.lodInstances); // the camera's levels stay
+        // The simpler outline may move a few pixels of the soft edge by a fraction of a texel.
+        int largest = 0;
+        u32 different = 0;
+        for (usize i = 0; i < full.size(); ++i)
+        {
+            largest = std::max(largest, std::abs(int{full.at(i)} - int{coarse.at(i)}));
+            different += std::abs(int{full.at(i)} - int{coarse.at(i)}) > 4 ? 1u : 0u;
+        }
+        CHECK(largest <= 40);
+        CHECK(different <= 12); // channels, so at most four pixels
+
+        // The camera cross-fades from full detail to its next level; the light, coarser than both, draws one
+        // copy.
+        const LodOptions fade{.lodPixelError = 0.1f, .lodFadeSeconds = 1.0f, .deltaSeconds = 0.25f};
+        static_cast<void>(renderScene(*device, *renderer, world, nullptr, fade));
+        CHECK(renderer->stats().lodFades > 0);
+        CHECK(renderer->stats().pointShadowCasters == after.pointShadowCasters);
+        CHECK(renderer->stats().pointShadowTriangles == after.pointShadowTriangles);
+
+        // Where the camera already sees a coarser level, the light draws that one.
+        static_cast<void>(draw(0.0f, 1000.0f));
+        const u64 cameraLevels = renderer->stats().pointShadowTriangles;
+        CHECK(cameraLevels <= after.pointShadowTriangles);
+        static_cast<void>(draw(ShadowSettings{}.pointLodTexels, 1000.0f));
+        CHECK(renderer->stats().pointShadowTriangles == cameraLevels);
+
+        // Full detail when levels are off, for the view or for one renderer.
+        static_cast<void>(draw(ShadowSettings{}.pointLodTexels, 0.0f));
+        CHECK(renderer->stats().pointShadowTriangles == before.pointShadowTriangles);
+        for (const Entity entity : balls)
+        {
+            world.get<RenderMesh>(entity).lodBias = 0.0f;
+        }
+        static_cast<void>(draw(ShadowSettings{}.pointLodTexels, 1.0f));
+        CHECK(renderer->stats().pointShadowTriangles == before.pointShadowTriangles);
+        world.destroy(lamp);
+        static_cast<void>(draw(ShadowSettings{}.pointLodTexels, 1.0f));
+        CHECK(renderer->stats().pointShadowTriangles == 0);
+    }
+    device->waitIdle();
+    CHECK(device->validationErrorCount() == 0);
+}
+
+TEST_CASE("a large caster around a point light is drawn in parts with the same shadow")
+{
+    auto device = RenderDevice::create(headless());
+    REQUIRE(device != nullptr);
+    {
+        RenderResources resources(*device);
+        SceneRendererDesc desc = fogTarget(Vec3(0.02f));
+        auto renderer = SceneRenderer::create(*device, resources, desc);
+        REQUIRE(renderer != nullptr);
+
+        // A ring of finely divided balls around the lamp in one mesh, like a tree over a lantern: whole, and
+        // cut into submeshes that are too small to be split.
+        MeshData ring;
+        for (u32 i = 0; i < 8; ++i)
+        {
+            const f32 angle = static_cast<f32>(i) * 0.7853982f + 0.2f;
+            const MeshData ball = makeSphere(0.35f, 48, 24);
+            const auto first = static_cast<u32>(ring.vertices.size());
+            for (Vertex vertex : ball.vertices)
+            {
+                vertex.position += Vec3(std::cos(angle), 0.4f, std::sin(angle)) * 1.5f;
+                ring.vertices.push_back(vertex);
+            }
+            for (const u32 index : ball.indices)
+            {
+                ring.indices.push_back(first + index);
+            }
+        }
+        const auto indices = static_cast<u32>(ring.indices.size());
+        ring.submeshes.resize(1);
+        ring.submeshes[0].indexCount = indices;
+        ring.computeBounds();
+        MeshData cut = ring;
+        cut.submeshes.clear();
+        for (u32 first = 0; first < indices; first += 768)
+        {
+            Submesh& piece = cut.submeshes.emplace_back();
+            piece.indexOffset = first;
+            piece.indexCount = std::min(indices - first, 768u);
+        }
+        cut.computeBounds();
+
+        World world;
+        Transform ground;
+        ground.position = Vec3(0.0f, -1.0f, 0.0f);
+        world.create(ground,
+                     RenderMesh{resources.createMesh(makePlane(40.0f, 1), "Ground"), 0, MaterialHandle{}});
+        world.query<RenderMesh>().each([](RenderMesh& mesh) { mesh.flags = RenderMesh::kVisible; });
+        Transform place;
+        place.position = Vec3(0.0f, -0.2f, 0.0f);
+        place.rotation = glm::angleAxis(0.3f, Vec3(0.0f, 1.0f, 0.0f));
+        place.scale = Vec3(1.1f, 0.9f, 1.2f);
+        const Entity whole =
+            world.create(place, RenderMesh{resources.createMesh(ring, "Ring"), 0, MaterialHandle{}});
+        const Entity lamp = world.create(Transform{}, shadowedLamp());
+        const MeshHandle parts = resources.createMesh(cut, "Cut ring");
+
+        for (const Vec3 at : {Vec3(0.1f, 0.6f, 0.2f), Vec3(0.4f, 1.6f, 3.5f), Vec3(-2.5f, 0.8f, 0.3f)})
+        {
+            CAPTURE(at.x);
+            world.get<Transform>(lamp).position = at;
+            const std::vector<u8> split = renderScene(*device, *renderer, world, nullptr);
+            const RenderStats stats = renderer->stats();
+            // Drawn whole, the ring, the only caster, would cost all its triangles in every face it touches.
+            CHECK(stats.pointShadowTriangles > 0);
+            CHECK(stats.pointShadowTriangles < u64{stats.pointShadowCasters} * (indices / 3) / 2);
+
+            std::vector<Entity> pieces;
+            for (u32 i = 0; i < cut.submeshes.size(); ++i)
+            {
+                pieces.push_back(world.create(place, RenderMesh{parts, i, MaterialHandle{}}));
+            }
+            world.get<RenderMesh>(whole).flags = 0;
+            CHECK(split == renderScene(*device, *renderer, world, nullptr));
+            world.get<RenderMesh>(whole).flags = RenderMesh{}.flags;
+            for (const Entity piece : pieces)
+            {
+                world.destroy(piece);
+            }
+        }
+    }
+    device->waitIdle();
+    CHECK(device->validationErrorCount() == 0);
+}
+
+TEST_CASE("instances of a middle-sized mesh share the draw calls of a point light's faces")
+{
+    auto device = RenderDevice::create(headless());
+    REQUIRE(device != nullptr);
+    {
+        RenderResources resources(*device);
+        SceneRendererDesc desc = fogTarget(Vec3(0.02f));
+        auto renderer = SceneRenderer::create(*device, resources, desc);
+        REQUIRE(renderer != nullptr);
+
+        World world;
+        Transform ground;
+        ground.position = Vec3(0.0f, -1.0f, 0.0f);
+        world.create(ground,
+                     RenderMesh{resources.createMesh(makePlane(40.0f, 1), "Ground"), 0, MaterialHandle{}});
+        world.query<RenderMesh>().each([](RenderMesh& mesh) { mesh.flags = RenderMesh::kVisible; });
+        const MeshHandle rock = resources.createMesh(makeSphere(0.2f, 28, 14), "Rock"); // 784 triangles
+        for (u32 i = 0; i < 36; ++i)
+        {
+            Transform place;
+            place.position = Vec3(static_cast<f32>(i % 6) - 2.5f, -0.8f, static_cast<f32>(i / 6) - 4.5f);
+            world.create(place, RenderMesh{rock, 0, MaterialHandle{}});
+        }
+        Transform lamp;
+        lamp.position = Vec3(0.0f, 1.0f, -1.5f);
+        world.create(lamp, shadowedLamp());
+        static_cast<void>(renderScene(*device, *renderer, world, nullptr));
+        const RenderStats& stats = renderer->stats();
+        CHECK(stats.pointShadowCasters >= 36);
+        // Only a rock at the edge of a face, most of which the face does not need, leaves its batch.
+        CHECK(stats.pointShadowTriangles <= u64{stats.pointShadowCasters} * 784);
+        CHECK(stats.pointShadowDrawCalls * 4 <= stats.pointShadowCasters);
+    }
+    device->waitIdle();
+    CHECK(device->validationErrorCount() == 0);
+}
+
 TEST_CASE("cached cascades draw what changed and show the shadows of an uncached renderer")
 {
     auto device = RenderDevice::create(headless());

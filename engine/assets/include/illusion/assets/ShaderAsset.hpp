@@ -287,6 +287,9 @@ struct ShaderAsset
     DecalChannels decalChannels =
         DecalChannels::None;  ///< Channels of a decal shader (None: a surface shader).
     bool worldOffset = false; ///< The shader moves vertices (worldOffset()); never a decal shader.
+    /// The farthest worldOffset() moves a vertex, in metres (`[MaxWorldOffset(0.1)]` on its Parameters, ADR
+    /// 0077), not counting triangles it folds to a point; 0 when the shader does not say or has none.
+    f32 maxWorldOffset = 0.0f;
     /// A terrain shader (`[Terrain]` on its Parameters, ADR 0074): drawn on terrain nodes with the terrain
     /// vertex stage, opaque only; never a decal shader and never with worldOffset().
     bool terrain = false;
@@ -324,10 +327,11 @@ struct ShaderAsset
 [[nodiscard]] std::vector<std::byte> serializeShader(const ShaderAsset& shader);
 
 /// Reads a shader written by serializeShader() in this or an earlier format version (version 1 had no decal
-/// channels, version 2 no terrain flag, version 3 no texture arrays); std::nullopt for invalid data
-/// (including parameters or textures outside the block, too many textures or texture arrays, a decal shader
-/// with worldOffset() or a shading model, a terrain shader that is a decal or has worldOffset(), or variants
-/// out of order or for passes they do not exist in).
+/// channels, version 2 no terrain flag, version 3 no texture arrays, version 4 no maxWorldOffset);
+/// std::nullopt for invalid data (including parameters or textures outside the block, too many textures or
+/// texture arrays, a decal shader with worldOffset() or a shading model, a maxWorldOffset without
+/// worldOffset(), a terrain shader that is a decal or has worldOffset(), or variants out of order or for
+/// passes they do not exist in).
 [[nodiscard]] std::optional<ShaderAsset> deserializeShader(std::span<const std::byte> bytes);
 
 } // namespace illusion
