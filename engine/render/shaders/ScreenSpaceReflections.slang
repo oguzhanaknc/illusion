@@ -29,8 +29,8 @@ struct ScreenHit
 };
 
 // Follows @p ray (unit length) from the surface at @p position with normal @p normal through the depth buffer, for
-// pixel @p pixel. @p nearer packs the steps towards the surface, for smooth surfaces that stand among small things;
-// otherwise all steps are equally long.
+// pixel @p pixel. @p nearer is for mirrors that stand among small things: it packs the steps towards the surface, and
+// takes what lies farther away as solid. Otherwise all steps are equally long.
 ScreenHit traceScreen(float3 position, float3 normal, float3 ray, float2 pixel, bool nearer)
 {
     ScreenHit hit;
@@ -80,9 +80,11 @@ ScreenHit traceScreen(float3 position, float3 normal, float3 ray, float2 pixel, 
         const float sceneDepth = reflectionDepthAt(uv);
         if (sceneDepth > 0.0)
         {
-            const float behind = dot(lerp(start, end, t) - camera, forward) -
-                                 dot(reflectionWorld(uv, sceneDepth) - camera, forward);
-            if (behind > 0.0 && behind < thickness)
+            const float surface = dot(reflectionWorld(uv, sceneDepth) - camera, forward);
+            const float behind = dot(lerp(start, end, t) - camera, forward) - surface;
+            // What lies behind something farther away than the ray's start is not on the screen: its front stands for
+            // it, or the leaves of a tree would be hit at some pixels and missed at others.
+            if (behind > 0.0 && (behind < thickness || (nearer && surface > startDepth)))
             {
                 // Bisection between the last step in front of the surface and this one.
                 float low = previous;

@@ -344,7 +344,7 @@ karede ve bindless yolda serbestçe karışır.
 | `Subsurface` | yukarıdakiler, `subsurfaceColor`, `thickness` | Diffuse ışık terminatörün ötesine sarılır; Lambert'inkinin ötesindeki ışığı `subsurfaceColor` renklendirir. 1 olan `thickness` hiç sarmaz (`Default` gibi), 0 ışığı bütün yüzeyin çevresine sarar. |
 | `TwoSidedFoliage` | yukarıdakiler, `subsurfaceColor`, `thickness` | [Yarı saydamlık](#translucency): diffuse ışığın `1 - thickness` kadarı `subsurfaceColor` ile renklenerek öbür tarafa geçer. |
 | `ClearCoat` | yukarıdakiler, `clearCoat`, `clearCoatRoughness` | Tabanın üzerinde, geometrik normal boyunca kendi roughness'ı olan ikinci, dielektrik bir specular lob; taban, kaplamanın yansıttığı ışığı kaybeder. 0 olan `clearCoat`, `Default`'tur. |
-| `Water` | normal, roughness, emission, opacity, `absorption`, `scattering`, `refraction`, `foam` ve köpüğün base colour'ı | [Su](#water): yüzeyin arkasındakiler, yolda bükülmüş, soğurulmuş ve aydınlanmış olarak, dielektrik bir yansımanın altında. |
+| `Water` | normal, roughness, emission, opacity, `absorption`, `scattering`, `refraction`, `caustics`, `causticsSize`, `causticsTime`, `foam` ve köpüğün base colour'ı | [Su](#water): yüzeyin arkasındakiler, yolda bükülmüş, soğurulmuş ve aydınlanmış olarak, dielektrik bir yansımanın altında. |
 
 Ek alanların varsayılanları yüzeyi olduğu gibi bırakır: `thickness` 1, `clearCoat` 0; soğurma, saçılma ve köpük
 yok. Sarılan ışık yalnızca
@@ -544,7 +544,8 @@ yansıtır. Suyun yüksekliğine düz bir Mesh yerleştirin, kıyının içine k
     "clearColor": [0.42, 0.6, 0.44], "clearDepth": 2.5,
     "murkColor": [0.24, 0.3, 0.18], "murk": 0.3,
     "waveSize": 0.8, "waveSteepness": 0.1,
-    "flow": [0.4, 0.1]
+    "flow": [0.4, 0.1],
+    "foam": 0.5, "causticsSize": 0.4
   }
 }
 ```
@@ -559,12 +560,20 @@ yansıtır. Suyun yüksekliğine düz bir Mesh yerleştirin, kıyının içine k
 | `waveSize`, `waveSteepness`, `waveSpeed` | 1,2, 0,12, 1 | En uzun dalgacıkların tepeden tepeye uzunluğu (metre), eğimleri ve zamanlarının hızı. |
 | `flow` | 0, 0 | Dalgacıkları taşıyan akıntı; dünyanın X ve Z eksenlerinde saniyede metre. |
 | `flowMap`, `flowMapSpeed` | yok, 0 | Kırmızı ve yeşili X ve Z yönündeki akıntıyı tutan bir Texture (0,5: akıntı yok) ve Texture tam doluyken hızı; kıvrılan dereler için. |
+| `foam`, `foamDepth`, `foamColor` | 0, 0,15, beyaz | Kıyıda ve suda duran şeylerin çevresinde ne kadar köpük biriktiği, kaç metre derinliğe kadar biriktiği ve rengi. |
+| `foamMap` | yok | Kırmızısı açık sudaki köpüğü tutan bir Texture; bir bendin ya da değirmen çarkının dibi için. |
+| `caustics`, `causticsSize` | 1, 0,6 | Dalgacıkların yatakta topladığı güneş ışığı çizgilerinin gücü (0: yok) ve aralarındaki metre. |
 
 - **Dalgacıklar sahnenin `Wind`'iyle ilerler**; onları onun saati oynatır. `Wind`'i olmayan bir sahnede su durur.
 - **Yansımalar** [ekran uzayı yansımalarının](#screen-space-reflections) ayarlarını kullanır; ekranda olmayan şeyler
   [yansıma probe'larından](reflection-probes.md) ve gökyüzünden gelir. Ağaç altındaki ya da duvarlar arasındaki suyun
   yakınına bir probe koyun. `PostProcessSettings::reflections` kapatılınca probe'lar ve gökyüzü kalır.
 - **Sudaki ışık**: güneş ve her lamba, gölgeleriyle birlikte sudaki bulanıklığı aydınlatır.
+- **Kostikler**, güneşin (`DirectionalLight` ya da gökyüzünün güneşi ve ayı) yüzeye vurduğu yerde yatağın üzerinde
+  gezinir: yüzeyin hemen altında zayıf, `causticsSize` metrenin yaklaşık iki katında en keskin, çok derinde siliktir.
+  Lambaların ve gökyüzünün ışığı düz kalır. Yüzeyin içinden görünen yatağa aittirler. Su altında geçen bir sahnede
+  yatağın kendi Material Shader'ı `baseColor` değerini `illusion/WaterCaustics.slang` dosyasındaki
+  `waterCaustics()` ile çarpsın.
 - **Aşağıdan bakınca** yukarıdaki dünya yuvarlak bir pencerede görünür, yüzeyin kalanı suyu yansıtır. Bunun için
   Material'i `doubleSided` yapın; su altında geçen bir sahnede yüzeyin altını bir `VolumetricFog` ile doldurun.
 - Su, Material'in `alphaMode` değeri ne olursa olsun bütün opak yüzeylerden sonra çizilir. Gölge düşürmez, decal almaz ve

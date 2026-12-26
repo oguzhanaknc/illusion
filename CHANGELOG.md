@@ -18,6 +18,10 @@ version changes are in the contributor guide ("Versions and releases"). The vers
 - Contact shadows of the sun and moon of a `SkyAtmosphere` (SHADOW-5): `SkyAtmosphere::contactShadows`, on by default,
   so scenes with one get them now. The module API version is 28. Contact shadows of the sun and moon end at
   `ContactShadowSettings::maxDistance`, and probe captures and bakes draw none.
+- Foam and caustics for water (WATER-2, ADR 0078): `builtin:/shader/water` gathers foam at the shore, around what stands in
+  the water and where a `foamMap` says, and the sun draws moving lines of light on the bed (`caustics`, on by default;
+  `SurfaceOutput::caustics`, `causticsSize`, `causticsTime`). `illusion/WaterCaustics.slang` gives the pattern to the shaders of beds in
+  scenes under water.
 - Water (WATER-1, ADR 0078): the material shader `builtin:/shader/water` for lakes and streams on any mesh, seen through to
   the bed with refraction, coloured by its depth, with soft shores, reflections, wind ripples and currents, lit by every
   light of the scene. It is a shader of the new shading model `Water` (`ShadingModel::Water`; `SurfaceInput::waterDepth`,

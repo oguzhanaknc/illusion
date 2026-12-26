@@ -473,7 +473,35 @@ struct WaterLight
     WaterColumn column;
     float3 radiance; // from what lies behind, and scattered by the water; the lights add theirs
     float share;     // of it that passes the surface
+    float3 bed;      // the part of what lies behind that the lights reach through the water, for the caustics
+    float3 bedPosition;
+    float bedLuminance; // of what lies there, before the water takes its part
+    float direct;    // luminance of the light on the bed that ripples can gather: that of the brightest sun, unshadowed
+    float around;    // and of all other light
+    uint sun;        // that sun's index
 };
+
+float waterLuminance(float3 color)
+{
+    return dot(color, float3(0.2126, 0.7152, 0.0722));
+}
+
+// Counts the light of the sun @p i of irradiance @p irradiance on the bed. Of several only the brightest is gathered;
+// the shadows do not count for which that is, or the lines would jump at their edges.
+void countSun(inout WaterLight water, float3 side, uint i, float3 toLight, float3 irradiance)
+{
+    const float light = waterLuminance(irradiance) * saturate(dot(side, toLight));
+    if (light > water.direct)
+    {
+        water.around += water.direct;
+        water.direct = light;
+        water.sun = i;
+    }
+    else
+    {
+        water.around += light;
+    }
+}
 
 // Prepares @p surface (whose albedo becomes the foam's) and @p output's water for the frame's lights and returns the
 // light of the surroundings on the surface: what it mirrors and the lit foam.
@@ -492,6 +520,12 @@ float3 waterSurroundings(VertexOutput input, SurfaceInput surfaceIn, SurfaceOutp
     surface.f0 = kWaterF0.xxx;
     const float cosine = max(dot(surface.normal, view), 1e-3);
     const float3 ambient = waterAmbient(surface.position, side, view);
+    water.bed = float3(0.0, 0.0, 0.0);
+    water.bedPosition = surface.position;
+    water.bedLuminance = 0.0;
+    water.direct = 0.0;
+    water.around = kPi * waterLuminance(ambient);
+    water.sun = 0u;
     const float4 reflection = waterReflection(surface.position, side, mirrored, roughness, pixel);
 
     water.column.scattering = max(output.scattering, 0.0);
@@ -524,9 +558,11 @@ float3 waterSurroundings(VertexOutput input, SurfaceInput surfaceIn, SurfaceOutp
     water.column.distance = seen.distance;
     water.column.viewCosine = down;
     // Light passes the water twice, down to the bed and up along the view.
-    water.radiance = seen.radiance * exp(-water.column.extinction * seen.distance * (1.0 + down));
+    water.bed = seen.radiance * exp(-water.column.extinction * seen.distance * (1.0 + down));
+    water.bedPosition = seen.position;
+    water.bedLuminance = waterLuminance(seen.radiance);
     // The sky over the whole hemisphere, as one light at its mean height.
-    water.radiance += 2.0 * kPi * ambient * waterScatter(water.column, 0.6);
+    water.radiance = 2.0 * kPi * ambient * waterScatter(water.column, 0.6);
     const float2 brdf = g_brdfLut.SampleLevel(g_clampSampler, float2(cosine, roughness), 0.0).xy;
     water.share = (1.0 - kWaterF0 * brdf.x - brdf.y) * (1.0 - foam);
     return environmentLighting(surface, roughness, 1.0, reflection);
@@ -614,6 +650,7 @@ float3 shadeSurface(VertexOutput input, SurfaceInput surfaceIn, SurfaceOutput ou
 #if defined(ILLUSION_SHADES_WATER)
             water.radiance += waterScatteredLight(water.column, surfaceIn.normal, -light.direction.xyz,
                                                   light.color.rgb * visibility);
+            countSun(water, surfaceIn.normal, i, -light.direction.xyz, light.color.rgb);
 #endif
         }
         const float viewDepth = dot(input.worldPosition - g_view.cameraPosition.xyz, g_view.cameraForward.xyz);
@@ -644,11 +681,30 @@ float3 shadeSurface(VertexOutput input, SurfaceInput surfaceIn, SurfaceOutput ou
 #if defined(ILLUSION_SHADES_WATER)
                 water.radiance += waterScatteredLight(water.column, surfaceIn.normal, direction,
                                                       light.color.rgb * attenuation);
+                water.around += waterLuminance(light.color.rgb * attenuation) * saturate(dot(surfaceIn.normal, direction));
 #endif
             }
         }
 #if defined(ILLUSION_SHADES_WATER)
-        color += water.radiance * water.share;
+        const float pixelSize = max(length(ddx(input.worldPosition)), length(ddy(input.worldPosition)));
+        if (output.caustics > 0.0 && water.direct > 0.0)
+        {
+            const float3 toSun = -g_view.directional[water.sun].direction.xyz;
+            // The bed may lie in a shadow that the surface above it is not in.
+            const float sunlight =
+                water.direct *
+                (water.sun == shadowedLight ? shadowVisibility(water.bedPosition, surfaceIn.normal, input.position.xy)
+                                            : 1.0);
+            const float light = bedCaustics(water.bedPosition, input.worldPosition, surfaceIn.normal, toSun,
+                                            output.causticsSize, output.causticsTime, pixelSize);
+            // What is brighter than white under this light glows by itself.
+            const float reflected =
+                saturate((sunlight + water.around) / max(kPi * water.bedLuminance, 1e-4));
+            water.bed *= max(1.0 + output.caustics * reflected * sunlight / max(sunlight + water.around, 1e-4) *
+                                       (light - 1.0),
+                             0.0);
+        }
+        color += (water.radiance + water.bed) * water.share;
 #endif
     }
     color += emission;

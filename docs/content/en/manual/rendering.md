@@ -331,7 +331,7 @@ pays nothing for the others; Materials of different models mix freely in a frame
 | `Subsurface` | the above, `subsurfaceColor`, `thickness` | Diffuse light wraps past the terminator; the light beyond Lambert's is tinted by `subsurfaceColor`. A `thickness` of 1 wraps nothing (like `Default`), 0 wraps the light around the whole surface. |
 | `TwoSidedFoliage` | the above, `subsurfaceColor`, `thickness` | [Translucency](#translucency): `1 - thickness` of the diffuse light passes to the other side, tinted by `subsurfaceColor`. |
 | `ClearCoat` | the above, `clearCoat`, `clearCoatRoughness` | A second, dielectric specular lobe over the base along the geometric normal, with its own roughness; the base loses the light the coat reflects. A `clearCoat` of 0 is `Default`. |
-| `Water` | normal, roughness, emission, opacity, `absorption`, `scattering`, `refraction`, `foam` and the foam's base colour | [Water](#water): what lies behind the surface, bent, absorbed and lit on its way, under a dielectric reflection. |
+| `Water` | normal, roughness, emission, opacity, `absorption`, `scattering`, `refraction`, `caustics`, `causticsSize`, `causticsTime`, `foam` and the foam's base colour | [Water](#water): what lies behind the surface, bent, absorbed and lit on its way, under a dielectric reflection. |
 
 The extra fields default to values that leave a surface as it was: `thickness` 1, `clearCoat` 0, no absorption, scattering
 or foam. Wrapped light
@@ -529,7 +529,8 @@ parameters:
     "clearColor": [0.42, 0.6, 0.44], "clearDepth": 2.5,
     "murkColor": [0.24, 0.3, 0.18], "murk": 0.3,
     "waveSize": 0.8, "waveSteepness": 0.1,
-    "flow": [0.4, 0.1]
+    "flow": [0.4, 0.1],
+    "foam": 0.5, "causticsSize": 0.4
   }
 }
 ```
@@ -544,6 +545,9 @@ parameters:
 | `waveSize`, `waveSteepness`, `waveSpeed` | 1.2, 0.12, 1 | Metres from crest to crest of the longest ripples, their slope and the speed of their time. |
 | `flow` | 0, 0 | A current that carries the ripples, in metres per second along the world's X and Z. |
 | `flowMap`, `flowMapSpeed` | none, 0 | A Texture whose red and green hold the current along X and Z (0.5: none) and its speed where the Texture is full, for streams that bend. |
+| `foam`, `foamDepth`, `foamColor` | 0, 0.15, white | How much foam gathers at the shore and around what stands in the water, up to which depth in metres, and its colour. |
+| `foamMap` | none | A Texture whose red holds foam in open water, for the foot of a weir or a mill wheel. |
+| `caustics`, `causticsSize` | 1, 0.6 | Strength of the lines of sunlight that the ripples gather on the bed (0: none), and metres between them. |
 
 - **The ripples run with the scene's `Wind`**, whose clock moves them. A scene without a `Wind` has water that stands
   still.
@@ -551,6 +555,10 @@ parameters:
   comes from [reflection probes](reflection-probes.md) and the sky. Place a probe near water that stands under trees or
   between walls. `PostProcessSettings::reflections` turned off leaves the probes and the sky.
 - **Light in the water**: the sun and every lamp light the murk, with their shadows.
+- **Caustics** move over the bed where the sun (a `DirectionalLight` or the sky's sun and moon) shines on the surface: weak
+  just under it, sharpest at about twice `causticsSize` metres and faint far below. The light of lamps and of the sky
+  stays even. They belong to a bed that is seen through the surface. In a scene under water, let the bed's own material
+  shader multiply its `baseColor` by `waterCaustics()` of `illusion/WaterCaustics.slang`.
 - **From below**, the world above shows in a round window and the rest of the surface mirrors the water. Make the Material
   `doubleSided` for that, and fill the space under the surface with a `VolumetricFog` in a scene under water.
 - Water is drawn after all opaque surfaces, whatever the Material's `alphaMode` is. It casts no shadow, receives no decals,

@@ -175,11 +175,9 @@ struct Fixture
         MaterialDesc desc;
         desc.shader = resources->waterShader();
         desc.parameters.doubleSided = true;
-        desc.shaderParameters = {{"clearColor", {1.0f, 1.0f, 1.0f}},
-                                 {"murk", {0.0f}},
-                                 {"shoreFade", {0.0f}},
-                                 {"waveSteepness", {0.0f}},
-                                 {"refraction", {0.0f}}};
+        desc.shaderParameters = {
+            {"clearColor", {1.0f, 1.0f, 1.0f}}, {"murk", {0.0f}},       {"shoreFade", {0.0f}},
+            {"waveSteepness", {0.0f}},          {"refraction", {0.0f}}, {"caustics", {0.0f}}};
         for (ShaderParameterValue& value : parameters)
         {
             std::erase_if(desc.shaderParameters,
@@ -429,6 +427,39 @@ TEST_CASE("water mirrors what stands behind it in the first frame")
     CHECK(without.x < 0.05f);
 }
 
+TEST_CASE("water mirrors what its rays pass behind without holes")
+{
+    Fixture fixture;
+    World world;
+    fixture.addBox(world, Vec3(-4.0f, -1.2f, -4.0f), Vec3(4.0f, -1.0f, 4.0f), fixture.matte(Vec3(0.0f)));
+    fixture.addBox(world, Vec3(-3.0f, 1.69f, -10.1f), Vec3(3.0f, 1.9f, -10.0f),
+                   fixture.matte(Vec3(0.0f), Vec3(10.0f, 0.0f, 0.0f)));
+    fixture.addWater(world, fixture.water({{"roughness", {0.0f}},
+                                           {"clearColor", {0.001f, 0.001f, 0.001f}},
+                                           {"clearDepth", {0.01f}}}));
+    const Vec3 eye(0.0f, 0.75f, 3.5f);
+    fixture.lookFrom(eye, Vec3(0.0f, 0.5f, -4.0f));
+    SceneRendererDesc desc = description(false);
+    desc.post.reflections.enabled = true;
+    desc.post.reflections.maxDistance = 60.0f;
+    auto renderer = SceneRenderer::create(*fixture.device, *fixture.resources, desc);
+    REQUIRE(renderer != nullptr);
+    fixture.render(*renderer, world);
+    // The rays from here pass below the board and are behind it on the screen two metres later, where steps
+    // of some pixels would hit it and those of others miss it.
+    f32 least = 1.0e9f;
+    f32 most = 0.0f;
+    for (int i = -12; i <= 12; ++i)
+    {
+        const f32 red = fixture.radiance(*renderer, Vec3(0.08f * static_cast<f32>(i), 0.0f, -1.0f)).x;
+        least = std::min(least, red);
+        most = std::max(most, red);
+    }
+    INFO("least ", least, ", most ", most);
+    CHECK(most > 0.3f);
+    CHECK(least > 0.8f * most);
+}
+
 TEST_CASE("from below, water shows the world above only within its window")
 {
     Fixture fixture;
@@ -573,6 +604,9 @@ TEST_CASE("a rippled pond looks the same in the bound and the bindless path")
                                                {"murk", {0.25f}},
                                                {"shoreFade", {0.1f}},
                                                {"waveSteepness", {0.12f}},
+                                               {"foam", {0.8f}},
+                                               {"foamDepth", {0.2f}},
+                                               {"caustics", {1.0f}},
                                                {"refraction", {1.0f}}}));
         fixture.lookFrom(Vec3(0.2f, 1.4f, 3.4f), Vec3(-0.1f, -0.1f, 0.0f));
         fixture.render(*renderer, world);
@@ -660,4 +694,152 @@ TEST_CASE("a turning wind does not push the ripples of a distant lake about")
     world.get<WindState>(wind).time += 0.2f;
     fixture.render(*renderer, world);
     CHECK(differingPixels(fixture.image(), before, 24) > kSize * kSize / 20);
+}
+
+TEST_CASE("ripples gather the sunlight on the bed into lines without making it brighter as a whole")
+{
+    Fixture fixture;
+    World world;
+    fixture.addBox(world, Vec3(-4.0f, -1.2f, -4.0f), Vec3(4.0f, -1.0f, 4.0f), fixture.matte(Vec3(0.5f)));
+    const Entity sun = addSun(world, Vec3(-1.0f, -1.0f, 0.0f)); // its mirror image is out of the view
+    const Entity water = fixture.addWater(world, fixture.water());
+    const MaterialHandle even = fixture.water({{"waveSteepness", {0.05f}}});
+    const MaterialHandle gathered =
+        fixture.water({{"caustics", {1.0f}}, {"causticsSize", {0.5f}}, {"waveSteepness", {0.05f}}});
+    auto renderer = SceneRenderer::create(*fixture.device, *fixture.resources, description(false));
+    REQUIRE(renderer != nullptr);
+    fixture.lookFrom(Vec3(0.0f, 4.0f, 0.01f), Vec3(0.0f));
+    struct Light
+    {
+        f32 mean = 0.0f;
+        f32 darkest = 1000.0f;
+        f32 brightest = 0.0f;
+    };
+    const auto measure = [&](MaterialHandle material) {
+        world.get<RenderMesh>(water).material = material;
+        fixture.render(*renderer, world);
+        Light light;
+        constexpr int kSide = 16;
+        for (int i = 0; i < kSide * kSide; ++i)
+        {
+            const Vec3 point(static_cast<f32>(i % kSide) * 0.2f - 1.5f, 0.0f,
+                             static_cast<f32>(i / kSide) * 0.2f - 1.5f);
+            const f32 value = luminance(fixture.radiance(*renderer, point));
+            light.mean += value / static_cast<f32>(kSide * kSide);
+            light.darkest = std::min(light.darkest, value);
+            light.brightest = std::max(light.brightest, value);
+        }
+        return light;
+    };
+    const Light flat = measure(even);
+    const Light lines = measure(gathered);
+    INFO("mean ", flat.mean, " / ", lines.mean, ", from ", lines.darkest, " to ", lines.brightest);
+    CHECK(lines.mean == doctest::Approx(flat.mean).epsilon(0.15));
+    CHECK(lines.darkest < 0.7f * flat.mean);
+    CHECK(lines.brightest > 1.8f * flat.mean);
+
+    // Flat water gathers nothing.
+    const MaterialHandle still = fixture.water({{"caustics", {1.0f}}});
+    CHECK(measure(still).brightest < 1.1f * flat.mean);
+
+    // A lamp is too near and the sky too wide to be gathered.
+    world.destroy(sun);
+    Transform lamp;
+    lamp.position = Vec3(0.0f, 3.0f, 0.0f);
+    PointLight light;
+    light.intensity = 30.0f;
+    light.range = 10.0f;
+    world.create(lamp, light);
+    const Light lampFlat = measure(even);
+    const Light lampLines = measure(gathered);
+    CHECK(lampLines.mean == doctest::Approx(lampFlat.mean).epsilon(0.001));
+    CHECK(lampLines.brightest == doctest::Approx(lampFlat.brightest).epsilon(0.001));
+}
+
+TEST_CASE("no caustics run through a shadow on the bed")
+{
+    Fixture fixture;
+    World world;
+    const MaterialHandle grey = fixture.matte(Vec3(0.5f));
+    fixture.addBox(world, Vec3(-4.0f, -1.2f, -4.0f), Vec3(4.0f, -1.0f, 4.0f), grey);
+    // A wall that ends under the surface: the water over its shadow is in the sun.
+    fixture.addBox(world, Vec3(0.5f, -1.0f, -4.0f), Vec3(0.6f, -0.05f, 4.0f), grey);
+    Transform sun;
+    sun.rotation = glm::quatLookAt(glm::normalize(Vec3(-1.0f, -1.0f, 0.0f)), Vec3(0, 0, 1));
+    world.create(sun, DirectionalLight{});
+    const Entity water = fixture.addWater(world, fixture.water());
+    SceneRendererDesc desc = description(false);
+    desc.ambient = Vec3(0.3f);
+    desc.shadows.enabled = true;
+    auto renderer = SceneRenderer::create(*fixture.device, *fixture.resources, desc);
+    REQUIRE(renderer != nullptr);
+    fixture.lookFrom(Vec3(0.0f, 4.0f, 0.01f), Vec3(0.0f));
+    const auto across = [&](f32 caustics, f32 x) {
+        world.get<RenderMesh>(water).material =
+            fixture.water({{"caustics", {caustics}}, {"causticsSize", {0.5f}}, {"waveSteepness", {0.05f}}});
+        fixture.render(*renderer, world);
+        std::array<f32, 16> light{};
+        for (usize i = 0; i < light.size(); ++i)
+        {
+            const f32 z = static_cast<f32>(i) * 0.2f - 1.5f;
+            light.at(i) = luminance(fixture.radiance(*renderer, Vec3(x, -1.0f, z)));
+        }
+        return light;
+    };
+    const auto largestChange = [&](f32 x) {
+        const std::array<f32, 16> even = across(0.0f, x);
+        const std::array<f32, 16> gathered = across(1.0f, x);
+        f32 change = 0.0f;
+        for (usize i = 0; i < even.size(); ++i)
+        {
+            change = std::max(change, std::abs(gathered.at(i) - even.at(i)) / even.at(i));
+        }
+        return change;
+    };
+    CHECK(largestChange(0.0f) < 0.03f);
+    CHECK(largestChange(-1.2f) > 0.3f);
+}
+
+TEST_CASE("foam gathers where the water is shallow and where the foam map says")
+{
+    Fixture fixture;
+    World world;
+    const MaterialHandle bed = fixture.matte(Vec3(0.02f));
+    fixture.addBox(world, Vec3(-4.0f, -0.25f, -4.0f), Vec3(0.0f, -0.05f, 4.0f), bed);
+    fixture.addBox(world, Vec3(0.0f, -1.2f, -4.0f), Vec3(4.0f, -1.0f, 4.0f), bed);
+    addSun(world, Vec3(-1.0f, -1.0f, 0.0f)); // its mirror image is out of the view
+    const Entity water = fixture.addWater(world, fixture.water());
+    auto renderer = SceneRenderer::create(*fixture.device, *fixture.resources, description(false));
+    REQUIRE(renderer != nullptr);
+    fixture.lookFrom(Vec3(0.0f, 5.0f, 0.01f), Vec3(0.0f));
+    // The share of bright pixels on the shallow and on the deep side.
+    const auto foam = [&](MaterialHandle material) {
+        world.get<RenderMesh>(water).material = material;
+        fixture.render(*renderer, world);
+        const std::vector<std::byte> image = fixture.image();
+        std::array<f32, 2> share{};
+        for (usize i = 0; i < image.size() / 4; ++i)
+        {
+            const usize side = i % kSize < kSize / 2 ? 0 : 1;
+            share.at(side) += std::to_integer<int>(image[i * 4]) > 100 ? 2.0f / (kSize * kSize) : 0.0f;
+        }
+        return share;
+    };
+    const std::array<f32, 2> none = foam(fixture.water());
+    CHECK(none[0] == 0.0f);
+    CHECK(none[1] == 0.0f);
+    const std::array<f32, 2> shore = foam(fixture.water({{"foam", {1.0f}}, {"foamDepth", {0.15f}}}));
+    INFO("shallow ", shore[0], ", deep ", shore[1]);
+    CHECK(shore[0] > 0.15f);
+    CHECK(shore[0] < 0.95f); // lace, not a sheet
+    CHECK(shore[1] == 0.0f);
+
+    Image white;
+    white.data.assign(4, std::byte{255});
+    white.mips.push_back({1, 1, 0, 4});
+    MaterialDesc desc;
+    desc.shader = fixture.resources->waterShader();
+    desc.shaderTextures.push_back({"foamMap", fixture.resources->createTexture(white, "Foam map")});
+    const std::array<f32, 2> open = foam(fixture.resources->createMaterial(desc));
+    CHECK(open[1] > 0.5f);
 }
