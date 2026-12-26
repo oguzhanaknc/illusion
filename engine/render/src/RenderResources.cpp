@@ -980,6 +980,7 @@ struct RenderResources::Impl
         material.alphaMode = material.water ? AlphaMode::Blend : desc.parameters.alphaMode;
         material.doubleSided = desc.parameters.doubleSided;
         material.moves = parts.moves;
+        material.moveReach = shaders[parts.shader].layout.maxWorldOffset;
         material.terrain = parts.terrain;
         material.decal = shaders[parts.shader].layout.decalChannels != DecalChannels::None;
         material.receiveDecals = desc.receiveDecals;
@@ -1058,6 +1059,7 @@ struct RenderResources::Impl
         gpu.layout.shadingModel = asset.shadingModel;
         gpu.layout.decalChannels = asset.decalChannels;
         gpu.layout.worldOffset = asset.worldOffset;
+        gpu.layout.maxWorldOffset = asset.maxWorldOffset;
         gpu.layout.terrain = asset.terrain;
         gpu.layout.parameterBytes = asset.parameterBytes;
         gpu.layout.parameters = asset.parameters;
@@ -1230,6 +1232,7 @@ MeshHandle RenderResources::createMesh(const MeshData& mesh, const char* debugNa
     gpu.vertexCount = vertices;
     gpu.indexCount = indices;
     gpu.submeshes = mesh.submeshes;
+    gpu.clusters = ShadowClusters(mesh);
     ILL_ASSERT(mesh.skin.empty() || mesh.skin.size() == mesh.vertices.size(),
                "createMesh: the skin stream must be parallel to the vertices");
     ILL_ASSERT(mesh.colors.empty() || mesh.colors.size() == mesh.vertices.size(),

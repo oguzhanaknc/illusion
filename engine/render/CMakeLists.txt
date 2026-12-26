@@ -27,6 +27,7 @@ add_library(illusion_render STATIC
     src/RenderResources.cpp
     src/SceneRenderer.cpp
     src/ShadowCache.cpp
+    src/ShadowCaster.cpp
     src/GrassPlacement.cpp
     src/GrassRenderer.cpp
     src/Shadows.cpp

@@ -216,6 +216,7 @@ TEST_CASE("a material shader compiles into every pass and alpha mode with its pa
     CHECK(shader.source == "game:/materials/glow.shader");
     CHECK(shader.shadingModel == ShadingModel::Unlit);
     CHECK(shader.worldOffset);
+    CHECK(shader.maxWorldOffset == 0.0f); // the shader does not say
     CHECK(shader.compilerVersion == sharedCompiler().compilerVersion());
     CHECK(shader.libraryHash == sharedCompiler().libraryHash());
 
@@ -518,6 +519,26 @@ TEST_CASE("Parameters larger than 256 bytes, with too many textures or an unknow
     {
         checkError("[ShadingModel(\"Toon\")]\n" + withParameters(""), 2, 8, "unknown shading model 'Toon'");
     }
+    SUBCASE("a farthest world offset without worldOffset()")
+    {
+        checkError("[MaxWorldOffset(0.1)]\n" + withParameters(""), 1, 2, "needs worldOffset()");
+    }
+    SUBCASE("a farthest world offset that is no distance")
+    {
+        checkError("[MaxWorldOffset(-0.1)]\n" + withParameters(""), 1, 2, "above zero");
+    }
+}
+
+TEST_CASE("[MaxWorldOffset] tells how far a shader moves its vertices")
+{
+    const std::string source = std::string("[MaxWorldOffset(0.25)]\n") + std::string(kPlainShader) +
+                               "\nfloat3 worldOffset(WorldOffsetInput input)\n{\n"
+                               "    return float3(0.25 * sin(input.time), 0.0, 0.0);\n}\n";
+    const ShaderCompileResult result = sharedCompiler().compile("game:/far.shader", source);
+    INFO(describe(result));
+    REQUIRE(result.succeeded());
+    CHECK(result.shader->worldOffset);
+    CHECK(result.shader->maxWorldOffset == 0.25f);
 }
 
 TEST_CASE("warnings of a shader that compiles are reported once")

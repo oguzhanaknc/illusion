@@ -2783,6 +2783,11 @@ change the image visibly.
   default; PROBE-4 gave them to the other lights only). Done: a small caster's contact shadow by day and by night, none
   while the atmosphere casts no shadows, none beyond `maxDistance` and none in probe bakes (GPU tests); the showcase
   sets the field.
+- ✅ SHADOW-6: Less geometry in the shadow maps of point lights (ADR 0077), for a lantern that the player carries: tight
+  boxes per cube face, clusters of 256 triangles, levels of detail by the light's texels, and `[MaxWorldOffset]` for
+  material shaders that move vertices. Done: every visible vertex drawn for random lights, faces and casters (unit
+  tests); the same image bit for bit with and without clusters (GPU tests); benchmark
+  `render/point-shadow-clusters-100`.
 
 ## M9 — Upscaling and frame generation
 

@@ -8,6 +8,7 @@
 #include "ReflectionProbes.hpp"
 #include "RenderResourcesImpl.hpp"
 #include "ShadowCache.hpp"
+#include "ShadowCaster.hpp"
 #include "VolumetricFogRenderer.hpp"
 
 #include <illusion/animation/AnimationComponents.hpp>
@@ -255,8 +256,18 @@ struct DecalSource
 constexpr u32 kCameraPass = 1;
 static_assert(kShadowViews + 1 <= 32);
 
+// The bits of the six cube faces of shadowed point light @p light.
+constexpr u32 pointPasses(u32 light) noexcept
+{
+    return ((1u << kPointShadowFaces) - 1u) << (1u + kMaxShadowCascades + light * kPointShadowFaces);
+}
+
 // DrawItem::skinned of an instance drawn from the shared vertex pool.
 constexpr u32 kRigid = ~0u;
+
+// DrawItem::pointLevels.
+constexpr u32 kPointFading = 0x80;
+static_assert(kMaxSubmeshLods < kPointFading);
 
 struct DrawItem
 {
@@ -273,8 +284,24 @@ struct DrawItem
     // First vertex of its range in the skinned vertex buffers (ADR 0059), or kRigid.
     u32 skinned = kRigid;
     [[nodiscard]] bool isSkinned() const noexcept { return skinned != kRigid; }
+    // Per shadowed point light: the level its map draws, with kPointFading while that cross-fades too.
+    std::array<u8, kMaxShadowedPointLights> pointLevels{};
 
-    // The index range this item draws.
+    // The level of detail in a shadow view, and whether it cross-fades there.
+    [[nodiscard]] u32 lodIn(u32 shadowView) const noexcept
+    {
+        return shadowView < kMaxShadowCascades
+                   ? lod
+                   : pointLevels[(shadowView - kMaxShadowCascades) / kPointShadowFaces] & ~kPointFading;
+    }
+    [[nodiscard]] bool fadingIn(u32 shadowView) const noexcept
+    {
+        return shadowView < kMaxShadowCascades
+                   ? fading()
+                   : (pointLevels[(shadowView - kMaxShadowCascades) / kPointShadowFaces] & kPointFading) != 0;
+    }
+
+    // The index range this item draws outside the shadow views.
     [[nodiscard]] SubmeshLod range() const noexcept { return mesh->submeshes[submesh].level(lod); }
 };
 
@@ -964,13 +991,23 @@ struct SceneRenderer::Impl
     void prepareCasterVolumes(const RenderView& view, const GpuViewConstants& constants);
     // `passes` without the shadow views in which the shadow of a caster with these bounds is not seen.
     [[nodiscard]] u32 dropUnseenShadows(u32 passes, const Sphere& bounds) const noexcept;
+    // How far outside the volume of a point light's casters one that reaches @p reach from the light may be.
+    [[nodiscard]] f32 pointCasterMargin(u32 light, f32 reach) const noexcept;
+    // The cube faces of the shadowed point light @p light, as pass bits, that draw a caster whose shadow is
+    // seen.
+    [[nodiscard]] u32 pointCasterPasses(u32 light, const ShadowCasterBox& box) const noexcept;
     [[nodiscard]] bool shadowViewActive(u32 shadowView) const noexcept
     {
         return shadowView < kMaxShadowCascades
                    ? shadowView < cascades.count
                    : shadowView - kMaxShadowCascades < pointShadowCount * kPointShadowFaces;
     }
-    void sortShadowCasters(std::span<u32> order) const;
+    void sortShadowCasters(std::span<u32> order, u32 shadowView) const;
+    // The clusters of a caster in a point light's map; none when it is drawn whole.
+    [[nodiscard]] std::span<const ShadowClusters::Cluster> pointClusters(const DrawItem& item,
+                                                                         u32 shadowView) const noexcept;
+    // Tests those clusters against the cube face and the volume of the light's casters.
+    [[nodiscard]] ShadowClusterTest pointClusterTest(const DrawItem& item, u32 shadowView) const noexcept;
     // Draws the casters `order` (items), whose instances start at `instanceOffset`, into `framebuffer`
     // through `scissor`, with the matrix of `shadowView` in the view constants of `bindings`. Returns the
     // draw calls.
@@ -2320,6 +2357,9 @@ void SceneRenderer::Impl::cull(World& world, const RenderView& view, f32 viewpor
         const Sphere bounds = posed != nullptr ? Sphere::fromAabb(*posed) : placed;
         const f32 scale = local.radius > 0.0f ? placed.radius / local.radius : 1.0f;
         u32 passes = frustum.intersects(bounds) ? kCameraPass : 0u;
+        ShadowCasterBox box;
+        bool boxed = false;
+        const f32 moveReach = material->moves ? material->moveReach : 0.0f;
         if (material->alphaMode != AlphaMode::Blend && (renderer.flags & RenderMesh::kCastShadows) != 0)
         {
             const bool cached = keepStill && isStill(entity, matrix, renderer, *mesh, *material, placed,
@@ -2330,6 +2370,7 @@ void SceneRenderer::Impl::cull(World& world, const RenderView& view, f32 viewpor
                               ? (2u << c)
                               : 0u;
             }
+            passes = dropUnseenShadows(passes, bounds);
             // Point light casters: within the light's range, then per cube face.
             for (u32 light = 0; light < pointCount; ++light)
             {
@@ -2343,14 +2384,17 @@ void SceneRenderer::Impl::cull(World& world, const RenderView& view, f32 viewpor
                 {
                     continue;
                 }
-                for (u32 face = 0; face < kPointShadowFaces; ++face)
+                if (!boxed)
                 {
-                    const u32 index = light * kPointShadowFaces + face;
-                    passes |=
-                        pointFaceFrusta[index].intersects(bounds) ? (2u << (kMaxShadowCascades + index)) : 0u;
+                    // Vertices that a material moves may leave the box: by the distance its shader declares,
+                    // or else the sphere has to give them room.
+                    box = material->moves && material->moveReach <= 0.0f ? ShadowCasterBox::fromSphere(bounds)
+                          : posed != nullptr ? ShadowCasterBox::fromAabb(*posed, Mat4(1.0f), moveReach)
+                                             : ShadowCasterBox::fromAabb(submesh.bounds, matrix, moveReach);
+                    boxed = true;
                 }
+                passes |= pointCasterPasses(light, box);
             }
-            passes = dropUnseenShadows(passes, bounds);
         }
         const Vec3 offset = bounds.center - view.position;
         u32 lod = 0;
@@ -2418,6 +2462,33 @@ void SceneRenderer::Impl::cull(World& world, const RenderView& view, f32 viewpor
             outgoing = items[slot];
             outgoing.lod = state.previousLod;
             outgoing.instance.extra[3] = lodFadeCode(state.previousLod, state.fade, true, true) | decalLayers;
+        }
+        for (u32 light = 0; light < pointCount; ++light)
+        {
+            const u32 bits = pointPasses(light);
+            if ((passes & bits) == 0)
+            {
+                continue;
+            }
+            // The light sees some casters from farther away, or in less detail, than the camera does. A
+            // change of this level moves the shadow by less than a texel, so it needs no fade.
+            const u32 coarsest = lodPixelError > 0.0f
+                                     ? pointShadowLod(submesh, scale, box.gap(pointShadows[light].position),
+                                                      desc.shadows.pointResolution,
+                                                      desc.shadows.pointLodTexels * renderer.lodBias)
+                                     : 0u;
+            const u32 level = std::max(state.lod, coarsest);
+            const bool fades = fading && std::max(state.previousLod, coarsest) != level;
+            items[slot].pointLevels.at(light) = static_cast<u8>(level | (fades ? kPointFading : 0u));
+            if (fades)
+            {
+                items[slot + 1].pointLevels.at(light) =
+                    static_cast<u8>(std::max(state.previousLod, coarsest) | kPointFading);
+            }
+            else if (fading)
+            {
+                items[slot + 1].passes &= ~bits;
+            }
         }
         return slot;
     };
@@ -3211,7 +3282,12 @@ void SceneRenderer::Impl::selectPointShadows(const RenderView& view, GpuViewCons
         for (u32 face = 0; face < kPointShadowFaces; ++face)
         {
             gpu.faces[face] = pointShadowFaceMatrix(candidate.position, face, candidate.nearPlane);
-            pointFaceFrusta[slot * kPointShadowFaces + face] = Frustum::fromViewProjection(gpu.faces[face]);
+            Frustum& frustum = pointFaceFrusta[slot * kPointShadowFaces + face];
+            frustum = Frustum::fromViewProjection(gpu.faces[face]);
+            // The projection has no far plane, but nothing beyond the light's range is lit.
+            const Mat4& matrix = gpu.faces[face];
+            const Vec4 along(matrix[0][3], matrix[1][3], matrix[2][3], matrix[3][3]);
+            frustum.planes[5] = Vec4(-Vec3(along), candidate.range - along.w);
         }
         gpu.positionNear = Vec4(candidate.position, candidate.nearPlane);
         gpu.params = Vec4(candidate.bias, desc.shadows.normalBias, candidate.sourceRadius, resolution);
@@ -3263,26 +3339,46 @@ u32 SceneRenderer::Impl::dropUnseenShadows(u32 passes, const Sphere& bounds) con
             passes &= ~bit;
         }
     }
-    constexpr u32 kFaces = (1u << kPointShadowFaces) - 1u;
-    const f32 resolution = static_cast<f32>(std::max(desc.shadows.pointResolution, 1u));
     for (u32 light = 0; light < pointShadowCount; ++light)
     {
-        const u32 bits = kFaces << (1u + kMaxShadowCascades + light * kPointShadowFaces);
-        if ((passes & bits) == 0)
+        const u32 bits = pointPasses(light);
+        if ((passes & bits) != 0)
         {
-            continue;
+            const f32 reach = glm::length(bounds.center - pointShadows[light].position) + bounds.radius;
+            passes &= pointCasters[light].intersects(bounds, pointCasterMargin(light, reach)) ? ~0u : ~bits;
         }
-        // The filter reads up to the border of a face around the receiver, which grows with the distance; the
-        // receiver's normal offset with its own, at most the light's range.
-        const PointShadowCandidate& shadow = pointShadows[light];
-        const f32 reach = glm::length(bounds.center - shadow.position) + bounds.radius;
-        const f32 texel = 2.0f * kPointShadowFaceScale / resolution;
-        const f32 margin = reach * (kPointShadowBorder * 2.0f * kPointShadowFaceScale + 2.0f * texel) +
-                           shadow.range * (std::max(desc.shadows.normalBias, 0.0f) + 1.0f) * texel;
-        if (!pointCasters[light].intersects(bounds, margin))
-        {
-            passes &= ~bits;
-        }
+    }
+    return passes;
+}
+
+// The filter reads up to the border of a face around the receiver, which grows with the distance; the
+// receiver's normal offset with its own, at most the light's range.
+f32 SceneRenderer::Impl::pointCasterMargin(u32 light, f32 reach) const noexcept
+{
+    const f32 texel =
+        2.0f * kPointShadowFaceScale / static_cast<f32>(std::max(desc.shadows.pointResolution, 1u));
+    return reach * (kPointShadowBorder * 2.0f * kPointShadowFaceScale + 2.0f * texel) +
+           pointShadows[light].range * (std::max(desc.shadows.normalBias, 0.0f) + 1.0f) * texel;
+}
+
+u32 SceneRenderer::Impl::pointCasterPasses(u32 light, const ShadowCasterBox& box) const noexcept
+{
+    const PointShadowCandidate& shadow = pointShadows[light];
+    const Vec3 gap = box.gap(shadow.position);
+    if (glm::dot(gap, gap) > shadow.range * shadow.range)
+    {
+        return 0;
+    }
+    const f32 reach = glm::length(glm::abs(box.center - shadow.position) + box.extents());
+    if (!box.intersects(pointCasters[light], pointCasterMargin(light, reach)))
+    {
+        return 0;
+    }
+    u32 passes = 0;
+    for (u32 face = 0; face < kPointShadowFaces; ++face)
+    {
+        const u32 index = light * kPointShadowFaces + face;
+        passes |= box.intersects(pointFaceFrusta[index]) ? 2u << (kMaxShadowCascades + index) : 0u;
     }
     return passes;
 }
@@ -3631,7 +3727,7 @@ void SceneRenderer::Impl::updateAtmosphere(nvrhi::ICommandList* commandList, con
     ++stats.atmosphereUpdates;
 }
 
-void SceneRenderer::Impl::sortShadowCasters(std::span<u32> order) const
+void SceneRenderer::Impl::sortShadowCasters(std::span<u32> order, u32 shadowView) const
 {
     std::sort(order.begin(), order.end(), [&](u32 a, u32 b) {
         const DrawItem& x = items[a];
@@ -3648,12 +3744,34 @@ void SceneRenderer::Impl::sortShadowCasters(std::span<u32> order) const
         {
             return x.submesh < y.submesh;
         }
-        if (x.lod != y.lod)
+        if (x.lodIn(shadowView) != y.lodIn(shadowView))
         {
-            return x.lod < y.lod;
+            return x.lodIn(shadowView) < y.lodIn(shadowView);
         }
-        return x.fading() < y.fading();
+        return x.fadingIn(shadowView) < y.fadingIn(shadowView);
     });
+}
+
+std::span<const ShadowClusters::Cluster> SceneRenderer::Impl::pointClusters(const DrawItem& item,
+                                                                            u32 shadowView) const noexcept
+{
+    if (shadowView < kMaxShadowCascades || item.isSkinned() ||
+        (item.material->moves && item.material->moveReach <= 0.0f))
+    {
+        return {};
+    }
+    return item.mesh->clusters.of(item.submesh, item.lodIn(shadowView));
+}
+
+ShadowClusterTest SceneRenderer::Impl::pointClusterTest(const DrawItem& item, u32 shadowView) const noexcept
+{
+    const u32 face = shadowView - kMaxShadowCascades;
+    const u32 light = face / kPointShadowFaces;
+    const f32 moveReach = item.material->moves ? item.material->moveReach : 0.0f;
+    const f32 reach =
+        glm::length(item.bounds.center - pointShadows[light].position) + item.bounds.radius + moveReach;
+    return ShadowClusterTest(pointFaceFrusta[face], pointCasters[light], pointCasterMargin(light, reach),
+                             item.instance.world, moveReach);
 }
 
 u32 SceneRenderer::Impl::drawShadows(nvrhi::ICommandList* commandList, std::span<const u32> order,
@@ -3675,7 +3793,8 @@ u32 SceneRenderer::Impl::drawShadows(nvrhi::ICommandList* commandList, std::span
         {
             const DrawItem& next = items[order[end]];
             if (shadowMaterial(next) != own || next.mesh != first.mesh || next.submesh != first.submesh ||
-                next.lod != first.lod || next.fading() != first.fading() || next.isSkinned())
+                next.lodIn(shadowView) != first.lodIn(shadowView) ||
+                next.fadingIn(shadowView) != first.fadingIn(shadowView) || next.isSkinned())
             {
                 break;
             }
@@ -3684,8 +3803,8 @@ u32 SceneRenderer::Impl::drawShadows(nvrhi::ICommandList* commandList, std::span
         // Cross-fading casters dither in the material's fragment shader; the others write depth only.
         const MaterialFragment fragment = own != nullptr && own->alphaMode == AlphaMode::Mask
                                               ? MaterialFragment::Mask
-                                          : first.fading() ? MaterialFragment::Opaque
-                                                           : MaterialFragment::Engine;
+                                          : first.fadingIn(shadowView) ? MaterialFragment::Opaque
+                                                                       : MaterialFragment::Engine;
         nvrhi::IGraphicsPipeline* pipeline = materialPipeline(
             own != nullptr ? own->shader : resources->standardShader().index,
             point ? MaterialPipeline::PointShadow : MaterialPipeline::Shadow, fragment, false);
@@ -3710,15 +3829,42 @@ u32 SceneRenderer::Impl::drawShadows(nvrhi::ICommandList* commandList, std::span
             state.viewport.scissorRects[0] = *scissor;
         }
         commandList->setGraphicsState(state);
-        const ShadowPush push{instanceOffset + begin, shadowView};
-        commandList->setPushConstants(&push, sizeof(push));
-        const SubmeshLod range = first.range();
-        commandList->drawIndexed(nvrhi::DrawArguments()
-                                     .setVertexCount(range.indexCount)
-                                     .setInstanceCount(end - begin)
-                                     .setStartIndexLocation(first.mesh->indexOffset + range.indexOffset)
-                                     .setStartVertexLocation(baseVertex(first)));
-        ++drawCalls;
+        const SubmeshLod range = first.mesh->submeshes[first.submesh].level(first.lodIn(shadowView));
+        const auto drawInstances = [&](u32 from, u32 to, u32 indexOffset, u32 indexCount) {
+            const ShadowPush push{instanceOffset + from, shadowView};
+            commandList->setPushConstants(&push, sizeof(push));
+            commandList->drawIndexed(nvrhi::DrawArguments()
+                                         .setVertexCount(indexCount)
+                                         .setInstanceCount(to - from)
+                                         .setStartIndexLocation(first.mesh->indexOffset + indexOffset)
+                                         .setStartVertexLocation(baseVertex(first)));
+            ++drawCalls;
+            stats.pointShadowTriangles += point ? static_cast<u64>(indexCount / 3) * (to - from) : 0u;
+        };
+        // Of large casters of point lights only the clusters that the face and the view need are drawn, one
+        // caster at a time; those that it saves little stay together.
+        const std::span<const ShadowClusters::Cluster> clusters = pointClusters(first, shadowView);
+        u32 whole = begin; // of the casters before i, those from here on are still to be drawn whole
+        const auto drawWhole = [&](u32 to) {
+            if (whole < to)
+            {
+                drawInstances(whole, to, range.indexOffset, range.indexCount);
+            }
+        };
+        for (u32 i = begin; i < end && !clusters.empty(); ++i)
+        {
+            const ShadowClusterTest test = pointClusterTest(items[order[i]], shadowView);
+            if (!countShadowRuns(clusters, test).worthwhile(range.indexCount))
+            {
+                continue;
+            }
+            drawWhole(i);
+            whole = i + 1;
+            forEachShadowRun(clusters, test, [&](u32 indexOffset, u32 indexCount) {
+                drawInstances(i, i + 1, indexOffset, indexCount);
+            });
+        }
+        drawWhole(end);
         begin = end;
     }
     return drawCalls;
@@ -3890,7 +4036,7 @@ void SceneRenderer::Impl::gatherShadowCacheDraws()
                 shadowCacheOrder.push_back(stillItems[i]);
             }
             draw.end = static_cast<u32>(shadowCacheOrder.size());
-            sortShadowCasters(std::span(shadowCacheOrder).subspan(draw.begin));
+            sortShadowCasters(std::span(shadowCacheOrder).subspan(draw.begin), 0);
         }
     }
     for (u32 i = 0; i < used; ++i)
@@ -4273,7 +4419,7 @@ void SceneRenderer::render(nvrhi::ICommandList* commandList, nvrhi::ITexture* co
         {
             continue;
         }
-        impl.sortShadowCasters(impl.shadowOrders[v]);
+        impl.sortShadowCasters(impl.shadowOrders[v], v);
         shadowOffsets[v] = instanceCount;
         const auto casters = static_cast<u32>(impl.shadowOrders[v].size());
         instanceCount += casters;
@@ -4300,7 +4446,13 @@ void SceneRenderer::render(nvrhi::ICommandList* commandList, nvrhi::ITexture* co
         const std::vector<u32>& order = impl.shadowOrders[v];
         for (usize i = 0; i < order.size(); ++i)
         {
-            impl.instances[shadowOffsets[v] + i] = impl.items[order[i]].instance;
+            const DrawItem& item = impl.items[order[i]];
+            GpuInstance& instance = impl.instances[shadowOffsets[v] + i];
+            instance = item.instance;
+            if (item.fading() && !item.fadingIn(v))
+            {
+                instance.extra[3] = lodFadeCode(item.lodIn(v), 1.0f, false, false);
+            }
         }
     }
     // Grass is placed by the GPU after them. Probe captures leave it out: its thinning follows one camera.

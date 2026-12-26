@@ -97,6 +97,22 @@ Start from `defaultSurface()` (white, dielectric, roughness 0.5, opaque) and cha
 `customData`. `worldOffset()` must depend on nothing that changes over time except `time`, so that the
 previous frame's offset (for motion vectors) is the same function with the previous frame's time.
 
+`[MaxWorldOffset(metres)]` on `Parameters` says how far `worldOffset()` moves a vertex at most, whatever the
+material's parameters, the wind and the time are:
+
+```slang
+[MaxWorldOffset(0.06)]
+struct Parameters
+{
+    [Default(0.05)] [Range(0, 0.06)] float sway;
+};
+```
+
+It is optional and makes the shadows of [point lights](rendering.md#point-light-shadows) cheaper: the renderer can
+then leave out the parts of a large Mesh that a face of the light's map does not need. If a vertex moves farther
+than declared, parts of its shadow may be missing. Triangles that the shader folds to a point to hide them do
+not count. The attribute without `worldOffset()`, or with a value that is not above zero, is an error.
+
 ### Helpers
 
 | Function | What it does |

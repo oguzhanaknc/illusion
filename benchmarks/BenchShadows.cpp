@@ -1,11 +1,14 @@
 #include "Budget.hpp"
 #include "ShadowCache.hpp"
+#include "ShadowCaster.hpp"
 
+#include <illusion/assets/Mesh.hpp>
 #include <illusion/render/Shadows.hpp>
 
 #include <array>
 #include <cmath>
 #include <random>
+#include <span>
 #include <vector>
 
 using namespace illusion;
@@ -87,6 +90,39 @@ ILL_BENCHMARK("render/shadow-caches-10k", 5'000'000.0)
                 {
                     drawn += cover.intersection(rect).area();
                 }
+            }
+        }
+        ankerl::nanobench::doNotOptimizeAway(drawn);
+    });
+}
+
+// Budget roughly 5-10x a desktop result; see Budget.hpp.
+ILL_BENCHMARK("render/point-shadow-clusters-100", 8'000'000.0)
+{
+    // A lantern among 100 large meshes: the clusters of each are tested against every cube face.
+    const ShadowClusters clusters(makeSphere(1.0f, 192, 96));
+    const std::span<const ShadowClusters::Cluster> parts = clusters.of(0, 0);
+    std::mt19937 random(13);
+    std::uniform_real_distribution<f32> across(-10.0f, 10.0f);
+    std::vector<Mat4> matrices;
+    for (u32 i = 0; i < 100; ++i)
+    {
+        matrices.push_back(glm::translate(Mat4(1.0f), Vec3(across(random), 1.0f, across(random))) *
+                           glm::scale(Mat4(1.0f), Vec3(2.0f, 3.0f, 2.0f)));
+    }
+    const Mat4 view = glm::lookAt(Vec3(0.0f, 1.7f, 5.0f), Vec3(0.0f, 1.5f, -10.0f), Vec3(0.0f, 1.0f, 0.0f));
+    const Mat4 projection = perspectiveReversedZ(1.0471976f, 16.0f / 9.0f, 0.1f);
+    const Vec3 light(0.3f, 1.4f, 4.3f);
+    const ShadowCasterVolume volume = pointCasterVolume(view, projection, light, 13.0f);
+    bench.batch(1).unit("frame").run("runs of 6 cube faces, 100 meshes of 144 clusters", [&] {
+        u64 drawn = 0;
+        for (u32 face = 0; face < kPointShadowFaces; ++face)
+        {
+            const Frustum frustum = Frustum::fromViewProjection(pointShadowFaceMatrix(light, face, 0.05f));
+            for (const Mat4& matrix : matrices)
+            {
+                forEachShadowRun(parts, ShadowClusterTest(frustum, volume, 0.1f, matrix, 0.0f),
+                                 [&](u32, u32 count) { drawn += count; });
             }
         }
         ankerl::nanobench::doNotOptimizeAway(drawn);

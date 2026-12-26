@@ -2,6 +2,8 @@
 
 // Internal GPU representations shared by RenderResources and SceneRenderer.
 
+#include "ShadowCaster.hpp"
+
 #include <illusion/assets/Atmosphere.hpp>
 #include <illusion/render/RenderResources.hpp>
 
@@ -34,6 +36,7 @@ struct RenderResources::GpuMesh
     u32 skinOffset = 0;
     u32 skinCount = 0; // 0 for a rigid mesh, else vertexCount
     std::vector<Submesh> submeshes;
+    ShadowClusters clusters;
 };
 
 struct RenderResources::GpuEnvironment
@@ -74,6 +77,7 @@ struct RenderResources::GpuMaterial
     bool doubleSided = false;
     // Its vertices move (wind, worldOffset()): it draws with its own material in shadow maps too.
     bool moves = false;
+    f32 moveReach = 0.0f;      // with `moves`: how far at most, in metres; 0 when its shader does not say
     u32 revision = 0;          // changes with every updateMaterial() (not when only a texture was streamed)
     bool decal = false;        // of a decal shader: surfaces draw the error material instead (ADR 0066)
     bool receiveDecals = true; // MaterialDesc::receiveDecals

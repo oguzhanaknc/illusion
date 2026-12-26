@@ -138,6 +138,7 @@ add_executable(illusion_tests
     render/TestReflectionProbes.cpp
     render/TestRenderComponents.cpp
     render/TestShadowCache.cpp
+    render/TestShadowCaster.cpp
     render/TestGrassPlacement.cpp
     render/TestShadows.cpp
     render/TestSkyAtmosphere.cpp
