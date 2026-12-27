@@ -12,8 +12,10 @@
 #include <illusion/particles/ParticleComponents.hpp>
 #include <illusion/physics/PhysicsComponents.hpp>
 #include <illusion/render/Components.hpp>
+#include <illusion/render/DecalPool.hpp>
 #include <illusion/render/ReadbackRing.hpp>
 #include <illusion/render/RenderDevice.hpp>
+#include <illusion/runtime/GameSession.hpp>
 
 #include <cmath>
 #include <cstring>
@@ -466,6 +468,49 @@ TEST_CASE("a paused game's view draws the same image however many frames its cap
     CHECK(screenshot() == first);
     test::ok(editor, "play.step", R"({"steps":1})");
     CHECK(screenshot() != first);
+    test::ok(editor, "play.stop");
+}
+
+TEST_CASE("the decals game code spawns are drawn in the views of the play World")
+{
+    GpuViewports gpu;
+    EditorContext& editor = gpu.editor();
+    reflectPhysicsComponents();
+    reflectAudioComponents();
+    reflectParticleComponents();
+    std::filesystem::create_directories(gpu.fixture.directory.path / "project" / "assets" / "materials");
+    std::ofstream(gpu.fixture.directory.path / "project" / "assets" / "materials" / "print.material")
+        << R"({"format":"illusion.material","version":2,"shader":"builtin:/shader/decal",)"
+           R"("material":{"name":"Print"},"parameters":{"baseColorFactor":[0,1,0,1]}})";
+    JobSystem jobs{JobSystemDesc{2, 1024}};
+    PlaySession play(editor, PlaySessionDesc{.jobs = &jobs, .audioOutput = AudioOutput::Offline});
+    test::ok(editor, "entity.create",
+             R"({"name":"Wall","components":{"illusion.Transform":{},)"
+             R"("illusion.MeshRenderer":{"mesh":"builtin:/mesh/cube"}}})");
+    test::ok(
+        editor, "entity.create",
+        R"({"name":"Camera","components":{"illusion.Transform":{"position":[0,0,4]},"illusion.Camera":{}}})");
+    test::ok(editor, "viewport.set_aspect", R"({"viewport":"game","aspect":"fixed","width":64,"height":36})");
+    test::ok(editor, "viewport.set_mode", R"({"viewport":"game","shading":"unlit"})");
+    test::ok(editor, "play.start", R"({"fixedStep":true})");
+    test::ok(editor, "play.pause", R"({"paused":true})");
+    REQUIRE(play.game() != nullptr);
+
+    // What a module does through DecalService: no Entity of the World refers to the material.
+    DecalPool& decals = play.game()->decals();
+    const Expected<DecalMaterial, DecalError> print =
+        decals.material(AssetRef("assets:/materials/print.material"));
+    REQUIRE(print.hasValue());
+    REQUIRE(decals
+                .spawn(DecalSpawn{
+                    .material = *print, .position = Vec3(0.0f, 0.0f, 0.5f), .size = Vec3(2.0f, 2.0f, 0.4f)})
+                .hasValue());
+    test::ok(editor, "play.step", R"({"steps":1})");
+    gpu.service->render(false);
+    gpu.device->waitIdle();
+    gpu.service->waitIdle();
+    CHECK(decals.resolvedMaterial(*print) != MaterialHandle{});
+    CHECK(gpu.sampleHue() == doctest::Approx(120.0).epsilon(0.1));
     test::ok(editor, "play.stop");
 }
 

@@ -733,6 +733,16 @@ struct ViewportService::Impl
         return session != nullptr ? session->animation() : nullptr;
     }
 
+    // Resolves the materials of the decals that game code spawned. The play session has no resolver of its
+    // own here: the viewports resolve the assets of the World they show.
+    void resolveSpawnedDecals()
+    {
+        if (GameSession* session = editor.playWorld() != nullptr ? game() : nullptr; session != nullptr)
+        {
+            static_cast<void>(shownResolver().resolveDecals(session->decals()));
+        }
+    }
+
     // The spawned decals of the shown World: the play session's; the edit World has none.
     [[nodiscard]] const DecalPool* shownDecals() noexcept
     {
@@ -2098,6 +2108,7 @@ void ViewportService::render(bool uiShown)
     impl.streamer.update();
     impl.cache.update();
     impl.shownResolver().update(world, &impl.jobs);
+    impl.resolveSpawnedDecals();
     updateTransformHierarchy(world, impl.shownHierarchy(), &impl.jobs);
     if (&world == &impl.editor.world())
     {
@@ -2180,6 +2191,7 @@ void ViewportService::waitIdle()
     Impl& impl = *m_impl;
     impl.cache.waitIdle();
     impl.shownResolver().waitIdle(impl.shown(), &impl.jobs);
+    impl.resolveSpawnedDecals();
     impl.readPicks(true);
     impl.readReads(true);
     impl.readHovers(true);
